@@ -6,13 +6,18 @@ import type { LeadRow } from './api';
 import { StatusPill, WhatsAppButton } from './components';
 import { WithTip } from '../components/InfoTip';
 import { LEAD_COLUMN_TIPS } from './tips';
+import { CrossedBadge, OriginBadge, SegmentBadge, respuestaOf, variantOf, landingOf, landingShort, type LandingVariant } from './segment';
 
 const Th = ({ children }: { children: string }) => <th><WithTip tip={LEAD_COLUMN_TIPS[children]}>{children}</WithTip></th>;
 
 const MAX_ROWS = 300;
 
-/** Lista de leads. `linkTo` arma la ruta de la ficha; con `reps`, muestra SDR y closer. */
-export default function LeadTable({ rows, linkTo, reps }: { rows: LeadRow[]; linkTo: (r: LeadRow) => string; reps?: SalesRep[] }) {
+/**
+ * Lista de leads. `linkTo` arma la ruta de la ficha; con `reps`, muestra SDR y closer.
+ * Con `variants` (catálogo de versiones del ciclo), muestra el avatar: B2B/B2C, origen y cruzados.
+ */
+export default function LeadTable({ rows, linkTo, reps, variants = [] }: { rows: LeadRow[]; linkTo: (r: LeadRow) => string; reps?: SalesRep[]; variants?: LandingVariant[] }) {
+  const withAvatar = variants.length > 0 || rows.some((r) => r.segment || r.ahorro);
   const navigate = useNavigate();
   const name = (id: string | null) => (id ? reps?.find((r) => r.id === id)?.name ?? '—' : null);
   const overdue = (iso: string | null) => Boolean(iso && new Date(iso) <= new Date());
@@ -25,7 +30,7 @@ export default function LeadTable({ rows, linkTo, reps }: { rows: LeadRow[]; lin
             <tr>
               <Th>Lead</Th>
               <Th>WhatsApp</Th>
-              <Th>Inversión</Th>
+              {withAvatar ? <Th>Respuesta</Th> : <Th>Inversión</Th>}
               <Th>Landing</Th>
               <Th>Grupo</Th>
               <Th>Aplicó</Th>
@@ -41,17 +46,26 @@ export default function LeadTable({ rows, linkTo, reps }: { rows: LeadRow[]; lin
                 <td>
                   <div className="cell-main">
                     {r.lead.full_name || '—'}
+                    {withAvatar && (
+                      <span className="lead-badges">
+                        <SegmentBadge row={r} />
+                        <OriginBadge row={r} variants={variants} />
+                        <CrossedBadge row={r} variants={variants} />
+                      </span>
+                    )}
                     {r.lead.possible_duplicate && <Pill tone="warn">Posible duplicado</Pill>}
                   </div>
                   <div className="cell-sub">{r.lead.email ?? (r.lead.phone ? `+${r.lead.phone}` : r.lead.instagram ? `@${r.lead.instagram}` : '—')}</div>
                 </td>
                 <td><WhatsAppButton phone={r.lead.phone} small /></td>
                 <td>
-                  <div>{r.inversion_meta ?? '—'}</div>
+                  <div>{(withAvatar ? respuestaOf(r) : r.inversion_meta) ?? '—'}</div>
                   {r.califica && <div className="cell-sub"><Pill tone="ok">Califica</Pill></div>}
                 </td>
                 <td>
-                  <div>Versión {r.variant ?? '—'}</div>
+                  <div title={variantOf(r, variants)?.titular || undefined}>
+                    {landingOf(r, variants) ? `${landingShort(landingOf(r, variants))} · ${r.variant ?? '—'}` : `Versión ${r.variant ?? '—'}`}
+                  </div>
                   <div className="cell-sub">{r.source ?? '—'}</div>
                 </td>
                 <td>{r.toco_grupo ? <Pill tone="accent">Sí</Pill> : <span className="muted">No</span>}</td>

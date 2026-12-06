@@ -177,10 +177,15 @@ export function groupBy(vs: TestVersion[], k: 'titular_key' | 'orden_key') {
  * Los anuncios que van a un link fijo de versión (todas sus visitas con hora caen en la misma
  * versión, con 20 o más visitas) se le asignan directo a esa versión.
  */
-export function costByVersion(test: LandingTest, data: LandingTestsData, meta: MetaState): { costo: Record<string, number>; fijos: Record<string, string> } | null {
+export function costByVersion(test: LandingTest, data: LandingTestsData, meta: MetaState, codes?: string[]): { costo: Record<string, number>; fijos: Record<string, string> } | null {
   if (meta.kind !== 'ok') return null;
   const spendDay = new Map(meta.data.por_dia.map((d) => [d.dia, d.spend]));
-  const pautaDay = new Map(data.pauta_por_dia.map((d) => [d.dia, Number(d.visitas)]));
+  // Con `codes` (las versiones de una landing, con `meta` recortado a las campañas de su avatar),
+  // el gasto se reparte solo entre las visitas de pauta de esas versiones.
+  const own = codes ? test.versiones.filter((v) => codes.includes(v.code)) : null;
+  const pautaDay = own
+    ? own.reduce((m, v) => { for (const p of v.serie) m.set(p.dia, (m.get(p.dia) ?? 0) + Number(p.visitas_pauta)); return m; }, new Map<string, number>())
+    : new Map(data.pauta_por_dia.map((d) => [d.dia, Number(d.visitas)]));
   // Anuncios con link fijo
   const byAd = new Map<string, Map<string, number>>();
   for (const a of data.anuncios_version.filter((x) => x.test_id === test.id)) {
@@ -204,7 +209,7 @@ export function costByVersion(test: LandingTest, data: LandingTestsData, meta: M
     }
   }
   const costo: Record<string, number> = {};
-  for (const v of test.versiones) {
+  for (const v of own ?? test.versiones) {
     let c = 0;
     for (const p of v.serie) {
       const spend = spendDay.get(p.dia) ?? 0;

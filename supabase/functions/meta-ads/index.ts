@@ -8,6 +8,12 @@
 // Acciones (POST, JSON):
 //   { action: 'insights', launch, since, until, refresh? }  → pauta del rango + cruce con los leads
 //   { action: 'creativos', refresh? }                       → miniaturas de los anuncios (vencen)
+//
+// Avatar de cada campaña (ciclos con dos landings, p. ej. la clase del 15/12): sale del final del
+// nombre («… | B2C» → lite, «… | B2B» → os) o de la corrección manual en meta_campaign_avatars
+// (que gana). Conjuntos y anuncios heredan el de su campaña. El gasto de una campaña cuenta entero
+// para su avatar; los registros van al avatar de la landing por la que entraron
+// (lead_launches.landing). Las campañas sin avatar quedan aparte y se avisan.
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2.45.4';
 
 const GRAPH = 'https://graph.facebook.com/v24.0';
@@ -102,19 +108,21 @@ const STATS_FIELDS = 'spend,impressions,inline_link_clicks,actions,reach,frequen
 async function loadMeta(since: string, until: string) {
   const act = `act_${ACCOUNT}`;
   const tr = JSON.stringify({ since, until });
-  const [total, porDia, porAnuncio, anuncioDia, porConjunto, porCampana, ads, adsets, campaigns] = await Promise.all([
+  const [total, porDia, porAnuncio, anuncioDia, porConjunto, porCampana, ads, adsets, campaigns, campanaDia] = await Promise.all([
     graphAll(`${act}/insights`, { level: 'account', fields: STATS_FIELDS, time_range: tr }),
     graphAll(`${act}/insights`, { level: 'account', fields: STATS_FIELDS, time_range: tr, time_increment: '1', limit: '500' }),
     graphAll(`${act}/insights`, { level: 'ad', fields: `${STATS_FIELDS},campaign_id,campaign_name,adset_id,adset_name,ad_id,ad_name`, time_range: tr, limit: '500' }),
     graphAll(`${act}/insights`, { level: 'ad', fields: `ad_id,${STATS_FIELDS}`, time_range: tr, time_increment: '1', limit: '500' }),
     // Alcance y frecuencia no se suman entre anuncios: se piden por conjunto y por campaña.
     graphAll(`${act}/insights`, { level: 'adset', fields: `adset_id,${STATS_FIELDS}`, time_range: tr, limit: '500' }),
-    graphAll(`${act}/insights`, { level: 'campaign', fields: `campaign_id,${STATS_FIELDS}`, time_range: tr, limit: '500' }),
+    graphAll(`${act}/insights`, { level: 'campaign', fields: `campaign_id,campaign_name,${STATS_FIELDS}`, time_range: tr, limit: '500' }),
     graphAll(`${act}/ads`, { fields: 'id,name,effective_status,adset_id,campaign_id', limit: '500' }),
     graphAll(`${act}/adsets`, { fields: 'id,name,effective_status,daily_budget,campaign_id', limit: '500' }),
     graphAll(`${act}/campaigns`, { fields: 'id,name,effective_status,daily_budget', limit: '500' }),
+    // Serie diaria por campaña: para la serie por avatar.
+    graphAll(`${act}/insights`, { level: 'campaign', fields: `campaign_id,${STATS_FIELDS}`, time_range: tr, time_increment: '1', limit: '500' }),
   ]);
-  return { total, porDia, porAnuncio, anuncioDia, porConjunto, porCampana, ads, adsets, campaigns };
+  return { total, porDia, porAnuncio, anuncioDia, porConjunto, porCampana, ads, adsets, campaigns, campanaDia };
 }
 type MetaRaw = Awaited<ReturnType<typeof loadMeta>>;
 
@@ -130,6 +138,7 @@ interface LeadRow {
   toco_grupo: boolean;
   agendo: boolean | null;
   tracking: Record<string, string> | null;
+  landing: string | null;
   sales_calls: { result: string | null }[];
 }
 
@@ -144,7 +153,7 @@ async function pautaLeads(db: SupabaseClient, launch: string, since: string, unt
   for (let page = 0; ; page++) {
     const { data, error } = await db
       .from('lead_launches')
-      .select('id, optin_at, inversion_meta, stage, califica, toco_grupo, agendo, tracking, lead:leads(full_name), sales_calls(result)')
+      .select('id, optin_at, inversion_meta, stage, califica, toco_grupo, agendo, tracking, landing, lead:leads(full_name), sales_calls(result)')
       .eq('launch_id', launch)
       .eq('source', 'Anuncios de Meta')
       .is('no_cuenta_reason', null)
@@ -204,8 +213,37 @@ function buildMatcher(meta: MetaRaw) {
 interface Outcomes { optins: number; calificados: number; grupo: number; agendas: number; ventas: number }
 const emptyOutcomes = (): Outcomes => ({ optins: 0, calificados: 0, grupo: 0, agendas: 0, ventas: 0 });
 
-function buildInsights(meta: MetaRaw, leads: LeadRow[]) {
+// ---------- Avatar de cada campaña ----------
+
+type Avatar = 'lite' | 'os' | 'comun';
+interface AvatarCfg { activo: boolean; overrides: Map<string, Avatar> }
+
+/** Avatar por el final del nombre: «| B2C» → lite, «| B2B» → os. */
+export function avatarFromName(name: string): Avatar | null {
+  const m = /\|\s*(b2c|b2b)\s*$/i.exec(name.trim());
+  if (!m) return null;
+  return m[1].toLowerCase() === 'b2c' ? 'lite' : 'os';
+}
+
+async function avatarConfig(db: SupabaseClient, launch: string): Promise<AvatarCfg> {
+  const [{ count }, { data: rows }] = await Promise.all([
+    db.from('landing_variants').select('variant', { count: 'exact', head: true }).eq('launch_id', launch),
+    db.from('meta_campaign_avatars').select('campaign_id, avatar'),
+  ]);
+  return {
+    activo: (count ?? 0) > 0,
+    overrides: new Map((rows ?? []).map((r: { campaign_id: string; avatar: Avatar }) => [String(r.campaign_id), r.avatar])),
+  };
+}
+
+function buildInsights(meta: MetaRaw, leads: LeadRow[], cfg: AvatarCfg = { activo: false, overrides: new Map() }) {
   const match = buildMatcher(meta);
+  const campName = new Map(meta.campaigns.map((c) => [String(c.id), String(c.name ?? '')]));
+  for (const r of meta.porCampana) if (!campName.has(String(r.campaign_id))) campName.set(String(r.campaign_id), String(r.campaign_name ?? ''));
+  const avatarOf = (campaignId: string): Avatar | null =>
+    cfg.overrides.get(campaignId) ?? avatarFromName(campName.get(campaignId) ?? '');
+  const avatarSource = (campaignId: string): 'manual' | 'nombre' | null =>
+    cfg.overrides.has(campaignId) ? 'manual' : avatarFromName(campName.get(campaignId) ?? '') ? 'nombre' : null;
   const adStats = new Map(meta.porAnuncio.map((r) => [String(r.ad_id), stats(r)]));
   const adsetStats = new Map(meta.porConjunto.map((r) => [String(r.adset_id), stats(r)]));
   const campStats = new Map(meta.porCampana.map((r) => [String(r.campaign_id), stats(r)]));
@@ -215,6 +253,7 @@ function buildInsights(meta: MetaRaw, leads: LeadRow[]) {
   const adDay = new Map<string, Map<string, { optins: number; calificados: number }>>();
   const sinCruzar = { ...emptyOutcomes(), motivos: { sin_datos: 0, no_encontrado: 0, ambiguo: 0 }, lead_ids: [] as string[] };
   const leadInfo: Record<string, unknown> = {};
+  const cruzados: string[] = [];
 
   for (const l of leads) {
     const o: Outcomes = {
@@ -240,6 +279,8 @@ function buildInsights(meta: MetaRaw, leads: LeadRow[]) {
     add(out.ad, m.ad.id);
     add(out.adset, m.ad.adset_id);
     add(out.campaign, m.ad.campaign_id);
+    const av = avatarOf(m.ad.campaign_id);
+    if (cfg.activo && l.landing && (av === 'lite' || av === 'os') && av !== l.landing) cruzados.push(l.id);
     leadsByAd.set(m.ad.id, [...(leadsByAd.get(m.ad.id) ?? []), l.id]);
     const day = arDay(l.optin_at);
     const days = adDay.get(m.ad.id) ?? new Map();
@@ -259,19 +300,26 @@ function buildInsights(meta: MetaRaw, leads: LeadRow[]) {
     adSeries.set(id, [...(adSeries.get(id) ?? []), { dia: day, ...stats(r), optins: lo?.optins ?? 0, calificados: lo?.calificados ?? 0 }]);
   }
 
+  const campSeries = new Map<string, Record<string, unknown>[]>();
+  for (const r of meta.campanaDia ?? []) {
+    const id = String(r.campaign_id);
+    campSeries.set(id, [...(campSeries.get(id) ?? []), { dia: String(r.date_start), ...stats(r) }]);
+  }
   const campaigns = meta.campaigns.map((c) => ({
     id: String(c.id), nombre: String(c.name ?? ''), entrega: entrega(c.effective_status), estado: String(c.effective_status ?? ''),
     presupuesto_diario: c.daily_budget ? num(c.daily_budget) / 100 : null,
+    avatar: avatarOf(String(c.id)), avatar_fuente: avatarSource(String(c.id)),
     ...(campStats.get(String(c.id)) ?? zero), ...(out.campaign.get(String(c.id)) ?? emptyOutcomes()),
+    serie_dia: (campSeries.get(String(c.id)) ?? []).sort((x, y) => String(x.dia).localeCompare(String(y.dia))),
   }));
   const adsets = meta.adsets.map((a) => ({
     id: String(a.id), nombre: String(a.name ?? ''), campaign_id: String(a.campaign_id ?? ''), entrega: entrega(a.effective_status), estado: String(a.effective_status ?? ''),
-    presupuesto_diario: a.daily_budget ? num(a.daily_budget) / 100 : null,
+    presupuesto_diario: a.daily_budget ? num(a.daily_budget) / 100 : null, avatar: avatarOf(String(a.campaign_id ?? '')),
     ...(adsetStats.get(String(a.id)) ?? zero), ...(out.adset.get(String(a.id)) ?? emptyOutcomes()),
   }));
   const ads = meta.ads.map((a) => ({
     id: String(a.id), nombre: String(a.name ?? ''), adset_id: String(a.adset_id ?? ''), campaign_id: String(a.campaign_id ?? ''),
-    entrega: entrega(a.effective_status), estado: String(a.effective_status ?? ''), presupuesto_diario: null,
+    entrega: entrega(a.effective_status), estado: String(a.effective_status ?? ''), presupuesto_diario: null, avatar: avatarOf(String(a.campaign_id ?? '')),
     ...(adStats.get(String(a.id)) ?? zero), ...(out.ad.get(String(a.id)) ?? emptyOutcomes()),
     lead_ids: leadsByAd.get(String(a.id)) ?? [],
     serie: (adSeries.get(String(a.id)) ?? []).sort((x, y) => String(x.dia).localeCompare(String(y.dia))),
@@ -282,7 +330,16 @@ function buildInsights(meta: MetaRaw, leads: LeadRow[]) {
   const live = ads.filter((a) => liveCampaigns.has(a.campaign_id));
   const count = (rows: { entrega: string }[], e: string) => rows.filter((r) => r.entrega === e).length;
   const totalOutcomes = leads.length;
+
+  // Campañas con gasto y sin avatar (en ciclos con avatares): se avisan arriba del tablero.
+  // Incluye campañas que ya no figuran en /campaigns pero tuvieron gasto en el rango.
+  const sinAvatar = cfg.activo
+    ? meta.porCampana
+        .map((r) => ({ id: String(r.campaign_id), nombre: campName.get(String(r.campaign_id)) ?? '', spend: num(r.spend) }))
+        .filter((c) => c.spend > 0 && !avatarOf(c.id))
+    : [];
   return {
+    avatares: cfg.activo ? { activo: true, sin_avatar: sinAvatar, cruzados } : null,
     total: {
       ...(meta.total[0] ? stats(meta.total[0]) : zero),
       optins: totalOutcomes,
@@ -344,12 +401,14 @@ Deno.serve(async (req) => {
     }
     if (body.action === 'insights') {
       if (!isDay(body.since) || !isDay(body.until) || typeof body.launch !== 'string') return json({ error: 'Faltan launch, since o until (YYYY-MM-DD)' }, 400);
-      const [r, leads] = await Promise.all([
-        cached(db, 'insights', body.since, body.until, refresh, () => loadMeta(body.since, body.until)),
+      // 'insights2': el payload suma la serie diaria por campaña (el caché viejo no la tiene).
+      const [r, leads, cfg] = await Promise.all([
+        cached(db, 'insights2', body.since, body.until, refresh, () => loadMeta(body.since, body.until)),
         pautaLeads(db, body.launch, body.since, body.until),
+        avatarConfig(db, body.launch),
       ]);
       const inRange = leads.filter((l) => { const d = arDay(l.optin_at); return d >= body.since && d <= body.until; });
-      return json({ ok: true, cuenta: ACCOUNT, desde: body.since, hasta: body.until, cache: r.cache, actualizado: r.fetched_at, ...buildInsights(r.data, inRange) });
+      return json({ ok: true, cuenta: ACCOUNT, desde: body.since, hasta: body.until, cache: r.cache, actualizado: r.fetched_at, ...buildInsights(r.data, inRange, cfg) });
     }
     return json({ error: 'Acción desconocida' }, 400);
   } catch (e) {

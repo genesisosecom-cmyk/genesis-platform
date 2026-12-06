@@ -6,7 +6,8 @@ import { Pill, State } from '../ui';
 import { WithTip } from '../../components/InfoTip';
 import { CHART_COLORS, dayLabel, TimeChart } from '../charts';
 import { fmt } from './defs';
-import type { MetaState } from './meta';
+import { filterMeta, type Avatar, type MetaState } from './meta';
+import { landingShort, type LandingVariant } from '../../crm/segment';
 import {
   activeVersions, confidence, costByVersion, fetchLandingTests, groupBy, hourLabel, lowData, MIN_REGISTROS, MIN_VISITAS, rates, retiredVersions, totalsOf, winnerOf,
   type LandingTest, type LandingTestsData, type TestFilters, type TestVersion, type Totals, type WinBy,
@@ -16,14 +17,19 @@ const TIPS = {
   visitas: 'Visitas a la landing en esta versión. «≈» = incluye visitas de días con corte repartidas por hora (estimado).',
   registros: 'Personas que se registraron en esta versión.',
   conversion: 'Registros sobre visitas.',
-  calificados: 'Registros que invierten 100 dólares por día o más en Meta.',
+  calificados: 'Registros que califican: OS, invierten 100 dólares por día o más en Meta; Lite, tienen USD 1.000 ahorrados o más.',
   pct_calificados: 'Calificados sobre registros.',
   pct_grupo: 'Registros que entraron al grupo de WhatsApp.',
   cpl: 'Gasto de pauta estimado sobre registros de pauta. El gasto de cada día se reparte según las visitas de pauta de cada versión.',
   cp_calificado: 'Gasto de pauta estimado sobre calificados de pauta.',
 };
 
-export default function LandingTestsSection({ launchId, from, to, meta }: { launchId: string; from: string | null; to: string | null; meta: MetaState | null }) {
+/**
+ * Con `variants` (catálogo del ciclo, p. ej. Lite a1–a3 y OS b1–b3), cada versión se compara solo
+ * contra las de su misma landing, y su costo sale del gasto de las campañas de su avatar.
+ * Con `avatar`, solo las versiones de esa landing. `meta` llega sin recortar.
+ */
+export default function LandingTestsSection({ launchId, from, to, meta, variants = [], avatar = null }: { launchId: string; from: string | null; to: string | null; meta: MetaState | null; variants?: LandingVariant[]; avatar?: string | null }) {
   const [fuente, setFuente] = useState<TestFilters['fuente']>('todas');
   const [campana, setCampana] = useState('');
   const [contenido, setContenido] = useState('');
@@ -67,7 +73,11 @@ export default function LandingTestsSection({ launchId, from, to, meta }: { laun
       )}
 
       <State loading={q.loading} error={q.error}>
-        {d && (current ? <CurrentTest test={current} data={d} meta={meta} estable={estable} /> : <div className="state muted">No hay tests con datos en este ciclo.</div>)}
+        {d && (current
+          ? (variants.length && current.versiones.some((v) => variants.some((x) => x.variant === v.code))
+            ? <ByLanding test={current} data={d} meta={meta} estable={estable} variants={variants} avatar={avatar} />
+            : <CurrentTest test={current} data={d} meta={meta} estable={estable} />)
+          : <div className="state muted">No hay tests con datos en este ciclo.</div>)}
       </State>
     </>
   );
@@ -75,9 +85,25 @@ export default function LandingTestsSection({ launchId, from, to, meta }: { laun
 
 // ---------- Test actual ----------
 
-function CurrentTest({ test, data, meta, estable }: { test: LandingTest; data: LandingTestsData; meta: MetaState | null; estable: boolean }) {
+/** Un bloque por landing (Lite: a1–a3 · OS: b1–b3), cada uno con su ganador y su costo. */
+function ByLanding({ test, data, meta, estable, variants, avatar }: { test: LandingTest; data: LandingTestsData; meta: MetaState | null; estable: boolean; variants: LandingVariant[]; avatar: string | null }) {
+  const landings = [...new Map(variants.map((v) => [v.landing, v])).values()].filter((v) => !avatar || v.landing === avatar);
+  return (
+    <>
+      {landings.map((l) => {
+        const codes = variants.filter((v) => v.landing === l.landing).map((v) => v.variant);
+        const sub: LandingTest = { ...test, nombre: `${l.landing_name} · ${test.nombre}`, versiones: test.versiones.filter((v) => codes.includes(v.code)) };
+        const metaL: MetaState | null = meta?.kind === 'ok' && meta.data.avatares ? { kind: 'ok', data: filterMeta(meta.data, l.landing as Avatar) } : meta;
+        return <CurrentTest key={l.landing} test={sub} data={data} meta={metaL} estable={estable} codes={codes}
+          note={`Solo contra las otras versiones de ${landingShort(l.landing)}. Costo: gasto de las campañas ${l.target_segment === 'b2b' ? '«| B2B»' : '«| B2C»'} repartido según las visitas de pauta de cada versión.`} />;
+      })}
+    </>
+  );
+}
+
+function CurrentTest({ test, data, meta, estable, codes, note }: { test: LandingTest; data: LandingTestsData; meta: MetaState | null; estable: boolean; codes?: string[]; note?: string }) {
   const [by, setBy] = useState<WinBy>('conversion');
-  const cost = meta ? costByVersion(test, data, meta) : null;
+  const cost = meta ? costByVersion(test, data, meta, codes) : null;
   const costo = cost?.costo ?? null;
   const vs = activeVersions(test);
   const retired = retiredVersions(test);
@@ -113,7 +139,7 @@ function CurrentTest({ test, data, meta, estable }: { test: LandingTest; data: L
           {isMatrix && <WinnerLine label="Mejor orden" w={bestOrd} name={(k) => `Orden ${k} · ${vs.find((v) => v.orden_key === k)?.orden ?? ''}`} byLabel={byLabel} />}
         </div>
         <p className="muted lt__note">
-          Hacen falta al menos {MIN_VISITAS} visitas y {MIN_REGISTROS} registros por versión, y 95% de confianza, para que la diferencia sea confiable.
+          {note ? `${note} ` : ''}Hacen falta al menos {MIN_VISITAS} visitas y {MIN_REGISTROS} registros por versión, y 95% de confianza, para que la diferencia sea confiable.
           {costo ? ' Los costos son estimados: el link /clase reparte al azar, así que el gasto de cada día se reparte según las visitas de pauta de cada versión.' : ''}
           {cost && Object.keys(cost.fijos).length > 0 ? ` Anuncios con link fijo: ${Object.entries(cost.fijos).map(([a, c]) => `${a} → ${c}`).join(', ')}.` : ''}
         </p>

@@ -29,8 +29,8 @@ export function LeadSummary({ row, reps }: { row: LeadRow; reps: SalesRep[] }) {
   const items: [string, ReactNode][] = [
     ['Email', l.email ?? '—'],
     ['Teléfono', l.phone ? `+${l.phone}` : '—'],
-    ['Inversión en Meta', row.inversion_meta ?? '—'],
-    ['Califica', row.califica === null ? '—' : row.califica ? <Pill tone="ok">Sí · 100 USD/día o más</Pill> : <Pill tone="muted">No</Pill>],
+    row.ahorro ? ['Ahorro para arrancar', row.ahorro] : ['Inversión en Meta', row.inversion_meta ?? '—'],
+    ['Califica', row.califica === null ? '—' : row.califica ? <Pill tone="ok">{row.ahorro ? 'Sí · USD 1.000 ahorrados o más' : 'Sí · 100 USD/día o más'}</Pill> : <Pill tone="muted">No</Pill>],
     ['Versión de landing', row.variant ?? '—'],
     ['Fuente', row.source ?? '—'],
     ['Optin', fmtDateTime(row.optin_at)],

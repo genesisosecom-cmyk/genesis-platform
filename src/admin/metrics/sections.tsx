@@ -225,12 +225,23 @@ export function SourcesSection({ m }: { m: AdsMetrics }) {
 export function AnswersSection({ m }: { m: AdsMetrics }) {
   const inv = [...m.respuestas_pauta.inversion].sort((a, b) => rank(a.opcion) - rank(b.opcion));
   const sub = (c: number) => <span className="muted"> · {c} califican</span>;
+  const ahorro = [...(m.respuestas_pauta.ahorro ?? [])].sort((a, b) => rankAhorro(a.opcion) - rankAhorro(b.opcion));
+  // Con avatar Lite no hay pregunta de inversión: se muestra solo el ahorro (y al revés en OS).
+  const showInv = m.avatar !== 'lite' && inv.some((r) => r.opcion !== 'Sin dato');
   return (
     <div className="two-col two-col--top">
-      <section className="glass panel">
-        <h3 className="panel__title"><WithTip tip="Lo que respondieron los registros de pauta sobre su inversión diaria en Meta. Califican: 100 dólares por día o más.">Inversión diaria en Meta</WithTip></h3>
-        <BarRank rows={inv.map((r) => ({ label: r.opcion, value: r.leads, sub: sub(r.califican) }))} />
-      </section>
+      {(showInv || !ahorro.length) && (
+        <section className="glass panel">
+          <h3 className="panel__title"><WithTip tip="Lo que respondieron los registros de pauta sobre su inversión diaria en Meta (landing OS). Califican: 100 dólares por día o más.">Inversión diaria en Meta</WithTip></h3>
+          <BarRank rows={inv.filter((r) => !ahorro.length || r.opcion !== 'Sin dato').map((r) => ({ label: r.opcion, value: r.leads, sub: sub(r.califican) }))} />
+        </section>
+      )}
+      {ahorro.length > 0 && (
+        <section className="glass panel">
+          <h3 className="panel__title"><WithTip tip="Lo que respondieron los registros de pauta de la landing Lite: cuánto tienen ahorrado para arrancar. Califican: USD 1.000 o más.">Ahorro para arrancar (Lite)</WithTip></h3>
+          <BarRank rows={ahorro.map((r) => ({ label: r.opcion, value: r.leads, sub: sub(r.califican) }))} />
+        </section>
+      )}
       <section className="glass panel">
         <h3 className="panel__title"><WithTip tip="País según el prefijo del teléfono de los registros de pauta.">País</WithTip></h3>
         <BarRank rows={m.respuestas_pauta.paises.map((r) => ({ label: r.pais, value: r.leads, sub: sub(r.califican) }))} />
@@ -238,6 +249,11 @@ export function AnswersSection({ m }: { m: AdsMetrics }) {
     </div>
   );
 }
+const AHORRO_LEVELS = ['Más de USD 3.000', 'Entre USD 1.000 y 3.000', 'Entre USD 500 y 1.000', 'Menos de USD 500', 'No tengo ahorros'];
+const rankAhorro = (o: string) => {
+  const i = AHORRO_LEVELS.indexOf(o);
+  return i === -1 ? 99 : i;
+};
 const rank = (o: string) => {
   const i = INVESTMENT_LEVELS.indexOf(o);
   return i === -1 ? 99 : i;

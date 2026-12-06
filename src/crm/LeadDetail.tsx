@@ -9,11 +9,13 @@ import type { SalesRep } from '../lib/types';
 import { ApplicationAnswers, CallsList, LeadSummary, Timeline } from './components';
 import LeadCard from './LeadCard';
 import { useLiveReload } from '../lib/realtime';
+import { fetchLandingVariants } from './segment';
+import OriginPanel from './OriginPanel';
 
 async function load(id: string) {
   const row = await fetchLeadRow(id);
-  const [events, calls, reps, agents, launches] = await Promise.all([fetchLeadEvents(row.lead_id), fetchCallsOf(id), fetchSalesReps(), fetchAgents(), fetchLaunches()]);
-  return { row, events, calls, reps, agents, launch: launches.find((l) => l.id === row.launch_id) ?? null };
+  const [events, calls, reps, agents, launches, variants] = await Promise.all([fetchLeadEvents(row.lead_id), fetchCallsOf(id), fetchSalesReps(), fetchAgents(), fetchLaunches(), fetchLandingVariants(row.launch_id).catch(() => [])]);
+  return { row, events, calls, reps, agents, variants, launch: launches.find((l) => l.id === row.launch_id) ?? null };
 }
 
 /** Ficha del lead en el admin: la tarjeta de trabajo, llamadas, datos, aplicación e historial. */
@@ -39,7 +41,8 @@ export default function LeadDetail({
       <Link to={back.to} className="back"><ArrowLeft width={16} height={16} /> {back.label}</Link>
       <State loading={loading} error={error}>
         {data && (() => {
-          const { row, events, calls, reps, agents, launch } = data;
+          const { row, events, calls, reps, agents, variants, launch } = data;
+          const withAvatar = variants.length > 0 || Boolean(row.segment || row.landing || row.ahorro);
           return (
             <div className="two-col two-col--top">
               <div className="stack">
@@ -60,6 +63,12 @@ export default function LeadDetail({
                 </section>
               </div>
               <div className="stack">
+                {withAvatar && (
+                  <section className="glass panel">
+                    <h2 className="panel__title">Origen y segmento</h2>
+                    <OriginPanel row={row} variants={variants} onChange={reload} />
+                  </section>
+                )}
                 <section className="glass panel">
                   <h2 className="panel__title">Datos</h2>
                   <LeadSummary row={row} reps={reps} />

@@ -4,7 +4,7 @@ import InfoTip, { WithTip } from '../../components/InfoTip';
 import { fmtDate } from '../../lib/format';
 import { fmt, type Fmt } from './defs';
 import { FunnelSteps } from '../charts';
-import { derive, fetchCreatives, type Creative, type MetaInsights, type MetaNode, type MetaState } from './meta';
+import { derive, fetchCreatives, type Creative, type MetaInsights, type MetaNode, type MetaState, AVATAR_LABEL } from './meta';
 
 /** Aviso cuando Meta no está conectado: el resto del panel sigue andando. */
 export function MetaNotice({ meta }: { meta: MetaState }) {
@@ -227,6 +227,11 @@ function AdsTable(p: {
                       {canOpen && <button type="button" className="icon-btn mx__caret" aria-label={p.open.has(r.id) ? 'Cerrar' : 'Abrir'} onClick={(e) => { e.stopPropagation(); toggle(r.id); }}>{p.open.has(r.id) ? '▾' : '▸'}</button>}
                       {cr?.miniatura && <img className="mx__thumb" src={cr.miniatura} alt="" loading="lazy" referrerPolicy="no-referrer" />}
                       <span>{r.nombre || r.id}</span>
+                      {lvl === 'campana' && data.avatares && (
+                        r.avatar
+                          ? <span className={`origin-badge${r.avatar_fuente === 'manual' ? ' is-manual' : ''}`} title={r.avatar_fuente === 'manual' ? 'Asignado a mano' : 'Sale del nombre de la campaña'}>{AVATAR_LABEL[r.avatar]}</span>
+                          : r.spend > 0 && <span className="crossed-badge" title="Esta campaña no termina en «| B2C» ni «| B2B»: asignale el avatar en el aviso de arriba.">Sin avatar</span>
+                      )}
                     </div>
                   </td>
                   {shown.map((c) => <td key={c.key}>{cell(r, c)}</td>)}

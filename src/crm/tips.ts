@@ -29,6 +29,7 @@ export const LEAD_COLUMN_TIPS: Record<string, string> = {
   Lead: 'Nombre y mail (o teléfono) del lead. Tocá la fila para abrir la ficha.',
   WhatsApp: 'Abre el chat de WhatsApp con el lead.',
   Inversión: 'Lo que dijo que invierte por día en Meta en la landing. «Califica» = 100 USD por día o más.',
+  Respuesta: 'Lo que respondió en la pregunta final de la landing: en OS, cuánto invierte por día en Meta; en Lite, cuánto tiene ahorrado. «Califica» = OS: 100 USD por día o más · Lite: USD 1.000 ahorrados o más.',
   Landing: 'Versión de la landing y fuente por la que se registró. Viene sola.',
   Grupo: 'Si entró al grupo de WhatsApp de la clase.',
   Aplicó: 'Si completó la aplicación post-clase. «Próximo ciclo»: aplicó pero no pasó el filtro para este lanzamiento.',

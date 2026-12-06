@@ -27,7 +27,14 @@ export interface MetaNode extends MetaStats, Outcomes {
   adset_id?: string;
   lead_ids?: string[];
   serie?: (MetaStats & { dia: string; optins: number; calificados: number })[];
+  /** Avatar de la campaña (heredado en conjuntos y anuncios): lite, os, comun o null (sin asignar). */
+  avatar?: Avatar | null;
+  /** De dónde salió el avatar de la campaña: el nombre («| B2C» / «| B2B») o una corrección manual. */
+  avatar_fuente?: 'nombre' | 'manual' | null;
+  /** Serie diaria de la campaña (solo campañas). */
+  serie_dia?: (MetaStats & { dia: string })[];
 }
+export type Avatar = 'lite' | 'os' | 'comun';
 export interface MetaLead {
   nombre: string;
   fecha: string;
@@ -51,6 +58,8 @@ export interface MetaInsights {
   anuncios: MetaNode[];
   sin_cruzar: Outcomes & { motivos: { sin_datos: number; no_encontrado: number; ambiguo: number }; lead_ids: string[] };
   leads: Record<string, MetaLead>;
+  /** Solo en ciclos con dos landings: gasto sin avatar y leads cruzados (anuncio de un avatar, landing del otro). */
+  avatares?: { activo: true; sin_avatar: { id: string; nombre: string; spend: number }[]; cruzados: string[] } | null;
 }
 export interface Creative {
   id: string;
@@ -116,3 +125,63 @@ export function derive(s: Partial<MetaStats & Outcomes>) {
     pct_grupo: div(s.grupo, s.optins, 100),
   };
 }
+
+/**
+ * Meta recortado a un avatar: las campañas de ese avatar (y sus conjuntos y anuncios), con el
+ * total y la serie diaria sumados de esas campañas. Así cada tarjeta del panel usa el mismo
+ * cálculo para el total y para cada avatar.
+ * Alcance y frecuencia no se suman entre campañas: quedan solo si el avatar tiene una campaña con gasto.
+ * `avatar` = 'sin' junta las campañas comunes y las sin asignar.
+ */
+export function filterMeta(data: MetaInsights, avatar: Avatar | 'sin'): MetaInsights {
+  const match = (a: Avatar | null | undefined) => (avatar === 'sin' ? !a || a === 'comun' : a === avatar);
+  const campanas = data.campanas.filter((c) => match(c.avatar));
+  const ids = new Set(campanas.map((c) => c.id));
+  const conjuntos = data.conjuntos.filter((c) => ids.has(c.campaign_id ?? ''));
+  const anuncios = data.anuncios.filter((a) => ids.has(a.campaign_id ?? ''));
+  const withSpend = campanas.filter((c) => c.spend > 0);
+  const sum = <K extends keyof MetaStats>(rows: Partial<MetaStats>[], k: K) => rows.reduce((t, r) => t + Number(r[k] ?? 0), 0);
+  const total = {
+    spend: sum(campanas, 'spend'),
+    impressions: sum(campanas, 'impressions'),
+    clicks: sum(campanas, 'clicks'),
+    lpv: sum(campanas, 'lpv'),
+    reach: withSpend.length === 1 ? withSpend[0].reach : 0,
+    frequency: withSpend.length === 1 ? withSpend[0].frequency : null,
+    optins: campanas.reduce((t, c) => t + c.optins, 0),
+    calificados: campanas.reduce((t, c) => t + c.calificados, 0),
+    grupo: campanas.reduce((t, c) => t + c.grupo, 0),
+  };
+  const days = new Map<string, MetaStats & { dia: string }>();
+  for (const c of campanas) {
+    for (const d of c.serie_dia ?? []) {
+      const cur = days.get(d.dia) ?? { dia: d.dia, spend: 0, impressions: 0, reach: 0, frequency: null, clicks: 0, lpv: 0 };
+      cur.spend += d.spend;
+      cur.impressions += d.impressions;
+      cur.clicks += d.clicks;
+      cur.lpv += d.lpv;
+      days.set(d.dia, cur);
+    }
+  }
+  const live = anuncios.filter((a) => campanas.find((c) => c.id === a.campaign_id)?.entrega === 'Activo');
+  const count = (e: string) => live.filter((a) => a.entrega === e).length;
+  return {
+    ...data,
+    total,
+    por_dia: [...days.values()].sort((a, b) => a.dia.localeCompare(b.dia)),
+    estados: { activos: count('Activo'), en_revision: count('En revisión'), rechazados: count('Rechazado'), con_problemas: count('Con problemas') },
+    campanas,
+    conjuntos,
+    anuncios,
+  };
+}
+
+/** Guarda (o borra, con null) el avatar de una campaña a mano. Gana sobre el nombre. */
+export async function saveCampaignAvatar(campaignId: string, campaignName: string, avatar: Avatar | null) {
+  const res = avatar
+    ? await supabase.from('meta_campaign_avatars').upsert({ campaign_id: campaignId, campaign_name: campaignName, avatar, updated_at: new Date().toISOString() })
+    : await supabase.from('meta_campaign_avatars').delete().eq('campaign_id', campaignId);
+  if (res.error) throw new Error(res.error.message);
+}
+
+export const AVATAR_LABEL: Record<Avatar | 'sin', string> = { lite: 'B2C · Lite', os: 'B2B · OS', comun: 'Común', sin: 'Común / sin avatar' };

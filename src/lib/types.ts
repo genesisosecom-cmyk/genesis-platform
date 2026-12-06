@@ -320,6 +320,17 @@ export interface LeadLaunch {
   wanted_when: string | null;
   /** Carril: llamada de OS, Lite o sin llamada. */
   lane: 'os' | 'lite' | 'sin_llamada' | null;
+  // ---- Avatar (clase del 15/12 en adelante; null en los ciclos viejos) ----
+  /** Tipo de lead: b2c (Lite) o b2b (OS). */
+  segment: 'b2c' | 'b2b' | null;
+  /** De dónde salió el segmento: el registro, la aplicación o una corrección manual. */
+  segment_source: 'optin' | 'aplicacion' | 'manual' | null;
+  segment_updated_at: string | null;
+  segment_updated_by_name: string | null;
+  /** Landing por la que entró (lite, os…). */
+  landing: string | null;
+  /** Respuesta de la landing Lite: cuánto tiene ahorrado. */
+  ahorro: string | null;
   created_at: string;
   updated_at: string;
 }
