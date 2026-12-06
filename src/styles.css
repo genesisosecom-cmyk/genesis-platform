@@ -1769,3 +1769,14 @@ td.cell-clip .cell-main { display: block; overflow: hidden; text-overflow: ellip
 /* Ficha: «Origen y segmento» */
 .origin__row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .origin__row .field--sm { height: 28px; padding: 0 8px; font-size: 12px; width: auto; }
+
+/* Métricas por avatar (B2C · Lite / B2B · OS) */
+.mx__avatar-notice { border-color: rgba(217, 119, 6, 0.45); margin-bottom: 16px; }
+.mx__avatar-list { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }
+.mx__avatar-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.mx__avatar-name { flex: 1 1 260px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mx__avatar-row .field--sm { height: 28px; padding: 0 8px; font-size: 12px; width: auto; }
+.mx__cmp td, .mx__cmp th { white-space: nowrap; }
+.mx__cmp td.is-best { color: #16a34a; font-weight: 600; }
+.mx__cmp .mx__group-row td { padding-top: 14px; }
+.origin-badge.is-manual { border-style: dashed; }

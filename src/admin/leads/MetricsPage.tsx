@@ -10,7 +10,9 @@ import TeamMetricsPanel from '../../crm/TeamMetricsPanel';
 import { useLiveReload } from '../../lib/realtime';
 import { rangeDates, todayAR, type RangeKey } from '../../crm/teamMetrics';
 import { fetchAdsMetrics } from '../metrics/api';
-import { fetchMeta, type MetaState } from '../metrics/meta';
+import { fetchMeta, filterMeta, type Avatar, type MetaState } from '../metrics/meta';
+import { AVATAR_OPTIONS, AvatarNotice, CompareSection, type AvatarSel } from '../metrics/AvatarSection';
+import { fetchLandingVariants, type LandingVariant } from '../../crm/segment';
 import { AfterSection, AnswersSection, PautaSection, SalesSection, SectionTitle, SourcesSection } from '../metrics/sections';
 import LandingTestsSection from '../metrics/LandingTestsSection';
 import VslSection from '../metrics/VslSection';
@@ -56,6 +58,11 @@ export default function MetricsPage() {
   const [range, setRange] = useState<RangeKey>('todo');
   const [custom, setCustom] = useState({ from: '', to: todayAR() });
   const { from, to } = rangeDates(range, custom);
+  // Avatar (solo en ciclos con dos landings, p. ej. la clase del 15/12): aplica a todas las pestañas.
+  const variantsQ = useAsync(() => (launchId ? fetchLandingVariants(launchId) : Promise.resolve([] as LandingVariant[])), [launchId]);
+  const variants = variantsQ.data ?? [];
+  const [avatarSel, setAvatarSel] = useState<AvatarSel>('todos');
+  const sel: AvatarSel = variants.length ? avatarSel : 'todos';
   const [tab, setTab] = useState<TabKey>(() => tabOf(window.location.hash));
   // Enlaces viejos a una sección (#fuentes, #despues…) abren la pestaña que la tiene.
   useEffect(() => {
@@ -83,6 +90,13 @@ export default function MetricsPage() {
                   <button key={k} type="button" className={`seg__opt${range === k ? ' is-on' : ''}`} onClick={() => setRange(k)}>{label}</button>
                 ))}
               </div>
+              {variants.length > 0 && (
+                <div className="seg" role="group" aria-label="Avatar">
+                  {AVATAR_OPTIONS.map(([k, label]) => (
+                    <button key={k} type="button" className={`seg__opt${sel === k ? ' is-on' : ''}`} onClick={() => setAvatarSel(k)}>{label}</button>
+                  ))}
+                </div>
+              )}
               {range === 'custom' && (
                 <div className="tm__dates">
                   <input className="field" type="date" aria-label="Desde" value={custom.from} max={custom.to || undefined} onChange={(e) => setCustom((c) => ({ ...c, from: e.target.value }))} />
@@ -97,15 +111,16 @@ export default function MetricsPage() {
               ))}
             </nav>
           </div>
-          <LaunchMetrics tab={tab} key={`${launchId}|${from}|${to}`} launchId={launchId} from={from} to={to} />
+          <LaunchMetrics tab={tab} key={`${launchId}|${from}|${to}|${sel}`} launchId={launchId} from={from} to={to} avatar={sel} variants={variants} />
         </>
       )}
     </State>
   );
 }
 
-function LaunchMetrics({ tab, launchId, from, to }: { tab: TabKey; launchId: string; from: string | null; to: string | null }) {
-  const ads = useAsync(() => fetchAdsMetrics(launchId, from, to), [launchId, from, to]);
+function LaunchMetrics({ tab, launchId, from, to, avatar, variants }: { tab: TabKey; launchId: string; from: string | null; to: string | null; avatar: AvatarSel; variants: LandingVariant[] }) {
+  const only: Avatar | null = avatar === 'lite' || avatar === 'os' ? avatar : null;
+  const ads = useAsync(() => fetchAdsMetrics(launchId, from, to, only), [launchId, from, to, only]);
   useLiveReload([{ table: 'lead_launches', filter: `launch_id=eq.${launchId}` }, 'sales_calls', 'payments'], ads.reload, { delayMs: 5000 });
   const m = ads.data;
   const [meta, setMeta] = useState<MetaState | null>(null);
@@ -122,7 +137,10 @@ function LaunchMetrics({ tab, launchId, from, to }: { tab: TabKey; launchId: str
     };
   }, [launchId, m?.desde, m?.hasta, tick]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const metaState: MetaState = meta ?? { kind: 'error', error: 'Cargando datos de Meta…' };
+  // Con un avatar elegido, todo lo de Meta se recorta a las campañas de ese avatar (mismo cálculo que el total).
+  const metaView: MetaState | null = meta && only && meta.kind === 'ok' && meta.data.avatares ? { kind: 'ok', data: filterMeta(meta.data, only) } : meta;
+  const metaState: MetaState = metaView ?? { kind: 'error', error: 'Cargando datos de Meta…' };
+  const refreshMeta = () => setTick((t) => t + 1);
   return (
     <State loading={ads.loading} error={ads.error}>
       {m && (
@@ -132,17 +150,25 @@ function LaunchMetrics({ tab, launchId, from, to }: { tab: TabKey; launchId: str
             <button className="btn btn--ghost btn--sm" onClick={() => { ads.reload(); setTick((t) => t + 1); }}>Actualizar</button>
           </div>
           {meta && meta.kind !== 'ok' && <MetaNotice meta={meta} />}
+          {variants.length > 0 && <AvatarNotice meta={meta} onSaved={refreshMeta} />}
+          {only && <p className="muted mx__note">Mostrando solo {only === 'lite' ? 'B2C · Lite: campañas «| B2C» y registros de /lite' : 'B2B · OS: campañas «| B2B» y registros de /os'}. El equipo (SDR y closers) todavía muestra todo el ciclo.</p>}
+          {avatar === 'comparar' && (
+            <section className="mx__section">
+              <SectionTitle id="comparar" tip="B2C · Lite contra B2B · OS: gasto, CPL, CPL calificado, costo por agenda, CPA, caja y ROAS de cada avatar, y cómo trae cada landing a su avatar. Las pestañas de abajo muestran el total.">Comparar avatares</SectionTitle>
+              <CompareSection launchId={launchId} from={from} to={to} total={m} meta={meta} onSaved={refreshMeta} />
+            </section>
+          )}
 
           {/* Todas las pestañas quedan montadas (solo se ocultan): así no se pierden filtros ni se vuelve a pedir nada al cambiar. */}
           <TabPanel k="pauta" tab={tab}>
             <Section id="pauta"><PautaSection m={m} meta={metaState} /></Section>
-            <Section id="trafico">{meta ? <TrafficSection meta={meta} /> : <p className="muted">Cargando Meta…</p>}</Section>
+            <Section id="trafico">{metaView ? <TrafficSection meta={metaView} /> : <p className="muted">Cargando Meta…</p>}</Section>
           </TabPanel>
           <TabPanel k="anuncios" tab={tab}>
-            <Section id="anuncios">{meta ? <AdsSection meta={meta} /> : <p className="muted">Cargando Meta…</p>}</Section>
+            <Section id="anuncios">{metaView ? <AdsSection meta={metaView} /> : <p className="muted">Cargando Meta…</p>}</Section>
           </TabPanel>
           <TabPanel k="landing" tab={tab}>
-            <Section id="versiones"><LandingTestsSection launchId={launchId} from={from} to={to} meta={meta} /></Section>
+            <Section id="versiones"><LandingTestsSection launchId={launchId} from={from} to={to} meta={meta} variants={variants} avatar={only} /></Section>
             <Section id="vsl"><VslSection launchId={launchId} /></Section>
             <Section id="fuentes"><SourcesSection m={m} /></Section>
           </TabPanel>
