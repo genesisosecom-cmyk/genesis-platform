@@ -724,3 +724,25 @@ body.admin-ui .modal__panel { animation: p-modal-in 0.28s var(--p-ease-out) both
 body.admin-ui .modal--out { animation: p-overlay-out 0.16s ease both; pointer-events: none; }
 body.admin-ui .modal--out .modal__panel { animation: p-modal-out 0.16s ease both; }
 body.admin-ui .kpi__value { font-variant-numeric: tabular-nums; }
+
+/* Gráficos de bklit: leyenda de series, marcas, ranking y pasos del embudo */
+body.admin-ui .gchart__wrap { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+body.admin-ui .gchart__keys { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; padding: 0; list-style: none; font-size: 12px; color: var(--p-text-2); }
+body.admin-ui .gchart__keys li { display: inline-flex; align-items: center; gap: 6px; }
+body.admin-ui .gchart__keys i { width: 10px; height: 3px; border-radius: 2px; }
+body.admin-ui .gchart__markers line { stroke: var(--chart-4); stroke-width: 1; stroke-dasharray: 3 3; opacity: 0.8; }
+body.admin-ui .gchart__markers path { fill: var(--chart-4); }
+body.admin-ui .gchart__rank { gap: 2px; }
+body.admin-ui .gchart__rank-item { display: flex; flex-direction: column; gap: 6px; padding: 8px; }
+body.admin-ui .gchart__rank-row { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; }
+body.admin-ui .gchart__rank-label { color: var(--p-text); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body.admin-ui .gchart__rank-value { flex-shrink: 0; font-variant-numeric: tabular-nums; color: var(--p-text-2); }
+body.admin-ui .gchart__rank-value strong { color: var(--p-text); font-weight: 650; }
+body.admin-ui .gfunnel__steps { list-style: none; margin: 16px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+body.admin-ui .gfunnel__steps li { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 10px; background: var(--p-surface-2); font-size: 12px; animation: p-rise 0.45s var(--p-ease-out) both; }
+body.admin-ui .gfunnel__steps li:nth-child(2) { animation-delay: 40ms; }
+body.admin-ui .gfunnel__steps li:nth-child(3) { animation-delay: 80ms; }
+body.admin-ui .gfunnel__steps li:nth-child(4) { animation-delay: 120ms; }
+body.admin-ui .gfunnel__steps li:nth-child(n + 5) { animation-delay: 160ms; }
+body.admin-ui .gfunnel__steps strong { font-size: 18px; line-height: 24px; font-weight: 650; font-variant-numeric: tabular-nums; }
+body.admin-ui .gfunnel__label { color: var(--p-text-2); }

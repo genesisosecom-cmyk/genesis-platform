@@ -4,7 +4,7 @@ import { useLiveReload } from '../../lib/realtime';
 import { fmtDateTime } from '../../lib/format';
 import { Pill, State } from '../ui';
 import { WithTip } from '../../components/InfoTip';
-import { LineChart, SERIES_COLORS } from './charts';
+import { CHART_COLORS, dayLabel, TimeChart } from '../charts';
 import { fmt } from './defs';
 import type { MetaState } from './meta';
 import {
@@ -23,18 +23,19 @@ const TIPS = {
   cp_calificado: 'Gasto de pauta estimado sobre calificados de pauta.',
 };
 
-export default function LandingTestsSection({ from, to, meta }: { from: string | null; to: string | null; meta: MetaState | null }) {
+export default function LandingTestsSection({ launchId, from, to, meta }: { launchId: string; from: string | null; to: string | null; meta: MetaState | null }) {
   const [fuente, setFuente] = useState<TestFilters['fuente']>('todas');
   const [campana, setCampana] = useState('');
   const [contenido, setContenido] = useState('');
   const [anuncio, setAnuncio] = useState('');
   const [estable, setEstable] = useState(true);
-  const filters: TestFilters = { from, to, fuente, campana, contenido, anuncio, estable };
-  const q = useAsync(() => fetchLandingTests(filters), [from, to, fuente, campana, contenido, anuncio, estable]);
-  useLiveReload(['lead_launches'], q.reload, { delayMs: 5000 });
+  const filters: TestFilters = { from, to, fuente, campana, contenido, anuncio, estable, launch: launchId };
+  const q = useAsync(() => fetchLandingTests(filters), [launchId, from, to, fuente, campana, contenido, anuncio, estable]);
+  useLiveReload([{ table: 'lead_launches', filter: `launch_id=eq.${launchId}` }], q.reload, { delayMs: 5000 });
   const d = q.data;
   const adName = (id: string) => (meta?.kind === 'ok' ? meta.data.anuncios.find((a) => a.id === id)?.nombre : null) ?? id;
-  const current = d?.tests.find((t) => t.tipo === 'test' && !t.fin) ?? null;
+  // El test abierto; en un ciclo viejo, el más reciente que tuvo datos en ese ciclo.
+  const current = d?.tests.find((t) => t.tipo === 'test' && !t.fin) ?? d?.tests.find((t) => t.tipo === 'test') ?? null;
 
   return (
     <>
@@ -66,7 +67,7 @@ export default function LandingTestsSection({ from, to, meta }: { from: string |
       )}
 
       <State loading={q.loading} error={q.error}>
-        {d && (current ? <CurrentTest test={current} data={d} meta={meta} estable={estable} /> : <div className="state muted">No hay ningún test abierto.</div>)}
+        {d && (current ? <CurrentTest test={current} data={d} meta={meta} estable={estable} /> : <div className="state muted">No hay tests con datos en este ciclo.</div>)}
       </State>
     </>
   );
@@ -93,7 +94,7 @@ function CurrentTest({ test, data, meta, estable }: { test: LandingTest; data: L
       <div className="glass panel">
         <div className="panel__head">
           <h3 className="panel__title">{test.nombre}</h3>
-          <Pill tone="accent">Abierto</Pill>
+          {test.fin ? <Pill tone="muted">Terminado {fmtDateTime(test.fin)}</Pill> : <Pill tone="accent">Abierto</Pill>}
         </div>
         <p className="muted lt__desc">
           Desde el {fmtDateTime(test.inicio)}{test.estable_desde && estable ? ` · datos desde que la página quedó estable (${fmtDateTime(test.estable_desde)})` : ''}. {test.descripcion}
@@ -356,7 +357,7 @@ function Evolution({ test, active }: { test: LandingTest; active: string[] }) {
     metric === 'visitas' ? vis : metric === 'registros' ? reg : vis > 0 ? ((metric === 'conversion' ? reg : cal) / vis) * 100 : null;
   const series = groups.map((g, i) => ({
     name: g.name,
-    color: SERIES_COLORS[i % SERIES_COLORS.length],
+    color: CHART_COLORS[i % CHART_COLORS.length],
     values: xs.map((x) => {
       let vis = 0, reg = 0, cal = 0;
       for (const v of g.versiones) {
@@ -414,8 +415,8 @@ function Evolution({ test, active }: { test: LandingTest; active: string[] }) {
           ))}
         </div>
       )}
-      <LineChart days={xs} series={series} label="Evolución del test" format={(v) => fmt(v, isPct ? 'pct' : 'num')} markers={merged}
-        xLabel={gran === 'dia' ? undefined : hourLabel} />
+      <TimeChart keys={xs} series={series} label="Evolución del test" format={(v) => fmt(v, isPct ? 'pct' : 'num')} markers={merged}
+        byIndex keyLabel={gran === 'dia' ? dayLabel : hourLabel} height={260} />
     </div>
   );
 }

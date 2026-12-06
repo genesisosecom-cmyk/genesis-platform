@@ -64,13 +64,15 @@ export interface TestFilters {
   contenido: string;
   anuncio: string;
   estable: boolean;
+  /** Ciclo: solo visitas y registros de ese ciclo. */
+  launch: string | null;
 }
 
 export const fetchLandingTests = async (f: TestFilters) =>
   unwrap(await supabase.rpc('crm_landing_tests', {
     p_from: f.from, p_to: f.to, p_fuente: f.fuente,
     p_utm_campaign: f.campana || null, p_utm_content: f.contenido || null, p_ad_id: f.anuncio || null,
-    p_estable: f.estable,
+    p_estable: f.estable, p_launch: f.launch,
   })) as LandingTestsData;
 
 // ---------- Números de una versión o de un grupo de versiones ----------
