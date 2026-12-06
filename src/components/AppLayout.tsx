@@ -8,6 +8,7 @@ export const SECTIONS = [
   { to: '/avance', label: 'Tu avance' },
   { to: '/modulos', label: 'Módulos' },
   { to: '/herramientas', label: 'Baúl de herramientas' },
+  { to: '/tienda', label: 'Mi tienda' },
 ];
 
 export default function AppLayout() {

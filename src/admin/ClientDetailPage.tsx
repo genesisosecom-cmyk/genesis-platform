@@ -16,6 +16,7 @@ import { discordVariants } from '../lib/discord';
 import { useContent } from '../content/ContentContext';
 import ClientCommissions from './finance/ClientCommissions';
 import ClientOnboardingPanel from './onboarding/ClientOnboardingPanel';
+import StoreView from '../store/StoreView';
 import { fetchOnboarding, type OnboardingRow } from '../onboarding/api';
 
 const escape = (v: string) => v.replace(/[\\%_]/g, '\\$&');
@@ -62,6 +63,7 @@ export default function ClientDetailPage() {
   const [paymentModal, setPaymentModal] = useState<Payment | 'new' | null>(null);
   const [paying, setPaying] = useState<Payment | null>(null);
   const [upselling, setUpselling] = useState(false);
+  const [showStore, setShowStore] = useState(false);
 
   const remove = async () => {
     if (!data || !window.confirm(`¿Eliminar a ${data.client.full_name} y todos sus pagos? Esta acción no se puede deshacer.`)) return;
@@ -138,6 +140,16 @@ export default function ClientDetailPage() {
                   )}
                 </section>
               </div>
+
+              {profile && (
+                <>
+                  <div className="panel__head">
+                    <h3 className="section-title">Tienda Shopify</h3>
+                    <button className="btn btn--ghost btn--sm" onClick={() => setShowStore((v) => !v)}>{showStore ? 'Ocultar' : 'Ver tienda'}</button>
+                  </div>
+                  {showStore && <StoreView userId={profile.id} />}
+                </>
+              )}
 
               <div className="panel__head">
                 <h3 className="section-title">Cuotas y pagos</h3>

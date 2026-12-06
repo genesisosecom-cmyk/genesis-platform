@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { useProgress } from '../progress/ProgressContext';
 import { useContent } from '../content/ContentContext';
-import { ArrowRight, Chart, Layers, Vault } from '../components/Icons';
+import { ArrowRight, Chart, Layers, Store, Vault } from '../components/Icons';
 import { useAsync } from '../lib/useAsync';
 import { fetchMyOnboarding } from '../onboarding/api';
 
@@ -18,6 +18,7 @@ export default function HubPage() {
     { to: '/avance', n: '01', title: 'Tu avance', text: `${overallPercent}% del programa completado`, Icon: Chart },
     { to: '/modulos', n: '02', title: 'Módulos', text: `${modules.length} ${modules.length === 1 ? 'módulo' : 'módulos'} de contenido grabado`, Icon: Layers },
     { to: '/herramientas', n: '03', title: 'Baúl de herramientas', text: `${tools.length} ${tools.length === 1 ? 'herramienta' : 'plantillas y recursos'}`, Icon: Vault },
+    { to: '/tienda', n: '04', title: 'Mi tienda', text: 'Tus ventas de Shopify en el campus', Icon: Store },
   ];
 
   return (
