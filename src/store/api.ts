@@ -23,6 +23,8 @@ export interface StoreDashboard {
   activos: number | null;
   stock_bajo: { titulo: string; stock: number }[] | null;
   pedidos_totales: number;
+  /** Sin pedidos reales en 60 días: se muestran los de prueba. */
+  solo_prueba?: boolean;
 }
 
 export type StoreResponse = StoreConnection & {

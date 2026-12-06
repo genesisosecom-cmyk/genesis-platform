@@ -1752,3 +1752,8 @@ td.cell-clip .cell-main { display: block; overflow: hidden; text-overflow: ellip
   .store-form { position: static; }
 }
 .store-note { margin-top: 12px; }
+.store-before { padding: 12px 14px; border: 1px solid var(--accent-line); border-radius: 12px; background: var(--accent-soft); font-size: 14px; line-height: 1.55; }
+.store-before ul { margin: 6px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
+.store-sub { margin: 8px 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
+.store-info { margin-bottom: 20px; border-color: var(--accent-line); }
+.store-info strong { color: var(--accent); font-weight: 500; }

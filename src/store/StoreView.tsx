@@ -144,6 +144,12 @@ export default function StoreView({ userId }: { userId?: string }) {
     <>
       {head}
       {warn}
+      {d.solo_prueba && (
+        <div className="glass panel store-info">
+          <strong>Estás viendo pedidos de prueba</strong>
+          <span className="muted">Tu tienda no tiene pedidos reales en los últimos 60 días, así que mostramos los de prueba. Cuando entre la primera venta real, el tablero pasa a mostrar solo las reales. Si tu tienda está en prueba gratis, Shopify no deja recibir pedidos reales hasta que elijas un plan.</span>
+        </div>
+      )}
       <div className="chips store-ranges" role="tablist">
         {RANGES.map((r) => (
           <button key={r} role="tab" aria-selected={r === range} className={`chip${r === range ? ' is-active' : ''}`} onClick={() => setRange(r)}>
@@ -165,7 +171,7 @@ export default function StoreView({ userId }: { userId?: string }) {
         <div className="panel__head">
           <h3 className="panel__title">
             Ventas por día{' '}
-            <InfoTip text="Total de cada pedido (productos, envío e impuestos, con descuentos aplicados) según el día en que se hizo, en la zona horaria de tu tienda. No cuenta pedidos cancelados ni de prueba. Los reembolsos se muestran aparte." />
+            <InfoTip text="Total de cada pedido (productos, envío e impuestos, con descuentos aplicados) según el día en que se hizo, en la zona horaria de tu tienda. No cuenta pedidos cancelados ni de prueba (salvo que la tienda todavía no tenga ninguno real). Los reembolsos se muestran aparte." />
           </h3>
           {T.cancelados > 0 && <span className="muted">{T.cancelados} cancelado{T.cancelados > 1 ? 's' : ''} en el período</span>}
         </div>

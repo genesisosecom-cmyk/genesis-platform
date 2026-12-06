@@ -21,6 +21,8 @@ export interface Dashboard {
   activos: number | null;
   stock_bajo: { titulo: string; stock: number }[] | null;
   pedidos_totales: number;
+  /** La tienda no tiene pedidos reales en el período: se muestran los de prueba (tiendas en prueba gratis). */
+  solo_prueba?: boolean;
 }
 
 const money = (o: unknown) => Number((o as { shopMoney?: { amount?: string } } | null)?.shopMoney?.amount ?? 0) || 0;
@@ -39,7 +41,8 @@ export function summarize(jsonl: string, tz: string, hasta: string, moneda: stri
 
   type Order = { id: string; name: string; createdAt: string; cancelledAt: string | null; test: boolean; displayFinancialStatus: string; displayFulfillmentStatus: string; totalPriceSet: unknown; totalRefundedSet: unknown };
   type Line = { title: string; quantity: number; discountedTotalSet: unknown; product: { id: string } | null; __parentId: string };
-  const orders = new Map<string, { o: Order; day: number }>();
+  const real = new Map<string, { o: Order; day: number }>();
+  const test = new Map<string, { o: Order; day: number }>();
   const lines: Line[] = [];
   for (const raw of jsonl.split('\n')) {
     if (!raw.trim()) continue;
@@ -48,10 +51,13 @@ export function summarize(jsonl: string, tz: string, hasta: string, moneda: stri
     else if (String(r.id).includes('/Order/')) {
       const o = r as Order;
       const day = idx.get(toDay(o.createdAt));
-      if (day === undefined || o.test) continue;
-      orders.set(o.id, { o, day });
+      if (day === undefined) continue;
+      (o.test ? test : real).set(o.id, { o, day });
     }
   }
+  // Las tiendas en prueba gratis solo pueden tener pedidos de prueba: si no hay ninguno real, se usan esos.
+  const soloPrueba = real.size === 0 && test.size > 0;
+  const orders = soloPrueba ? test : real;
 
   for (const { o, day } of orders.values()) {
     const row = days[day];
@@ -102,6 +108,7 @@ export function summarize(jsonl: string, tz: string, hasta: string, moneda: stri
     })),
     recientes,
     pedidos_totales: orders.size,
+    ...(soloPrueba ? { solo_prueba: true } : {}),
   };
 }
 
