@@ -20,9 +20,11 @@ import {
   Layers,
   Logout,
   Menu,
+  Moon,
   Phone,
   Rocket,
   Sliders,
+  Sun,
   Target,
   Team,
   Trend,
@@ -30,6 +32,8 @@ import {
   Wallet,
   Wrench,
 } from '../components/Icons';
+// Orden: primero el modo claro del CSS viejo (generado), después el estilo del panel, que manda.
+import './admin-light-legacy.css';
 import './admin-ui.css';
 
 type Icon = ComponentType<SVGProps<SVGSVGElement>>;
@@ -105,6 +109,19 @@ const GROUPS: { title: string; items: Item[] }[] = [
 ];
 
 const STORAGE_KEY = 'admin-rail-open';
+const THEME_KEY = 'admin-theme';
+type Theme = 'light' | 'dark';
+
+/** Modo elegido; si nunca se eligió, el del sistema. */
+function readTheme(): Theme {
+  try {
+    const saved = localStorage.getItem(THEME_KEY);
+    if (saved === 'light' || saved === 'dark') return saved;
+  } catch {
+    /* sin storage */
+  }
+  return window.matchMedia?.('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+}
 
 function readOpen() {
   try {
@@ -133,6 +150,7 @@ export default function AdminLayout() {
   const [open, setOpen] = useState(readOpen);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [menu, setMenu] = useState(false);
+  const [theme, setTheme] = useState<Theme>(readTheme);
 
   useEffect(() => {
     try {
@@ -147,6 +165,21 @@ export default function AdminLayout() {
     document.body.classList.add('admin-ui');
     return () => document.body.classList.remove('admin-ui');
   }, []);
+
+  useEffect(() => {
+    document.body.classList.toggle('admin-ui--light', theme === 'light');
+    return () => document.body.classList.remove('admin-ui--light');
+  }, [theme]);
+
+  const toggleTheme = () => {
+    const next: Theme = theme === 'light' ? 'dark' : 'light';
+    setTheme(next);
+    try {
+      localStorage.setItem(THEME_KEY, next);
+    } catch {
+      /* sin storage: vale para esta visita */
+    }
+  };
 
   useEffect(() => {
     setMobileOpen(false);
@@ -217,7 +250,12 @@ export default function AdminLayout() {
             {/* Qué funnel y ciclo se está mirando (se cambia desde la barra lateral). */}
             <span className="admin__scope muted">{funnel ? `${funnel.name}${launch ? ` · ${launch.name}` : ''}` : 'Todos los funnels'}</span>
           </div>
-          <LeadSoundToggle className="icon-btn admin__sound" />
+          <div className="admin__tools">
+            <button type="button" className="icon-btn" onClick={toggleTheme} aria-label={theme === 'light' ? 'Pasar a modo oscuro' : 'Pasar a modo claro'} title={theme === 'light' ? 'Modo oscuro' : 'Modo claro'}>
+              {theme === 'light' ? <Moon width={18} height={18} /> : <Sun width={18} height={18} />}
+            </button>
+            <LeadSoundToggle className="icon-btn admin__sound" />
+          </div>
         </header>
         <div className="admin__content fade-in" key={current?.to}>
           <Outlet />
