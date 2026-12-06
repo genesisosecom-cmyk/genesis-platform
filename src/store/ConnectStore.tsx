@@ -23,7 +23,6 @@ export default function ConnectStore({ onConnected, reconnectDomain }: { onConne
   const [secret, setSecret] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const appUrl = `${window.location.origin}/tienda`;
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -41,22 +40,36 @@ export default function ConnectStore({ onConnected, reconnectDomain }: { onConne
       <section className="glass panel">
         <h3 className="panel__title">Cómo conectar tu tienda (10 minutos)</h3>
         <p className="muted">Lo hace el dueño de la tienda. Vas a crear una app privada en tu cuenta de Shopify que solo puede <strong>leer</strong> pedidos y productos, y pegar acá sus credenciales.</p>
+        <div className="store-before">
+          <strong>Antes de empezar</strong>
+          <ul>
+            <li>Entrá con la cuenta dueña de la tienda.</li>
+            <li>Si tu tienda está en prueba gratis, se conecta igual, pero Shopify no te deja recibir pedidos reales hasta que elijas un plan. Mientras tanto vas a ver tus pedidos de prueba.</li>
+            <li>Si tenés varias tiendas, fijate cuál vas a conectar: el dominio .myshopify.com la identifica.</li>
+          </ul>
+        </div>
         <ol className="store-steps">
           <li>
-            <strong>Creá la app.</strong> En el admin de tu tienda andá a <em>Configuración → Apps → Desarrollar apps</em> y tocá <em>Crear app</em> (te lleva al Dev Dashboard de Shopify). Ponele de nombre <em>Genesis Campus</em>.
+            <strong>Abrí el Dev Dashboard desde tu tienda.</strong> En el admin de Shopify andá a <em>Configuración → Apps → Desarrollo de apps</em> y tocá <em>Desarrollar apps en Dev Dashboard</em>. Entrar desde ahí asegura que la app quede en la misma cuenta que tu tienda.
           </li>
           <li>
-            <strong>Dale permisos de lectura.</strong> En la app, creá una versión. En <em>Access scopes</em> pegá:
-            <div className="store-code"><code>{SCOPES}</code><Copy text={SCOPES} /></div>
-            Si te pide <em>App URL</em>, usá:
-            <div className="store-code"><code>{appUrl}</code><Copy text={appUrl} /></div>
-            Si aparece la opción de mostrarla dentro del admin de Shopify (<em>Embed app</em>), desactivala. Publicá la versión con <em>Release</em>.
+            <strong>Creá la app.</strong> En el Dev Dashboard, en <em>Apps</em>, tocá <em>Crear app</em> (en la barra de abajo, «Obtener credenciales de API»). En el formulario <em>Crear una app</em>:
+            <ul className="store-sub">
+              <li><em>Nombre de la app</em>: Genesis Campus.</li>
+              <li><em>URL de la app</em>: dejá la que viene (https://example.com).</li>
+              <li><em>Incrustar app en el panel de control de Shopify</em>: <strong>desmarcala</strong> (viene marcada).</li>
+              <li><em>Alcances</em>: pegá esto:
+                <div className="store-code"><code>{SCOPES}</code><Copy text={SCOPES} /></div>
+              </li>
+              <li>Lo demás dejalo como está.</li>
+            </ul>
+            Tocá <em>Crear app</em> arriba a la derecha y, en la ventana <em>Lanzar versión</em>, tocá <em>Lanzar</em>.
           </li>
           <li>
-            <strong>Instalala en tu tienda.</strong> En la app, entrá a <em>Installs → Install app</em>, elegí tu tienda y confirmá.
+            <strong>Instalala en tu tienda.</strong> En la página de la app, en la tarjeta <em>Instalaciones</em>, tocá <em>App de prueba</em>. Elegí tu tienda y tocá <em>Instalar</em>. Al final Shopify te lleva a una página de example.com: es normal, cerrala y volvé al Dev Dashboard.
           </li>
           <li>
-            <strong>Copiá las credenciales.</strong> En <em>Settings</em> de la app están el <em>Client ID</em> y el <em>Client secret</em>. Pegalos acá abajo junto con el dominio de tu tienda.
+            <strong>Copiá las credenciales.</strong> En la misma página de la app, en la tarjeta <em>Credenciales</em>, copiá el <em>ID de cliente</em> y el <em>Secreto del cliente</em> con sus botones de copiar. Pegalos acá junto con el dominio de tu tienda.
           </li>
         </ol>
         <p className="muted store-note">
@@ -70,14 +83,14 @@ export default function ConnectStore({ onConnected, reconnectDomain }: { onConne
         <label className="store-field">
           <span className="eyebrow">Dominio de la tienda</span>
           <input className="field" placeholder="mitienda.myshopify.com" value={shop} onChange={(e) => setShop(e.target.value)} required autoComplete="off" />
-          <span className="muted store-hint">Está en <em>Configuración → Dominios</em>. Es el que termina en .myshopify.com, no tu dominio propio.</span>
+          <span className="muted store-hint">Está en el admin de Shopify, en <em>Configuración → Dominios</em>. Es el que termina en .myshopify.com, no tu dominio propio.</span>
         </label>
         <label className="store-field">
-          <span className="eyebrow">Client ID</span>
+          <span className="eyebrow">ID de cliente (Client ID)</span>
           <input className="field" value={clientId} onChange={(e) => setClientId(e.target.value)} required autoComplete="off" spellCheck={false} />
         </label>
         <label className="store-field">
-          <span className="eyebrow">Client secret</span>
+          <span className="eyebrow">Secreto del cliente (Client secret)</span>
           <input className="field" type="password" value={secret} onChange={(e) => setSecret(e.target.value)} required autoComplete="new-password" spellCheck={false} />
         </label>
         {error && <p className="state--error" role="alert">{error}</p>}
