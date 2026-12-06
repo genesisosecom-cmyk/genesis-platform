@@ -30,6 +30,7 @@ import {
   Wallet,
   Wrench,
 } from '../components/Icons';
+import './admin-ui.css';
 
 type Icon = ComponentType<SVGProps<SVGSVGElement>>;
 interface Item {
@@ -140,6 +141,12 @@ export default function AdminLayout() {
       /* sin storage: la barra arranca cerrada */
     }
   }, [open]);
+
+  // Estilo del panel (admin-ui.css): va en <body> para alcanzar también a los modales y menús en portal.
+  useEffect(() => {
+    document.body.classList.add('admin-ui');
+    return () => document.body.classList.remove('admin-ui');
+  }, []);
 
   useEffect(() => {
     setMobileOpen(false);
