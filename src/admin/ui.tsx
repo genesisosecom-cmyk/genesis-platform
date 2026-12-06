@@ -77,7 +77,8 @@ export function AnimatedValue({ value }: { value: ReactNode }) {
     const id = requestAnimationFrame(() => setShown(parsed.n));
     return () => cancelAnimationFrame(id);
   }, [parsed?.n]);
-  if (!parsed) return <>{value}</>;
+  // Fuera del panel (la tienda del campus usa estas tarjetas) el número va quieto.
+  if (!parsed || !document.body.classList.contains('admin-ui')) return <>{value}</>;
   return (
     <NumberFlow
       value={shown}

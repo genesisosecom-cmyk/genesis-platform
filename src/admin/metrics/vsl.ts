@@ -48,11 +48,14 @@ export interface VslData {
   fuente: 'todas' | 'pauta' | 'organico';
   log_desde: string;
   sync: { ultimo: { at: string; ok: boolean; detalle: string } | null; ultimo_ok: string | null };
+  /** Ciclo pedido (null = todos). */
+  launch?: string | null;
   players: VslPlayer[];
 }
 
-export const fetchVsl = async (fuente: VslData['fuente']) =>
-  unwrap(await supabase.rpc('crm_vsl', { p_fuente: fuente })) as VslData;
+/** `launch`: solo visitas y registros de ese ciclo, y los días que duró. */
+export const fetchVsl = async (fuente: VslData['fuente'], launch: string | null) =>
+  unwrap(await supabase.rpc('crm_vsl', { p_fuente: fuente, p_launch: launch })) as VslData;
 
 export async function syncVturb(): Promise<{ ok: boolean; error?: string; falta?: string[]; log?: string[] }> {
   const { data, error } = await supabase.functions.invoke('vturb-sync', { body: { action: 'sync' } });
@@ -174,9 +177,16 @@ export function totalsOf(p: VslPlayer, days: VslDay[] = p.dias.filter((d) => d.e
 }
 
 /** El VSL que está ahora en la landing (sin «hasta»), y el anterior. */
-export function currentAndPrevious(players: VslPlayer[]) {
+/**
+ * El VSL principal y el anterior. Sin ciclo, el que sigue en la landing. Con ciclo
+ * (`byData`), el que más días estuvo en ese ciclo: el de la landing puede tener un día suelto.
+ */
+export function currentAndPrevious(players: VslPlayer[], byData = false) {
   const sorted = [...players].sort((a, b) => Date.parse(b.desde ?? '1970-01-01') - Date.parse(a.desde ?? '1970-01-01'));
-  const current = sorted.find((p) => !p.hasta) ?? sorted[0] ?? null;
+  const days = (p: VslPlayer) => p.dias.filter((d) => d.en_periodo).length;
+  const current = byData
+    ? sorted.reduce<VslPlayer | null>((best, p) => (!best || days(p) > days(best) ? p : best), null)
+    : sorted.find((p) => !p.hasta) ?? sorted[0] ?? null;
   const previous = current ? sorted.find((p) => p !== current && p.hasta && current.desde && Date.parse(p.hasta) <= Date.parse(current.desde) + 1000) ?? null : null;
   return { current, previous, sorted };
 }

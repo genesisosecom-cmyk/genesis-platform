@@ -4,11 +4,14 @@
  * Los colores salen de las variables de src/admin/charts.css (modo claro y oscuro).
  */
 import '../charts.css';
+import type { ReactNode } from 'react';
 import { curveMonotoneX } from 'd3-shape';
 import { AreaChart } from '@/components/charts/area-chart';
 import { Area } from '@/components/charts/area';
 import { BarChart } from '@/components/charts/bar-chart';
 import { Bar } from '@/components/charts/bar';
+import { useChart } from '@/components/charts/chart-context';
+import { Legend, LegendItem, LegendProgress, useLegendItem } from '@/components/charts/legend';
 import { BarXAxis } from '@/components/charts/bar-x-axis';
 import { FunnelChart as BkFunnel } from '@/components/charts/funnel-chart';
 import { Grid } from '@/components/charts/grid';
@@ -48,11 +51,39 @@ export interface TimeSeries {
   color?: string;
 }
 
+/** Marca vertical en una posición del eje X (cambios en la página, eventos…). */
+export interface ChartMarker {
+  i: number;
+  label: string;
+}
+
+/** Líneas verticales punteadas con un rombo arriba, dibujadas dentro del gráfico de bklit. */
+function Markers({ markers }: { markers: ChartMarker[] }) {
+  const { data, xScale, xAccessor, innerHeight } = useChart();
+  return (
+    <g className="gchart__markers" aria-hidden="true">
+      {markers.map((m) => {
+        const row = data[m.i];
+        if (!row) return null;
+        const x = xScale(xAccessor(row));
+        return (
+          <g key={`${m.i}-${m.label}`}>
+            <line x1={x} x2={x} y1={0} y2={innerHeight} />
+            <path d={`M${x} -1 l4 4 l-4 4 l-4 -4 z`} />
+            <title>{m.label}</title>
+          </g>
+        );
+      })}
+    </g>
+  );
+}
+
 /**
  * Líneas (o áreas) a lo largo del tiempo, con crosshair, tooltip animado y entrada animada.
- * `keys` son fechas "YYYY-MM-DD" o meses "YYYY-MM".
+ * `keys` son fechas "YYYY-MM-DD" o meses "YYYY-MM". Con `byIndex`, cualquier clave (horas,
+ * % del video…): los puntos quedan equiespaciados y `keyLabel` dice cómo se escriben.
  */
-export function TimeChart({ keys, series, format, height = 240, area = false, label, keyLabel }: {
+export function TimeChart({ keys, series, format, height = 240, area = false, label, keyLabel, byIndex = false, markers = [] }: {
   keys: string[];
   series: TimeSeries[];
   format: (v: number | null) => string;
@@ -63,33 +94,53 @@ export function TimeChart({ keys, series, format, height = 240, area = false, la
   label: string;
   /** Cómo se escribe cada clave en el eje y el tooltip. */
   keyLabel?: (k: string) => string;
+  /** Las claves no son fechas: se ubican por posición. */
+  byIndex?: boolean;
+  /** Marcas verticales; el tooltip del punto las lista. */
+  markers?: ChartMarker[];
 }) {
   const fmtKey = keyLabel ?? (keys[0]?.length === 7 ? monthLabel : dayLabel);
   const data = keys.map((k, i) => {
-    const row: Record<string, unknown> = { date: toDate(k.length === 7 ? `${k}-01` : k) };
+    const row: Record<string, unknown> = { date: byIndex ? new Date(2000, 0, 1 + i) : toDate(k.length === 7 ? `${k}-01` : k) };
     series.forEach((s, j) => { row[`s${j}`] = s.values[i]; });
     return row;
   });
   const labels = keys.map(fmtKey);
-  const rows = (point: Record<string, unknown>) =>
-    series.map((s, j) => ({ color: s.color ?? CHART_COLORS[j % CHART_COLORS.length], label: s.name, value: format((point[`s${j}`] as number | null) ?? null) }));
+  const colorOf = (s: TimeSeries, j: number) => s.color ?? CHART_COLORS[j % CHART_COLORS.length];
+  const rows = (point: Record<string, unknown>) => {
+    const i = data.indexOf(point);
+    const events = markers.filter((m) => m.i === i).flatMap((m) => m.label.split('\n'))
+      .map((t) => ({ color: 'var(--chart-4)', label: `◆ ${t}`, value: '' }));
+    return [
+      ...series.map((s, j) => ({ color: colorOf(s, j), label: s.name, value: format((point[`s${j}`] as number | null) ?? null) })),
+      ...events,
+    ];
+  };
   const Chart = area ? AreaChart : LineChart;
 
   if (!keys.length) return <p className="muted">Sin datos para graficar.</p>;
   return (
-    <div className="gchart" style={{ height }} role="img" aria-label={label}>
-      <Chart data={data} margin={{ top: 16, right: 16, bottom: 32, left: 16 }} animationDuration={900} aspectRatio="auto" style={FILL}>
-        <Grid horizontal />
-        {series.map((s, j) =>
-          area ? (
-            <Area key={s.name} dataKey={`s${j}`} stroke={s.color ?? CHART_COLORS[j % CHART_COLORS.length]} fill={s.color ?? CHART_COLORS[j % CHART_COLORS.length]} fillOpacity={0.28} strokeWidth={2} curve={curveMonotoneX} />
-          ) : (
-            <Line key={s.name} dataKey={`s${j}`} stroke={s.color ?? CHART_COLORS[j % CHART_COLORS.length]} strokeWidth={2} curve={curveMonotoneX} />
-          ),
-        )}
-        <XAxis labels={labels} numTicks={Math.min(6, keys.length)} />
-        <ChartTooltip rows={rows} dateLabels={labels} />
-      </Chart>
+    <div className="gchart__wrap">
+      {series.length > 1 && (
+        <ul className="gchart__keys">
+          {series.map((s, j) => <li key={s.name}><i style={{ background: colorOf(s, j) }} />{s.name}</li>)}
+        </ul>
+      )}
+      <div className="gchart" style={{ height }} role="img" aria-label={label}>
+        <Chart data={data} margin={{ top: 16, right: 16, bottom: 32, left: 16 }} animationDuration={900} aspectRatio="auto" style={FILL}>
+          <Grid horizontal />
+          {series.map((s, j) =>
+            area ? (
+              <Area key={s.name} dataKey={`s${j}`} stroke={colorOf(s, j)} fill={colorOf(s, j)} fillOpacity={0.28} strokeWidth={2} curve={curveMonotoneX} />
+            ) : (
+              <Line key={s.name} dataKey={`s${j}`} stroke={colorOf(s, j)} strokeWidth={2} curve={curveMonotoneX} />
+            ),
+          )}
+          {markers.length > 0 && <Markers markers={markers} />}
+          <XAxis labels={labels} numTicks={Math.min(6, keys.length)} />
+          <ChartTooltip rows={rows} dateLabels={labels} />
+        </Chart>
+      </div>
     </div>
   );
 }
@@ -172,6 +223,69 @@ export function Rings({ items, centerLabel, size = 200 }: {
         ))}
       </ul>
     </div>
+  );
+}
+
+/** Reparto de una cantidad (inversión, país, estado…): barras de progreso animadas, ordenadas como vienen. */
+export function BarRank({ rows, total, color = 'var(--chart-1)' }: {
+  rows: { label: string; value: number; sub?: ReactNode }[];
+  total?: number;
+  color?: string;
+}) {
+  if (!rows.length) return <p className="muted">Sin datos en el rango.</p>;
+  const max = Math.max(1, ...rows.map((r) => r.value));
+  const sum = total ?? rows.reduce((a, r) => a + r.value, 0);
+  const items = rows.map((r) => ({ label: r.label, value: r.value, maxValue: max, color }));
+  const subs = rows.map((r) => r.sub);
+  return (
+    <Legend items={items} className="gchart__rank">
+      <LegendItem className="gchart__rank-item">
+        <RankRow subs={subs} sum={sum} />
+        <LegendProgress height="h-2" />
+      </LegendItem>
+    </Legend>
+  );
+}
+
+function RankRow({ subs, sum }: { subs: ReactNode[]; sum: number }) {
+  const { item, index } = useLegendItem();
+  return (
+    <div className="gchart__rank-row">
+      <span className="gchart__rank-label">{item.label}</span>
+      <span className="gchart__rank-value">
+        <strong>{item.value.toLocaleString('es-AR')}</strong>
+        {sum > 0 && <span className="muted"> · {Math.round((item.value / sum) * 100)}%</span>}
+        {subs[index]}
+      </span>
+    </div>
+  );
+}
+
+/**
+ * Embudo completo: el gráfico de bklit (cada etapa sobre la primera) y, abajo, cuánto
+ * pasa de un paso al otro. `of` compara contra otro paso en vez del anterior.
+ */
+export function FunnelSteps({ steps }: {
+  steps: { key: string; name: string; label?: ReactNode; value: number | null; of?: string; ofLabel?: string }[];
+}) {
+  return (
+    <>
+      <FunnelGraph steps={steps.filter((s) => s.value !== null).map((s) => ({ label: s.name, value: s.value as number }))} />
+      <ol className="gfunnel__steps">
+        {steps.map((s, i) => {
+          const base = s.of ? steps.find((x) => x.key === s.of) : i > 0 ? steps[i - 1] : null;
+          const prev = base ? base.value : null;
+          const pct = s.value !== null && prev ? Math.round((s.value / prev) * 1000) / 10 : null;
+          return (
+            <li key={s.key}>
+              <span className="gfunnel__label">{s.label ?? s.name}</span>
+              <strong>{s.value === null ? '—' : s.value.toLocaleString('es-AR')}</strong>
+              {i > 0 && <span className="muted">{pct === null ? '—' : `${pct.toLocaleString('es-AR')}%`} {s.of ? `de ${s.ofLabel ?? s.of}` : 'del paso anterior'}</span>}
+            </li>
+          );
+        })}
+      </ol>
+    </>
   );
 }
 

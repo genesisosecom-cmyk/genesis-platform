@@ -6,6 +6,8 @@ export interface SeriesPathPoint {
   x: number;
   y: number;
   key: string;
+  /** false = sin valor en ese punto: la línea se corta ahí (Genesis). */
+  defined?: boolean;
 }
 
 export function computeSeriesPathPoints(
@@ -18,10 +20,12 @@ export function computeSeriesPathPoints(
   return data.map((datum, index) => {
     const xValue = xAccessor(datum);
     const yValue = datum[dataKey];
+    const has = typeof yValue === "number" && Number.isFinite(yValue);
     return {
       x: xScale(xValue) ?? 0,
-      y: typeof yValue === "number" ? (yScale(yValue) ?? 0) : 0,
+      y: has ? (yScale(yValue) ?? 0) : (yScale(0) ?? 0),
       key: String(xValue.getTime?.() ?? index),
+      ...(has ? {} : { defined: false }),
     };
   });
 }
@@ -47,6 +51,7 @@ export function interpolateSeriesPathPoints(
         key: target.key,
         x: source.x + (target.x - source.x) * progress,
         y: source.y + (target.y - source.y) * progress,
+        defined: target.defined,
       };
     }
 
@@ -62,6 +67,7 @@ export function interpolateSeriesPathPoints(
       key: target.key,
       x: anchor.x + (target.x - anchor.x) * progress,
       y: anchor.y + (target.y - anchor.y) * progress,
+      defined: target.defined,
     };
   });
 }
@@ -77,6 +83,7 @@ export function seriesPathFromPoints(
   const generator = d3Line<SeriesPathPoint>()
     .x((point) => point.x)
     .y((point) => point.y)
+    .defined((point) => point.defined !== false)
     .curve(curve);
 
   return fastShapePath(generator, points);
@@ -158,6 +165,10 @@ export function flattenSeriesPath(
     return points;
   }
   const recorder = new PolylineRecorder();
+  points = points.filter((point) => point.defined !== false);
+  if (points.length < 2) {
+    return points;
+  }
   d3Line<SeriesPathPoint>()
     .x((point) => point.x)
     .y((point) => point.y)

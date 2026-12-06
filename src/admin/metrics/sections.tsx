@@ -4,8 +4,8 @@ import { fmtDate } from '../../lib/format';
 import { INVESTMENT_LEVELS } from '../../crm/model';
 import type { AdsMetrics, Summary } from './api';
 import { FUNNEL_STEPS, SUMMARY, SUMMARY_KEY, fmt, trend, type Def } from './defs';
-import { BarList, Funnel, TrendArrow } from './charts';
-import { FunnelGraph, TimeChart } from '../charts';
+import { TrendArrow } from './charts';
+import { BarRank, FunnelSteps, TimeChart } from '../charts';
 import { derive, type MetaState } from './meta';
 
 /** Título de sección con su ⓘ. */
@@ -229,11 +229,11 @@ export function AnswersSection({ m }: { m: AdsMetrics }) {
     <div className="two-col two-col--top">
       <section className="glass panel">
         <h3 className="panel__title"><WithTip tip="Lo que respondieron los registros de pauta sobre su inversión diaria en Meta. Califican: 100 dólares por día o más.">Inversión diaria en Meta</WithTip></h3>
-        <BarList rows={inv.map((r) => ({ label: r.opcion, value: r.leads, sub: sub(r.califican) }))} />
+        <BarRank rows={inv.map((r) => ({ label: r.opcion, value: r.leads, sub: sub(r.califican) }))} />
       </section>
       <section className="glass panel">
         <h3 className="panel__title"><WithTip tip="País según el prefijo del teléfono de los registros de pauta.">País</WithTip></h3>
-        <BarList rows={m.respuestas_pauta.paises.map((r) => ({ label: r.pais, value: r.leads, sub: sub(r.califican) }))} />
+        <BarRank rows={m.respuestas_pauta.paises.map((r) => ({ label: r.pais, value: r.leads, sub: sub(r.califican) }))} />
       </section>
     </div>
   );
@@ -251,13 +251,12 @@ export function AfterSection({ m, team }: { m: AdsMetrics; team: ReactNode }) {
     <>
       <div className="glass panel">
         <h3 className="panel__title"><WithTip tip="De los registros del período, cuántos avanzaron en cada paso del equipo de ventas.">Embudo del equipo</WithTip></h3>
-        <FunnelGraph steps={FUNNEL_STEPS.map((d) => ({ label: d.label, value: e.pasos?.[d.key as keyof typeof e.pasos] ?? 0 }))} />
-        <Funnel steps={FUNNEL_STEPS.map((d) => ({ key: d.key, value: e.pasos?.[d.key as keyof typeof e.pasos] ?? 0, label: <WithTip tip={d.tip}>{d.label}</WithTip> }))} />
+        <FunnelSteps steps={FUNNEL_STEPS.map((d) => ({ key: d.key, name: d.label, value: e.pasos?.[d.key as keyof typeof e.pasos] ?? 0, label: <WithTip tip={d.tip}>{d.label}</WithTip> }))} />
       </div>
       <div className="two-col two-col--top">
         <section className="glass panel">
           <h3 className="panel__title"><WithTip tip="Dónde está cada lead según el tracker de la SDR (incluye los «No cuentan»).">Estado en el tracker</WithTip></h3>
-          <BarList rows={e.estados.map((r) => ({ label: r.estado, value: r.leads }))} />
+          <BarRank rows={e.estados.map((r) => ({ label: r.estado, value: r.leads }))} />
           <p className="muted mx__note">
             <WithTip tip="Etapa del lead en la base (Nuevo o Próximo ciclo si la aplicación no pasó el filtro).">Stage</WithTip>:{' '}
             {e.stages.map((s) => `${s.stage} ${s.leads}`).join(' · ') || '—'}
@@ -265,7 +264,7 @@ export function AfterSection({ m, team }: { m: AdsMetrics; team: ReactNode }) {
         </section>
         <section className="glass panel">
           <h3 className="panel__title"><WithTip tip="Cuántos intentos de contacto (dials) tiene cada lead.">Intentos de contacto</WithTip></h3>
-          <BarList rows={['0', '1', '2', '3', '4+'].map((k) => ({ label: k === '4+' ? '4 o más' : k, value: e.intentos.find((x) => x.intentos === k)?.leads ?? 0 }))} />
+          <BarRank rows={['0', '1', '2', '3', '4+'].map((k) => ({ label: k === '4+' ? '4 o más' : k, value: e.intentos.find((x) => x.intentos === k)?.leads ?? 0 }))} />
         </section>
       </div>
       <h3 className="section-title section-title--sm"><WithTip tip="Métricas de cada SDR y closer (mismo tablero que ven ellos).">Equipo de ventas</WithTip></h3>

@@ -147,7 +147,7 @@ export default function ClientDetailPage() {
                     <h3 className="section-title">Tienda Shopify</h3>
                     <button className="btn btn--ghost btn--sm" onClick={() => setShowStore((v) => !v)}>{showStore ? 'Ocultar' : 'Ver tienda'}</button>
                   </div>
-                  {showStore && <StoreView userId={profile.id} />}
+                  {showStore && <StoreView userId={profile.id} admin />}
                 </>
               )}
 

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BarList, BAD, GOOD, LineChart, SERIES_COLORS } from '../admin/metrics/charts';
+import { BarRank, TimeChart } from '../admin/charts';
 import { Kpi, Pill } from '../admin/ui';
 import InfoTip from '../components/InfoTip';
 import { fmtDateTime, fmtMoney, relativeTime } from '../lib/format';
@@ -24,7 +25,8 @@ function Delta({ pct, range }: { pct: number | null; range: Range }) {
  * La tienda Shopify de un alumno: conexión y tablero.
  * Sin userId es la del usuario logueado (puede conectar); con userId la ve un admin.
  */
-export default function StoreView({ userId }: { userId?: string }) {
+/** `admin`: dentro del panel (ficha del cliente), con los gráficos del panel. */
+export default function StoreView({ userId, admin = false }: { userId?: string; admin?: boolean }) {
   const asAdmin = Boolean(userId);
   const [res, setRes] = useState<StoreResponse | null>(null);
   const [range, setRange] = useState<Range>(30);
@@ -175,16 +177,25 @@ export default function StoreView({ userId }: { userId?: string }) {
           </h3>
           {T.cancelados > 0 && <span className="muted">{T.cancelados} cancelado{T.cancelados > 1 ? 's' : ''} en el período</span>}
         </div>
-        <LineChart days={v.days.map((x) => x.d)} series={[{ name: 'Ventas', color: SERIES_COLORS[1], values: v.days.map((x) => x.ventas) }]} format={short} label={`Ventas por día en ${cur}`} />
+        {admin
+          ? <TimeChart keys={v.days.map((x) => x.d)} series={[{ name: 'Ventas', values: v.days.map((x) => x.ventas) }]} format={short} label={`Ventas por día en ${cur}`} area />
+          : <LineChart days={v.days.map((x) => x.d)} series={[{ name: 'Ventas', color: SERIES_COLORS[1], values: v.days.map((x) => x.ventas) }]} format={short} label={`Ventas por día en ${cur}`} />}
       </section>
 
       <div className="two-col">
         <section className="glass panel">
           <h3 className="panel__title">Productos más vendidos</h3>
-          <BarList
-            rows={v.top.map((p) => ({ label: p.titulo, value: Math.round(p.ingresos), sub: <span className="muted"> · {p.unidades} u.</span> }))}
-            extra={`Ingresos en ${cur}`}
-          />
+          {admin ? (
+            <>
+              <p className="muted">Ingresos en {cur}</p>
+              <BarRank rows={v.top.map((p) => ({ label: p.titulo, value: Math.round(p.ingresos), sub: <span className="muted"> · {p.unidades} u.</span> }))} />
+            </>
+          ) : (
+            <BarList
+              rows={v.top.map((p) => ({ label: p.titulo, value: Math.round(p.ingresos), sub: <span className="muted"> · {p.unidades} u.</span> }))}
+              extra={`Ingresos en ${cur}`}
+            />
+          )}
         </section>
         <section className="glass panel">
           <h3 className="panel__title">Catálogo</h3>

@@ -4,7 +4,7 @@ import { useLiveReload } from '../../lib/realtime';
 import { fmtDate, fmtDateTime } from '../../lib/format';
 import { Kpi, Pill, State } from '../ui';
 import { WithTip } from '../../components/InfoTip';
-import { LineChart, SERIES_COLORS } from './charts';
+import { CHART_COLORS, TimeChart } from '../charts';
 import { fmt } from './defs';
 import { confidence } from './landingTests';
 import {
@@ -25,10 +25,10 @@ const TIPS = {
 
 const fuenteLabel = { manual: 'cargada a mano', merge: 'hora de publicación de la landing', primer_play: 'primer play en vTurb' } as const;
 
-export default function VslSection() {
+export default function VslSection({ launchId }: { launchId: string }) {
   const [fuente, setFuente] = useState<VslData['fuente']>('todas');
-  const q = useAsync(() => fetchVsl(fuente), [fuente]);
-  useLiveReload(['lead_launches'], q.reload, { delayMs: 5000 });
+  const q = useAsync(() => fetchVsl(fuente, launchId), [fuente, launchId]);
+  useLiveReload([{ table: 'lead_launches', filter: `launch_id=eq.${launchId}` }], q.reload, { delayMs: 5000 });
   const [syncing, setSyncing] = useState(false);
   const [syncMsg, setSyncMsg] = useState<string | null>(null);
   const d = q.data;
@@ -74,8 +74,8 @@ export default function VslSection() {
 }
 
 function VslBody({ data }: { data: VslData }) {
-  const { current, previous, sorted } = currentAndPrevious(data.players);
-  if (!current) return <div className="state muted">No hay ningún VSL cargado.</div>;
+  const { current, previous, sorted } = currentAndPrevious(data.players, Boolean(data.launch));
+  if (!current) return <div className="state muted">No hay ningún VSL con datos en este ciclo.</div>;
   const leaks = sorted.filter((p) => p.hasta && (p.plays_despues ?? 0) > 0);
   const t = totalsOf(current);
   const noVturb = !current.sincronizado_at;
@@ -92,7 +92,7 @@ function VslBody({ data }: { data: VslData }) {
       <div className="glass panel">
         <div className="panel__head">
           <h3 className="panel__title">{current.nombre}</h3>
-          <Pill tone="accent">En la landing</Pill>
+          {current.hasta ? <Pill tone="muted">Hasta el {fmtDateTime(current.hasta)}</Pill> : <Pill tone="accent">En la landing</Pill>}
         </div>
         <p className="muted lt__desc">
           Desde el {fmtDateTime(current.desde)} ({fuenteLabel[current.desde_fuente]}). Player {current.player_id}
@@ -308,13 +308,13 @@ function RetentionChart({ players }: { players: VslPlayer[] }) {
     .map((p) => ({ p, r: totalsOf(p).retencion }))
     .filter((x) => x.r)
     .slice(0, 3)
-    .map((x, i) => ({ name: shortName(x.p), color: SERIES_COLORS[i], values: x.r!.curve }));
+    .map((x, i) => ({ name: shortName(x.p), color: CHART_COLORS[i], values: x.r!.curve }));
   if (!series.length) return null;
   const xs = Array.from({ length: 101 }, (_, i) => String(i));
   return (
     <div className="glass panel">
       <h3 className="panel__title"><WithTip tip="% de los que dieron play que sigue mirando en cada punto del video (en % de la duración, para comparar videos de distinto largo). Cada VSL en su período.">Retención del video</WithTip></h3>
-      <LineChart days={xs} series={series} format={(v) => fmt(v, 'pct')} xLabel={(k) => `${k}%`} label="Retención de cada VSL en % del video" />
+      <TimeChart keys={xs} series={series} format={(v) => fmt(v, 'pct')} byIndex keyLabel={(k) => `${k}%`} label="Retención de cada VSL en % del video" height={260} />
     </div>
   );
 }
