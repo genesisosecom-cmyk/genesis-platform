@@ -1,0 +1,337 @@
+/* GENERADO por scripts/gen-admin-light.mjs a partir de src/styles.css: no editar a mano.
+   Modo claro del panel admin: los colores pensados para fondo oscuro, en su versión clara.
+   Lo que está en admin-ui.css se carga después y manda. */
+body.admin-ui--light .field {
+    background: rgba(255, 255, 255, 0.55)
+}
+body.admin-ui--light .field::placeholder {
+    color: rgba(48, 48, 48, 0.5)
+}
+body.admin-ui--light .bar {
+    background: rgba(0, 0, 0, 0.072)
+}
+body.admin-ui--light .login__error {
+    color: #b4400c
+}
+body.admin-ui--light .topbar {
+    background: linear-gradient(to bottom, rgba(255, 255, 255, 0.8), rgba(0, 0, 0, 0))
+}
+body.admin-ui--light .ring__track {
+    stroke: rgba(0, 0, 0, 0.063)
+}
+body.admin-ui--light .player__empty {
+    background: radial-gradient(circle at 70% 20%, rgba(240, 100, 31, 0.18), transparent 60%), #f3f3f3
+}
+body.admin-ui--light .lesson-item:hover {
+    background: rgba(0, 0, 0, 0.04)
+}
+body.admin-ui--light input[type='date'].field {
+    color-scheme: light
+}
+body.admin-ui--light .kpi--warn .kpi__value {
+    color: #b4400c
+}
+body.admin-ui--light .kpi--ok .kpi__value {
+    color: #8a4a1c
+}
+body.admin-ui--light .pill--ok {
+    color: #047b5d
+}
+body.admin-ui--light .pill--warn {
+    color: #b4400c
+}
+body.admin-ui--light .state--error {
+    color: #b4400c
+}
+body.admin-ui--light .table td {
+    border-bottom: 1px solid rgba(0, 0, 0, 0.04)
+}
+body.admin-ui--light .mini-list__item {
+    border-bottom: 1px solid rgba(0, 0, 0, 0.045)
+}
+body.admin-ui--light .modal {
+    background: rgba(255, 255, 255, 0.6)
+}
+body.admin-ui--light .modal__panel {
+    background: #ffffff
+}
+body.admin-ui--light .q-editor__item {
+    background: rgba(0, 0, 0, 0.05)
+}
+body.admin-ui--light .btn--danger {
+    color: #b4400c
+}
+body.admin-ui--light .sf {
+    background: radial-gradient(ellipse 70% 45% at 50% -8%, rgba(240, 100, 31, 0.16), transparent 70%), #f1f1f1
+}
+body.admin-ui--light .sf-progress {
+    background: rgba(0, 0, 0, 0.072)
+}
+body.admin-ui--light .sf-lead {
+    color: rgba(48, 48, 48, 0.9)
+}
+body.admin-ui--light .sf-bullets ul {
+    color: rgba(48, 48, 48, 0.95)
+}
+body.admin-ui--light .sf-help {
+    color: rgba(48, 48, 48, 0.75)
+}
+body.admin-ui--light .sf-input {
+    border-bottom: 1.5px solid rgba(0, 0, 0, 0.162)
+}
+body.admin-ui--light .sf-input::placeholder {
+    color: rgba(48, 48, 48, 0.4)
+}
+body.admin-ui--light .sf-input--date {
+    color-scheme: light
+}
+body.admin-ui--light .sf-opt {
+    border: 1px solid rgba(0, 0, 0, 0.126);
+    background: rgba(0, 0, 0, 0.04)
+}
+body.admin-ui--light .sf-opt__key {
+    border: 1px solid rgba(0, 0, 0, 0.225)
+}
+body.admin-ui--light .sf-scale__opt {
+    border: 1px solid rgba(0, 0, 0, 0.126);
+    background: rgba(0, 0, 0, 0.04)
+}
+body.admin-ui--light .sf-error {
+    color: #b4400c
+}
+body.admin-ui--light .sf-back {
+    border: 1px solid rgba(0, 0, 0, 0.144);
+    background: rgba(255, 255, 255, 0.8)
+}
+body.admin-ui--light input[type='time'].field {
+    color-scheme: light
+}
+body.admin-ui--light * {
+    scrollbar-color: rgba(0, 0, 0, 0.072) transparent
+}
+body.admin-ui--light ::-webkit-scrollbar-thumb {
+    background: rgba(0, 0, 0, 0.063)
+}
+body.admin-ui--light .plan__warn {
+    color: #b4400c
+}
+body.admin-ui--light .discord {
+    color: #4b55c7
+}
+body.admin-ui--light .cms__lesson {
+    border-bottom: 1px solid rgba(0, 0, 0, 0.04)
+}
+body.admin-ui--light .fin-note {
+    color: #9a3c0e
+}
+body.admin-ui--light .field--month {
+    color-scheme: light
+}
+body.admin-ui--light .mpick__pop {
+    background: #ffffff;
+    box-shadow: 0 18px 40px rgba(26, 26, 26, 0.193)
+}
+body.admin-ui--light .res-editor__item {
+    background: rgba(0, 0, 0, 0.05)
+}
+body.admin-ui--light .cms__group--section {
+    background: rgba(0, 0, 0, 0.045)
+}
+body.admin-ui--light .lp-nav__inner {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0.72))
+}
+body.admin-ui--light .lp-nav__progress {
+    background: rgba(0, 0, 0, 0.04);
+    border: 1px solid rgba(0, 0, 0, 0.045)
+}
+body.admin-ui--light .lp-item {
+    color: rgba(48, 48, 48, 0.81)
+}
+body.admin-ui--light .lp-item:hover {
+    background: rgba(0, 0, 0, 0.04)
+}
+body.admin-ui--light .lp-item__state {
+    border: 1px solid rgba(0, 0, 0, 0.126)
+}
+body.admin-ui--light .lp-player {
+    background: linear-gradient(135deg, rgba(240, 100, 31, 0.55), rgba(0, 0, 0, 0.054) 40%, rgba(0, 0, 0, 0.04) 70%, rgba(240, 100, 31, 0.3));
+    box-shadow: 0 50px 120px -50px rgba(240, 100, 31, 0.55), 0 30px 60px -30px rgba(26, 26, 26, 0.2)
+}
+body.admin-ui--light .lp-player .player__empty {
+    background: radial-gradient(circle at 70% 20%, rgba(240, 100, 31, 0.2), transparent 60%), #f3f3f3
+}
+body.admin-ui--light .lp-about p {
+    color: rgba(48, 48, 48, 0.9)
+}
+body.admin-ui--light .btn--wa {
+    color: #047b5d
+}
+body.admin-ui--light .text-warn {
+    color: #b4400c
+}
+body.admin-ui--light .kv__row {
+    border-bottom: 1px solid rgba(0, 0, 0, 0.04)
+}
+body.admin-ui--light .timeline__item--resultado::before {
+    background: #047b5d
+}
+body.admin-ui--light .timeline__item--nota::before {
+    background: #8a4a1c
+}
+body.admin-ui--light .text-ok {
+    color: #047b5d
+}
+body.admin-ui--light .dot {
+    background: #b4400c
+}
+body.admin-ui--light .sched__opt {
+    background: rgba(0, 0, 0, 0.04)
+}
+body.admin-ui--light .sched__other input {
+    color-scheme: light
+}
+body.admin-ui--light .agent {
+    background: rgba(0, 0, 0, 0.04)
+}
+body.admin-ui--light .cal__call {
+    background: rgba(0, 0, 0, 0.04)
+}
+body.admin-ui--light .cal__call--ok {
+    border-left-color: #047b5d
+}
+body.admin-ui--light .cal__call--warn {
+    border-left-color: #b4400c
+}
+body.admin-ui--light .funnel__bar {
+    background: rgba(0, 0, 0, 0.045)
+}
+body.admin-ui--light .rail {
+    background: #ebebeb
+}
+body.admin-ui--light .rail__item:hover {
+    background: rgba(0, 0, 0, 0.045)
+}
+body.admin-ui--light .rail__item.active {
+    background: #ffffff;
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.36), 0 6px 18px rgba(240, 100, 31, 0.22)
+}
+body.admin-ui--light .rail__logo {
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.126) inset, 0 4px 14px rgba(240, 100, 31, 0.45)
+}
+body.admin-ui--light .rail__avatar {
+    border: 1px solid rgba(0, 0, 0, 0.162)
+}
+body.admin-ui--light .rail__menu-item:hover {
+    background: rgba(0, 0, 0, 0.054)
+}
+body.admin-ui--light .rail__scrim {
+    background: rgba(255, 255, 255, 0.55)
+}
+body.admin-ui--light .admin__main {
+    background: radial-gradient(60% 48% at 50% 112%, rgba(255, 150, 90, 0.62) 0%, rgba(240, 100, 31, 0.36) 30%, rgba(150, 55, 15, 0.14) 58%, rgba(0, 0, 0, 0) 78%) fixed,
+    linear-gradient(180deg, #080605 0%, #090705 60%, #120a06 100%) fixed
+}
+body.admin-ui--light .empty__tile {
+    color: #8a4a1c;
+    background: radial-gradient(circle at 50% 40%, #ffffff, #ffffff 70%);
+    border: 1px solid rgba(0, 0, 0, 0.18);
+    box-shadow: 0 0 0 1px rgba(26, 26, 26, 0.2) inset, 0 18px 50px rgba(26, 26, 26, 0.193), 0 0 60px rgba(240, 100, 31, 0.14)
+}
+body.admin-ui--light .tstatus--todo {
+    --tc: #8a6100
+}
+body.admin-ui--light .tstatus--doing {
+    --tc: #005bd3
+}
+body.admin-ui--light .tstatus--review {
+    --tc: #6b46c1
+}
+body.admin-ui--light .tstatus--done {
+    --tc: #047b5d
+}
+body.admin-ui--light .tstatus--blocked {
+    --tc: #c70a24
+}
+body.admin-ui--light .tcol {
+    background: rgba(0, 0, 0, 0.04)
+}
+body.admin-ui--light .infotip__bubble {
+    background: #ffffff;
+    box-shadow: 0 12px 32px rgba(26, 26, 26, 0.175)
+}
+body.admin-ui--light .tm__kpi {
+    background: rgba(0, 0, 0, 0.04)
+}
+body.admin-ui--light .dials__btn--ok {
+    color: #8a4a1c
+}
+body.admin-ui--light .chart__grid {
+    stroke: rgba(0, 0, 0, 0.054)
+}
+body.admin-ui--light .chart__cross {
+    stroke: rgba(0, 0, 0, 0.315)
+}
+body.admin-ui--light .chart__tip {
+    background: #ffffff;
+    box-shadow: 0 10px 24px rgba(26, 26, 26, 0.158)
+}
+body.admin-ui--light .barlist__track {
+    background: rgba(0, 0, 0, 0.045)
+}
+body.admin-ui--light .funnel__track {
+    background: rgba(0, 0, 0, 0.045)
+}
+body.admin-ui--light .mx__daytable th {
+    background: #ffffff
+}
+body.admin-ui--light .mx__daytable th:first-child,
+body.admin-ui--light .mx__daytable td:first-child {
+    background: #ffffff
+}
+body.admin-ui--light .mx__notice code,
+body.admin-ui--light .mx__note code {
+    background: rgba(0, 0, 0, 0.054)
+}
+body.admin-ui--light .mx__total td {
+    background: rgba(0, 0, 0, 0.04)
+}
+body.admin-ui--light .onb__bar {
+    background: rgba(0, 0, 0, 0.054)
+}
+body.admin-ui--light .onb-answers__item {
+    border-bottom: 1px solid rgba(0, 0, 0, 0.045)
+}
+body.admin-ui--light .onb-steps span {
+    background: rgba(0, 0, 0, 0.09)
+}
+body.admin-ui--light .eboard .eboard__done {
+    --tc: rgba(0, 0, 0, 0.315)
+}
+body.admin-ui--light .cpiece {
+    background: rgba(0, 0, 0, 0.04)
+}
+body.admin-ui--light .cpiece--publicado {
+    border-left-color: #047b5d
+}
+body.admin-ui--light .admin--open .fpick {
+    background: rgba(0, 0, 0, 0.04)
+}
+body.admin-ui--light .fpick:hover,
+body.admin-ui--light .fpick.is-open {
+    background: rgba(0, 0, 0, 0.045)
+}
+body.admin-ui--light .fmenu {
+    background: #ffffff
+}
+body.admin-ui--light .fmenu__item:hover {
+    background: rgba(0, 0, 0, 0.054)
+}
+body.admin-ui--light .store-steps em {
+    background: rgba(0, 0, 0, 0.045)
+}
+body.admin-ui--light .store-code {
+    background: rgba(0, 0, 0, 0.063)
+}
+body.admin-ui--light .store-warn strong {
+    color: #b4400c
+}

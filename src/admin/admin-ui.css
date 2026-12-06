@@ -1,0 +1,576 @@
+/* =====================================================================
+   Panel de admin con el lenguaje del admin de Shopify (Polaris):
+   Inter con base de 13px/20px y pesos 450 · 550 · 650, cards sólidas
+   de radio 12px con sombra corta, controles de 32px con radio 8px y bisel,
+   badges de estado, tablas densas y navegación lateral de 240px.
+   Colores: los de Genesis (fondos oscuros cálidos y naranja #f0641f).
+
+   Todo cuelga de body.admin-ui (lo pone AdminLayout), así también alcanza
+   a los modales, menús y burbujas que se montan en <body> con un portal.
+   ===================================================================== */
+body.admin-ui {
+  /* Superficies */
+  --p-bg: #110e0b;
+  --p-nav: #0a0806;
+  --p-surface: #1a1613;
+  --p-surface-2: #211c18;
+  --p-surface-3: #2a241f;
+  --p-surface-inverse: #f3ece6;
+  --p-border: #2c2520;
+  --p-border-2: #241e1a;
+  --p-border-input: #6e655e;
+  /* Texto */
+  --p-text: #f3ece6;
+  --p-text-2: #aaa29b;
+  /* Acción primaria y foco: el naranja de Genesis */
+  --p-brand: #f0641f;
+  --p-brand-hover: #ff7633;
+  --p-on-brand: #1a0a02;
+  /* Estados: fill · surface · text */
+  --p-success-surface: rgba(54, 186, 120, 0.16);
+  --p-success-text: #7fdcaa;
+  --p-warning-surface: rgba(255, 184, 0, 0.15);
+  --p-warning-text: #ffd27a;
+  --p-critical-fill: #e5484d;
+  --p-critical-surface: rgba(229, 72, 77, 0.16);
+  --p-critical-text: #ff9b9b;
+  --p-info-surface: rgba(110, 170, 255, 0.15);
+  --p-info-text: #a9cbff;
+  /* Sombras (tinte negro, cortas) y bisel de botones */
+  --p-shadow-card: 0 1px 0 0 rgba(255, 255, 255, 0.04) inset, 0 1px 2px rgba(0, 0, 0, 0.45);
+  --p-shadow-pop: 0 8px 16px -4px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.06);
+  --p-shadow-modal: 0 20px 40px -8px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.07);
+  --p-bevel: 0 -1px 0 0 rgba(0, 0, 0, 0.55) inset, 0 0 0 1px rgba(255, 255, 255, 0.1) inset, 0 1px 0 0 rgba(255, 255, 255, 0.07) inset;
+  --p-bevel-brand: 0 -1px 0 1px rgba(0, 0, 0, 0.28) inset, 0 0 0 1px #c84f12 inset, 0 1px 0 0 rgba(255, 255, 255, 0.32) inset;
+  --p-ease: cubic-bezier(0.25, 0.1, 0.25, 1);
+  /* Capas sobre las superficies */
+  --p-row-hover: rgba(255, 255, 255, 0.03);
+  --p-fill-1: rgba(255, 255, 255, 0.04);
+  --p-hover: rgba(255, 255, 255, 0.055);
+  --p-fill-2: rgba(255, 255, 255, 0.075);
+  --p-selected: rgba(255, 255, 255, 0.1);
+  --p-nav-active: rgba(255, 255, 255, 0.09);
+  --p-nav-active-shadow: none;
+  --p-field-bg: #0f0c0a;
+  --p-btn-hover: #332c26;
+  --p-btn-active: #1f1a16;
+  --p-press-shadow: 0 1px 2px rgba(0, 0, 0, 0.6) inset;
+  --p-placeholder: #81786f;
+  --p-border-input-hover: #8a817a;
+  --p-accent-text: #ffa36f;
+  --p-link: #f0641f;
+  --p-overlay: rgba(0, 0, 0, 0.62);
+  --p-tip-bg: #2c2520;
+  --p-tip-text: #f3ece6;
+  --p-chart-grid: rgba(255, 255, 255, 0.07);
+  color-scheme: dark;
+
+  /* Las variables de siempre, con los valores del panel */
+  --bg: var(--p-bg);
+  --text: var(--p-text);
+  --muted: var(--p-text-2);
+  --line: var(--p-border);
+  --glass: var(--p-surface);
+  --glass-hover: var(--p-surface-2);
+  --radius: 12px;
+
+  background: var(--p-bg);
+  font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 450;
+  font-feature-settings: 'cv11', 'ss01';
+}
+body.admin-ui ::selection { background: var(--p-brand); color: var(--p-on-brand); }
+body.admin-ui strong, body.admin-ui b { font-weight: 650; }
+
+/* ---------- Tipografía (escala de Polaris) ---------- */
+body.admin-ui .eyebrow { font-size: 12px; line-height: 16px; font-weight: 550; letter-spacing: 0; text-transform: none; color: var(--p-text-2); }
+body.admin-ui .section-title { margin: 32px 0 12px; font-size: 14px; line-height: 20px; font-weight: 650; letter-spacing: 0; text-transform: none; color: var(--p-text); }
+body.admin-ui .section-title--sm { margin: 20px 0 8px; font-size: 13px; }
+body.admin-ui .page__title { font-size: 20px; line-height: 24px; font-weight: 650; letter-spacing: -0.2px; }
+body.admin-ui .page__title--sm { font-size: 20px; }
+body.admin-ui .page__lead { color: var(--p-text-2); }
+body.admin-ui .panel__title { font-size: 14px; line-height: 20px; font-weight: 650; }
+body.admin-ui .modal__title { font-size: 14px; line-height: 20px; font-weight: 650; }
+body.admin-ui .empty__title { font-size: 14px; font-weight: 650; letter-spacing: 0; }
+body.admin-ui .empty__text { font-size: 13px; }
+body.admin-ui .muted { color: var(--p-text-2); }
+body.admin-ui .link { color: var(--p-link); font-size: 13px; font-weight: 550; }
+body.admin-ui .back { font-size: 13px; font-weight: 550; margin-bottom: 12px; }
+body.admin-ui .back:hover { color: var(--p-text); }
+
+/* Números grandes: pesos fuertes en vez de livianos */
+body.admin-ui .kpi__value,
+body.admin-ui .stat__value,
+body.admin-ui .goal__cash,
+body.admin-ui .lt__big,
+body.admin-ui .ring__number { font-weight: 650; letter-spacing: -0.3px; }
+body.admin-ui .cms__num { font-size: 15px; font-weight: 650; }
+body.admin-ui .cms__title strong { font-size: 14px; font-weight: 650; }
+body.admin-ui .detail-head .page__title { margin: 4px 0 8px; }
+
+/* Rótulos que eran versalitas espaciadas: sentence case, 12px/550 */
+body.admin-ui .badge,
+body.admin-ui .form-section,
+body.admin-ui .plan__head,
+body.admin-ui .cms__section-title,
+body.admin-ui .sched__label,
+body.admin-ui .cal__head,
+body.admin-ui .rates__head,
+body.admin-ui .tm__group-title,
+body.admin-ui .onb-answers__title,
+body.admin-ui .rphase,
+body.admin-ui .cweek__label,
+body.admin-ui .fmenu__title {
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 550;
+  letter-spacing: 0;
+  text-transform: none;
+}
+body.admin-ui .tm__group-title,
+body.admin-ui .onb-answers__title,
+body.admin-ui .rphase { color: var(--p-text); font-weight: 650; }
+body.admin-ui .answers__item dt { font-size: 12px; font-weight: 650; letter-spacing: 0; color: var(--p-text-2); margin-bottom: 4px; }
+body.admin-ui .answers__item dd { font-size: 13px; line-height: 20px; }
+
+/* ---------- Shell: navegación lateral + página ---------- */
+body.admin-ui .admin { --rail-w: 60px; background: var(--p-bg); }
+body.admin-ui .admin--open { --rail-w: 240px; }
+
+body.admin-ui .rail {
+  gap: 2px;
+  padding: 12px 8px;
+  background: var(--p-nav);
+  border-right: 1px solid var(--p-border-2);
+}
+body.admin-ui .rail__sep { background: var(--p-border-2); margin: 6px 4px; }
+body.admin-ui .rail__item {
+  height: 32px;
+  gap: 8px;
+  padding: 0 10px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--p-text-2);
+  transition: background 0.1s var(--p-ease), color 0.1s var(--p-ease);
+}
+body.admin-ui .rail__item svg { width: 18px; height: 18px; }
+body.admin-ui .rail__item:hover { color: var(--p-text); background: var(--p-hover); }
+body.admin-ui .rail__item.active { color: var(--p-text); background: var(--p-nav-active); box-shadow: var(--p-nav-active-shadow); font-weight: 650; }
+body.admin-ui .rail__item.active svg { color: var(--p-brand); }
+body.admin-ui .rail__label { font-size: 13px; }
+body.admin-ui .rail__toggle { color: var(--p-text-2); }
+body.admin-ui .rail__brand { gap: 10px; padding: 4px 6px; margin-bottom: 8px; }
+body.admin-ui .rail__logo {
+  width: 28px; height: 28px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--p-on-brand);
+  background: var(--p-brand);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.18) inset;
+}
+body.admin-ui .rail__brand-name { font-size: 13px; font-weight: 650; line-height: 16px; }
+body.admin-ui .rail__brand-name small { font-size: 12px; font-weight: 450; color: var(--p-text-2); }
+body.admin-ui .rail__nav { gap: 8px; }
+body.admin-ui .admin--open .rail__nav { gap: 12px; }
+body.admin-ui .rail__group { gap: 1px; }
+body.admin-ui .rail__group-title { font-size: 12px; font-weight: 550; letter-spacing: 0; text-transform: none; color: var(--p-text-2); padding: 0 10px; }
+body.admin-ui .admin--open .rail__group-title,
+body.admin-ui .admin--mobile-open .rail__group-title { height: 22px; line-height: 22px; }
+body.admin-ui .rail__bottom { border-top-color: var(--p-border-2); padding-top: 8px; gap: 2px; }
+body.admin-ui .rail__avatar {
+  width: 24px; height: 24px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 650;
+  color: var(--p-on-brand);
+  background: #ffb48a;
+  border: none;
+}
+body.admin-ui .rail__who { font-weight: 550; }
+body.admin-ui .rail__menu { padding: 6px; gap: 2px; border-radius: 12px; background: var(--p-surface); border: none; box-shadow: var(--p-shadow-pop); }
+body.admin-ui .rail__menu-email { padding: 6px 8px; }
+body.admin-ui .rail__menu-item { padding: 6px 8px; font-size: 13px; font-weight: 550; }
+body.admin-ui .rail__menu-item:hover { background: var(--p-hover); }
+
+/* Selector de funnel: como la tarjeta de tienda de Shopify */
+body.admin-ui .fpick { padding: 4px; margin-bottom: 8px; border-radius: 10px; }
+body.admin-ui .admin--open .fpick,
+body.admin-ui .admin--mobile-open .fpick { padding: 6px 8px; border-color: transparent; background: var(--p-fill-1); }
+body.admin-ui .fpick:hover,
+body.admin-ui .fpick.is-open { border-color: transparent; background: var(--p-fill-2); }
+body.admin-ui .fpick__icon { width: 28px; height: 28px; border-radius: 8px; border: none; }
+body.admin-ui .fpick__name { font-size: 13px; font-weight: 650; }
+body.admin-ui .fpick__text small { font-size: 12px; }
+body.admin-ui .fmenu { padding: 6px; border-radius: 12px; background: var(--p-surface); border: none; box-shadow: var(--p-shadow-pop); }
+body.admin-ui .fmenu__title { padding: 8px 8px 4px; color: var(--p-text-2); }
+body.admin-ui .fmenu__item { padding: 6px 8px; border-radius: 8px; }
+body.admin-ui .fmenu__name { font-size: 13px; font-weight: 550; }
+body.admin-ui .fmenu__item small { font-size: 12px; }
+body.admin-ui .fmenu__item.is-on { color: var(--p-text); background: var(--p-fill-2); }
+
+/* Página: plana, sin resplandor, con ancho máximo centrado */
+body.admin-ui .admin__main { background: var(--p-bg); }
+body.admin-ui .admin__top,
+body.admin-ui .admin__content { width: 100%; max-width: 1280px; margin: 0 auto; }
+body.admin-ui .admin__top { gap: 12px; padding: 24px clamp(16px, 3vw, 32px) 0; }
+body.admin-ui .admin__top .eyebrow { display: block; }
+body.admin-ui .admin__title { margin-top: 2px; font-size: 20px; line-height: 24px; font-weight: 650; letter-spacing: -0.2px; }
+body.admin-ui .admin__scope { margin-top: 4px; font-size: 12px; line-height: 16px; }
+body.admin-ui .admin__content { padding: 20px clamp(16px, 3vw, 32px) 64px; }
+body.admin-ui .fade-in { animation-duration: 0.25s; }
+
+/* ---------- Cards ---------- */
+body.admin-ui .glass {
+  background: var(--p-surface);
+  border: 1px solid var(--p-border-2);
+  border-radius: 12px;
+  box-shadow: var(--p-shadow-card);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  transition: background 0.15s var(--p-ease), border-color 0.15s var(--p-ease);
+}
+body.admin-ui a.glass:hover { transform: none; background: var(--p-surface-2); border-color: var(--p-border); }
+body.admin-ui .panel { padding: 16px; gap: 12px; }
+body.admin-ui .kpi { padding: 16px; gap: 4px; }
+body.admin-ui .kpi .eyebrow { font-size: 13px; line-height: 20px; color: var(--p-text); }
+body.admin-ui .kpi__value { font-size: 20px; line-height: 28px; }
+body.admin-ui .kpi__hint { font-size: 12px; line-height: 16px; }
+body.admin-ui .kpi--warn .kpi__value { color: var(--p-warning-text); }
+body.admin-ui .kpi--ok .kpi__value { color: var(--p-success-text); }
+body.admin-ui .kpis { gap: 12px; margin-bottom: 16px; }
+body.admin-ui .two-col { gap: 16px; margin-top: 16px; }
+body.admin-ui .two-col--top { margin-top: 0; }
+body.admin-ui .stack { gap: 16px; }
+body.admin-ui .toolbar { margin-bottom: 16px; gap: 12px; }
+body.admin-ui .filters { gap: 8px; margin-bottom: 16px; }
+body.admin-ui .detail-head { margin-bottom: 16px; }
+body.admin-ui .side-panel { top: 16px; }
+body.admin-ui .tm__kpi { border-radius: 12px; background: var(--p-surface-2); border-color: var(--p-border-2); }
+body.admin-ui .fcard { padding: 16px; border-radius: 12px; }
+body.admin-ui .fcard:hover { border-color: var(--p-border); }
+body.admin-ui .sop:hover,
+body.admin-ui .tool-card--btn:hover { transform: none; border-color: var(--p-border); }
+
+/* Listas tipo «Configuración»: filas con divisor */
+body.admin-ui .mini-list__item { padding: 8px 0; font-size: 13px; border-bottom-color: var(--p-border-2); }
+body.admin-ui .mini-list__item:hover { color: var(--p-text); }
+body.admin-ui .kv__row { padding: 8px 0; font-size: 13px; border-bottom-color: var(--p-border-2); }
+
+/* ---------- Botones (32px, radio 8px, bisel) ---------- */
+body.admin-ui .btn {
+  min-height: 32px;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: none;
+  background: var(--p-surface-3);
+  color: var(--p-text);
+  box-shadow: var(--p-bevel);
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 550;
+  transition: background 0.1s var(--p-ease), box-shadow 0.1s var(--p-ease), color 0.1s var(--p-ease);
+}
+body.admin-ui .btn:hover:not(:disabled) { background: var(--p-btn-hover); filter: none; }
+body.admin-ui .btn:active:not(:disabled) { background: var(--p-btn-active); box-shadow: var(--p-press-shadow); }
+body.admin-ui .btn--ghost:hover { color: var(--p-text); border-color: transparent; }
+body.admin-ui .btn--primary,
+body.admin-ui .btn--pill {
+  background: var(--p-brand);
+  color: var(--p-on-brand);
+  box-shadow: var(--p-bevel-brand);
+  font-weight: 650;
+}
+body.admin-ui .btn--primary:hover:not(:disabled),
+body.admin-ui .btn--pill:hover:not(:disabled) { background: var(--p-brand-hover); box-shadow: var(--p-bevel-brand); }
+body.admin-ui .btn--primary:active:not(:disabled),
+body.admin-ui .btn--pill:active:not(:disabled) { background: #d9571a; box-shadow: 0 2px 2px rgba(0, 0, 0, 0.35) inset; }
+body.admin-ui .btn--done { color: var(--p-success-text); background: var(--p-success-surface); box-shadow: none; }
+body.admin-ui .btn--danger { color: var(--p-critical-text); }
+body.admin-ui .btn--danger:hover:not(:disabled) { background: var(--p-critical-surface); }
+body.admin-ui .btn--sm { min-height: 28px; padding: 4px 10px; font-size: 12px; line-height: 20px; }
+body.admin-ui .btn--lg { min-height: 36px; padding: 8px 16px; font-size: 13px; }
+body.admin-ui .btn:disabled { opacity: 0.5; }
+body.admin-ui .btn:focus-visible,
+body.admin-ui .icon-btn:focus-visible,
+body.admin-ui .rail__item:focus-visible,
+body.admin-ui .chip:focus-visible,
+body.admin-ui .tabs__link:focus-visible,
+body.admin-ui .seg__opt:focus-visible { outline: 2px solid var(--p-brand); outline-offset: 1px; }
+
+body.admin-ui .icon-btn {
+  width: 32px; height: 32px;
+  border: none;
+  border-radius: 8px;
+  color: var(--p-text-2);
+  background: transparent;
+}
+body.admin-ui .icon-btn:hover { color: var(--p-text); background: var(--p-fill-2); border-color: transparent; }
+body.admin-ui .modal__head .icon-btn { width: 28px; height: 28px; font-size: 12px; }
+
+/* ---------- Campos (32px, radio 8px, borde de control) ---------- */
+body.admin-ui .field {
+  min-height: 32px;
+  padding: 5px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--p-border-input);
+  background: var(--p-field-bg);
+  color: var(--p-text);
+  font-size: 13px;
+  line-height: 20px;
+  transition: border-color 0.1s var(--p-ease), background 0.1s var(--p-ease);
+}
+body.admin-ui .field:hover { border-color: var(--p-border-input-hover); }
+body.admin-ui .field::placeholder { color: var(--p-placeholder); }
+body.admin-ui .field:focus { border-color: var(--p-border-input); box-shadow: none; outline: 2px solid var(--p-brand); outline-offset: 1px; }
+body.admin-ui .field--search { max-width: 260px; padding: 5px 12px 5px 32px; border-radius: 8px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 20 20' fill='none' stroke='%23aaa29b' stroke-width='1.6'%3E%3Ccircle cx='9' cy='9' r='5.5'/%3E%3Cpath d='m13 13 3.5 3.5' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: 10px 50%; }
+body.admin-ui .field--select,
+body.admin-ui select.field {
+  appearance: none;
+  -webkit-appearance: none;
+  padding: 5px 32px 5px 12px;
+  border-radius: 8px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 20 20' fill='none' stroke='%23aaa29b' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 8 3-3 3 3M7 12l3 3 3-3'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 8px center;
+}
+body.admin-ui .field--area { min-height: 80px; padding: 6px 12px; }
+body.admin-ui .field--month { border-radius: 8px; padding: 5px 12px; }
+body.admin-ui .commission-add .field--select { border-radius: 8px; }
+body.admin-ui .afield { gap: 4px; }
+body.admin-ui .afield__label { font-size: 13px; line-height: 20px; font-weight: 450; color: var(--p-text); }
+body.admin-ui .aform { gap: 12px 16px; }
+body.admin-ui .aform__note,
+body.admin-ui .q__help { font-size: 12px; line-height: 16px; color: var(--p-text-2); }
+body.admin-ui .check { font-size: 13px; }
+body.admin-ui .check input { width: 16px; height: 16px; accent-color: var(--p-brand); }
+body.admin-ui .dropzone { border-radius: 12px; font-size: 13px; border-color: var(--p-border-input); }
+body.admin-ui .gen-box,
+body.admin-ui .q-editor__item { border-radius: 12px; border-color: var(--p-border); }
+body.admin-ui .q-editor__item { background: var(--p-surface-2); }
+body.admin-ui .link-box { border-radius: 8px; }
+
+/* ---------- Pestañas, chips y segmentos: pastillas como en Shopify ---------- */
+body.admin-ui .tabs { gap: 4px; margin-bottom: 16px; padding-bottom: 0; border-bottom: none; }
+body.admin-ui .tabs__link,
+body.admin-ui .tabs__btn {
+  padding: 6px 12px;
+  margin: 0;
+  border: none;
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 550;
+  color: var(--p-text-2);
+  background: transparent;
+  transition: background 0.1s var(--p-ease), color 0.1s var(--p-ease);
+}
+body.admin-ui .tabs__link:hover,
+body.admin-ui .tabs__btn:hover { color: var(--p-text); background: var(--p-hover); }
+body.admin-ui .tabs__link.active,
+body.admin-ui .tabs__btn.active,
+body.admin-ui .tabs__btn.is-active,
+body.admin-ui .tabs__btn.is-on { color: var(--p-text); background: var(--p-selected); border-bottom: none; }
+
+body.admin-ui .chip {
+  padding: 6px 12px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 550;
+  color: var(--p-text-2);
+  transition: background 0.1s var(--p-ease), color 0.1s var(--p-ease);
+}
+body.admin-ui .chip:hover { color: var(--p-text); background: var(--p-hover); }
+body.admin-ui .chip.is-active { color: var(--p-text); background: var(--p-selected); border: none; }
+body.admin-ui .chip--sm { padding: 4px 10px; font-size: 12px; }
+body.admin-ui .chips { gap: 4px; }
+
+body.admin-ui .seg { gap: 2px; padding: 2px; border: none; border-radius: 10px; background: var(--p-hover); }
+body.admin-ui .seg__opt { padding: 4px 10px; border-radius: 8px; font-size: 13px; font-weight: 550; color: var(--p-text-2); }
+body.admin-ui .seg__opt + .seg__opt { border-left: none; }
+body.admin-ui .seg__opt.is-on { color: var(--p-text); background: var(--p-surface-3); box-shadow: var(--p-bevel); }
+body.admin-ui .tm__range .seg__opt:nth-child(n + 3) { border-top: none; }
+
+body.admin-ui .mpick__pop { border-radius: 12px; background: var(--p-surface); box-shadow: var(--p-shadow-pop); }
+body.admin-ui .mpick__m { border-radius: 8px; border: none; background: var(--p-fill-1); }
+body.admin-ui .mpick__m.is-on { color: var(--p-on-brand); background: var(--p-brand); }
+body.admin-ui .fin-cat { border-radius: 8px; border: none; background: var(--p-hover); font-size: 12px; font-weight: 550; }
+
+/* ---------- Badges de estado ---------- */
+body.admin-ui .pill,
+body.admin-ui .tchip,
+body.admin-ui .badge {
+  gap: 4px;
+  padding: 2px 8px;
+  border: none;
+  border-radius: 8px;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 550;
+  background: var(--p-fill-2);
+  color: var(--p-text);
+}
+body.admin-ui .pill--ok { color: var(--p-success-text); background: var(--p-success-surface); }
+body.admin-ui .pill--warn { color: var(--p-warning-text); background: var(--p-warning-surface); }
+body.admin-ui .pill--accent,
+body.admin-ui .badge { color: var(--p-accent-text); background: rgba(240, 100, 31, 0.16); }
+body.admin-ui .pill--muted,
+body.admin-ui .badge--soft { color: var(--p-text-2); background: var(--p-fill-2); }
+body.admin-ui .tpill { padding: 2px 8px; border: none; border-radius: 8px; font-size: 12px; line-height: 16px; font-weight: 550; }
+body.admin-ui .text-warn,
+body.admin-ui .plan__warn,
+body.admin-ui .state--error { color: var(--p-critical-text); }
+
+/* ---------- Tablas (índice de Shopify) ---------- */
+body.admin-ui .table { font-size: 13px; line-height: 20px; }
+body.admin-ui .table th {
+  padding: 8px 12px;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 550;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--p-text-2);
+  background: var(--p-surface-2);
+  border-bottom: 1px solid var(--p-border-2);
+}
+body.admin-ui .table th:first-child { border-top-left-radius: 11px; }
+body.admin-ui .table th:last-child { border-top-right-radius: 11px; }
+body.admin-ui .table td { padding: 8px 12px; border-bottom: 1px solid var(--p-border-2); }
+body.admin-ui .table__row:hover { background: var(--p-row-hover); }
+body.admin-ui .glass.table-wrap { padding: 0; }
+body.admin-ui .cell-sub { font-size: 12px; line-height: 16px; }
+body.admin-ui .mx__daytable th,
+body.admin-ui .mx__daytable th:first-child,
+body.admin-ui .mx__daytable td:first-child { background: var(--p-surface-2); }
+
+/* ---------- Modales (620px, encabezado y pie con divisor) ---------- */
+body.admin-ui .modal { background: var(--p-overlay); backdrop-filter: none; -webkit-backdrop-filter: none; }
+body.admin-ui .modal__panel { max-width: 620px; border-radius: 16px; border: none; background: var(--p-surface); box-shadow: var(--p-shadow-modal); overflow: hidden; }
+body.admin-ui .modal__panel--wide { max-width: 860px; }
+body.admin-ui .modal__head { padding: 12px 16px; background: var(--p-surface-2); border-bottom: 1px solid var(--p-border-2); }
+body.admin-ui .modal__body { padding: 16px; }
+body.admin-ui .modal__body .section-title { margin: 24px 0 8px; }
+body.admin-ui .aform__actions { gap: 8px; }
+
+/* ---------- Burbujas, tooltips y gráficos ---------- */
+body.admin-ui .infotip__bubble,
+body.admin-ui .chart__tip { border-radius: 8px; border: none; background: var(--p-tip-bg); color: var(--p-tip-text); box-shadow: var(--p-shadow-pop); font-size: 12px; line-height: 16px; }
+body.admin-ui .chart__grid { stroke: var(--p-chart-grid); }
+body.admin-ui .chart__axis { font-size: 11px; }
+body.admin-ui .barlist__bar,
+body.admin-ui .funnel__bar { background: var(--p-brand); }
+body.admin-ui .barlist__track,
+body.admin-ui .funnel__track,
+body.admin-ui .bar { background: var(--p-fill-2); }
+body.admin-ui .bar__fill { background: var(--p-brand); }
+
+/* ---------- Estado vacío (simple: ícono, título, acción) ---------- */
+body.admin-ui .empty { gap: 12px; padding: 56px 16px; }
+body.admin-ui .empty__tile { width: 56px; height: 56px; border-radius: 12px; color: var(--p-text-2); background: var(--p-surface-2); border: none; box-shadow: var(--p-bevel); }
+body.admin-ui .empty__tile svg { width: 28px; height: 28px; filter: none; }
+body.admin-ui .spinner { width: 20px; height: 20px; border-width: 2px; }
+
+/* ---------- Tareas y tableros ---------- */
+body.admin-ui .tcol { border-radius: 12px; border-color: var(--p-border-2); background: var(--p-surface-2); }
+body.admin-ui .tcol__head { font-size: 13px; font-weight: 650; }
+body.admin-ui .tcard { border-radius: 10px; }
+body.admin-ui .tcard__title { font-size: 13px; line-height: 20px; font-weight: 550; }
+body.admin-ui .tconflicts,
+body.admin-ui .fin-note { border: none; border-radius: 12px; background: var(--p-warning-surface); color: var(--p-warning-text); }
+
+/* Contenido del campus (módulos y lecciones) */
+body.admin-ui .cms__head { padding: 12px 16px; }
+body.admin-ui .cms__lessons { padding: 8px 16px 12px; }
+body.admin-ui .cms__lesson { padding: 8px 0; border-bottom-color: var(--p-border-2); }
+body.admin-ui .cms__ltitle { font-size: 13px; }
+
+/* Scrollbars */
+body.admin-ui ::-webkit-scrollbar-thumb { background: var(--p-selected); background-clip: padding-box; }
+body.admin-ui ::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.2); background-clip: padding-box; }
+
+@media (max-width: 900px) {
+  body.admin-ui .admin { --rail-w: 0px; }
+  body.admin-ui .rail { width: 260px; }
+  body.admin-ui .admin__top { padding-top: 16px; }
+}
+
+/* Título de sección con acción a la derecha: alineados en la misma línea */
+body.admin-ui .panel__head:has(> .section-title) { margin: 32px 0 12px; }
+body.admin-ui .panel__head > .section-title { margin: 0; }
+
+/* =====================================================================
+   Modo claro: los valores del admin de Shopify, con el naranja de Genesis
+   como acción primaria. Lo activa AdminLayout con body.admin-ui--light;
+   los colores del CSS viejo los adapta admin-light-legacy.css (generado).
+   ===================================================================== */
+body.admin-ui.admin-ui--light {
+  --p-bg: #f1f1f1;
+  --p-nav: #ebebeb;
+  --p-surface: #ffffff;
+  --p-surface-2: #f7f7f7;
+  --p-surface-3: #ffffff;
+  --p-border: #d4d4d4;
+  --p-border-2: #e3e3e3;
+  --p-border-input: #8a8a8a;
+  --p-text: #303030;
+  --p-text-2: #616161;
+  --p-brand: #f0641f;
+  --p-brand-hover: #ff7633;
+  --p-on-brand: #1a0a02;
+  --p-success-surface: #affebf;
+  --p-success-text: #014b40;
+  --p-warning-surface: #ffd6a4;
+  --p-warning-text: #5e4200;
+  --p-critical-fill: #c70a24;
+  --p-critical-surface: #fedad9;
+  --p-critical-text: #8e0b21;
+  --p-info-surface: #e0f0ff;
+  --p-info-text: #00527c;
+  --p-shadow-card: 0 1px 0 0 rgba(26, 26, 26, 0.07);
+  --p-shadow-pop: 0 4px 6px -2px rgba(26, 26, 26, 0.2), 0 0 0 1px rgba(0, 0, 0, 0.08);
+  --p-shadow-modal: 0 20px 20px -8px rgba(26, 26, 26, 0.28), 0 0 0 1px rgba(0, 0, 0, 0.06);
+  --p-bevel: 0 -1px 0 0 #b5b5b5 inset, 0 0 0 1px rgba(0, 0, 0, 0.1) inset, 0 0.5px 0 1.5px #ffffff inset;
+  --p-row-hover: rgba(0, 0, 0, 0.025);
+  --p-fill-1: rgba(0, 0, 0, 0.03);
+  --p-hover: rgba(0, 0, 0, 0.05);
+  --p-fill-2: rgba(0, 0, 0, 0.06);
+  --p-selected: rgba(0, 0, 0, 0.08);
+  --p-nav-active: #ffffff;
+  --p-nav-active-shadow: 0 1px 0 0 rgba(0, 0, 0, 0.08), 0 0 0 1px rgba(0, 0, 0, 0.04);
+  --p-field-bg: #fdfdfd;
+  --p-btn-hover: #f7f7f7;
+  --p-btn-active: #f3f3f3;
+  --p-press-shadow: 0 2px 1px 0 rgba(26, 26, 26, 0.2) inset, 0 0 0 1px rgba(0, 0, 0, 0.08) inset;
+  --p-placeholder: #8a8a8a;
+  --p-border-input-hover: #616161;
+  --p-accent-text: #a83a07;
+  --p-link: #b8420a;
+  --p-overlay: rgba(0, 0, 0, 0.45);
+  --p-tip-bg: #303030;
+  --p-tip-text: #f3f3f3;
+  --p-chart-grid: rgba(0, 0, 0, 0.08);
+  color-scheme: light;
+  -webkit-font-smoothing: auto;
+}
+body.admin-ui--light .rail { border-right-color: transparent; }
+body.admin-ui--light .rail__item.active svg { color: #c94f12; }
+body.admin-ui--light .rail__avatar { background: #ffc8a8; }
+body.admin-ui--light .fpick__icon { color: #b8420a; background: rgba(240, 100, 31, 0.12); }
+body.admin-ui--light .pill--accent,
+body.admin-ui--light .badge { background: rgba(240, 100, 31, 0.14); }
+body.admin-ui--light ::-webkit-scrollbar-thumb { background: rgba(0, 0, 0, 0.15); background-clip: padding-box; }
+body.admin-ui--light ::-webkit-scrollbar-thumb:hover { background: rgba(0, 0, 0, 0.3); background-clip: padding-box; }
+body.admin-ui--light * { scrollbar-color: rgba(0, 0, 0, 0.18) transparent; }
+
+/* Botón de modo claro/oscuro en el encabezado */
+body.admin-ui .admin__tools { margin-left: auto; display: flex; align-items: center; gap: 4px; }
+body.admin-ui .admin__tools .admin__sound { margin-left: 0; }

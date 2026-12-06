@@ -106,7 +106,7 @@ export function LineChart({ days, series, format, height = 220, label, xLabel = 
           <g>
             <line x1={x(hover)} x2={x(hover)} y1={pad.t} y2={pad.t + ih} className="chart__cross" />
             {series.map((s) => s.values[hover] !== null && (
-              <circle key={s.name} cx={x(hover)} cy={y(s.values[hover]!)} r={4.5} fill={s.color} stroke="#0e0b09" strokeWidth={2} />
+              <circle key={s.name} cx={x(hover)} cy={y(s.values[hover]!)} r={4.5} fill={s.color} strokeWidth={2} style={{ stroke: 'var(--p-surface, #0e0b09)' }} />
             ))}
           </g>
         )}
