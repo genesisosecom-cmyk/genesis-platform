@@ -1,0 +1,131 @@
+/* Tailwind solo para los gráficos de bklit del panel admin.
+   - Sin preflight (el reset de Tailwind): no cambia nada del campus ni del resto del panel.
+   - source(none): solo genera las clases que usan los archivos de abajo, no las del resto del proyecto
+     (si no, clases nuestras como .ring o .table recibirían estilos de Tailwind). */
+@layer theme, utilities;
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities) source(none);
+@source '../components/charts';
+@source '../components/shimmering-text.tsx';
+@source './charts';
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-chart-line-primary: var(--chart-line-primary);
+  --color-chart-line-secondary: var(--chart-line-secondary);
+  --color-chart-brush-border: var(--chart-brush-border);
+  --color-chart-tooltip-background: var(--chart-tooltip-background);
+  --color-chart-tooltip-foreground: var(--chart-tooltip-foreground);
+  --color-chart-tooltip-muted: var(--chart-tooltip-muted);
+  --color-chart-scale-02: var(--chart-scale-02);
+  --color-chart-scale-03: var(--chart-scale-03);
+  --color-chart-scale-04: var(--chart-scale-04);
+  --color-chart-scale-05: var(--chart-scale-05);
+  --color-chart-segment-line: var(--chart-segment-line);
+  --color-chart-segment-background: var(--chart-segment-background);
+  --color-chart-marker-badge-foreground: var(--chart-marker-badge-foreground);
+  --color-chart-marker-badge-background: var(--chart-marker-badge-background);
+  --color-chart-indicator-secondary-color: var(--chart-indicator-secondary-color);
+  --color-chart-indicator-color: var(--chart-indicator-color);
+  --color-chart-scale-pattern-color: var(--chart-scale-pattern-color);
+  --chart-scale-05: var(--chart-scale-05);
+  --chart-scale-04: var(--chart-scale-04);
+  --chart-scale-03: var(--chart-scale-03);
+  --chart-scale-02: var(--chart-scale-02);
+  --color-chart-scale-01: var(--chart-scale-01);
+  --color-chart-scale-mix: var(--chart-scale-mix);
+  --color-chart-label: var(--chart-label);
+  --color-chart-marker-foreground: var(--chart-marker-foreground);
+  --color-chart-marker-border: var(--chart-marker-border);
+  --color-chart-marker-background: var(--chart-marker-background);
+  --chart-tooltip-muted: var(--chart-tooltip-muted);
+  --chart-tooltip-foreground: var(--chart-tooltip-foreground);
+  --chart-tooltip-background: var(--chart-tooltip-background);
+  --chart-brush-border: var(--chart-brush-border);
+  --color-chart-grid: var(--chart-grid);
+  --color-chart-crosshair: var(--chart-crosshair);
+  --chart-line-secondary: var(--chart-line-secondary);
+  --chart-line-primary: var(--chart-line-primary);
+  --color-chart-foreground-muted: var(--chart-foreground-muted);
+  --color-chart-foreground: var(--chart-foreground);
+  --color-chart-background: var(--chart-background);
+  --color-chart-negative: var(--chart-negative);
+  --color-chart-positive: var(--chart-positive);
+  --color-legend-track: var(--legend-track);
+  --color-legend-muted-foreground: var(--legend-muted-foreground);
+  --color-legend-muted: var(--legend-muted);
+  --color-legend-foreground: var(--legend-foreground);
+  --color-legend: var(--legend);
+}
+
+/* Colores de los gráficos con la paleta del panel. Modo oscuro (por defecto) */
+body.admin-ui {
+  --background: var(--p-surface);
+  --foreground: var(--p-text);
+  --muted-foreground: var(--p-text-2);
+  --border: var(--p-border-2);
+  --popover: var(--p-tip-bg);
+  --popover-foreground: var(--p-tip-text);
+
+  --chart-1: #f0641f;
+  --chart-2: #3987e5;
+  --chart-3: #199e70;
+  --chart-4: #e5b93a;
+  --chart-5: #a172e8;
+  --chart-positive: #3fbf86;
+  --chart-negative: #ef5350;
+  --chart-background: var(--p-surface);
+  --chart-foreground: var(--p-text-2);
+  --chart-foreground-muted: var(--p-text-2);
+  --chart-line-primary: var(--chart-1);
+  --chart-line-secondary: var(--chart-2);
+  --chart-crosshair: rgba(255, 255, 255, 0.35);
+  --chart-grid: var(--p-chart-grid);
+  --chart-brush-border: var(--chart-grid);
+  --chart-tooltip-background: var(--p-tip-bg);
+  --chart-tooltip-foreground: var(--p-tip-text);
+  --chart-tooltip-muted: #aaa29b;
+  --chart-marker-background: var(--p-surface-2);
+  --chart-marker-border: var(--p-border);
+  --chart-marker-foreground: var(--p-text);
+  --chart-label: var(--p-text-2);
+  --chart-scale-mix: var(--p-surface);
+  --chart-scale-01: var(--p-surface-3);
+  --chart-scale-02: color-mix(in oklab, var(--chart-1) 35%, var(--chart-scale-mix));
+  --chart-scale-03: color-mix(in oklab, var(--chart-1) 55%, var(--chart-scale-mix));
+  --chart-scale-04: color-mix(in oklab, var(--chart-1) 78%, var(--chart-scale-mix));
+  --chart-scale-05: var(--chart-1);
+  --chart-scale-pattern-color: var(--p-surface);
+  --chart-indicator-color: var(--p-text);
+  --chart-indicator-secondary-color: var(--p-surface);
+  --chart-marker-badge-background: var(--p-text);
+  --chart-marker-badge-foreground: var(--p-surface);
+  --chart-segment-background: rgba(255, 255, 255, 0.04);
+  --chart-segment-line: rgba(255, 255, 255, 0.2);
+
+  --legend: var(--p-surface);
+  --legend-foreground: var(--p-text);
+  --legend-muted: var(--p-surface-2);
+  --legend-muted-foreground: var(--p-text-2);
+  --legend-track: var(--p-fill-2);
+}
+
+/* Modo claro */
+body.admin-ui.admin-ui--light {
+  --chart-crosshair: rgba(0, 0, 0, 0.3);
+  --chart-tooltip-muted: #c9c9c9;
+  --chart-positive: #047b5d;
+  --chart-negative: #c70a24;
+  --chart-segment-background: rgba(0, 0, 0, 0.03);
+  --chart-segment-line: rgba(0, 0, 0, 0.18);
+}

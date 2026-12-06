@@ -22,6 +22,7 @@ import {
   type TeamMember,
   type TeamProgramRate,
 } from './compute';
+import { BarsChart, monthLabel as shortMonth, Rings } from '../charts';
 
 type Mode = 'month' | 'months' | 'year' | 'all';
 
@@ -207,6 +208,9 @@ function Finance({ data, mode, month, picked, year, current, reload }: { data: F
     reload();
   };
 
+  // Evolución: los 12 meses que terminan en el mes actual.
+  const last12 = useMemo(() => monthRange(`${Number(current.slice(0, 4)) - 1}-${current.slice(5, 7)}`, current).slice(1).map((m) => computeMonth(m, data)), [current, data]);
+
   const periodPayouts = data.payouts.filter((p) => monthSet.has(monthOf(p.date)));
 
   return (
@@ -223,6 +227,34 @@ function Finance({ data, mode, month, picked, year, current, reload }: { data: F
         <Kpi label="Reparto a socios" value={usd(period.profitShare)} />
         <Kpi label="Queda en la empresa" value={usd(period.retained)} tone={period.retained < 0 ? 'warn' : undefined} />
         <Kpi label="Por cobrar" value={usd(sum(pending))} tone={overdue.length ? 'warn' : undefined} hint={overdue.length ? `${usd(sum(overdue))} vencido` : 'Nada vencido'} />
+      </div>
+
+      <div className="two-col two-col--chart">
+        <section className="glass panel">
+          <div className="panel__head">
+            <h2 className="panel__title">Últimos 12 meses</h2>
+            <span className="muted">Cash, gastos y equipo · USD</span>
+          </div>
+          <BarsChart
+            categories={last12.map((m) => shortMonth(m.month))}
+            series={[
+              { name: 'Cash collected', values: last12.map((m) => m.cash) },
+              { name: 'Gastos', values: last12.map((m) => m.expenses), color: 'var(--chart-2)' },
+              { name: 'Equipo', values: last12.map((m) => m.commissions + m.fixed), color: 'var(--chart-3)' },
+            ]}
+            format={(v) => usd(v ?? 0)}
+            label="Cash collected, gastos y equipo de los últimos 12 meses"
+          />
+        </section>
+        <section className="glass panel">
+          <div className="panel__head">
+            <h2 className="panel__title">Gastos por categoría</h2>
+            <span className="muted">Período elegido</span>
+          </div>
+          {byCategory.length
+            ? <Rings items={byCategory.slice(0, 5).map(([cat, total]) => ({ label: cat, value: Math.round(total), max: Math.round(period.expenses) }))} centerLabel="Gastos" size={170} />
+            : <p className="muted">Sin gastos en el período.</p>}
+        </section>
       </div>
 
       {/* ---------- Equipo ---------- */}
