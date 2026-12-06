@@ -115,7 +115,7 @@ async function loadMeta(since: string, until: string) {
     graphAll(`${act}/insights`, { level: 'ad', fields: `ad_id,${STATS_FIELDS}`, time_range: tr, time_increment: '1', limit: '500' }),
     // Alcance y frecuencia no se suman entre anuncios: se piden por conjunto y por campaña.
     graphAll(`${act}/insights`, { level: 'adset', fields: `adset_id,${STATS_FIELDS}`, time_range: tr, limit: '500' }),
-    graphAll(`${act}/insights`, { level: 'campaign', fields: `campaign_id,${STATS_FIELDS}`, time_range: tr, limit: '500' }),
+    graphAll(`${act}/insights`, { level: 'campaign', fields: `campaign_id,campaign_name,${STATS_FIELDS}`, time_range: tr, limit: '500' }),
     graphAll(`${act}/ads`, { fields: 'id,name,effective_status,adset_id,campaign_id', limit: '500' }),
     graphAll(`${act}/adsets`, { fields: 'id,name,effective_status,daily_budget,campaign_id', limit: '500' }),
     graphAll(`${act}/campaigns`, { fields: 'id,name,effective_status,daily_budget', limit: '500' }),
@@ -239,7 +239,7 @@ async function avatarConfig(db: SupabaseClient, launch: string): Promise<AvatarC
 function buildInsights(meta: MetaRaw, leads: LeadRow[], cfg: AvatarCfg = { activo: false, overrides: new Map() }) {
   const match = buildMatcher(meta);
   const campName = new Map(meta.campaigns.map((c) => [String(c.id), String(c.name ?? '')]));
-  for (const r of meta.porCampana) if (!campName.has(String(r.campaign_id))) campName.set(String(r.campaign_id), '');
+  for (const r of meta.porCampana) if (!campName.has(String(r.campaign_id))) campName.set(String(r.campaign_id), String(r.campaign_name ?? ''));
   const avatarOf = (campaignId: string): Avatar | null =>
     cfg.overrides.get(campaignId) ?? avatarFromName(campName.get(campaignId) ?? '');
   const avatarSource = (campaignId: string): 'manual' | 'nombre' | null =>
