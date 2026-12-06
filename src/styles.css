@@ -278,7 +278,8 @@ a.glass:hover {
 .back:hover { color: var(--accent); }
 
 /* ---------- Hub ---------- */
-.hub { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+.hub { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
+@media (max-width: 1200px) { .hub { grid-template-columns: repeat(2, 1fr); } }
 .hub__card {
   display: flex; flex-direction: column; justify-content: space-between; gap: 48px;
   min-height: 280px;
@@ -1725,3 +1726,29 @@ td.cell-clip .cell-main { display: block; overflow: hidden; text-overflow: ellip
 .fmenu__item:hover { background: rgba(255, 255, 255, 0.06); }
 .fmenu__item.is-on { color: var(--accent); }
 .admin__scope { display: block; font-size: 12px; margin-top: 2px; }
+
+/* ---------- Mi tienda (Shopify) ---------- */
+.spinner--sm { width: 12px; height: 12px; display: inline-block; vertical-align: middle; }
+.store-connect { display: grid; grid-template-columns: 3fr 2fr; gap: 18px; align-items: start; }
+.store-steps { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 14px; line-height: 1.55; }
+.store-steps em { font-style: normal; color: var(--text); background: rgba(255, 255, 255, 0.05); padding: 1px 6px; border-radius: 6px; }
+.store-code { display: flex; align-items: center; gap: 10px; margin: 8px 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: rgba(0, 0, 0, 0.25); }
+.store-code code { flex: 1; font-size: 13px; overflow-wrap: anywhere; color: var(--accent); }
+.store-note { font-size: 12px; line-height: 1.55; }
+.store-form { position: sticky; top: 24px; }
+.store-field { display: flex; flex-direction: column; gap: 6px; }
+.store-hint { font-size: 12px; }
+.store-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+.store-head__name { font-size: 24px; font-weight: 300; margin: 4px 0; }
+.store-ranges { align-items: center; margin-bottom: 20px; }
+.store-pending { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; margin-left: 6px; }
+.store-warn { border-color: rgba(255, 138, 92, 0.4); margin-bottom: 20px; }
+.store-warn strong { color: #ff8a5c; font-weight: 500; }
+.store-loading { flex-direction: row; align-items: center; gap: 16px; }
+.store-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.store-list li { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 14px; }
+@media (max-width: 900px) {
+  .store-connect { grid-template-columns: 1fr; }
+  .store-form { position: static; }
+}
+.store-note { margin-top: 12px; }

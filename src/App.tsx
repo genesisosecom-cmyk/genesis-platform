@@ -12,6 +12,7 @@ import ModuleDetailPage from './pages/ModuleDetailPage';
 import ToolboxPage from './pages/ToolboxPage';
 import OnboardingPage from './pages/OnboardingPage';
 import SopsPage from './pages/SopsPage';
+import StorePage from './pages/StorePage';
 import AdminLayout from './admin/AdminLayout';
 import OverviewPage from './admin/OverviewPage';
 import UsersPage from './admin/UsersPage';
@@ -83,6 +84,7 @@ export default function App() {
             <Route path="modulos/:moduleId/:lessonId" element={<ModuleDetailPage />} />
             <Route path="herramientas" element={<ToolboxPage />} />
             <Route path="onboarding" element={<OnboardingPage />} />
+            <Route path="tienda" element={<StorePage />} />
           </Route>
           <Route path="sdr" element={<RequireAuth area="sdr"><SdrPage /></RequireAuth>} />
           <Route path="sdr/:leadLaunchId" element={<RequireAuth area="sdr"><SdrPage /></RequireAuth>} />
