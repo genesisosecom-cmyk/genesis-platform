@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { SegmentBadge, landingShort, respuestaOf } from './segment';
 import CallScheduler from './CallScheduler';
 import { Pill } from '../admin/ui';
 import { fmtDate, fmtDateTime } from '../lib/format';
@@ -127,6 +128,7 @@ export default function LeadCard({ row, ctx, defaultOpen = false }: { row: LeadR
       <header className="lcard__head" onClick={() => setOpen((o) => !o)}>
         <div className="lcard__title">
           <strong>{l.full_name || l.email || `+${l.phone}`}</strong>
+          <SegmentBadge row={row} />
           <span className="with-tip"><Pill tone={LEVEL_TONE[level]}>{LEVEL_LABEL[level]}</Pill><InfoTip text={T.level} /></span>
           <span className="with-tip"><Pill tone="muted">{stageOf(row, ctx.launchStartsAt)}</Pill><InfoTip text={T.stage} /></span>
           {row.sdr_qualified === true && <Pill tone="ok">Calificado real</Pill>}
@@ -139,7 +141,7 @@ export default function LeadCard({ row, ctx, defaultOpen = false }: { row: LeadR
           {l.possible_duplicate && <Pill tone="warn">Posible duplicado</Pill>}
         </div>
         <div className="lcard__meta">
-          <span>{row.inversion_meta ?? 'Sin inversión'}</span>
+          <span>{respuestaOf(row) ?? 'Sin inversión'}</span>
           <span>Registrado {daysAgo(row.optin_at ?? row.created_at)}</span>
           {!mine && <span>{owner ? `De ${owner.name}` : 'Sin SDR'}</span>}
         </div>
@@ -161,7 +163,7 @@ export default function LeadCard({ row, ctx, defaultOpen = false }: { row: LeadR
             <span>📞 {l.phone ? `+${l.phone}` : '—'}</span>
             <span>✉️ {l.email ?? '—'}</span>
             <WithTip tip={T.optin}>Entró el {fmtDate(row.optin_at ?? row.created_at)}</WithTip>
-            <WithTip tip={T.origin}>{row.source ?? '—'} · versión {row.variant ?? '—'}</WithTip>
+            <WithTip tip={T.origin}>{row.source ?? '—'}{row.landing ? ` · ${landingShort(row.landing)}` : ''} · versión {row.variant ?? '—'}</WithTip>
             <WithTip tip={T.group}>Grupo: {row.toco_grupo ? 'sí' : 'no'}</WithTip>
             {appInv && <WithTip tip={T.application}>Aplicación: {appInv}</WithTip>}
           </div>
@@ -171,7 +173,7 @@ export default function LeadCard({ row, ctx, defaultOpen = false }: { row: LeadR
               <strong className="with-tip">¿Es realmente calificado?<InfoTip text={T.qualified} /></strong>
               <span className="muted qualify__form">
                 Según el formulario: {row.califica === true ? 'califica' : row.califica === false ? 'no califica' : 'sin dato'}
-                {row.inversion_meta ? ` (${row.inversion_meta})` : ''}
+                {respuestaOf(row, false) ? ` (${respuestaOf(row, false)})` : ''}
               </span>
             </div>
             <div className="qualify__btns">
