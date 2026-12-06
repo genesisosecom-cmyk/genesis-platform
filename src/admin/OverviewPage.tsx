@@ -7,6 +7,8 @@ import { useContent } from '../content/ContentContext';
 import { Kpi, Pill, State } from './ui';
 import { fmtDate, fmtDateTime, fmtMoney, todayISO } from '../lib/format';
 import FunnelOverviewSection from './funnel/FunnelOverviewSection';
+import { Rings, TimeChart } from './charts';
+import { monthRange } from './finance/compute';
 
 const loadOverview = () =>
   Promise.all([fetchProfiles(), fetchAllProgress(), fetchResponses(), fetchForms(), fetchClients(), fetchPayments()]);
@@ -45,6 +47,19 @@ function Overview({ data }: { data: Awaited<ReturnType<typeof loadOverview>> }) 
   const clientName = (id: string) => clients.find((c) => c.id === id)?.full_name ?? '—';
   const formTitle = (id: string) => forms.find((f) => f.id === id)?.title ?? '—';
 
+  // Cobrado por mes (USD), últimos 12 meses.
+  const months = monthRange(`${Number(month.slice(0, 4)) - 1}-${month.slice(5, 7)}`, month).slice(1);
+  const usd = payments.filter((p) => p.paid_at && (p.currency ?? 'USD').toUpperCase() === 'USD');
+  const cashByMonth = months.map((m) => usd.filter((p) => p.paid_at!.startsWith(m)).reduce((s, p) => s + Number(p.amount), 0));
+  // Alumnos por tramo de avance.
+  const pct = members.map((m) => summarizeProgress(progress.filter((r) => r.user_id === m.id), modules).overallPercent);
+  const tramos = [
+    { label: 'Terminaron (100%)', value: pct.filter((p) => p >= 100).length },
+    { label: 'Más de la mitad', value: pct.filter((p) => p >= 50 && p < 100).length },
+    { label: 'Arrancaron', value: pct.filter((p) => p > 0 && p < 50).length },
+    { label: 'Sin empezar', value: pct.filter((p) => p === 0).length },
+  ];
+
   return (
     <>
       <div className="kpis kpis--3">
@@ -54,6 +69,23 @@ function Overview({ data }: { data: Awaited<ReturnType<typeof loadOverview>> }) 
         <Kpi label="Clientes activos" value={clients.filter((c) => c.status === 'activo').length} hint={`${clients.length} en total`} />
         <Kpi label="Cobrado este mes" value={fmtMoney(collectedMonth)} tone="ok" />
         <Kpi label="Cuotas vencidas" value={overdue.length} tone={overdue.length ? 'warn' : undefined} hint={overdue.length ? fmtMoney(overdue.reduce((s, p) => s + Number(p.amount), 0)) : 'Todo al día'} />
+      </div>
+
+      <div className="two-col two-col--chart">
+        <section className="glass panel">
+          <div className="panel__head">
+            <h2 className="panel__title">Cobrado por mes</h2>
+            <span className="muted">Últimos 12 meses · USD</span>
+          </div>
+          <TimeChart keys={months} series={[{ name: 'Cobrado', values: cashByMonth }]} format={(v) => fmtMoney(v ?? 0)} area label="Cobrado por mes en los últimos 12 meses" />
+        </section>
+        <section className="glass panel">
+          <div className="panel__head">
+            <h2 className="panel__title">Avance de los alumnos</h2>
+            <Link to="/admin/usuarios" className="link">Ver usuarios</Link>
+          </div>
+          {members.length ? <Rings items={tramos.map((t) => ({ ...t, max: members.length }))} centerLabel="Alumnos" size={180} /> : <p className="muted">Todavía no hay alumnos.</p>}
+        </section>
       </div>
 
       <div className="two-col">

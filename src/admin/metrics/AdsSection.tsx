@@ -4,6 +4,7 @@ import InfoTip, { WithTip } from '../../components/InfoTip';
 import { fmtDate } from '../../lib/format';
 import { fmt, type Fmt } from './defs';
 import { Funnel } from './charts';
+import { FunnelGraph } from '../charts';
 import { derive, fetchCreatives, type Creative, type MetaInsights, type MetaNode, type MetaState } from './meta';
 
 /** Aviso cuando Meta no está conectado: el resto del panel sigue andando. */
@@ -30,6 +31,7 @@ export function TrafficSection({ meta }: { meta: MetaState }) {
   ];
   return (
     <div className="glass panel">
+      <FunnelGraph steps={steps.filter((s) => s.value !== null).map((s) => ({ label: s.label, value: s.value as number }))} />
       <Funnel steps={steps.map((s) => ({ key: s.key, value: s.value, of: (s as { of?: string }).of, ofLabel: (s as { ofLabel?: string }).ofLabel, label: <WithTip tip={s.tip}>{s.label}</WithTip> }))} />
     </div>
   );

@@ -1,5 +1,7 @@
-import { useEffect, useState, type ComponentType, type SVGProps } from 'react';
-import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { useEffect, useState, type ComponentType, type MouseEvent, type SVGProps } from 'react';
+import { flushSync } from 'react-dom';
+import { Link, NavLink, useLocation, useNavigate, useOutlet } from 'react-router-dom';
+import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { useAuth } from '../auth/AuthContext';
 import { LeadSoundToggle } from '../components/NewLeadSound';
 import { FunnelMenu, useFunnels } from '../funnels/FunnelContext';
@@ -144,6 +146,7 @@ export default function AdminLayout() {
   const { profile, logout } = useAuth();
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  const outlet = useOutlet();
   const current = useCurrent();
   const { funnel, launch } = useFunnels();
   const groups = GROUPS.map((g) => ({ ...g, items: g.items.filter((i) => !i.kinds || !funnel || i.kinds.includes(funnel.kind)) })).filter((g) => g.items.length);
@@ -171,14 +174,30 @@ export default function AdminLayout() {
     return () => document.body.classList.remove('admin-ui--light');
   }, [theme]);
 
-  const toggleTheme = () => {
+  // Cambio de tema con un círculo que se expande desde el botón (View Transitions; sin soporte, cambia directo).
+  const toggleTheme = (e: MouseEvent<HTMLButtonElement>) => {
     const next: Theme = theme === 'light' ? 'dark' : 'light';
-    setTheme(next);
     try {
       localStorage.setItem(THEME_KEY, next);
     } catch {
       /* sin storage: vale para esta visita */
     }
+    const apply = () => {
+      document.body.classList.toggle('admin-ui--light', next === 'light');
+      flushSync(() => setTheme(next));
+    };
+    const doc = document as Document & { startViewTransition?: (cb: () => void) => { ready: Promise<void> } };
+    if (!doc.startViewTransition || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return apply();
+    const { left, top, width, height } = e.currentTarget.getBoundingClientRect();
+    const x = left + width / 2;
+    const y = top + height / 2;
+    const r = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+    doc.startViewTransition(apply).ready.then(() => {
+      document.documentElement.animate(
+        { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] },
+        { duration: 520, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', pseudoElement: '::view-transition-new(root)' },
+      );
+    });
   };
 
   useEffect(() => {
@@ -190,6 +209,8 @@ export default function AdminLayout() {
   const expanded = open || mobileOpen;
 
   return (
+    // reducedMotion="user": con «reducir movimiento» del sistema, Motion apaga las animaciones de movimiento.
+    <MotionConfig reducedMotion="user">
     <div className={`admin${expanded ? ' admin--open' : ''}${mobileOpen ? ' admin--mobile-open' : ''}`}>
       <aside className="rail" aria-label="Panel de control">
         <button type="button" className="rail__item rail__toggle" onClick={() => (window.matchMedia('(max-width: 900px)').matches ? setMobileOpen(false) : setOpen((o) => !o))} aria-label={expanded ? 'Achicar menú' : 'Expandir menú'} aria-expanded={expanded}>
@@ -208,8 +229,14 @@ export default function AdminLayout() {
               <span className="rail__group-title">{g.title}</span>
               {g.items.map((i) => (
                 <NavLink key={i.to} to={i.to} end={i.end} className="rail__item" title={expanded ? undefined : i.label}>
-                  <i.icon width={18} height={18} />
-                  <span className="rail__label">{i.label}</span>
+                  {({ isActive }) => (
+                    <>
+                      {/* Fondo de la sección activa: se desliza de un ítem al otro. */}
+                      {isActive && <motion.span layoutId="rail-active" className="rail__active" transition={{ type: 'spring', stiffness: 520, damping: 40 }} />}
+                      <i.icon width={18} height={18} />
+                      <span className="rail__label">{i.label}</span>
+                    </>
+                  )}
                 </NavLink>
               ))}
             </div>
@@ -226,18 +253,24 @@ export default function AdminLayout() {
               <span className="rail__avatar">{initial}</span>
               <span className="rail__label rail__who">{profile?.full_name || profile?.email}</span>
             </button>
-            {menu && (
-              <div className="rail__menu glass" role="menu">
-                <span className="muted rail__menu-email">{profile?.email}</span>
-                <button type="button" className="rail__menu-item" role="menuitem" onClick={async () => { await logout(); navigate('/login', { replace: true }); }}>
-                  <Logout width={16} height={16} /> Cerrar sesión
-                </button>
-              </div>
-            )}
+            <AnimatePresence>
+              {menu && (
+                <motion.div className="rail__menu glass" role="menu"
+                  initial={{ opacity: 0, y: 8, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 6, scale: 0.98 }}
+                  transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }} style={{ transformOrigin: 'bottom left' }}>
+                  <span className="muted rail__menu-email">{profile?.email}</span>
+                  <button type="button" className="rail__menu-item" role="menuitem" onClick={async () => { await logout(); navigate('/login', { replace: true }); }}>
+                    <Logout width={16} height={16} /> Cerrar sesión
+                  </button>
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
         </div>
       </aside>
-      {mobileOpen && <div className="rail__scrim" onClick={() => setMobileOpen(false)} />}
+      <AnimatePresence>
+        {mobileOpen && <motion.div className="rail__scrim" onClick={() => setMobileOpen(false)} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} />}
+      </AnimatePresence>
 
       <div className="admin__main">
         <header className="admin__top">
@@ -246,21 +279,39 @@ export default function AdminLayout() {
           </button>
           <div>
             <span className="eyebrow">{current?.group ?? 'Superadmin'}</span>
-            <h1 className="admin__title">{current?.label ?? 'Panel de control'}</h1>
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.h1 key={current?.label ?? 'panel'} className="admin__title"
+                initial={{ opacity: 0, y: 6, filter: 'blur(4px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} exit={{ opacity: 0, y: -4, filter: 'blur(4px)' }}
+                transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}>
+                {current?.label ?? 'Panel de control'}
+              </motion.h1>
+            </AnimatePresence>
             {/* Qué funnel y ciclo se está mirando (se cambia desde la barra lateral). */}
             <span className="admin__scope muted">{funnel ? `${funnel.name}${launch ? ` · ${launch.name}` : ''}` : 'Todos los funnels'}</span>
           </div>
           <div className="admin__tools">
             <button type="button" className="icon-btn" onClick={toggleTheme} aria-label={theme === 'light' ? 'Pasar a modo oscuro' : 'Pasar a modo claro'} title={theme === 'light' ? 'Modo oscuro' : 'Modo claro'}>
-              {theme === 'light' ? <Moon width={18} height={18} /> : <Sun width={18} height={18} />}
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.span key={theme} className="admin__theme-icon"
+                  initial={{ opacity: 0, rotate: -90, scale: 0.6 }} animate={{ opacity: 1, rotate: 0, scale: 1 }} exit={{ opacity: 0, rotate: 90, scale: 0.6 }}
+                  transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}>
+                  {theme === 'light' ? <Moon width={18} height={18} /> : <Sun width={18} height={18} />}
+                </motion.span>
+              </AnimatePresence>
             </button>
             <LeadSoundToggle className="icon-btn admin__sound" />
           </div>
         </header>
-        <div className="admin__content fade-in" key={current?.to}>
-          <Outlet />
-        </div>
+        {/* Transición entre pantallas: la que se va sale hacia arriba y la nueva entra desde abajo. */}
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div key={pathname} className="admin__content"
+            initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}>
+            {outlet}
+          </motion.div>
+        </AnimatePresence>
       </div>
     </div>
+    </MotionConfig>
   );
 }

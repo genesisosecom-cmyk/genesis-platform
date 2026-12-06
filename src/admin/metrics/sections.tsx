@@ -4,7 +4,8 @@ import { fmtDate } from '../../lib/format';
 import { INVESTMENT_LEVELS } from '../../crm/model';
 import type { AdsMetrics, Summary } from './api';
 import { FUNNEL_STEPS, SUMMARY, SUMMARY_KEY, fmt, trend, type Def } from './defs';
-import { BarList, Funnel, LineChart, SERIES_COLORS, TrendArrow } from './charts';
+import { BarList, Funnel, TrendArrow } from './charts';
+import { FunnelGraph, TimeChart } from '../charts';
 import { derive, type MetaState } from './meta';
 
 /** Título de sección con su ⓘ. */
@@ -134,8 +135,8 @@ export function PautaSection({ m, meta }: { m: AdsMetrics; meta: MetaState }) {
             {chartDefs.map((d) => <option key={d.key} value={d.key}>{d.label}</option>)}
           </select>
         </div>
-        <LineChart days={rows.map((r) => r.dia)} label={`${chartDef.label} por día`}
-          series={[{ name: chartDef.label, color: SERIES_COLORS[1], values: rows.map((r) => (r[chartDef.key] === null || r[chartDef.key] === undefined ? null : Number(r[chartDef.key]))) }]}
+        <TimeChart keys={rows.map((r) => r.dia)} label={`${chartDef.label} por día`} area
+          series={[{ name: chartDef.label, values: rows.map((r) => (r[chartDef.key] === null || r[chartDef.key] === undefined ? null : Number(r[chartDef.key]))) }]}
           format={(v) => fmt(v, chartDef.fmt)} />
         <DayTable rows={rows} cols={cols} />
       </div>
@@ -250,6 +251,7 @@ export function AfterSection({ m, team }: { m: AdsMetrics; team: ReactNode }) {
     <>
       <div className="glass panel">
         <h3 className="panel__title"><WithTip tip="De los registros del período, cuántos avanzaron en cada paso del equipo de ventas.">Embudo del equipo</WithTip></h3>
+        <FunnelGraph steps={FUNNEL_STEPS.map((d) => ({ label: d.label, value: e.pasos?.[d.key as keyof typeof e.pasos] ?? 0 }))} />
         <Funnel steps={FUNNEL_STEPS.map((d) => ({ key: d.key, value: e.pasos?.[d.key as keyof typeof e.pasos] ?? 0, label: <WithTip tip={d.tip}>{d.label}</WithTip> }))} />
       </div>
       <div className="two-col two-col--top">
