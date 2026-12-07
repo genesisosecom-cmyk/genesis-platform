@@ -79,6 +79,20 @@ export function normalizeShop(input: unknown): string | null {
   if (/^[a-z0-9][a-z0-9-]*$/.test(s)) s = `${s}.myshopify.com`;
   return /^[a-z0-9][a-z0-9-]*\.myshopify\.com$/.test(s) ? s : null;
 }
+/** Dominio propio (mitienda.com) → su .myshopify.com, leyendo /meta.json que publica cada tienda Shopify. */
+async function resolveCustomDomain(input: unknown): Promise<string | null> {
+  const host = String(input ?? '').trim().toLowerCase().replace(/^https?:\/\//, '').split(/[/?#]/)[0];
+  // Solo nombres de dominio públicos: nada de IPs, puertos ni nombres sin punto.
+  if (!/^(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(host)) return null;
+  try {
+    const res = await fetch(`https://${host}/meta.json`, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(6000) });
+    if (!res.ok) return null;
+    const meta = await res.json().catch(() => null);
+    return normalizeShop(meta?.myshopify_domain);
+  } catch {
+    return null;
+  }
+}
 const validId = (s: unknown) => typeof s === 'string' && /^[A-Za-z0-9_-]{8,128}$/.test(s.trim());
 const validSecret = (s: unknown) => typeof s === 'string' && /^\S{8,256}$/.test(s.trim());
 
@@ -103,9 +117,19 @@ async function requestToken(shop: string, clientId: string, secret: string): Pro
   }
   const body = await res.json().catch(() => ({}));
   if (!res.ok || !body.access_token) {
+    const code = String(body.error ?? '');
+    const desc = String(body.error_description ?? body.errors ?? '').slice(0, 300);
+    // Sin credenciales: solo el código y la descripción que devuelve Shopify, para diagnosticar.
+    console.error(`shopify token: ${shop} ${res.status} ${code} ${desc}`);
+    if (code === 'application_cannot_be_found') {
+      throw new ShopifyError('Shopify no encuentra ninguna app con ese ID de cliente. Copialo de nuevo desde la tarjeta «Credenciales» de la app en el Dev Dashboard.');
+    }
+    if (/client secret/i.test(desc)) {
+      throw new ShopifyError('El secreto del cliente no corresponde a esa app. Copialo de nuevo con el botón de copiar de «Secreto del cliente» (no el ID de cliente). Si lo regeneraste, usá el nuevo.');
+    }
     throw new ShopifyError(
-      'Shopify rechazó las credenciales. Revisá que el Client ID y el Client secret sean de la app que creaste para esta tienda, ' +
-        'que la app esté instalada en la tienda y que la hayas creado desde la misma cuenta de Shopify que es dueña de la tienda.',
+      'Shopify rechazó la conexión. Revisá que la app esté instalada en esta tienda (botón «App de prueba» en la tarjeta «Instalaciones») ' +
+        'y que la hayas creado entrando al Dev Dashboard desde el admin de esta misma tienda.' + (desc ? ` Shopify dice: «${desc}».` : ''),
     );
   }
   return { access_token: String(body.access_token), scope: String(body.scope ?? ''), expires_in: Number(body.expires_in ?? 86399) };
@@ -237,12 +261,13 @@ async function withToken<T>(db: SupabaseClient, c: Conn, run: (token: string) =>
 const SHOP_QUERY = `{ shop { name currencyCode ianaTimezone myshopifyDomain } }`;
 
 async function connect(db: SupabaseClient, userId: string, body: Record<string, unknown>) {
-  const shop = normalizeShop(body.shop);
-  if (!shop) throw new ShopifyError('El dominio tiene que ser el .myshopify.com de tu tienda (por ejemplo mitienda.myshopify.com).');
+  const shop = normalizeShop(body.shop) ?? (await resolveCustomDomain(body.shop));
+  if (!shop) throw new ShopifyError('No encontramos una tienda Shopify con ese dominio. Usá el que termina en .myshopify.com: está en el admin de Shopify, en Configuración → Dominios.');
   if (!validId(body.client_id)) throw new ShopifyError('El Client ID no parece válido. Copialo de nuevo desde el Dev Dashboard.');
   if (!validSecret(body.client_secret)) throw new ShopifyError('El Client secret no parece válido. Copialo de nuevo desde el Dev Dashboard.');
   const clientId = String(body.client_id).trim();
   const secret = String(body.client_secret).trim();
+  if (secret === clientId) throw new ShopifyError('Pegaste el ID de cliente en los dos campos. En «Secreto del cliente» va el otro valor de la tarjeta «Credenciales».');
 
   const { data: other } = await db.from('shopify_connections').select('user_id').eq('shop_domain', shop).neq('user_id', userId).maybeSingle();
   if (other) throw new ShopifyError('Esta tienda ya está conectada a otra cuenta del campus. Escribile al equipo si es tuya.');

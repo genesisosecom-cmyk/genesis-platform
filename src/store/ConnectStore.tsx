@@ -83,7 +83,7 @@ export default function ConnectStore({ onConnected, reconnectDomain }: { onConne
         <label className="store-field">
           <span className="eyebrow">Dominio de la tienda</span>
           <input className="field" placeholder="mitienda.myshopify.com" value={shop} onChange={(e) => setShop(e.target.value)} required autoComplete="off" />
-          <span className="muted store-hint">Está en el admin de Shopify, en <em>Configuración → Dominios</em>. Es el que termina en .myshopify.com, no tu dominio propio.</span>
+          <span className="muted store-hint">Es el que termina en .myshopify.com (admin de Shopify → <em>Configuración → Dominios</em>). Si pegás tu dominio propio, lo buscamos solos.</span>
         </label>
         <label className="store-field">
           <span className="eyebrow">ID de cliente (Client ID)</span>
