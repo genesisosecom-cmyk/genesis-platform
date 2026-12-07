@@ -107,7 +107,9 @@ function LaunchLeads({ launchId, picker }: { launchId: string; picker: ReactNode
           <Kpi label="Leads" value={rows.length.toLocaleString('es-AR')} hint={hasAvatar
             ? `${rows.filter((r) => r.segment === 'b2b').length} B2B · ${rows.filter((r) => r.segment === 'b2c').length} B2C`
             : `${rows.filter((r) => r.optin_at).length} optins`} />
-          <Kpi label="Califican" value={rows.filter(CHIPS.califica.test).length} tone="ok" />
+          <Kpi label="Califican" value={rows.filter(CHIPS.califica.test).length} tone="ok" hint={hasAvatar
+            ? `${rows.filter((r) => CHIPS.califica.test(r) && r.segment === 'b2b').length} B2B · ${rows.filter((r) => CHIPS.califica.test(r) && r.segment === 'b2c').length} B2C`
+            : undefined} />
           <Kpi label="Aplicaron" value={rows.filter(CHIPS.aplico.test).length} />
           <Kpi
             label="Sin SDR"
