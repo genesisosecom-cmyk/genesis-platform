@@ -3,6 +3,9 @@
 //   /functions/v1/ingest/optin · /visita · /grupo · /aplicacion
 // y ManyChat avisa cada palabra clave del evergreen (CUENTA, PISO…) a:
 //   /functions/v1/ingest/palabra   { nombre, instagram y/o telefono, keyword, canal, content_url? }
+// y el flujo de WhatsApp API de GHL avisa cuando un lead toca «Quiero un sistema» (pre-venta):
+//   /functions/v1/ingest/preventa  { token, contact_id, nombre, apellido, telefono, email, dia, tags }
+//   GHL no manda X-Genesis-Secret: se valida con `token` (private.webhook_tokens) en ingest_preventa.
 // Todos aceptan un campo opcional `funnel` (o `launch_id`): sin ese campo los de la landing entran
 // al ciclo actual del funnel `webinar`, como siempre, y /palabra al ciclo actual del evergreen.
 // Cada evento es una sola llamada a la función de Postgres ingest_<evento>, que hace
@@ -16,7 +19,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 
 declare const EdgeRuntime: { waitUntil: (p: Promise<unknown>) => void };
 
-const EVENTS = ['optin', 'visita', 'grupo', 'aplicacion', 'palabra'] as const;
+const EVENTS = ['optin', 'visita', 'grupo', 'aplicacion', 'palabra', 'preventa'] as const;
 /** Endpoints que no aceptan requests sin el secreto. */
 const STRICT: readonly string[] = ['palabra'];
 type IngestEvent = (typeof EVENTS)[number];
@@ -57,6 +60,13 @@ function checkSecret(req: Request): 'ok' | 'falta' | 'invalido' | 'sin_config' {
   for (let i = 0; i < got.length; i++) diff |= got.charCodeAt(i) ^ expected.charCodeAt(i);
   return diff === 0 ? 'ok' : 'invalido';
 }
+
+/** El token de GHL no se guarda en el log. */
+const withoutToken = (b: Record<string, unknown>) => {
+  if (!('token' in b)) return b;
+  const { token: _token, ...rest } = b;
+  return rest;
+};
 
 /** Respuesta de error con la forma que espera cada endpoint. */
 const failure = (event: IngestEvent, error: string) =>
@@ -106,7 +116,7 @@ Deno.serve(async (req) => {
       .insert({
         endpoint: event,
         secret,
-        payload: body ?? { raw },
+        payload: body ? withoutToken(body) : { raw: event === 'preventa' ? '(oculto)' : raw },
         status,
         result,
         error,

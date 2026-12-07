@@ -67,6 +67,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
     items: [
       { to: '/admin/ventas', label: 'Ventas', icon: Trend },
       { to: '/admin/leads', label: 'Leads', icon: Target },
+      { to: '/admin/preventa-wa', label: 'Pre-venta WhatsApp API', icon: Phone, kinds: ['webinar'] },
       // Métricas de landing, VSL, tests y ads: son del webinar.
       { to: '/admin/metricas', label: 'Métricas', icon: Bars, kinds: ['webinar'] },
       { to: '/admin/reportes-ventas', label: 'Reportes de ventas', icon: Chart },
