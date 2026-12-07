@@ -8,6 +8,8 @@
 @source '../components/charts';
 @source '../components/shimmering-text.tsx';
 @source './charts';
+/* Clases nuestras que Tailwind no debe generar aunque aparezca la palabra en los gráficos (p. ej. «ring» en comentarios): chocan con el anillo de progreso del campus. */
+@source not inline('ring');
 
 @theme inline {
   --color-background: var(--background);
