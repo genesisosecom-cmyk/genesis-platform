@@ -6,6 +6,7 @@
 // y el flujo de WhatsApp API de GHL avisa cuando un lead toca «Quiero un sistema» (pre-venta):
 //   /functions/v1/ingest/preventa  { token, contact_id, nombre, apellido, telefono, email, dia, tags }
 //   GHL no manda X-Genesis-Secret: se valida con `token` (private.webhook_tokens) en ingest_preventa.
+//   Sirve la acción «Webhook» común de GHL: el contacto llega arriba y token/dia en customData.
 // Todos aceptan un campo opcional `funnel` (o `launch_id`): sin ese campo los de la landing entran
 // al ciclo actual del funnel `webinar`, como siempre, y /palabra al ciclo actual del evergreen.
 // Cada evento es una sola llamada a la función de Postgres ingest_<evento>, que hace
@@ -68,6 +69,30 @@ const withoutToken = (b: Record<string, unknown>) => {
   return rest;
 };
 
+const str = (v: unknown) => (typeof v === 'string' && v.trim() !== '' ? v.trim() : undefined);
+
+/**
+ * La acción «Webhook» común de GHL manda el contacto entero arriba (contact_id, first_name,
+ * last_name, phone, email, tags…) y lo que se carga a mano dentro de `customData`.
+ * El «Webhook personalizado» manda el JSON tal cual. Se aceptan los dos y se deja solo lo que usa
+ * ingest_preventa, así el log no guarda el contacto completo.
+ */
+function normalizePreventa(b: Record<string, unknown>): Record<string, unknown> {
+  const cd = b.customData && typeof b.customData === 'object' ? (b.customData as Record<string, unknown>) : {};
+  const pick = (...vals: unknown[]) => vals.map(str).find((v) => v !== undefined);
+  const tags = b.tags ?? cd.tags;
+  return {
+    token: pick(cd.token, b.token),
+    contact_id: pick(cd.contact_id, b.contact_id, b.id),
+    nombre: pick(cd.nombre, b.nombre, b.first_name),
+    apellido: pick(cd.apellido, b.apellido, b.last_name),
+    telefono: pick(cd.telefono, b.telefono, b.phone),
+    email: pick(cd.email, b.email),
+    dia: pick(cd.dia, b.dia),
+    tags: Array.isArray(tags) ? tags.join(',') : str(tags),
+  };
+}
+
 /** Respuesta de error con la forma que espera cada endpoint. */
 const failure = (event: IngestEvent, error: string) =>
   event === 'aplicacion' ? { ok: false, ruta: '', sdr: '', wa: '', error } : { ok: false, error };
@@ -82,7 +107,8 @@ Deno.serve(async (req) => {
 
   const secret = checkSecret(req);
   const raw = await req.text().catch(() => '');
-  const body = parseBody(raw);
+  const parsed = parseBody(raw);
+  const body = parsed && event === 'preventa' ? normalizePreventa(parsed) : parsed;
 
   let status = 200;
   let result: Record<string, unknown>;
