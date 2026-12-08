@@ -162,6 +162,12 @@ export function BarsChart({ categories, series, format, height = 240, label }: {
     series.map((s, j) => ({ color: s.color ?? CHART_COLORS[j % CHART_COLORS.length], label: s.name, value: format((point[`s${j}`] as number) ?? 0) }));
   if (!categories.length) return <p className="muted">Sin datos para graficar.</p>;
   return (
+    <div className="gchart__wrap">
+    {series.length > 1 && (
+      <ul className="gchart__keys">
+        {series.map((s, j) => <li key={s.name}><i style={{ background: s.color ?? CHART_COLORS[j % CHART_COLORS.length] }} />{s.name}</li>)}
+      </ul>
+    )}
     <div className="gchart" style={{ height }} role="img" aria-label={label}>
       <BarChart data={data} xDataKey="cat" margin={{ top: 16, right: 8, bottom: 32, left: 8 }} aspectRatio="auto" className="gchart__fill">
         <Grid horizontal />
@@ -171,6 +177,7 @@ export function BarsChart({ categories, series, format, height = 240, label }: {
         <BarXAxis />
         <ChartTooltip rows={rows} showDatePill={false} />
       </BarChart>
+    </div>
     </div>
   );
 }

@@ -41,7 +41,7 @@ export default function TasksPage() {
   const { profile } = useAuth();
   const { data, loading, error, reload } = useAsync(load, []);
   const [params, setParams] = useSearchParams();
-  const [view, setView] = useState<View>(() => (['tablero', 'lista', 'mias', 'resumen'] as View[]).find((v) => v === params.get('v')) ?? 'tablero');
+  const [view, setView] = useState<View>('tablero');
   const [query, setQuery] = useState('');
   const [who, setWho] = useState('all');
   const [phase, setPhase] = useState('all');

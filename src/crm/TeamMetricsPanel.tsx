@@ -4,6 +4,7 @@ import { fmtDate, fmtDateTime } from '../lib/format';
 import { Pill, State } from '../admin/ui';
 import InfoTip, { WithTip } from '../components/InfoTip';
 import { useLiveReload } from '../lib/realtime';
+import { BarsChart } from '../admin/charts';
 import {
   CLOSER_DETAIL,
   CLOSER_KEY,
@@ -87,6 +88,7 @@ export default function TeamMetricsPanel({ launchId, picker, only, fixedRange }:
               <div className="state muted">No hay {role === 'sdr' ? 'SDRs' : 'closers'} con datos para mostrar.</div>
             ) : (
               <div className="stack">
+                {rows.length > 1 && <TeamCompare rows={rows} role={role} />}
                 {rows.map((r) => <PersonCard key={r.id} row={r} role={role} />)}
                 {role === 'sdr' && data.sin_asignar && data.sin_asignar.leads > 0 && (
                   <article className="glass panel tm__card">
@@ -107,6 +109,28 @@ export default function TeamMetricsPanel({ launchId, picker, only, fixedRange }:
         )}
       </State>
     </section>
+  );
+}
+
+/** Comparación del equipo: una barra por persona en la métrica elegida. */
+function TeamCompare({ rows, role }: { rows: MetricRow[]; role: Role }) {
+  const defs = [...(role === 'sdr' ? SDR_KEY : CLOSER_KEY), ...(role === 'sdr' ? SDR_DETAIL : CLOSER_DETAIL).flatMap((g) => g.items)]
+    .filter((d, i, all) => all.findIndex((x) => x.key === d.key) === i);
+  const [key, setKey] = useState(defs[0]?.key ?? '');
+  const def = defs.find((d) => d.key === key) ?? defs[0];
+  if (!def) return null;
+  const num = (v: unknown) => (v === null || v === undefined || !Number.isFinite(Number(v)) ? null : Math.round(Number(v) * 100) / 100);
+  return (
+    <article className="glass panel tm__card">
+      <div className="panel__head">
+        <h3 className="panel__title"><WithTip tip={def.tip}>Comparación del equipo</WithTip></h3>
+        <select className="field field--select" value={def.key} onChange={(e) => setKey(e.target.value)} aria-label="Métrica a comparar">
+          {defs.map((d) => <option key={d.key} value={d.key}>{d.label}</option>)}
+        </select>
+      </div>
+      <BarsChart categories={rows.map((r) => r.nombre)} series={[{ name: def.label, values: rows.map((r) => num(r[def.key])) }]}
+        format={(v) => fmtMetric(v, def.fmt)} height={220} label={`${def.label} de cada ${role === 'sdr' ? 'SDR' : 'closer'}`} />
+    </article>
   );
 }
 

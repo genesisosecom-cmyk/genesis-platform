@@ -92,12 +92,14 @@ export function AnimatedValue({ value }: { value: ReactNode }) {
   );
 }
 
-export function Kpi({ label, value, hint, tone }: { label: string; value: ReactNode; hint?: ReactNode; tone?: 'warn' | 'ok' }) {
+export function Kpi({ label, value, hint, tone, spark }: { label: string; value: ReactNode; hint?: ReactNode; tone?: 'warn' | 'ok'; spark?: ReactNode }) {
   return (
     <div className={`glass kpi${tone ? ` kpi--${tone}` : ''}`}>
       <span className="eyebrow">{label}</span>
       <span className="kpi__value"><AnimatedValue value={value} /></span>
       {hint && <span className="muted kpi__hint">{hint}</span>}
+      {/* Tendencia (por ejemplo <Spark />), al pie de la tarjeta. */}
+      {spark && <div className="kpi__spark">{spark}</div>}
     </div>
   );
 }

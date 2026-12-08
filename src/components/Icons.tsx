@@ -122,30 +122,3 @@ export const Sun = (p: P) => (
 export const Moon = (p: P) => (
   <svg {...base} {...p}><path d="M20 14.5A8 8 0 119.5 4a6.5 6.5 0 0010.5 10.5z" /></svg>
 );
-export const Search = (p: P) => (
-  <svg {...base} {...p}><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4 4" /></svg>
-);
-export const ChevronRight = (p: P) => (
-  <svg {...base} {...p}><path d="m9 6 6 6-6 6" /></svg>
-);
-export const ChevronDown = (p: P) => (
-  <svg {...base} {...p}><path d="m6 9 6 6 6-6" /></svg>
-);
-export const Mic = (p: P) => (
-  <svg {...base} {...p}><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" /></svg>
-);
-export const Plus = (p: P) => (
-  <svg {...base} {...p}><path d="M12 5v14M5 12h14" /></svg>
-);
-export const ArrowUp = (p: P) => (
-  <svg {...base} {...p}><path d="M12 19V5M6 11l6-6 6 6" /></svg>
-);
-export const ArrowDown = (p: P) => (
-  <svg {...base} {...p}><path d="M12 5v14M6 13l6 6 6-6" /></svg>
-);
-export const Help = (p: P) => (
-  <svg {...base} {...p}><circle cx="12" cy="12" r="9" /><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6M12 17h.01" /></svg>
-);
-export const ArrowUpRight = (p: P) => (
-  <svg {...base} {...p}><path d="M7 17 17 7M8 7h9v9" /></svg>
-);

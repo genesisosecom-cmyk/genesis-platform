@@ -1,0 +1,87 @@
+/* Piezas visuales del panel de métricas (viz.tsx). Usan las variables del panel (admin-ui.css). */
+
+/* ---------- Grillas ---------- */
+.vz-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.vz-grid--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.vz-grid--sm { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
+@media (max-width: 760px) { .vz-grid--3 { grid-template-columns: 1fr; } }
+.vz-split { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 16px; margin-bottom: 16px; }
+.vz-split > * { min-width: 0; }
+@media (max-width: 980px) { .vz-split { grid-template-columns: 1fr; } }
+
+/* ---------- Tarjeta de KPI ---------- */
+.vz-card { display: flex; flex-direction: column; gap: 6px; padding: 16px; min-width: 0; }
+.vz-card__top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.vz-card__label { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; line-height: 20px; font-weight: 550; color: var(--p-text-2, var(--muted)); }
+.vz-card__value { font-size: 26px; line-height: 32px; font-weight: 650; letter-spacing: -0.5px; font-variant-numeric: tabular-nums; color: var(--p-text, var(--text)); }
+.vz-card--sm .vz-card__value { font-size: 20px; line-height: 26px; }
+.vz-card__caption { font-size: 12px; line-height: 16px; color: var(--p-text-2, var(--muted)); }
+.vz-spark { display: block; width: 100%; margin-top: auto; padding-top: 6px; overflow: visible; }
+.vz-spark--empty { margin-top: auto; }
+
+/* Pastilla de variación */
+.vz-pill { flex: none; display: inline-flex; align-items: center; padding: 1px 7px; border-radius: 999px; font-size: 11.5px; line-height: 18px; font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.vz-pill--good { color: var(--p-success-text, #7fdcaa); background: var(--p-success-surface, rgba(54, 186, 120, 0.16)); }
+.vz-pill--bad { color: var(--p-critical-text, #ff9b9b); background: var(--p-critical-surface, rgba(229, 72, 77, 0.16)); }
+.vz-pill--flat { color: var(--p-text-2, var(--muted)); background: var(--p-fill-2, rgba(255, 255, 255, 0.075)); }
+
+/* ---------- Medidor ---------- */
+.vz-gauges { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px 12px; }
+.vz-gauge { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 6px 4px 4px; }
+.vz-gauge__svg { width: 100%; max-width: 150px; overflow: visible; }
+.vz-gauge__track { fill: none; stroke: var(--p-fill-2, rgba(255, 255, 255, 0.08)); stroke-width: 10; stroke-linecap: round; }
+.vz-gauge__value { fill: none; stroke-width: 10; stroke-linecap: round; transition: stroke-dashoffset 0.9s cubic-bezier(0.22, 1, 0.36, 1); }
+.vz-gauge__center { margin-top: -30px; font-size: 20px; line-height: 24px; font-weight: 650; font-variant-numeric: tabular-nums; color: var(--p-text, var(--text)); }
+.vz-gauge__label { display: inline-flex; align-items: center; justify-content: center; gap: 4px; margin-top: 8px; font-size: 12px; line-height: 16px; font-weight: 550; color: var(--p-text-2, var(--muted)); }
+.vz-gauge__sub { margin-top: 2px; font-size: 11.5px; color: var(--p-text-2, var(--muted)); }
+
+/* ---------- Barra apilada ---------- */
+.vz-stack__bar { display: flex; gap: 3px; height: 10px; margin-bottom: 14px; }
+.vz-stack__bar span { min-width: 4px; border-radius: 3px; }
+.vz-stack__legend { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px 20px; margin: 0; padding: 0; list-style: none; font-size: 13px; }
+.vz-stack__legend li { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.vz-stack__legend i { flex: none; width: 8px; height: 8px; border-radius: 50%; }
+.vz-stack__name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--p-text-2, var(--muted)); }
+.vz-stack__legend strong { font-variant-numeric: tabular-nums; }
+
+/* ---------- Embudo de puntos ---------- */
+.vz-dots { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 760px) { .vz-dots { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.vz-dots__step { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.vz-dots__pct { font-size: 13px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.vz-dots__row { display: flex; align-items: center; gap: 3px; height: 22px; }
+.vz-dots__row i { flex: 1; max-width: 8px; height: 8px; border-radius: 50%; background: var(--p-fill-2, rgba(255, 255, 255, 0.1)); }
+.vz-dots__row i.is-on { height: 14px; border-radius: 4px; background: var(--chart-1); opacity: 0.55; }
+.vz-dots__row i.is-last { height: 22px; opacity: 1; }
+.vz-dots__label { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--p-text-2, var(--muted)); }
+.vz-dots__value { font-size: 15px; font-weight: 650; font-variant-numeric: tabular-nums; }
+
+/* ---------- Tarjeta con número titular ---------- */
+.vz-head { margin-bottom: 16px; }
+.vz-head__top { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px 24px; flex-wrap: wrap; margin-bottom: 8px; }
+.vz-head__title { min-width: 0; }
+.vz-head__title .panel__title { display: inline-flex; align-items: center; gap: 4px; }
+.vz-head__summary { margin: 4px 0 0; font-size: 13px; color: var(--p-text-2, var(--muted)); }
+.vz-head__figures { display: flex; gap: 28px; flex-wrap: wrap; }
+.vz-head__fig { display: flex; flex-direction: column; gap: 2px; }
+.vz-head__fig-label { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--p-text-2, var(--muted)); }
+.vz-head__fig-label i { width: 7px; height: 7px; border-radius: 50%; }
+.vz-head__fig-value { display: inline-flex; align-items: center; gap: 8px; font-size: 28px; line-height: 34px; font-weight: 650; letter-spacing: -0.6px; font-variant-numeric: tabular-nums; }
+.vz-head__actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+/* ---------- Tabla plegada ---------- */
+.vz-details { margin-top: 12px; }
+.vz-details__body { margin-top: 12px; }
+
+/* ---------- Links a las versiones ---------- */
+.vz-links { margin-bottom: 16px; }
+.vz-links__form { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+.vz-links__form .field { flex: 1; min-width: 220px; max-width: 420px; }
+.vz-links__group { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 8px 0; }
+.vz-links__group + .vz-links__group { border-top: 1px solid var(--p-border-2, var(--line)); }
+.vz-links__name { min-width: 160px; font-size: 13px; font-weight: 550; }
+.vz-links__btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.vz-links__btn { text-decoration: none; }
+.vz-links__btn strong { font-weight: 650; }
+.vz-links__label { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--p-text-2, var(--muted)); font-weight: 450; }
+.vz-gauge__scale { margin-top: 2px; font-size: 10.5px; color: var(--p-text-2, var(--muted)); opacity: 0.75; }

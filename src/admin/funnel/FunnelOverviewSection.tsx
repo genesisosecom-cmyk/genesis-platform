@@ -3,6 +3,7 @@ import { useAsync } from '../../lib/useAsync';
 import { useLiveReload } from '../../lib/realtime';
 import { fmtMoney } from '../../lib/format';
 import { Kpi } from '../ui';
+import { BarRank } from '../charts';
 import { useFunnels } from '../../funnels/FunnelContext';
 import { fetchFunnelOverview, type FunnelOverview } from '../../funnels/api';
 import type { Funnel } from '../../lib/types';
@@ -65,6 +66,18 @@ export default function FunnelOverviewSection() {
         <Kpi label="Llamadas" value={total.llamadas} />
         <Kpi label="Leads" value={total.leads.toLocaleString('es-AR')} hint={`${total.calificados} calificados`} />
       </div>
+      {funnels.length > 1 && (
+        <div className="two-col two-col--top" style={{ marginBottom: 16 }}>
+          <section className="glass panel">
+            <div className="panel__head"><h2 className="panel__title">Caja por funnel</h2><span className="muted">USD</span></div>
+            <BarRank rows={funnels.map((f, i) => ({ label: f.name, value: Math.round(Number(each[i].cash)) }))} />
+          </section>
+          <section className="glass panel">
+            <div className="panel__head"><h2 className="panel__title">Ventas por funnel</h2><span className="muted">{total.cierres} en total</span></div>
+            <BarRank rows={funnels.map((f, i) => ({ label: f.name, value: each[i].cierres }))} color="var(--chart-2)" />
+          </section>
+        </div>
+      )}
       <div className="fcards">
         {funnels.map((f: Funnel, i) => {
           const o = each[i];
