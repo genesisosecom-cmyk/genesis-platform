@@ -5,6 +5,7 @@ import { fmtDate, fmtDateTime } from '../../lib/format';
 import { Kpi, Pill, State } from '../ui';
 import { WithTip } from '../../components/InfoTip';
 import { CHART_COLORS, TimeChart } from '../charts';
+import { Gauge, HeadlineCard, scaleFor } from './viz';
 import { fmt } from './defs';
 import { confidence } from './landingTests';
 import {
@@ -115,6 +116,30 @@ function VslBody({ data }: { data: VslData }) {
           <Kpi label="d1 · grupo WhatsApp" value={fmt(t.d1.grupo, 'num')} hint={`${fmt(t.d1.pct_grupo, 'pct')} de los opt-ins`} />
         </div>
       </div>
+
+      <div className="glass panel" style={{ marginBottom: 16 }}>
+        <h3 className="panel__title">Cómo rinde el video</h3>
+        <div className="vz-gauges">
+          <Gauge value={t.play_rate} label="Play rate" tip={TIPS.play_rate} color={CHART_COLORS[0]} />
+          <Gauge value={current.duracion_seg && t.promedio_visto_seg !== null ? (t.promedio_visto_seg / current.duracion_seg) * 100 : null} label="Visto en promedio" sub={fmtSeg(t.promedio_visto_seg)} color={CHART_COLORS[1]} />
+          <Gauge value={t.pct_pitch ?? t.retencion?.pitch ?? null} label="Llegan al pitch" tip={TIPS.pitch} color={CHART_COLORS[2]} />
+          <Gauge value={t.pct_clicks} label="Clicks en CTA" tip={TIPS.clicks} max={scaleFor([t.pct_clicks])} color={CHART_COLORS[3]} />
+          <Gauge value={t.d1.conversion} max={scaleFor([t.d1.conversion])} label="d1 · conversión" tip={TIPS.conversion} color={CHART_COLORS[4]} />
+        </div>
+      </div>
+
+      {(() => {
+        const days = current.dias.filter((x) => x.en_periodo);
+        if (days.length < 2) return null;
+        return (
+          <HeadlineCard title={`${shortName(current)} por día`} summary="Reproducciones del VSL y opt-ins de d1 en cada día del período."
+            figures={[{ label: 'Reproducciones', value: fmt(t.plays, 'num'), color: CHART_COLORS[0] }, { label: 'd1 · opt-ins', value: fmt(t.d1.registros, 'num'), color: CHART_COLORS[1] }]}>
+            <TimeChart keys={days.map((x) => x.dia)} height={260} label="Reproducciones y opt-ins de d1 por día"
+              series={[{ name: 'Reproducciones', values: days.map((x) => x.plays), color: CHART_COLORS[0] }, { name: 'd1 · opt-ins', values: days.map((x) => x.d1.registros), color: CHART_COLORS[1] }]}
+              format={(v) => fmt(v, 'num')} />
+          </HeadlineCard>
+        );
+      })()}
 
       <h3 className="section-title section-title--sm">{shortName(current)} por día</h3>
       <DailyTable p={current} />

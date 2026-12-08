@@ -11,6 +11,7 @@ import { useAsync } from '../../lib/useAsync';
 import { State } from '../ui';
 import { WithTip } from '../../components/InfoTip';
 import { fmt, type Fmt } from './defs';
+import { BarsChart } from '../charts';
 import { fetchAdsMetrics, type AdsMetrics, type AvatarRow } from './api';
 import { AVATAR_LABEL, filterMeta, saveCampaignAvatar, type Avatar, type MetaInsights, type MetaState } from './meta';
 
@@ -148,6 +149,16 @@ export function CompareSection({ launchId, from, to, total, meta, onSaved }: { l
 
   return (
     <State loading={q.loading} error={q.error}>
+      <div className="vz-split" style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}>
+        {([['Volumen', ['regs', 'calif', 'agendaron', 'ventas'], 'num'], ['Costos', ['cpl', 'cpl_calif', 'costo_agenda', 'cpa'], 'usd2'], ['Tasas', ['pct_calif', 'conversion'], 'pct']] as [string, (keyof Nums)[], Fmt][]).map(([title, keys, f]) => (
+          <section key={title} className="glass panel">
+            <h3 className="panel__title">{title}: B2C contra B2B</h3>
+            <BarsChart categories={keys.map((k) => ROWS.find((r) => r.key === k)!.label)} height={220}
+              series={[{ name: AVATAR_LABEL.lite, values: keys.map((k) => round2(nums[0][k])) }, { name: AVATAR_LABEL.os, values: keys.map((k) => round2(nums[1][k])) }]}
+              format={(v) => fmt(v, f)} label={`${title} de B2C contra B2B`} />
+          </section>
+        ))}
+      </div>
       <div className="glass panel">
         <h3 className="panel__title"><WithTip tip="El gasto va al avatar de la campaña; registros, ventas y caja, al de la landing por la que entró el lead. Resaltado: el avatar que rinde mejor en cada fila.">B2C contra B2B</WithTip></h3>
         {!raw && <p className="muted mx__note">Sin datos de Meta: el gasto y los costos no se pueden calcular.</p>}
@@ -189,6 +200,8 @@ export function CompareSection({ launchId, from, to, total, meta, onSaved }: { l
     </State>
   );
 }
+
+const round2 = (v: number | null) => (v === null ? null : Math.round(v * 100) / 100);
 
 /** «Común / sin avatar» = total − Lite − OS, en los números que se suman. */
 function subtract(t: AdsMetrics, a: AdsMetrics, b: AdsMetrics): AdsMetrics {

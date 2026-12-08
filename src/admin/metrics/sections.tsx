@@ -5,7 +5,8 @@ import { INVESTMENT_LEVELS } from '../../crm/model';
 import type { AdsMetrics, Summary } from './api';
 import { FUNNEL_STEPS, SUMMARY, SUMMARY_KEY, fmt, trend, type Def } from './defs';
 import { TrendArrow } from './charts';
-import { BarRank, FunnelSteps, TimeChart } from '../charts';
+import { BarRank, BarsChart, CHART_COLORS, FunnelSteps, TimeChart } from '../charts';
+import { DefCard, Details, DotSteps, Gauge, HeadlineCard, MetricCard, StackBar, scaleFor } from './viz';
 import { derive, type MetaState } from './meta';
 
 /** Título de sección con su ⓘ. */
@@ -44,13 +45,6 @@ const META_DEFS: Def[] = [
   { key: 'lpv', label: 'Visitas a la landing (Meta)', fmt: 'num', tip: 'Cargas de la landing que registra el píxel de Meta (landing_page_view).', up: true },
 ];
 
-/** Bloques de la lista de «Cómo viene la pauta» (los que no van en grande). */
-const KV_GROUPS: [string, string[]][] = [
-  ['Registros y visitas', ['optins', 'optins_sin_anuncio', 'calificados', 'visitas_pauta', 'visitas', 'calificados_por_visita']],
-  ['Grupo de WhatsApp', ['grupo', 'pct_grupo', 'grupo_pauta']],
-  ['Contacto del equipo', ['tasa_contacto', 'pickup', 'pct_contestaron', 'calificacion_real']],
-];
-
 /** Una fila por día con todo junto: lo de la base + lo de Meta. */
 function dailyRows(m: AdsMetrics, meta: MetaState) {
   const md = meta.kind === 'ok' ? new Map(meta.data.por_dia.map((d) => [d.dia, d])) : null;
@@ -76,73 +70,107 @@ export function PautaSection({ m, meta }: { m: AdsMetrics; meta: MetaState }) {
 
   const val = (d: Def) => (m.resumen as Record<string, unknown>)[d.key];
   const metaVal = (d: Def) => (metaTotal as Record<string, unknown> | null)?.[d.key];
-  const kvRow = (d: Def, v: unknown) => (
-    <div key={d.key} className="kv__row">
-      <dt><WithTip tip={d.tip}>{d.label}</WithTip></dt>
-      <dd>{fmt(v, d.fmt)} <TrendArrow t={trend(d, today?.[d.key], yest?.[d.key])} /></dd>
-    </div>
-  );
-  // El resto de los números, agrupados por tema (son los mismos que antes iban en una sola lista).
-  const grouped = KV_GROUPS.flatMap(([, keys]) => keys);
-  const groups = [...KV_GROUPS, ['Otros', rest.map((d) => d.key).filter((k) => !grouped.includes(k))] as [string, string[]]]
-    .map(([title, keys]) => [title, rest.filter((d) => keys.includes(d.key))] as const)
-    .filter(([, ds]) => ds.length);
+  const serie = (key: string) => rows.map((r) => (r[key] === null || r[key] === undefined ? null : Number(r[key])));
+  const sumOf = (key: string) => serie(key).reduce<number>((s, v) => s + (v ?? 0), 0);
+  // Tasas en medidores; cantidades en tarjetas con su serie diaria.
+  const pcts = rest.filter((d) => d.fmt === 'pct');
+  const counts = rest.filter((d) => d.fmt !== 'pct');
+  const [compare, setCompare] = useState('');
+  const cmpDef = chartDefs.find((d) => d.key === compare && d.key !== metric && d.fmt === chartDef.fmt) ?? null;
+  const chartSeries = [
+    { name: chartDef.label, values: serie(chartDef.key), color: CHART_COLORS[0] },
+    ...(cmpDef ? [{ name: cmpDef.label, values: serie(cmpDef.key), color: CHART_COLORS[1] }] : []),
+  ];
+  const headValue = (d: Def) => (['num', 'usd'].includes(d.fmt) ? fmt(sumOf(d.key), d.fmt) : fmt(val(d) ?? metaVal(d), d.fmt));
 
   return (
     <>
       <div className="mx__group">
         <span className="eyebrow mx__group-title">Resultados</span>
-        <div className="mx__stats">
-          {defs.map((d) => (
-            <Stat key={d.key} def={d} value={val(d)} today={today?.[d.key]} yesterday={yest?.[d.key]} />
+        <div className="vz-grid vz-grid--3">
+          {defs.map((d, i) => (
+            <DefCard key={d.key} def={d} value={val(d)} today={today?.[d.key]} yesterday={yest?.[d.key]} series={serie(d.key)} color={CHART_COLORS[i % 3]} />
           ))}
         </div>
       </div>
-      {metaTotal && (
+
+      <HeadlineCard title="Día por día" tip={chartDef.tip}
+        summary={`${chartDef.label}${cmpDef ? ` contra ${cmpDef.label}` : ''}, del ${fmtDate(m.desde)} al ${fmtDate(m.hasta)}.`}
+        figures={[
+          { label: chartDef.label, value: headValue(chartDef), color: CHART_COLORS[0], delta: pctChangeOf(today?.[chartDef.key], yest?.[chartDef.key]), up: chartDef.up },
+          ...(cmpDef ? [{ label: cmpDef.label, value: headValue(cmpDef), color: CHART_COLORS[1], delta: pctChangeOf(today?.[cmpDef.key], yest?.[cmpDef.key]), up: cmpDef.up }] : []),
+        ]}
+        actions={(
+          <>
+            <select className="field field--select mx__select" value={metric} onChange={(e) => setMetric(e.target.value)} aria-label="Métrica del gráfico">
+              {chartDefs.map((d) => <option key={d.key} value={d.key}>{d.label}</option>)}
+            </select>
+            <select className="field field--select mx__select" value={cmpDef ? compare : ''} onChange={(e) => setCompare(e.target.value)} aria-label="Comparar con">
+              <option value="">Comparar con…</option>
+              {chartDefs.filter((d) => d.key !== metric && d.fmt === chartDef.fmt).map((d) => <option key={d.key} value={d.key}>{d.label}</option>)}
+            </select>
+          </>
+        )}>
+        <TimeChart keys={rows.map((r) => r.dia)} label={`${chartDef.label} por día`} area={!cmpDef} height={280} series={chartSeries} format={(v) => fmt(v, chartDef.fmt)} />
+        <Details><DayTable rows={rows} cols={cols} /></Details>
+      </HeadlineCard>
+
+      {metaTotal && metaOk && (
         <div className="mx__group">
           <span className="eyebrow mx__group-title">Inversión en Meta</span>
-          <div className="mx__stats mx__stats--3">
-            {META_DEFS.slice(0, 3).map((d) => (
-              <Stat key={d.key} def={d} value={metaVal(d)} today={today?.[d.key]} yesterday={yest?.[d.key]} />
+          <div className="vz-grid vz-grid--3">
+            {META_DEFS.slice(0, 3).map((d, i) => (
+              <DefCard key={d.key} def={d} value={metaVal(d)} today={today?.[d.key]} yesterday={yest?.[d.key]} series={serie(d.key)} color={CHART_COLORS[(i + 1) % 3]} />
+            ))}
+          </div>
+          <div className="vz-split">
+            <section className="glass panel">
+              <h3 className="panel__title">Cómo rinde el anuncio</h3>
+              <div className="vz-gauges">
+                {META_DEFS.filter((d) => d.fmt === 'pct').map((d, i) => <Gauge key={d.key} value={metaVal(d) as number | null} label={d.label} tip={d.tip} color={CHART_COLORS[i % 3]} max={d.key === 'clic_landing' ? 100 : scaleFor([metaVal(d) as number | null])} />)}
+              </div>
+            </section>
+            <section className="glass panel">
+              <h3 className="panel__title">Estado de los anuncios</h3>
+              <StackBar rows={[
+                { label: 'Activos', value: metaOk.estados.activos, color: 'var(--chart-3)' },
+                { label: 'En revisión', value: metaOk.estados.en_revision, color: 'var(--chart-4)' },
+                { label: 'Rechazados', value: metaOk.estados.rechazados, color: 'var(--p-critical-fill, #e5484d)' },
+                { label: 'Con problemas', value: metaOk.estados.con_problemas, color: 'var(--chart-5)' },
+              ]} />
+            </section>
+          </div>
+          <div className="vz-grid vz-grid--sm">
+            {META_DEFS.slice(3).filter((d) => d.fmt !== 'pct').map((d, i) => (
+              <DefCard key={d.key} def={d} size="sm" value={metaVal(d)} today={today?.[d.key]} yesterday={yest?.[d.key]} series={serie(d.key)} color={CHART_COLORS[i % 3]} />
             ))}
           </div>
         </div>
       )}
-      <div className="mx__blocks">
-        {groups.map(([title, ds]) => (
-          <div key={title} className="glass panel mx__block">
-            <h3 className="panel__title">{title}</h3>
-            <dl className="kv">{ds.map((d) => kvRow(d, val(d)))}</dl>
+
+      <div className="mx__group">
+        <span className="eyebrow mx__group-title">Tasas del período</span>
+        <section className="glass panel" style={{ marginBottom: 16 }}>
+          <div className="vz-gauges">
+            {pcts.map((d, i) => <Gauge key={d.key} value={val(d) as number | null} label={d.label} tip={d.tip} color={CHART_COLORS[i % 3]} max={['conversion_landing', 'calificados_por_visita'].includes(d.key) ? scaleFor([val(d) as number | null]) : 100} />)}
           </div>
-        ))}
-        {metaTotal && metaOk && (
-          <div className="glass panel mx__block mx__block--wide">
-            <h3 className="panel__title">Meta Ads</h3>
-            <dl className="kv mx__kvcols">
-              {META_DEFS.slice(3).map((d) => kvRow(d, metaVal(d)))}
-              <div className="kv__row">
-                <dt><WithTip tip="Anuncios de las campañas activas según su estado de entrega en Meta (los de campañas pausadas no se cuentan).">Anuncios</WithTip></dt>
-                <dd>{metaOk.estados.activos} activos · {metaOk.estados.en_revision} en revisión · {metaOk.estados.rechazados} rechazados{metaOk.estados.con_problemas ? ` · ${metaOk.estados.con_problemas} con problemas` : ''}</dd>
-              </div>
-            </dl>
-          </div>
-        )}
-      </div>
-      <div className="glass panel">
-        <div className="panel__head">
-          <h3 className="panel__title"><WithTip tip={chartDef.tip}>Día por día</WithTip></h3>
-          <select className="field field--select mx__select" value={metric} onChange={(e) => setMetric(e.target.value)} aria-label="Métrica del gráfico">
-            {chartDefs.map((d) => <option key={d.key} value={d.key}>{d.label}</option>)}
-          </select>
+        </section>
+        <span className="eyebrow mx__group-title">Volumen</span>
+        <div className="vz-grid vz-grid--sm">
+          {counts.map((d, i) => (
+            <DefCard key={d.key} def={d} size="sm" value={val(d)} today={today?.[d.key]} yesterday={yest?.[d.key]} series={serie(d.key)} color={CHART_COLORS[i % 3]} />
+          ))}
         </div>
-        <TimeChart keys={rows.map((r) => r.dia)} label={`${chartDef.label} por día`} area
-          series={[{ name: chartDef.label, values: rows.map((r) => (r[chartDef.key] === null || r[chartDef.key] === undefined ? null : Number(r[chartDef.key]))) }]}
-          format={(v) => fmt(v, chartDef.fmt)} />
-        <DayTable rows={rows} cols={cols} />
       </div>
     </>
   );
 }
+
+const pctChangeOf = (a: unknown, b: unknown) => {
+  const x = Number(a);
+  const y = Number(b);
+  return a === null || a === undefined || b === null || b === undefined || !Number.isFinite(x) || !Number.isFinite(y) || y === 0 ? null : ((x - y) / Math.abs(y)) * 100;
+};
 
 function DayTable({ rows, cols }: { rows: (Record<string, unknown> & { dia: string })[]; cols: Def[] }) {
   return (
@@ -190,7 +218,32 @@ export function SourcesSection({ m }: { m: AdsMetrics }) {
     grupo: 'Registros de esta fuente que entraron al grupo de WhatsApp.',
   };
   if (!m.fuentes.length) return <div className="state muted">Sin datos en el rango.</div>;
+  const f = [...m.fuentes].sort((a, b) => b.visitas - a.visitas);
   return (
+    <>
+    <div className="vz-split">
+      <section className="glass panel">
+        <h3 className="panel__title"><WithTip tip={tips.visitas}>Visitas por fuente</WithTip></h3>
+        <StackBar rows={f.map((x) => ({ label: x.fuente, value: x.visitas }))} />
+        <h3 className="panel__title" style={{ marginTop: 20 }}><WithTip tip={tips.optins}>Opt-ins por fuente</WithTip></h3>
+        <StackBar rows={f.map((x) => ({ label: x.fuente, value: x.optins }))} />
+      </section>
+      <section className="glass panel">
+        <h3 className="panel__title"><WithTip tip={tips.conv}>Conversión por fuente</WithTip></h3>
+        <div className="vz-gauges">
+          {f.slice(0, 6).map((x, i, all) => <Gauge max={scaleFor(all.map((y) => (y.visitas ? (y.optins / y.visitas) * 100 : null)))} key={x.fuente} value={x.visitas ? (x.optins / x.visitas) * 100 : null} label={x.fuente} sub={`${x.optins} de ${x.visitas}`} color={CHART_COLORS[i % CHART_COLORS.length]} />)}
+        </div>
+      </section>
+    </div>
+    <section className="glass panel" style={{ marginBottom: 16 }}>
+      <h3 className="panel__title">Opt-ins, calificados y grupo por fuente</h3>
+      <BarsChart categories={f.map((x) => x.fuente)} series={[
+        { name: 'Opt-ins', values: f.map((x) => x.optins) },
+        { name: 'Calificados', values: f.map((x) => x.calificados) },
+        { name: 'Entraron al grupo', values: f.map((x) => x.grupo) },
+      ]} format={(v) => fmt(v, 'num')} label="Opt-ins, calificados y entradas al grupo por fuente" />
+    </section>
+    <Details>
     <div className="glass table-wrap">
       <table className="table table--num">
         <thead>
@@ -217,6 +270,8 @@ export function SourcesSection({ m }: { m: AdsMetrics }) {
         </tbody>
       </table>
     </div>
+    </Details>
+    </>
   );
 }
 
@@ -265,6 +320,10 @@ export function AfterSection({ m, team }: { m: AdsMetrics; team: ReactNode }) {
   const e = m.embudo;
   return (
     <>
+      <HeadlineCard title="Conversión del equipo" tip="De los opt-ins del período, qué % llega a cada paso."
+        figures={[{ label: 'Opt-ins → ventas', value: fmt(e.pasos?.optins ? ((e.pasos.ventas ?? 0) / e.pasos.optins) * 100 : null, 'pct') }]}>
+        <DotSteps steps={FUNNEL_STEPS.map((d) => ({ label: d.label, tip: d.tip, value: e.pasos?.[d.key as keyof typeof e.pasos] ?? 0 }))} />
+      </HeadlineCard>
       <div className="glass panel">
         <h3 className="panel__title"><WithTip tip="De los registros del período, cuántos avanzaron en cada paso del equipo de ventas.">Embudo del equipo</WithTip></h3>
         <FunnelSteps steps={FUNNEL_STEPS.map((d) => ({ key: d.key, name: d.label, value: e.pasos?.[d.key as keyof typeof e.pasos] ?? 0, label: <WithTip tip={d.tip}>{d.label}</WithTip> }))} />
@@ -293,8 +352,33 @@ export function AfterSection({ m, team }: { m: AdsMetrics; team: ReactNode }) {
 
 export function SalesSection({ m }: { m: AdsMetrics }) {
   const v = m.ventas;
+  const P = v.por_programa;
+  const vendido = P.reduce((a, p) => a + Number(p.vendido), 0);
+  const cobrado = P.reduce((a, p) => a + Number(p.cobrado), 0);
+  const ventas = P.reduce((a, p) => a + Number(p.ventas), 0);
   return (
     <>
+      <div className="vz-grid">
+        <MetricCard label="Ventas" tip="Ventas cerradas en el período." value={fmt(ventas, 'num')} caption={`${P.length} programa${P.length === 1 ? '' : 's'}`} />
+        <MetricCard label="Vendido" tip="Monto total vendido (aunque se pague en cuotas)." value={fmt(vendido, 'usd')} caption={ventas ? `ticket ${fmt(vendido / ventas, 'usd')}` : undefined} />
+        <MetricCard label="Cobrado" tip="Lo que ya se cobró de esas ventas." value={fmt(cobrado, 'usd')} caption={`falta cobrar ${fmt(Math.max(0, vendido - cobrado), 'usd')}`} />
+        <MetricCard label="Cuotas vencidas" tip="Cuotas de ventas del lanzamiento que ya vencieron y no se cobraron." value={fmt(v.vencidas.monto, 'usd')} caption={`${v.vencidas.cuotas} cuota${v.vencidas.cuotas === 1 ? '' : 's'} · ${v.proximas_7_dias.cuotas} vencen en 7 días`} />
+      </div>
+      {P.length > 0 && (
+        <div className="vz-split">
+          <section className="glass panel">
+            <h3 className="panel__title">Vendido y cobrado por programa</h3>
+            <BarsChart categories={P.map((p) => p.programa)} series={[{ name: 'Vendido', values: P.map((p) => Number(p.vendido)) }, { name: 'Cobrado', values: P.map((p) => Number(p.cobrado)) }]} format={(x) => fmt(x, 'usd')} label="Vendido y cobrado por programa" />
+          </section>
+          <section className="glass panel">
+            <h3 className="panel__title">Ventas por programa</h3>
+            <StackBar rows={P.map((p) => ({ label: p.programa, value: Number(p.ventas) }))} />
+            <div className="vz-gauges" style={{ marginTop: 16 }}>
+              <Gauge value={vendido ? (cobrado / vendido) * 100 : null} label="Cobrado de lo vendido" sub={`${fmt(cobrado, 'usd')} de ${fmt(vendido, 'usd')}`} color="var(--chart-3)" />
+            </div>
+          </section>
+        </div>
+      )}
       <div className="glass table-wrap">
         <table className="table table--num">
           <thead>

@@ -4,7 +4,8 @@ import { useLiveReload } from '../../lib/realtime';
 import { fmtDateTime } from '../../lib/format';
 import { Pill, State } from '../ui';
 import { WithTip } from '../../components/InfoTip';
-import { CHART_COLORS, dayLabel, TimeChart } from '../charts';
+import { BarsChart, CHART_COLORS, dayLabel, TimeChart } from '../charts';
+import { Gauge, StackBar, VariantLinks, scaleFor } from './viz';
 import { fmt } from './defs';
 import { filterMeta, type Avatar, type MetaState } from './meta';
 import { landingShort, type LandingVariant } from '../../crm/segment';
@@ -43,8 +44,18 @@ export default function LandingTestsSection({ launchId, from, to, meta, variants
   // El test abierto; en un ciclo viejo, el más reciente que tuvo datos en ese ciclo.
   const current = d?.tests.find((t) => t.tipo === 'test' && !t.fin) ?? d?.tests.find((t) => t.tipo === 'test') ?? null;
 
+  // Botones para abrir cada versión: con catálogo, por landing (/lite, /os); si no, las del test en /clase.
+  const linkGroups = variants.length
+    ? [...new Map(variants.map((v) => [v.landing, v])).values()].filter((l) => !avatar || l.landing === avatar).map((l) => ({
+        landing: l.landing,
+        name: l.landing_name,
+        versions: variants.filter((v) => v.landing === l.landing).map((v) => ({ code: v.variant, label: v.titular || undefined })),
+      }))
+    : current ? [{ landing: 'clase', name: current.nombre, versions: activeVersions(current).map((v) => ({ code: v.code, label: shortName(v) })) }] : [];
+
   return (
     <>
+      <VariantLinks groups={linkGroups} />
       <div className="lt__filters">
         <div className="seg">
           {([['todas', 'Todas las fuentes'], ['pauta', 'Pauta'], ['organico', 'Orgánico']] as const).map(([k, l]) => (
@@ -162,6 +173,8 @@ function CurrentTest({ test, data, meta, estable, codes, note }: { test: Landing
 
       {vs.length === 2 && <HeadToHead a={vs[0]} b={vs[1]} costo={costo} />}
 
+      <VersionCharts vs={vs} costo={costo} best={best?.key ?? null} />
+
       <h3 className="section-title section-title--sm">{isMatrix ? 'Por versión' : 'Versiones'}</h3>
       <TotalsTable rows={vs.map((v) => ({ key: v.code, label: v.nombre, sub: v.titular, t: totalsOf([v], costo), rez: v.rezagados_visitas + v.rezagados_registros }))} best={best?.key ?? null} showCost={Boolean(costo)} />
 
@@ -194,6 +207,52 @@ function CurrentTest({ test, data, meta, estable, codes, note }: { test: Landing
     </div>
   );
 }
+
+/** Cada versión en gráficos: conversión, calificados por visita, reparto de visitas y costo. */
+function VersionCharts({ vs, costo, best }: { vs: TestVersion[]; costo: Record<string, number> | null; best: string | null }) {
+  if (!vs.length) return null;
+  const r = vs.map((v) => ({ v, t: totalsOf([v], costo), x: rates(totalsOf([v], costo)) }));
+  const color = (i: number) => CHART_COLORS[i % CHART_COLORS.length];
+  return (
+    <>
+      <div className="glass panel lt__charts">
+        <h3 className="panel__title"><WithTip tip={TIPS.conversion}>Conversión por versión</WithTip></h3>
+        <div className="vz-gauges">
+          {r.map(({ v, t, x }, i) => (
+            <Gauge key={v.code} value={x.conversion} max={scaleFor(r.map((y) => y.x.conversion))} label={`${v.code}${v.code === best ? ' ★' : ''}`} sub={`${fmt(t.registros, 'num')} de ${fmt(t.visitas, 'num')} visitas${lowData(t) ? ' · poca muestra' : ''}`} color={color(i)} />
+          ))}
+        </div>
+      </div>
+      <div className="vz-split">
+        <section className="glass panel">
+          <h3 className="panel__title">Tasas por versión</h3>
+          <BarsChart categories={vs.map((v) => v.code)} series={[
+            { name: 'Conversión', values: r.map(({ x }) => round1(x.conversion)) },
+            { name: '% calificados', values: r.map(({ x }) => round1(x.pct_calificados)) },
+            { name: 'Calificados por visita', values: r.map(({ x }) => round1(x.calificados_por_visita)) },
+            { name: '% grupo', values: r.map(({ x }) => round1(x.pct_grupo)) },
+          ]} format={(v) => fmt(v, 'pct')} label="Conversión, calificados y grupo de cada versión" />
+        </section>
+        <section className="glass panel">
+          <h3 className="panel__title"><WithTip tip={TIPS.visitas}>Visitas por versión</WithTip></h3>
+          <StackBar rows={r.map(({ v, t }, i) => ({ label: `${v.code} · ${shortName(v)}`, value: t.visitas, color: color(i) }))} />
+          <h3 className="panel__title" style={{ marginTop: 20 }}><WithTip tip={TIPS.registros}>Registros por versión</WithTip></h3>
+          <StackBar rows={r.map(({ v, t }, i) => ({ label: `${v.code} · ${shortName(v)}`, value: t.registros, color: color(i) }))} />
+        </section>
+      </div>
+      {costo && (
+        <div className="glass panel" style={{ marginBottom: 16 }}>
+          <h3 className="panel__title"><WithTip tip={TIPS.cpl}>Costo por registro y por calificado</WithTip></h3>
+          <BarsChart categories={vs.map((v) => v.code)} series={[
+            { name: 'CPL', values: r.map(({ x }) => (x.cpl === null ? 0 : Math.round(x.cpl * 100) / 100)) },
+            { name: 'Costo por calificado', values: r.map(({ x }) => (x.cp_calificado === null ? 0 : Math.round(x.cp_calificado * 100) / 100)) },
+          ]} format={(v) => fmt(v, 'usd2')} label="CPL y costo por calificado de cada versión" />
+        </div>
+      )}
+    </>
+  );
+}
+const round1 = (v: number | null) => (v === null ? null : Math.round(v * 10) / 10);
 
 /** Nombre corto para la cabecera: «d1 · con VSL» → «con VSL». */
 const shortName = (v: TestVersion) => v.nombre.replace(new RegExp(`^${v.code}\\s*·\\s*`), '') || v.orden;

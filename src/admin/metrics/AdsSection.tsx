@@ -3,7 +3,8 @@ import { Modal, Pill } from '../ui';
 import InfoTip, { WithTip } from '../../components/InfoTip';
 import { fmtDate } from '../../lib/format';
 import { fmt, type Fmt } from './defs';
-import { FunnelSteps } from '../charts';
+import { BarsChart, CHART_COLORS, FunnelSteps } from '../charts';
+import { DotSteps, Gauge, HeadlineCard, StackBar, scaleFor } from './viz';
 import { derive, fetchCreatives, type Creative, type MetaInsights, type MetaNode, type MetaState, AVATAR_LABEL } from './meta';
 
 /** Aviso cuando Meta no está conectado: el resto del panel sigue andando. */
@@ -28,10 +29,27 @@ export function TrafficSection({ meta }: { meta: MetaState }) {
     { key: 'calificados', label: 'Calificados', tip: 'Registros de pauta que invierten 100 dólares por día o más.', value: t.calificados },
     { key: 'grupo', label: 'Entran al grupo', tip: 'Registros de pauta que entraron al grupo de WhatsApp. Se compara con los opt-ins: al grupo entran también los que no califican.', value: t.grupo, of: 'optins', ofLabel: 'los opt-ins' },
   ];
+  const pct = (a: number, b: number) => (b ? (a / b) * 100 : null);
   return (
+    <>
+    <HeadlineCard title="De la impresión al grupo" tip="Qué % pasa de cada paso al siguiente (solo pauta)."
+      figures={[{ label: 'Impresiones', value: fmt(t.impressions, 'num') }, { label: 'Opt-ins', value: fmt(t.optins, 'num') }, { label: 'Calificados', value: fmt(t.calificados, 'num') }]}>
+      <DotSteps relative steps={steps.map((s) => ({ label: s.label, tip: s.tip, value: s.value }))} />
+    </HeadlineCard>
+    <section className="glass panel" style={{ marginBottom: 16 }}>
+      <h3 className="panel__title">Qué % pasa de un paso al otro</h3>
+      <div className="vz-gauges">
+        <Gauge value={pct(t.clicks, t.impressions)} label="CTR del link" sub="clics / impresiones" max={scaleFor([pct(t.clicks, t.impressions)])} color={CHART_COLORS[0]} />
+        <Gauge value={pct(t.lpv, t.clicks)} label="Clic → landing" sub="visitas / clics" color={CHART_COLORS[1]} />
+        <Gauge value={pct(t.optins, t.lpv)} label="Conversión" sub="opt-ins / visitas" max={scaleFor([pct(t.optins, t.lpv)])} color={CHART_COLORS[2]} />
+        <Gauge value={pct(t.calificados, t.optins)} label="% calificados" sub="calificados / opt-ins" color={CHART_COLORS[3]} />
+        <Gauge value={pct(t.grupo, t.optins)} label="% al grupo" sub="grupo / opt-ins" color={CHART_COLORS[4]} />
+      </div>
+    </section>
     <div className="glass panel">
       <FunnelSteps steps={steps.map((s) => ({ key: s.key, name: s.label, value: s.value, of: (s as { of?: string }).of, ofLabel: (s as { ofLabel?: string }).ofLabel, label: <WithTip tip={s.tip}>{s.label}</WithTip> }))} />
     </div>
+    </>
   );
 }
 
@@ -100,9 +118,36 @@ export function AdsSection({ meta }: { meta: MetaState }) {
 
   if (meta.kind !== 'ok') return <MetaNotice meta={meta} />;
   return (
+    <>
+    <AdsOverview data={meta.data} />
     <AdsTable data={meta.data} level={level} setLevel={setLevel} filter={filter} setFilter={setFilter} query={query} setQuery={setQuery}
       sort={sort} setSort={setSort} cols={cols} setCols={setCols} colsOpen={colsOpen} setColsOpen={setColsOpen}
       open={open} setOpen={setOpen} leadsOf={leadsOf} setLeadsOf={setLeadsOf} creatives={creatives} />
+    </>
+  );
+}
+
+/** Arriba de la tabla: en qué se va la plata y qué devuelve cada campaña. */
+function AdsOverview({ data }: { data: MetaInsights }) {
+  const camps = data.campanas.map(withDerived).filter((c) => c.spend > 0).sort((a, b) => b.spend - a.spend);
+  if (!camps.length) return null;
+  const top = camps.slice(0, 8);
+  const short = (n: string) => (n.length > 22 ? `${n.slice(0, 21)}…` : n);
+  return (
+    <>
+      <section className="glass panel" style={{ marginBottom: 16 }}>
+          <h3 className="panel__title">Inversión por campaña</h3>
+          <StackBar rows={camps.map((c) => ({ label: c.nombre, value: Math.round(c.spend) }))} format="usd" />
+      </section>
+      <section className="glass panel" style={{ marginBottom: 16 }}>
+          <h3 className="panel__title">Opt-ins y calificados por campaña</h3>
+          <BarsChart categories={top.map((c) => short(c.nombre))} series={[{ name: 'Opt-ins', values: top.map((c) => c.optins) }, { name: 'Calificados', values: top.map((c) => c.calificados) }]} format={(v) => fmt(v, 'num')} label="Opt-ins y calificados de las campañas con más gasto" />
+      </section>
+      <section className="glass panel" style={{ marginBottom: 16 }}>
+        <h3 className="panel__title">Costo por registro y por calificado</h3>
+        <BarsChart categories={top.map((c) => short(c.nombre))} series={[{ name: 'CPL', values: top.map((c) => (c.cpl === null ? 0 : Math.round(c.cpl * 100) / 100)) }, { name: 'CPL calificado', values: top.map((c) => (c.cpl_calificado === null ? 0 : Math.round(c.cpl_calificado * 100) / 100)) }]} format={(v) => fmt(v, 'usd2')} label="CPL y CPL calificado de las campañas con más gasto" />
+      </section>
+    </>
   );
 }
 
