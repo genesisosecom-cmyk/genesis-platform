@@ -3,6 +3,9 @@ import { useParams } from 'react-router-dom';
 import LeadDetail from '../../crm/LeadDetail';
 import { reassignSdr, type LeadRow } from '../../crm/api';
 import type { SalesRep } from '../../lib/types';
+import { useAsync } from '../../lib/useAsync';
+import { useLiveReload } from '../../lib/realtime';
+import { fetchLeadAppointments, LeadAppointments } from '../../crm/ghl';
 
 export default function AdminLeadPage() {
   const { leadLaunchId = '' } = useParams();
@@ -10,9 +13,22 @@ export default function AdminLeadPage() {
     <LeadDetail
       leadLaunchId={leadLaunchId}
       back={{ to: '/admin/leads', label: 'Leads' }}
-      extra={({ row, reps, reload }) => <ReassignSdr row={row} reps={reps} onDone={reload} />}
+      extra={({ row, reps, reload }) => (
+        <>
+          <GhlBlock leadId={row.lead_id} />
+          <ReassignSdr row={row} reps={reps} onDone={reload} />
+        </>
+      )}
     />
   );
+}
+
+/** Citas del lead en los calendarios de GoHighLevel (la prioritaria resaltada). */
+function GhlBlock({ leadId }: { leadId: string }) {
+  const { data, reload } = useAsync(() => fetchLeadAppointments(leadId).catch(() => []), [leadId]);
+  useLiveReload([{ table: 'ghl_appointments', filter: `lead_id=eq.${leadId}` }], reload);
+  if (!data?.length) return null;
+  return <div className="prio-block"><LeadAppointments appts={data} /></div>;
 }
 
 function ReassignSdr({ row, reps, onDone }: { row: LeadRow; reps: SalesRep[]; onDone: () => void }) {

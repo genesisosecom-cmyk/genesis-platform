@@ -7,6 +7,7 @@ import LeadTable, { searchText } from '../../crm/LeadTable';
 import EvergreenLeads from '../../crm/EvergreenLeads';
 import { useFunnels } from '../../funnels/FunnelContext';
 import { fetchLandingVariants, isCrossed, landingOf, landingShort, type LandingVariant } from '../../crm/segment';
+import { fetchPriorityAppointments, mainAppointment, PriorityBadge, PriorityPanel, type GhlAppointment } from '../../crm/ghl';
 
 /**
  * Ciclo en uso. Lo define el selector de funnel de arriba (funnel + ciclo), así que las páginas
@@ -40,8 +41,8 @@ const CHIPS: Record<Chip, { label: string; test: (r: LeadRow) => boolean }> = {
 };
 
 function LaunchLeads({ launchId, picker }: { launchId: string; picker: ReactNode }) {
-  const { data, loading, error, reload } = useAsync(() => Promise.all([fetchLeadRows(launchId), fetchSalesReps(), fetchLandingVariants(launchId)]), [launchId]);
-  useLiveReload([{ table: 'lead_launches', filter: `launch_id=eq.${launchId}` }, { table: 'leads', event: 'UPDATE' }, 'sales_reps'], reload, { delayMs: 3000 });
+  const { data, loading, error, reload } = useAsync(() => Promise.all([fetchLeadRows(launchId), fetchSalesReps(), fetchLandingVariants(launchId), fetchPriorityAppointments().catch(() => [] as GhlAppointment[])]), [launchId]);
+  useLiveReload([{ table: 'lead_launches', filter: `launch_id=eq.${launchId}` }, { table: 'leads', event: 'UPDATE' }, 'sales_reps', 'ghl_appointments'], reload, { delayMs: 3000 });
   const [chip, setChip] = useState<Chip>('all');
   const [sdr, setSdr] = useState('all');
   const [closer, setCloser] = useState('all');
@@ -52,10 +53,16 @@ function LaunchLeads({ launchId, picker }: { launchId: string; picker: ReactNode
   const [landing, setLanding] = useState('all');
   const [variant, setVariant] = useState('all');
   const [crossed, setCrossed] = useState(false);
+  // Agendaron en el calendario prioritario de GHL.
+  const [prio, setPrio] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
-  const [rows = [], reps = [], variants = [] as LandingVariant[]] = data ?? [];
+  const [rows = [], reps = [], variants = [] as LandingVariant[], appts = [] as GhlAppointment[]] = data ?? [];
+  const apptsByLead = new Map<string, GhlAppointment[]>();
+  for (const a of appts) if (a.lead_id) apptsByLead.set(a.lead_id, [...(apptsByLead.get(a.lead_id) ?? []), a]);
+  const prioOf = (r: LeadRow) => mainAppointment(apptsByLead.get(r.lead_id));
+  const prioCount = rows.filter((r) => apptsByLead.has(r.lead_id)).length;
   const hasAvatar = variants.length > 0;
   const landings = [...new Map(variants.map((v) => [v.landing, v.landing_name])).entries()];
   const sdrs = reps.filter((r) => r.sdr_status);
@@ -71,6 +78,7 @@ function LaunchLeads({ launchId, picker }: { launchId: string; picker: ReactNode
       (landing === 'all' || (landing === 'none' ? !landingOf(r, variants) : landingOf(r, variants) === landing)) &&
       (variant === 'all' || r.variant === variant) &&
       (!crossed || isCrossed(r, variants)) &&
+      (!prio || apptsByLead.has(r.lead_id)) &&
       (!q || searchText(r).includes(q)),
   );
   // Sin SDR y en condiciones de tenerlo: calificados o que aplicaron (no rechazados).
@@ -123,6 +131,7 @@ function LaunchLeads({ launchId, picker }: { launchId: string; picker: ReactNode
           />
         </div>
         {notice && <p className="muted" style={{ marginBottom: 16 }}>{notice}</p>}
+        <PriorityPanel appts={appts} rows={rows} reps={reps} linkTo={(r) => `/admin/leads/${r.id}`} />
 
         <div className="toolbar">
           <div className="chips">
@@ -131,6 +140,11 @@ function LaunchLeads({ launchId, picker }: { launchId: string; picker: ReactNode
                 {CHIPS[c].label} <span className="muted">{rows.filter(CHIPS[c].test).length}</span>
               </button>
             ))}
+            {prioCount > 0 && (
+              <button type="button" className={`chip${prio ? ' is-active' : ''}`} onClick={() => setPrio((p) => !p)} title="Leads que agendaron en el calendario prioritario de GoHighLevel.">
+                Agenda prioritaria <span className="muted">{prioCount}</span>
+              </button>
+            )}
           </div>
           <div className="filters">
             <select className="field field--select" value={sdr} onChange={(e) => setSdr(e.target.value)} aria-label="SDR">
@@ -176,7 +190,7 @@ function LaunchLeads({ launchId, picker }: { launchId: string; picker: ReactNode
         </div>
 
         <State loading={false} error={null} empty={!filtered.length} emptyState={rows.length ? { title: 'Ningún lead coincide', text: 'Probá con otros filtros.' } : { title: 'Todavía no hay leads', text: 'Llegan solos desde la landing (optin, grupo y aplicación).' }}>
-          <LeadTable rows={filtered} reps={reps} variants={variants} linkTo={(r) => `/admin/leads/${r.id}`} />
+          <LeadTable rows={filtered} reps={reps} variants={variants} linkTo={(r) => `/admin/leads/${r.id}`} badge={(r) => <PriorityBadge a={prioOf(r)} />} />
         </State>
       </State>
     </>
