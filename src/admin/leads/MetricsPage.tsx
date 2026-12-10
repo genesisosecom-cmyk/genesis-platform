@@ -10,7 +10,8 @@ import TeamMetricsPanel from '../../crm/TeamMetricsPanel';
 import { useLiveReload } from '../../lib/realtime';
 import { rangeDates, todayAR, type RangeKey } from '../../crm/teamMetrics';
 import { fetchAdsMetrics } from '../metrics/api';
-import { fetchMeta, filterMeta, type Avatar, type MetaState } from '../metrics/meta';
+import { fetchMeta, filterMeta, type Avatar, type MetaInsights, type MetaState } from '../metrics/meta';
+import { fmt } from '../metrics/defs';
 import { AVATAR_OPTIONS, AvatarNotice, CompareSection, type AvatarSel } from '../metrics/AvatarSection';
 import { fetchLandingVariants, type LandingVariant } from '../../crm/segment';
 import { AfterSection, AnswersSection, PautaSection, SalesSection, SectionTitle, SourcesSection } from '../metrics/sections';
@@ -137,10 +138,28 @@ function LaunchMetrics({ tab, launchId, from, to, avatar, variants }: { tab: Tab
     };
   }, [launchId, m?.desde, m?.hasta, tick]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Cuenta publicitaria: 'todas' (juntas, en dólares) o una sola (en su moneda). `meta` siempre es
+  // de todas: lo usan comparar avatares y el test de versiones, que cruzan con todos los registros.
+  const [cp, setCp] = useState('todas');
+  const [metaCp, setMetaCp] = useState<MetaState | null>(null);
+  useEffect(() => {
+    if (!m || cp === 'todas') return;
+    let cancel = false;
+    setMetaCp(null);
+    fetchMeta(launchId, m.desde, m.hasta, tick > 0, cp)
+      .then((r) => !cancel && setMetaCp(r))
+      .catch((e) => !cancel && setMetaCp({ kind: 'error', error: (e as Error).message }));
+    return () => {
+      cancel = true;
+    };
+  }, [launchId, m?.desde, m?.hasta, tick, cp]); // eslint-disable-line react-hooks/exhaustive-deps
+  const metaSel: MetaState | null = cp === 'todas' ? meta : metaCp;
+
   // Con un avatar elegido, todo lo de Meta se recorta a las campañas de ese avatar (mismo cálculo que el total).
-  const metaView: MetaState | null = meta && only && meta.kind === 'ok' && meta.data.avatares ? { kind: 'ok', data: filterMeta(meta.data, only) } : meta;
+  const metaView: MetaState | null = metaSel && only && metaSel.kind === 'ok' && metaSel.data.avatares ? { kind: 'ok', data: filterMeta(metaSel.data, only) } : metaSel;
   const metaState: MetaState = metaView ?? { kind: 'error', error: 'Cargando datos de Meta…' };
   const refreshMeta = () => setTick((t) => t + 1);
+  const all = meta?.kind === 'ok' ? meta.data : null;
   return (
     <State loading={ads.loading} error={ads.error}>
       {m && (
@@ -150,6 +169,8 @@ function LaunchMetrics({ tab, launchId, from, to, avatar, variants }: { tab: Tab
             <button className="btn btn--ghost btn--sm" onClick={() => { ads.reload(); setTick((t) => t + 1); }}>Actualizar</button>
           </div>
           {meta && meta.kind !== 'ok' && <MetaNotice meta={meta} />}
+          {all && (all.cuentas?.length ?? 0) > 1 && <AccountPicker all={all} cp={cp} setCp={setCp} />}
+          {cp !== 'todas' && metaCp && metaCp.kind !== 'ok' && <MetaNotice meta={metaCp} />}
           {variants.length > 0 && <AvatarNotice meta={meta} onSaved={refreshMeta} />}
           {only && <p className="muted mx__note">Mostrando solo {only === 'lite' ? 'B2C · Lite: campañas «| B2C» y registros de /lite' : 'B2B · OS: campañas «| B2B» y registros de /os'}. El equipo (SDR y closers) todavía muestra todo el ciclo.</p>}
           {avatar === 'comparar' && (
@@ -165,7 +186,7 @@ function LaunchMetrics({ tab, launchId, from, to, avatar, variants }: { tab: Tab
             <Section id="trafico">{metaView ? <TrafficSection meta={metaView} /> : <p className="muted">Cargando Meta…</p>}</Section>
           </TabPanel>
           <TabPanel k="anuncios" tab={tab}>
-            <Section id="anuncios">{metaView ? <AdsSection meta={metaView} launchId={launchId} avatar={only} /> : <p className="muted">Cargando Meta…</p>}</Section>
+            <Section id="anuncios">{metaView ? <AdsSection meta={metaView} /> : <p className="muted">Cargando Meta…</p>}</Section>
           </TabPanel>
           <TabPanel k="landing" tab={tab}>
             <Section id="versiones"><LandingTestsSection launchId={launchId} from={from} to={to} meta={meta} variants={variants} avatar={only} /></Section>
@@ -182,6 +203,33 @@ function LaunchMetrics({ tab, launchId, from, to, avatar, variants }: { tab: Tab
         </div>
       )}
     </State>
+  );
+}
+
+/** Selector de cuenta publicitaria: todas juntas (en dólares, con el USDC) o una sola (en su moneda). */
+function AccountPicker({ all, cp, setCp }: { all: MetaInsights; cp: string; setCp: (v: string) => void }) {
+  const cuentas = all.cuentas ?? [];
+  const enPesos = cuentas.filter((c) => c.moneda !== 'USD');
+  return (
+    <div className="mx__cp">
+      <div className="filters" style={{ marginBottom: 0 }}>
+        <span className="muted">Cuenta publicitaria</span>
+        <div className="seg" role="group" aria-label="Cuenta publicitaria">
+          <button type="button" className={`seg__opt${cp === 'todas' ? ' is-on' : ''}`} onClick={() => setCp('todas')}>Todas · USD</button>
+          {cuentas.map((c) => (
+            <button key={c.id} type="button" className={`seg__opt${cp === c.id ? ' is-on' : ''}`} onClick={() => setCp(c.id)}>{c.nombre || c.id} · {c.moneda}</button>
+          ))}
+        </div>
+      </div>
+      <p className="muted mx__note">
+        {cp === 'todas'
+          ? <>Todas las cuentas juntas, en dólares.{enPesos.map((c) => <span key={c.id}> {c.nombre || c.id} se pasa a dólares con el USDC: US$ 1 = {fmt(c.cotizacion ?? null, 'ars2')}{all.usdc ? ` (${fmtDateTime(all.usdc.at)})` : ''}.</span>)}</>
+          : <>Solo esta cuenta, en su moneda: inversión, costos y anuncios con los registros que vinieron de sus anuncios. Comparar avatares y el test de versiones siguen con todas las cuentas.</>}
+      </p>
+      {all.cuentas_con_error?.map((c) => (
+        <p key={c.id} className="text-warn mx__note">No se pudo leer la cuenta {c.nombre || c.id}: {c.error}. Mientras tanto, el total no la incluye.</p>
+      ))}
+    </div>
   );
 }
 
