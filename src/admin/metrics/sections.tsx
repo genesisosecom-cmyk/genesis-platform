@@ -7,7 +7,7 @@ import { FUNNEL_STEPS, SUMMARY, SUMMARY_KEY, fmt, trend, type Def } from './defs
 import { TrendArrow } from './charts';
 import { BarRank, BarsChart, CHART_COLORS, FunnelSteps, TimeChart } from '../charts';
 import { DefCard, Details, DotSteps, Gauge, HeadlineCard, MetricCard, StackBar, scaleFor } from './viz';
-import { derive, type MetaState } from './meta';
+import { cuentaNombre, derive, moneyFmt, type MetaState } from './meta';
 
 /** Título de sección con su ⓘ. */
 export function SectionTitle({ id, children, tip }: { id: string; children: ReactNode; tip?: string }) {
@@ -30,7 +30,7 @@ export function Stat({ def, value, today, yesterday, sub }: { def: Def; value: u
 
 // ---------- Métricas de Meta para «Cómo viene la pauta» ----------
 
-const META_DEFS: Def[] = [
+const META_DEFS_USD: Def[] = [
   { key: 'spend', label: 'Inversión', fmt: 'usd', tip: 'Lo gastado en Meta Ads en el período.' },
   { key: 'cpl', label: 'CPL', fmt: 'usd2', tip: 'Inversión sobre opt-ins de pauta (costo por registro).', up: false },
   { key: 'cpl_calificado', label: 'CPL calificado', fmt: 'usd2', tip: 'Inversión sobre calificados de pauta.', up: false },
@@ -45,13 +45,23 @@ const META_DEFS: Def[] = [
   { key: 'lpv', label: 'Visitas a la landing (Meta)', fmt: 'num', tip: 'Cargas de la landing que registra el píxel de Meta (landing_page_view).', up: true },
 ];
 
-/** Una fila por día con todo junto: lo de la base + lo de Meta. */
+/** ¿Los datos de Meta son de una sola cuenta publicitaria (no de todas juntas)? */
+const singleAccount = (meta: MetaState) => meta.kind === 'ok' && meta.data.cuenta !== 'todas' && (meta.data.cuentas?.length ?? 0) > 1;
+
+/**
+ * Una fila por día con todo junto: lo de la base + lo de Meta. Con una sola cuenta, los costos
+ * (CPL, CPL calificado) usan los opt-ins de esa cuenta; con todas, los de pauta de la base.
+ */
 function dailyRows(m: AdsMetrics, meta: MetaState) {
   const md = meta.kind === 'ok' ? new Map(meta.data.por_dia.map((d) => [d.dia, d])) : null;
+  const own = singleAccount(meta);
   return m.por_dia.map((d) => {
     const x = md?.get(d.dia);
-    const der = x ? derive({ ...x, optins: d.optins_pauta ?? 0, calificados: d.calificados_pauta ?? 0 }) : null;
-    return { ...d, ...(x ?? {}), ...(der ?? {}) } as Record<string, unknown> & { dia: string };
+    const der = x
+      ? derive({ ...x, optins: own ? x.optins ?? 0 : d.optins_pauta ?? 0, calificados: own ? x.calificados ?? 0 : d.calificados_pauta ?? 0 })
+      : null;
+    const { optins: _o, calificados: _c, ...metaDay } = x ?? {};
+    return { ...d, ...metaDay, ...(der ?? {}) } as Record<string, unknown> & { dia: string };
   });
 }
 
@@ -62,7 +72,13 @@ export function PautaSection({ m, meta }: { m: AdsMetrics; meta: MetaState }) {
   const defs = SUMMARY.filter((d) => SUMMARY_KEY.includes(d.key));
   const rest = SUMMARY.filter((d) => !SUMMARY_KEY.includes(d.key));
   const metaOk = meta.kind === 'ok' ? meta.data : null;
-  const metaTotal = metaOk ? { ...metaOk.total, ...derive({ ...metaOk.total, optins: m.resumen.optins_pauta ?? 0, calificados: m.resumen.calificados_pauta ?? 0 }) } : null;
+  const own = singleAccount(meta);
+  const metaTotal = metaOk
+    ? { ...metaOk.total, ...derive({ ...metaOk.total, optins: own ? metaOk.total.optins : m.resumen.optins_pauta ?? 0, calificados: own ? metaOk.total.calificados : m.resumen.calificados_pauta ?? 0 }) }
+    : null;
+  // Importes de Meta en la moneda de los datos (una cuenta en pesos se ve en pesos).
+  const money = moneyFmt(metaOk);
+  const META_DEFS = META_DEFS_USD.map((d) => ({ ...d, fmt: money(d.fmt) }));
   const chartDefs = [...SUMMARY, ...(metaOk ? META_DEFS : [])];
   const [metric, setMetric] = useState('optins_pauta');
   const chartDef = chartDefs.find((d) => d.key === metric) ?? SUMMARY[1];
@@ -81,7 +97,7 @@ export function PautaSection({ m, meta }: { m: AdsMetrics; meta: MetaState }) {
     { name: chartDef.label, values: serie(chartDef.key), color: CHART_COLORS[0] },
     ...(cmpDef ? [{ name: cmpDef.label, values: serie(cmpDef.key), color: CHART_COLORS[1] }] : []),
   ];
-  const headValue = (d: Def) => (['num', 'usd'].includes(d.fmt) ? fmt(sumOf(d.key), d.fmt) : fmt(val(d) ?? metaVal(d), d.fmt));
+  const headValue = (d: Def) => (['num', 'usd', 'ars'].includes(d.fmt) ? fmt(sumOf(d.key), d.fmt) : fmt(val(d) ?? metaVal(d), d.fmt));
 
   return (
     <>
@@ -118,6 +134,7 @@ export function PautaSection({ m, meta }: { m: AdsMetrics; meta: MetaState }) {
       {metaTotal && metaOk && (
         <div className="mx__group">
           <span className="eyebrow mx__group-title">Inversión en Meta</span>
+          {own && <p className="muted mx__note">Cuenta {cuentaNombre(metaOk, metaOk.cuenta)}, en {metaOk.moneda}: gasto, CPL y CPL calificado con los opt-ins que vinieron de sus anuncios ({fmt(metaOk.total.optins, 'num')}). Los resultados de arriba son de todo el ciclo.</p>}
           <div className="vz-grid vz-grid--3">
             {META_DEFS.slice(0, 3).map((d, i) => (
               <DefCard key={d.key} def={d} value={metaVal(d)} today={today?.[d.key]} yesterday={yest?.[d.key]} series={serie(d.key)} color={CHART_COLORS[(i + 1) % 3]} />

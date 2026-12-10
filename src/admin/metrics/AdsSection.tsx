@@ -5,11 +5,7 @@ import { fmtDate } from '../../lib/format';
 import { fmt, type Fmt } from './defs';
 import { BarsChart, CHART_COLORS, FunnelSteps } from '../charts';
 import { DotSteps, Gauge, HeadlineCard, StackBar, scaleFor } from './viz';
-import { derive, fetchCreatives, fetchMeta, filterMeta, type Avatar, type Creative, type MetaInsights, type MetaNode, type MetaState, AVATAR_LABEL } from './meta';
-
-/** Formato de los importes según la moneda de la cuenta (cada cuenta en la suya, sin convertir). */
-const moneyFmt = (data: MetaInsights) => (f: Fmt): Fmt =>
-  data.moneda === 'ARS' ? (f === 'usd' ? 'ars' : f === 'usd2' ? 'ars2' : f) : f;
+import { cuentaNombre, derive, fetchCreatives, moneyFmt, type Creative, type MetaInsights, type MetaNode, type MetaState, AVATAR_LABEL } from './meta';
 
 /** Aviso cuando Meta no está conectado: el resto del panel sigue andando. */
 export function MetaNotice({ meta }: { meta: MetaState }) {
@@ -97,59 +93,8 @@ function readCols(): string[] {
 
 const withDerived = (n: MetaNode): Row => ({ ...n, ...derive(n) });
 
-/**
- * Pestaña Anuncios. Con más de una cuenta publicitaria, arriba se elige cuál ver: la principal viene
- * del panel (ya cargada y recortada por avatar); las otras se piden acá y se muestran en su moneda.
- */
-export function AdsSection({ meta, launchId, avatar }: { meta: MetaState; launchId: string; avatar?: Avatar | null }) {
-  const [cuenta, setCuenta] = useState<string | null>(null);
-  const [other, setOther] = useState<MetaState | null>(null);
-  const base = meta.kind === 'ok' ? meta.data : null;
-  const isOther = Boolean(base && cuenta && cuenta !== base.cuenta);
-  useEffect(() => {
-    if (!base || !isOther || !cuenta) return;
-    let cancel = false;
-    setOther(null);
-    fetchMeta(launchId, base.desde, base.hasta, false, cuenta)
-      .then((r) => !cancel && setOther(r))
-      .catch((e) => !cancel && setOther({ kind: 'error', error: (e as Error).message }));
-    return () => {
-      cancel = true;
-    };
-  }, [launchId, base?.desde, base?.hasta, cuenta, isOther]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  if (meta.kind !== 'ok') return <MetaNotice meta={meta} />;
-  const cuentas = meta.data.cuentas ?? [];
-  let view: MetaState | null = meta;
-  if (isOther) {
-    view = other && other.kind === 'ok' && avatar && other.data.avatares ? { kind: 'ok', data: filterMeta(other.data, avatar) } : other;
-  }
-  const shownId = isOther ? cuenta : meta.data.cuenta;
-  return (
-    <>
-      {cuentas.length > 1 && (
-        <div className="toolbar" style={{ marginBottom: 12 }}>
-          <div className="filters" style={{ marginBottom: 0 }}>
-            <span className="muted">Cuenta publicitaria</span>
-            <div className="seg">
-              {cuentas.map((c) => (
-                <button key={c.id} type="button" className={`seg__opt${shownId === c.id ? ' is-on' : ''}`} onClick={() => setCuenta(c.id)}>
-                  {c.nombre || c.id} · {c.moneda}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
-      {meta.data.cuentas_con_error?.map((c) => (
-        <div key={c.id} className="glass panel mx__notice text-warn">No se pudo leer la cuenta {c.nombre || c.id}: {c.error}. Sus registros no se pudieron separar de los de esta cuenta.</div>
-      ))}
-      {view ? <AdsAccount key={shownId ?? ''} meta={view} /> : <p className="muted">Cargando la cuenta…</p>}
-    </>
-  );
-}
-
-function AdsAccount({ meta }: { meta: MetaState }) {
+/** Pestaña Anuncios: la cuenta elegida arriba del panel (o todas juntas, en dólares). */
+export function AdsSection({ meta }: { meta: MetaState }) {
   const [level, setLevel] = useState<Level>('campana');
   const [filter, setFilter] = useState<Filter>('todos');
   const [query, setQuery] = useState('');
@@ -175,16 +120,10 @@ function AdsAccount({ meta }: { meta: MetaState }) {
 
   if (meta.kind !== 'ok') return <MetaNotice meta={meta} />;
   const d = meta.data;
-  const nombre = d.cuentas?.find((c) => c.id === d.cuenta)?.nombre || d.cuenta;
   return (
     <>
-    {(d.cuentas?.length ?? 0) > 1 && (
-      <p className="muted mx__note">
-        {d.principal
-          ? <>Cuenta {nombre}, en {d.moneda ?? 'USD'}. Es la que usa el resto del panel (resumen, CPL, ROAS, comparar avatares).</>
-          : <>Cuenta {nombre}, en {d.moneda} sin convertir: no se suma al resto del panel. Se listan solo las campañas activas o con gasto en el período.</>}
-        {(d.sin_cruzar.otra_cuenta ?? 0) > 0 && <> {d.sin_cruzar.otra_cuenta} opt-ins vinieron de anuncios de otra cuenta y no se cuentan acá.</>}
-      </p>
+    {(d.sin_cruzar.otra_cuenta ?? 0) > 0 && (
+      <p className="muted mx__note">{d.sin_cruzar.otra_cuenta} opt-ins vinieron de anuncios de otra cuenta y no se cuentan acá.</p>
     )}
     <AdsOverview data={meta.data} />
     <AdsTable data={meta.data} level={level} setLevel={setLevel} filter={filter} setFilter={setFilter} query={query} setQuery={setQuery}
@@ -259,7 +198,7 @@ function AdsTable(p: {
     else n.add(id);
     p.setOpen(n);
   };
-  const total = withDerived({ ...data.total, id: 'total', nombre: 'Total de la cuenta', entrega: 'Activo', estado: '', presupuesto_diario: null, agendas: ads.reduce((s, a) => s + a.agendas, 0) + data.sin_cruzar.agendas, ventas: ads.reduce((s, a) => s + a.ventas, 0) + data.sin_cruzar.ventas } as MetaNode);
+  const total = withDerived({ ...data.total, id: 'total', nombre: data.cuenta === 'todas' ? 'Total de las cuentas' : 'Total de la cuenta', entrega: 'Activo', estado: '', presupuesto_diario: null, agendas: ads.reduce((s, a) => s + a.agendas, 0) + data.sin_cruzar.agendas, ventas: ads.reduce((s, a) => s + a.ventas, 0) + data.sin_cruzar.ventas } as MetaNode);
 
   const cell = (r: Row, c: Col) => {
     if (c.fmt === 'entrega') return r.id === 'total' ? '' : <Pill tone={ENTREGA_TONE[r.entrega]}>{r.entrega}</Pill>;
@@ -328,7 +267,7 @@ function AdsTable(p: {
           </thead>
           <tbody>
             <tr className="mx__total">
-              <td><WithTip tip="Totales de la cuenta en el período, según Meta. Los opt-ins incluyen los que no cruzaron con ningún anuncio.">Total de la cuenta</WithTip></td>
+              <td><WithTip tip="Totales del período, según Meta. Los opt-ins incluyen los que no cruzaron con ningún anuncio.">{total.nombre}</WithTip></td>
               {shown.map((c) => <td key={c.key}>{cell(total, c)}</td>)}
             </tr>
             {rows.map(({ r, lvl, depth }) => {
@@ -341,6 +280,7 @@ function AdsTable(p: {
                       {canOpen && <button type="button" className="icon-btn mx__caret" aria-label={p.open.has(r.id) ? 'Cerrar' : 'Abrir'} onClick={(e) => { e.stopPropagation(); toggle(r.id); }}>{p.open.has(r.id) ? '▾' : '▸'}</button>}
                       {cr?.miniatura && <img className="mx__thumb" src={cr.miniatura} alt="" loading="lazy" referrerPolicy="no-referrer" />}
                       <span>{r.nombre || r.id}</span>
+                      {data.cuenta === 'todas' && (data.cuentas?.length ?? 0) > 1 && r.cuenta && <span className="origin-badge" title="Cuenta publicitaria">{cuentaNombre(data, r.cuenta)}</span>}
                       {lvl === 'campana' && data.avatares && (
                         r.avatar
                           ? <span className={`origin-badge${r.avatar_fuente === 'manual' ? ' is-manual' : ''}`} title={r.avatar_fuente === 'manual' ? 'Asignado a mano' : 'Sale del nombre de la campaña'}>{AVATAR_LABEL[r.avatar]}</span>

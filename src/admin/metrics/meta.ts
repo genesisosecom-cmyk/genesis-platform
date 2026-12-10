@@ -1,5 +1,6 @@
 /** Datos de Meta Ads que devuelve la función edge `meta-ads` (el token nunca llega acá). */
 import { supabase } from '../../lib/supabase';
+import type { Fmt } from './defs';
 
 export interface MetaStats {
   spend: number;
@@ -31,6 +32,8 @@ export interface MetaNode extends MetaStats, Outcomes {
   avatar?: Avatar | null;
   /** De dónde salió el avatar de la campaña: el nombre («| B2C» / «| B2B») o una corrección manual. */
   avatar_fuente?: 'nombre' | 'manual' | null;
+  /** Cuenta publicitaria de la campaña, el conjunto o el anuncio. */
+  cuenta?: string;
   /** Serie diaria de la campaña (solo campañas). */
   serie_dia?: (MetaStats & { dia: string })[];
 }
@@ -43,13 +46,17 @@ export interface MetaLead {
   califica: boolean;
   compro: boolean;
 }
-export interface MetaCuenta { id: string; nombre: string; moneda: string }
+export interface MetaCuenta { id: string; nombre: string; moneda: string; cotizacion?: number }
 export interface MetaInsights {
   ok: true;
-  /** Cuenta publicitaria de estos datos. */
+  /** Cuenta publicitaria de estos datos, o 'todas' (todas juntas, en dólares). */
   cuenta: string;
-  /** Moneda de la cuenta: los importes vienen así, sin convertir. */
+  /** Moneda de los importes: la de la cuenta (sin convertir) o USD con todas juntas. */
   moneda?: string;
+  /** Unidades de `moneda` por 1 USD (1 en dólares). */
+  cotizacion?: number;
+  /** Dólar USDC en pesos con el que se convirtieron las cuentas en pesos. */
+  usdc?: { valor: number; at: string } | null;
   /** true = la cuenta principal (la que usa todo el panel). */
   principal?: boolean;
   /** Todas las cuentas activas (la primera es la principal). */
@@ -61,7 +68,8 @@ export interface MetaInsights {
   cache: boolean;
   actualizado: string;
   total: MetaStats & { optins: number; calificados: number; grupo: number };
-  por_dia: (MetaStats & { dia: string })[];
+  /** Con una sola cuenta, también los opt-ins y calificados de esa cuenta por día. */
+  por_dia: (MetaStats & { dia: string; optins?: number; calificados?: number })[];
   estados: { activos: number; en_revision: number; rechazados: number; con_problemas: number };
   campanas: MetaNode[];
   conjuntos: MetaNode[];
@@ -105,7 +113,7 @@ async function call<T>(body: Record<string, unknown>): Promise<T | { ok: false; 
   return data as T;
 }
 
-/** Sin `cuenta`: la principal. */
+/** Sin `cuenta` (o 'todas'): todas las cuentas juntas, en dólares. */
 export async function fetchMeta(launch: string, since: string, until: string, refresh = false, cuenta?: string): Promise<MetaState> {
   const r = await call<MetaInsights>({ action: 'insights', launch, since, until, refresh, ...(cuenta ? { cuenta } : {}) });
   if (r === null) return { kind: 'sin_funcion' };
@@ -194,5 +202,12 @@ export async function saveCampaignAvatar(campaignId: string, campaignName: strin
     : await supabase.from('meta_campaign_avatars').delete().eq('campaign_id', campaignId);
   if (res.error) throw new Error(res.error.message);
 }
+
+/** Formato de los importes de Meta según la moneda de los datos (cada cuenta en la suya; todas juntas en USD). */
+export const moneyFmt = (data: Pick<MetaInsights, 'moneda'> | null | undefined) => (f: Fmt): Fmt =>
+  data?.moneda === 'ARS' ? (f === 'usd' ? 'ars' : f === 'usd2' ? 'ars2' : f) : f;
+
+/** Nombre de una cuenta publicitaria por su id. */
+export const cuentaNombre = (data: MetaInsights, id: string | undefined) => data.cuentas?.find((c) => c.id === id)?.nombre || id || '';
 
 export const AVATAR_LABEL: Record<Avatar | 'sin', string> = { lite: 'B2C · Lite', os: 'B2B · OS', comun: 'Común', sin: 'Común / sin avatar' };

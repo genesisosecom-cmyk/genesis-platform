@@ -1780,3 +1780,5 @@ td.cell-clip .cell-main { display: block; overflow: hidden; text-overflow: ellip
 .mx__cmp td.is-best { color: #16a34a; font-weight: 600; }
 .mx__cmp .mx__group-row td { padding-top: 14px; }
 .origin-badge.is-manual { border-style: dashed; }
+.mx__cp { margin: 4px 0 14px; display: grid; gap: 6px; }
+.mx__cp .mx__note { margin: 0; }
