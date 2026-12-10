@@ -165,7 +165,7 @@ function LaunchMetrics({ tab, launchId, from, to, avatar, variants }: { tab: Tab
             <Section id="trafico">{metaView ? <TrafficSection meta={metaView} /> : <p className="muted">Cargando Meta…</p>}</Section>
           </TabPanel>
           <TabPanel k="anuncios" tab={tab}>
-            <Section id="anuncios">{metaView ? <AdsSection meta={metaView} /> : <p className="muted">Cargando Meta…</p>}</Section>
+            <Section id="anuncios">{metaView ? <AdsSection meta={metaView} launchId={launchId} avatar={only} /> : <p className="muted">Cargando Meta…</p>}</Section>
           </TabPanel>
           <TabPanel k="landing" tab={tab}>
             <Section id="versiones"><LandingTestsSection launchId={launchId} from={from} to={to} meta={meta} variants={variants} avatar={only} /></Section>
