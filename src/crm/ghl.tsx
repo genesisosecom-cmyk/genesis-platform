@@ -1,11 +1,7 @@
-import { Link } from 'react-router-dom';
 import { supabase, unwrap } from '../lib/supabase';
 import { fmtDateTime } from '../lib/format';
 import { Pill } from '../admin/ui';
-import { StatusPill, WhatsAppButton } from './components';
-import { SegmentBadge } from './segment';
 import type { LeadRow } from './api';
-import type { SalesRep } from '../lib/types';
 
 /**
  * Citas de los calendarios de GoHighLevel. Llegan por webhook (ingest/agenda) y se cruzan con el
@@ -29,12 +25,44 @@ export interface GhlAppointment {
   lead_id: string | null;
   created_at: string;
   updated_at: string;
+  triage_at: string | null; triage_by: string | null;
+  chat_at: string | null; chat_by: string | null;
+  grupo_at: string | null; grupo_by: string | null;
+  confirmado_at: string | null; confirmado_by: string | null;
 }
 
-const COLS = 'id, appointment_id, calendar_id, calendar_name, prioritario, status, start_at, end_at, timezone, contact_id, full_name, email, phone, notes, lead_id, created_at, updated_at';
+/** Pasos del módulo Agendas, en orden. */
+export const STEPS = [
+  { key: 'triage', label: 'Triage', long: 'Triage hecho' },
+  { key: 'chat', label: 'Chat', long: 'Enviado por chat' },
+  { key: 'grupo', label: 'Grupo', long: 'Grupo creado' },
+  { key: 'confirmado', label: 'Confirmó', long: 'Confirmó el horario' },
+] as const;
+export type Step = (typeof STEPS)[number]['key'];
+export const stepAt = (a: GhlAppointment, s: Step) => a[`${s}_at`];
+export const stepBy = (a: GhlAppointment, s: Step) => a[`${s}_by`];
+export const stepsDone = (a: GhlAppointment) => STEPS.filter((s) => stepAt(a, s.key)).length;
+
+export const markStep = async (id: string, step: Step, done: boolean) =>
+  unwrap(await supabase.rpc('ghl_appointment_mark', { p_id: id, p_step: step, p_done: done })) as GhlAppointment;
+
+/** Fila del lead (último ciclo en el que entró) de cada lead con cita. */
+export async function fetchLeadRowsFor(leadIds: string[]) {
+  if (!leadIds.length) return new Map<string, LeadRow>();
+  const rows = unwrap(await supabase.from('lead_launches').select('*, lead:leads(*)').in('lead_id', leadIds)) as LeadRow[];
+  const out = new Map<string, LeadRow>();
+  const ts = (r: LeadRow) => Date.parse(r.optin_at ?? r.created_at) || 0;
+  for (const r of rows) if (!out.has(r.lead_id) || ts(r) > ts(out.get(r.lead_id)!)) out.set(r.lead_id, r);
+  return out;
+}
+
+const COLS = 'id, appointment_id, calendar_id, calendar_name, prioritario, status, start_at, end_at, timezone, contact_id, full_name, email, phone, notes, lead_id, created_at, updated_at, triage_at, triage_by, chat_at, chat_by, grupo_at, grupo_by, confirmado_at, confirmado_by';
 
 export const fetchPriorityAppointments = async () =>
   unwrap(await supabase.from('ghl_appointments').select(COLS).eq('prioritario', true).order('start_at', { ascending: true, nullsFirst: false })) as GhlAppointment[];
+
+export const fetchAllAppointments = async () =>
+  unwrap(await supabase.from('ghl_appointments').select(COLS).order('start_at', { ascending: true, nullsFirst: false })) as GhlAppointment[];
 
 export const fetchLeadAppointments = async (leadId: string) =>
   unwrap(await supabase.from('ghl_appointments').select(COLS).eq('lead_id', leadId).order('start_at', { ascending: false })) as GhlAppointment[];
@@ -73,85 +101,6 @@ export function PriorityBadge({ a }: { a: GhlAppointment | null }) {
   );
 }
 
-/**
- * Panel de la pantalla Leads: las agendas prioritarias del ciclo (próximas primero) con el detalle
- * del lead, y las que todavía no cruzan con ningún lead.
- */
-export function PriorityPanel({ appts, rows, reps, linkTo }: { appts: GhlAppointment[]; rows: LeadRow[]; reps: SalesRep[]; linkTo: (r: LeadRow) => string }) {
-  const byLead = new Map(rows.map((r) => [r.lead_id, r]));
-  const mine = appts.filter((a) => a.lead_id && byLead.has(a.lead_id));
-  const loose = appts.filter((a) => !a.lead_id);
-  if (!mine.length && !loose.length) return null;
-  const now = Date.now();
-  const upcoming = mine.filter((a) => !a.start_at || Date.parse(a.start_at) >= now - 2 * 3_600_000);
-  const past = mine.filter((a) => !upcoming.includes(a)).reverse();
-  const name = (id: string | null) => (id ? reps.find((r) => r.id === id)?.name ?? '—' : '—');
-
-  const line = (a: GhlAppointment) => {
-    const r = byLead.get(a.lead_id!)!;
-    return (
-      <tr key={a.id}>
-        <td>
-          <div>{a.start_at ? fmtDateTime(a.start_at) : '—'}</div>
-          <div className="cell-sub">{a.calendar_name}</div>
-        </td>
-        <td>
-          <div className="cell-main">
-            <Link to={linkTo(r)}>{r.lead.full_name || a.full_name || '—'}</Link>
-            <span className="lead-badges"><SegmentBadge row={r} /></span>
-          </div>
-          <div className="cell-sub">{r.lead.email ?? (r.lead.phone ? `+${r.lead.phone}` : '—')}</div>
-        </td>
-        <td><WhatsAppButton phone={r.lead.phone} small /></td>
-        <td><AppointmentStatus a={a} /></td>
-        <td>
-          <div>{r.inversion_meta ?? '—'}</div>
-          {r.califica && <div className="cell-sub"><Pill tone="ok">Califica</Pill></div>}
-        </td>
-        <td>{name(r.lead.sdr_id)}</td>
-        <td>{name(r.closer_id)}</td>
-        <td><StatusPill status={r.post_class_status} /></td>
-      </tr>
-    );
-  };
-
-  return (
-    <section className="glass panel prio-panel">
-      <h2 className="panel__title">Agendas prioritarias (GHL)</h2>
-      <p className="muted">Leads de este ciclo que agendaron en el calendario prioritario de GoHighLevel. Tocá el nombre para ver la ficha completa.</p>
-      {mine.length > 0 && (
-        <div className="table-wrap">
-          <table className="table">
-            <thead>
-              <tr><th>Cita</th><th>Lead</th><th>WhatsApp</th><th>Estado de la cita</th><th>Inversión</th><th>SDR</th><th>Closer</th><th>Estado</th></tr>
-            </thead>
-            <tbody>
-              {upcoming.map(line)}
-              {past.length > 0 && (
-                <tr><td colSpan={8} className="muted prio-panel__sep">Ya pasaron</td></tr>
-              )}
-              {past.map(line)}
-            </tbody>
-          </table>
-        </div>
-      )}
-      {loose.length > 0 && (
-        <>
-          <h3 className="prio-panel__sub">Sin lead en la plataforma ({loose.length})</h3>
-          <p className="muted">No coinciden por email ni por teléfono con ningún lead. Se vuelven a cruzar solas cuando llega otra agenda.</p>
-          <ul className="prio-panel__loose">
-            {loose.map((a) => (
-              <li key={a.id}>
-                <strong>{a.full_name || '—'}</strong> · {a.email ?? '—'} · {a.phone ?? '—'} · {a.start_at ? fmtDateTime(a.start_at) : '—'} <AppointmentStatus a={a} />
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-    </section>
-  );
-}
-
 /** Bloque de la ficha del lead (admin): sus citas en los calendarios de GHL. */
 export function LeadAppointments({ appts }: { appts: GhlAppointment[] }) {
   if (!appts.length) return null;
@@ -169,6 +118,13 @@ export function LeadAppointments({ appts }: { appts: GhlAppointment[] }) {
             <div className="muted">
               Calendario «{a.calendar_name || '—'}» · agendó el {fmtDateTime(a.created_at)}
               {a.updated_at !== a.created_at ? ` · actualizada ${fmtDateTime(a.updated_at)}` : ''}
+            </div>
+            <div className="prio-list__steps">
+              {STEPS.map((s) => (
+                <span key={s.key} className={stepAt(a, s.key) ? 'is-done' : undefined} title={stepAt(a, s.key) ? `${s.long} · ${fmtDateTime(stepAt(a, s.key))}${stepBy(a, s.key) ? ` · ${stepBy(a, s.key)}` : ''}` : `${s.long}: pendiente`}>
+                  {stepAt(a, s.key) ? '✓' : '○'} {s.label}
+                </span>
+              ))}
             </div>
             {a.notes && <div className="prio-list__notes">{a.notes}</div>}
           </li>

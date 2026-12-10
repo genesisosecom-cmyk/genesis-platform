@@ -1798,3 +1798,13 @@ td.cell-clip .cell-main { display: block; overflow: hidden; text-overflow: ellip
 .prio-list__head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 4px; }
 .prio-list__head .prio-badge { margin-left: 0; }
 .prio-list__notes { margin-top: 6px; font-size: 13px; white-space: pre-wrap; }
+
+/* Módulo Agendas */
+.agendas-table__step { text-align: center; width: 76px; }
+.agendas-table tr.is-off { opacity: 0.55; }
+.step-check { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--line); cursor: pointer; transition: background 0.15s, border-color 0.15s; }
+.step-check:hover { border-color: var(--accent-line, var(--accent)); }
+.step-check.is-done { border-color: rgba(22, 163, 74, 0.5); background: rgba(22, 163, 74, 0.12); }
+.step-check input { width: 16px; height: 16px; margin: 0; cursor: pointer; accent-color: #16a34a; }
+.prio-list__steps { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; font-size: 12.5px; color: var(--muted); }
+.prio-list__steps .is-done { color: #16a34a; font-weight: 600; }

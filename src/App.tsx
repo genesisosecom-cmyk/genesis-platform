@@ -28,6 +28,7 @@ import ContentAdminPage from './admin/ContentAdminPage';
 import ToolsAdminPage from './admin/ToolsAdminPage';
 import FinancePage from './admin/finance/FinancePage';
 import LeadsPage from './admin/leads/LeadsPage';
+import AgendasPage from './admin/agendas/AgendasPage';
 import AdminLeadPage from './admin/leads/AdminLeadPage';
 import MetricsPage from './admin/leads/MetricsPage';
 import TeamPage from './admin/team/TeamPage';
@@ -116,6 +117,7 @@ export default function App() {
           <Route path="onboarding/:userId" element={<OnboardingDetailPage />} />
           <Route path="finanzas" element={<FinancePage />} />
           <Route path="leads" element={<LeadsPage />} />
+          <Route path="agendas" element={<AgendasPage />} />
           <Route path="leads/:leadLaunchId" element={<AdminLeadPage />} />
           <Route path="metricas" element={<MetricsPage />} />
           <Route path="equipo" element={<TeamPage />} />
