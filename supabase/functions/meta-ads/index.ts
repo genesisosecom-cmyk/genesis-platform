@@ -6,8 +6,14 @@
 // nunca se devuelven.
 //
 // Acciones (POST, JSON):
-//   { action: 'insights', launch, since, until, refresh? }  → pauta del rango + cruce con los leads
-//   { action: 'creativos', refresh? }                       → miniaturas de los anuncios (vencen)
+//   { action: 'insights', launch, since, until, cuenta?, refresh? }  → pauta del rango + cruce con los leads
+//   { action: 'creativos', cuenta?, refresh? }                       → miniaturas de los anuncios (vencen)
+//
+// Cuentas: las activas de public.meta_ad_accounts (si está vacía, META_AD_ACCOUNT_ID). Sin `cuenta`
+// se usa la primera (la principal, la que usa todo el panel). Cada cuenta se devuelve en su moneda,
+// sin convertir (`moneda`), y nunca se suman entre sí. Los registros que cruzan con un anuncio de
+// OTRA cuenta no cuentan en esta (quedan en sin_cruzar.otra_cuenta). En las cuentas que no son la
+// principal solo se listan las campañas activas o con gasto en el período.
 //
 // Avatar de cada campaña (ciclos con dos landings, p. ej. la clase del 15/12): sale del final del
 // nombre («… | B2C» → lite, «… | B2B» → os) o de la corrección manual en meta_campaign_avatars
@@ -29,7 +35,7 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
 
 const TOKEN = (Deno.env.get('META_ACCESS_TOKEN') ?? '').trim();
-const ACCOUNT = (Deno.env.get('META_AD_ACCOUNT_ID') ?? '').trim().replace(/^act_/i, '').replace(/\D/g, '');
+const ENV_ACCOUNT = (Deno.env.get('META_AD_ACCOUNT_ID') ?? '').trim().replace(/^act_/i, '').replace(/\D/g, '');
 
 /** Saca el token de cualquier texto (errores de Meta, de red, logs). */
 function redact(text: string) {
@@ -65,14 +71,14 @@ async function graphAll(path: string, params: Record<string, string>): Promise<R
 
 // ---------- Caché ----------
 
-async function cached<T>(db: SupabaseClient, kind: string, since: string, until: string, refresh: boolean, load: () => Promise<T>): Promise<{ data: T; cache: boolean; fetched_at: string }> {
+async function cached<T>(db: SupabaseClient, account: string, kind: string, since: string, until: string, refresh: boolean, load: () => Promise<T>): Promise<{ data: T; cache: boolean; fetched_at: string }> {
   if (!refresh) {
-    const { data } = await db.from('meta_ads_cache').select('payload, fetched_at').eq('account_id', ACCOUNT).eq('kind', kind).eq('since', since).eq('until', until).maybeSingle();
+    const { data } = await db.from('meta_ads_cache').select('payload, fetched_at').eq('account_id', account).eq('kind', kind).eq('since', since).eq('until', until).maybeSingle();
     if (data && Date.now() - Date.parse(data.fetched_at) < CACHE_MINUTES * 60_000) return { data: data.payload as T, cache: true, fetched_at: data.fetched_at };
   }
   const fresh = await load();
   const fetched_at = new Date().toISOString();
-  const { error } = await db.from('meta_ads_cache').upsert({ account_id: ACCOUNT, kind, since, until, payload: fresh, fetched_at });
+  const { error } = await db.from('meta_ads_cache').upsert({ account_id: account, kind, since, until, payload: fresh, fetched_at });
   if (error) console.error('meta-ads: no se pudo guardar el caché:', redact(error.message));
   return { data: fresh, cache: false, fetched_at };
 }
@@ -105,8 +111,8 @@ export function entrega(s: unknown): 'Activo' | 'En revisión' | 'Rechazado' | '
 
 const STATS_FIELDS = 'spend,impressions,inline_link_clicks,actions,reach,frequency';
 
-async function loadMeta(since: string, until: string) {
-  const act = `act_${ACCOUNT}`;
+async function loadMeta(account: string, since: string, until: string) {
+  const act = `act_${account}`;
   const tr = JSON.stringify({ since, until });
   const [total, porDia, porAnuncio, anuncioDia, porConjunto, porCampana, ads, adsets, campaigns, campanaDia] = await Promise.all([
     graphAll(`${act}/insights`, { level: 'account', fields: STATS_FIELDS, time_range: tr }),
@@ -125,6 +131,34 @@ async function loadMeta(since: string, until: string) {
   return { total, porDia, porAnuncio, anuncioDia, porConjunto, porCampana, ads, adsets, campaigns, campanaDia };
 }
 type MetaRaw = Awaited<ReturnType<typeof loadMeta>>;
+
+// ---------- Cuentas ----------
+
+interface Cuenta { id: string; nombre: string; moneda: string }
+
+async function loadAccounts(db: SupabaseClient): Promise<Cuenta[]> {
+  const { data, error } = await db.from('meta_ad_accounts').select('account_id, nombre, moneda').eq('activa', true).order('sort').order('account_id');
+  if (error) console.error('meta-ads: no se pudieron leer las cuentas:', redact(error.message));
+  const rows = (data ?? []).map((r: Record<string, unknown>) => ({ id: String(r.account_id), nombre: String(r.nombre ?? ''), moneda: String(r.moneda ?? 'USD') }));
+  if (rows.length) return rows;
+  return ENV_ACCOUNT ? [{ id: ENV_ACCOUNT, nombre: '', moneda: 'USD' }] : [];
+}
+
+/** Cuentas que no son la principal: solo campañas activas o con gasto en el período (y sus conjuntos y anuncios). */
+export function trimRaw(raw: MetaRaw): MetaRaw {
+  const keep = new Set(raw.porCampana.filter((r) => num(r.spend) > 0).map((r) => String(r.campaign_id)));
+  for (const c of raw.campaigns) if (String(c.effective_status) === 'ACTIVE') keep.add(String(c.id));
+  return {
+    ...raw,
+    campaigns: raw.campaigns.filter((c) => keep.has(String(c.id))),
+    adsets: raw.adsets.filter((a) => keep.has(String(a.campaign_id))),
+    ads: raw.ads.filter((a) => keep.has(String(a.campaign_id))),
+  };
+}
+
+// 'insights2': el payload suma la serie diaria por campaña (el caché viejo no la tiene).
+const metaOf = (db: SupabaseClient, account: string, since: string, until: string, refresh: boolean) =>
+  cached(db, account, 'insights2', since, until, refresh, () => loadMeta(account, since, until));
 
 // ---------- Leads de pauta y cruce con anuncios ----------
 
@@ -208,6 +242,23 @@ function buildMatcher(meta: MetaRaw) {
   };
 }
 
+/**
+ * Registros que son de OTRA cuenta: su ad_id es un anuncio de esa cuenta, o no cruzan con ningún
+ * anuncio de esta cuenta y sí con uno de la otra.
+ */
+export function otherAccountLeads(own: MetaRaw, others: MetaRaw[], leads: LeadRow[]): Set<string> {
+  const mine = buildMatcher(own);
+  const theirs = others.map((o) => ({ match: buildMatcher(o), ids: new Set([...o.ads.map((a) => String(a.id)), ...o.porAnuncio.map((r) => String(r.ad_id))]) }));
+  const out = new Set<string>();
+  for (const l of leads) {
+    const adId = String(l.tracking?.ad_id ?? '').trim();
+    if (adId && theirs.some((t) => t.ids.has(adId))) { out.add(l.id); continue; }
+    if (mine(l.tracking).ad) continue;
+    if (theirs.some((t) => t.match(l.tracking).ad)) out.add(l.id);
+  }
+  return out;
+}
+
 // ---------- Armado de la respuesta ----------
 
 interface Outcomes { optins: number; calificados: number; grupo: number; agendas: number; ventas: number }
@@ -251,7 +302,7 @@ function buildInsights(meta: MetaRaw, leads: LeadRow[], cfg: AvatarCfg = { activ
   const out = { ad: new Map<string, Outcomes>(), adset: new Map<string, Outcomes>(), campaign: new Map<string, Outcomes>() };
   const leadsByAd = new Map<string, string[]>();
   const adDay = new Map<string, Map<string, { optins: number; calificados: number }>>();
-  const sinCruzar = { ...emptyOutcomes(), motivos: { sin_datos: 0, no_encontrado: 0, ambiguo: 0 }, lead_ids: [] as string[] };
+  const sinCruzar = { ...emptyOutcomes(), motivos: { sin_datos: 0, no_encontrado: 0, ambiguo: 0 }, lead_ids: [] as string[], otra_cuenta: 0 };
   const leadInfo: Record<string, unknown> = {};
   const cruzados: string[] = [];
 
@@ -356,8 +407,8 @@ function buildInsights(meta: MetaRaw, leads: LeadRow[], cfg: AvatarCfg = { activ
   };
 }
 
-async function loadCreatives() {
-  const rows = await graphAll(`act_${ACCOUNT}/ads`, {
+async function loadCreatives(account: string) {
+  const rows = await graphAll(`act_${account}/ads`, {
     fields: 'id,name,campaign{name},adset{name},creative.thumbnail_width(640).thumbnail_height(640){id,thumbnail_url,image_url,video_id,object_type}',
     limit: '25',
   });
@@ -389,26 +440,45 @@ Deno.serve(async (req) => {
   const { data: me } = await db.from('profiles').select('role, active, must_change_password').eq('id', caller.user.id).single();
   if (!me || me.role !== 'superadmin' || !me.active || me.must_change_password) return json({ error: 'Sin permisos' }, 403);
 
-  const falta = [!TOKEN && 'META_ACCESS_TOKEN', !ACCOUNT && 'META_AD_ACCOUNT_ID'].filter(Boolean);
+  const cuentas = await loadAccounts(db);
+  const falta = [!TOKEN && 'META_ACCESS_TOKEN', !cuentas.length && 'META_AD_ACCOUNT_ID'].filter(Boolean);
   if (falta.length) return json({ ok: false, falta });
 
   const body = await req.json().catch(() => ({}));
   const refresh = body.refresh === true;
+  const pick = body.cuenta === undefined || body.cuenta === null || body.cuenta === '' ? cuentas[0] : cuentas.find((c) => c.id === String(body.cuenta));
+  if (!pick) return json({ error: 'Cuenta desconocida' }, 400);
+  const principal = pick.id === cuentas[0].id;
+  const lista = cuentas.map((c) => ({ id: c.id, nombre: c.nombre, moneda: c.moneda }));
   try {
     if (body.action === 'creativos') {
-      const r = await cached(db, 'creativos', '2000-01-01', '2000-01-01', refresh, loadCreatives);
-      return json({ ok: true, cuenta: ACCOUNT, cache: r.cache, actualizado: r.fetched_at, creativos: r.data });
+      const r = await cached(db, pick.id, 'creativos', '2000-01-01', '2000-01-01', refresh, () => loadCreatives(pick.id));
+      return json({ ok: true, cuenta: pick.id, cache: r.cache, actualizado: r.fetched_at, creativos: r.data });
     }
     if (body.action === 'insights') {
       if (!isDay(body.since) || !isDay(body.until) || typeof body.launch !== 'string') return json({ error: 'Faltan launch, since o until (YYYY-MM-DD)' }, 400);
-      // 'insights2': el payload suma la serie diaria por campaña (el caché viejo no la tiene).
-      const [r, leads, cfg] = await Promise.all([
-        cached(db, 'insights2', body.since, body.until, refresh, () => loadMeta(body.since, body.until)),
+      const otras = cuentas.filter((c) => c.id !== pick.id);
+      const [r, leads, cfg, rest] = await Promise.all([
+        metaOf(db, pick.id, body.since, body.until, refresh),
         pautaLeads(db, body.launch, body.since, body.until),
         avatarConfig(db, body.launch),
+        // Las otras cuentas solo sirven para saber qué registros son de ellas. Si una falla, se avisa.
+        Promise.allSettled(otras.map((c) => metaOf(db, c.id, body.since, body.until, false))),
       ]);
+      const own = principal ? r.data : trimRaw(r.data);
+      const othersOk = rest.flatMap((x) => (x.status === 'fulfilled' ? [x.value.data] : []));
+      const fallidas = otras.flatMap((c, i) => {
+        const x = rest[i];
+        return x.status === 'rejected' ? [{ id: c.id, nombre: c.nombre, error: redact(String((x.reason as Error)?.message ?? 'Error desconocido')) }] : [];
+      });
       const inRange = leads.filter((l) => { const d = arDay(l.optin_at); return d >= body.since && d <= body.until; });
-      return json({ ok: true, cuenta: ACCOUNT, desde: body.since, hasta: body.until, cache: r.cache, actualizado: r.fetched_at, ...buildInsights(r.data, inRange, cfg) });
+      const ajenos = otherAccountLeads(own, othersOk, inRange);
+      const built = buildInsights(own, inRange.filter((l) => !ajenos.has(l.id)), cfg);
+      built.sin_cruzar.otra_cuenta = ajenos.size;
+      return json({
+        ok: true, cuenta: pick.id, moneda: pick.moneda, principal, cuentas: lista, cuentas_con_error: fallidas,
+        desde: body.since, hasta: body.until, cache: r.cache, actualizado: r.fetched_at, ...built,
+      });
     }
     return json({ error: 'Acción desconocida' }, 400);
   } catch (e) {

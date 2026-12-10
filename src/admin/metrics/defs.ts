@@ -1,7 +1,7 @@
 /** Cómo se muestra cada número del panel de pauta: etiqueta, formato, ⓘ y si conviene que suba. */
 import { fmtMoney } from '../../lib/format';
 
-export type Fmt = 'num' | 'pct' | 'usd' | 'usd2' | 'x';
+export type Fmt = 'num' | 'pct' | 'usd' | 'usd2' | 'ars' | 'ars2' | 'x';
 export interface Def {
   key: string;
   label: string;
@@ -20,6 +20,8 @@ export function fmt(v: unknown, f: Fmt): string {
   if (f === 'pct') return `${n1(x)}%`;
   if (f === 'usd') return fmtMoney(x, 'USD');
   if (f === 'usd2') return `US$ ${x.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  if (f === 'ars') return fmtMoney(x, 'ARS');
+  if (f === 'ars2') return `$ ${x.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   if (f === 'x') return x.toLocaleString('es-AR', { maximumFractionDigits: 2 });
   return x.toLocaleString('es-AR', { maximumFractionDigits: 1 });
 }

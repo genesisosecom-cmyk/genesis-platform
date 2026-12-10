@@ -5,7 +5,11 @@ import { fmtDate } from '../../lib/format';
 import { fmt, type Fmt } from './defs';
 import { BarsChart, CHART_COLORS, FunnelSteps } from '../charts';
 import { DotSteps, Gauge, HeadlineCard, StackBar, scaleFor } from './viz';
-import { derive, fetchCreatives, type Creative, type MetaInsights, type MetaNode, type MetaState, AVATAR_LABEL } from './meta';
+import { derive, fetchCreatives, fetchMeta, filterMeta, type Avatar, type Creative, type MetaInsights, type MetaNode, type MetaState, AVATAR_LABEL } from './meta';
+
+/** Formato de los importes según la moneda de la cuenta (cada cuenta en la suya, sin convertir). */
+const moneyFmt = (data: MetaInsights) => (f: Fmt): Fmt =>
+  data.moneda === 'ARS' ? (f === 'usd' ? 'ars' : f === 'usd2' ? 'ars2' : f) : f;
 
 /** Aviso cuando Meta no está conectado: el resto del panel sigue andando. */
 export function MetaNotice({ meta }: { meta: MetaState }) {
@@ -93,7 +97,59 @@ function readCols(): string[] {
 
 const withDerived = (n: MetaNode): Row => ({ ...n, ...derive(n) });
 
-export function AdsSection({ meta }: { meta: MetaState }) {
+/**
+ * Pestaña Anuncios. Con más de una cuenta publicitaria, arriba se elige cuál ver: la principal viene
+ * del panel (ya cargada y recortada por avatar); las otras se piden acá y se muestran en su moneda.
+ */
+export function AdsSection({ meta, launchId, avatar }: { meta: MetaState; launchId: string; avatar?: Avatar | null }) {
+  const [cuenta, setCuenta] = useState<string | null>(null);
+  const [other, setOther] = useState<MetaState | null>(null);
+  const base = meta.kind === 'ok' ? meta.data : null;
+  const isOther = Boolean(base && cuenta && cuenta !== base.cuenta);
+  useEffect(() => {
+    if (!base || !isOther || !cuenta) return;
+    let cancel = false;
+    setOther(null);
+    fetchMeta(launchId, base.desde, base.hasta, false, cuenta)
+      .then((r) => !cancel && setOther(r))
+      .catch((e) => !cancel && setOther({ kind: 'error', error: (e as Error).message }));
+    return () => {
+      cancel = true;
+    };
+  }, [launchId, base?.desde, base?.hasta, cuenta, isOther]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (meta.kind !== 'ok') return <MetaNotice meta={meta} />;
+  const cuentas = meta.data.cuentas ?? [];
+  let view: MetaState | null = meta;
+  if (isOther) {
+    view = other && other.kind === 'ok' && avatar && other.data.avatares ? { kind: 'ok', data: filterMeta(other.data, avatar) } : other;
+  }
+  const shownId = isOther ? cuenta : meta.data.cuenta;
+  return (
+    <>
+      {cuentas.length > 1 && (
+        <div className="toolbar" style={{ marginBottom: 12 }}>
+          <div className="filters" style={{ marginBottom: 0 }}>
+            <span className="muted">Cuenta publicitaria</span>
+            <div className="seg">
+              {cuentas.map((c) => (
+                <button key={c.id} type="button" className={`seg__opt${shownId === c.id ? ' is-on' : ''}`} onClick={() => setCuenta(c.id)}>
+                  {c.nombre || c.id} · {c.moneda}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+      {meta.data.cuentas_con_error?.map((c) => (
+        <div key={c.id} className="glass panel mx__notice text-warn">No se pudo leer la cuenta {c.nombre || c.id}: {c.error}. Sus registros no se pudieron separar de los de esta cuenta.</div>
+      ))}
+      {view ? <AdsAccount key={shownId ?? ''} meta={view} /> : <p className="muted">Cargando la cuenta…</p>}
+    </>
+  );
+}
+
+function AdsAccount({ meta }: { meta: MetaState }) {
   const [level, setLevel] = useState<Level>('campana');
   const [filter, setFilter] = useState<Filter>('todos');
   const [query, setQuery] = useState('');
@@ -112,13 +168,24 @@ export function AdsSection({ meta }: { meta: MetaState }) {
     }
   }, [cols]);
   const ok = meta.kind === 'ok';
+  const cuentaId = meta.kind === 'ok' ? meta.data.cuenta : null;
   useEffect(() => {
-    if (ok) fetchCreatives().then(setCreatives).catch(() => setCreatives({}));
-  }, [ok]);
+    if (ok && cuentaId) fetchCreatives(cuentaId).then(setCreatives).catch(() => setCreatives({}));
+  }, [ok, cuentaId]);
 
   if (meta.kind !== 'ok') return <MetaNotice meta={meta} />;
+  const d = meta.data;
+  const nombre = d.cuentas?.find((c) => c.id === d.cuenta)?.nombre || d.cuenta;
   return (
     <>
+    {(d.cuentas?.length ?? 0) > 1 && (
+      <p className="muted mx__note">
+        {d.principal
+          ? <>Cuenta {nombre}, en {d.moneda ?? 'USD'}. Es la que usa el resto del panel (resumen, CPL, ROAS, comparar avatares).</>
+          : <>Cuenta {nombre}, en {d.moneda} sin convertir: no se suma al resto del panel. Se listan solo las campañas activas o con gasto en el período.</>}
+        {(d.sin_cruzar.otra_cuenta ?? 0) > 0 && <> {d.sin_cruzar.otra_cuenta} opt-ins vinieron de anuncios de otra cuenta y no se cuentan acá.</>}
+      </p>
+    )}
     <AdsOverview data={meta.data} />
     <AdsTable data={meta.data} level={level} setLevel={setLevel} filter={filter} setFilter={setFilter} query={query} setQuery={setQuery}
       sort={sort} setSort={setSort} cols={cols} setCols={setCols} colsOpen={colsOpen} setColsOpen={setColsOpen}
@@ -129,6 +196,7 @@ export function AdsSection({ meta }: { meta: MetaState }) {
 
 /** Arriba de la tabla: en qué se va la plata y qué devuelve cada campaña. */
 function AdsOverview({ data }: { data: MetaInsights }) {
+  const money = moneyFmt(data);
   const camps = data.campanas.map(withDerived).filter((c) => c.spend > 0).sort((a, b) => b.spend - a.spend);
   if (!camps.length) return null;
   const top = camps.slice(0, 8);
@@ -137,7 +205,7 @@ function AdsOverview({ data }: { data: MetaInsights }) {
     <>
       <section className="glass panel" style={{ marginBottom: 16 }}>
           <h3 className="panel__title">Inversión por campaña</h3>
-          <StackBar rows={camps.map((c) => ({ label: c.nombre, value: Math.round(c.spend) }))} format="usd" />
+          <StackBar rows={camps.map((c) => ({ label: c.nombre, value: Math.round(c.spend) }))} format={money('usd')} />
       </section>
       <section className="glass panel" style={{ marginBottom: 16 }}>
           <h3 className="panel__title">Opt-ins y calificados por campaña</h3>
@@ -145,7 +213,7 @@ function AdsOverview({ data }: { data: MetaInsights }) {
       </section>
       <section className="glass panel" style={{ marginBottom: 16 }}>
         <h3 className="panel__title">Costo por registro y por calificado</h3>
-        <BarsChart categories={top.map((c) => short(c.nombre))} series={[{ name: 'CPL', values: top.map((c) => (c.cpl === null ? 0 : Math.round(c.cpl * 100) / 100)) }, { name: 'CPL calificado', values: top.map((c) => (c.cpl_calificado === null ? 0 : Math.round(c.cpl_calificado * 100) / 100)) }]} format={(v) => fmt(v, 'usd2')} label="CPL y CPL calificado de las campañas con más gasto" />
+        <BarsChart categories={top.map((c) => short(c.nombre))} series={[{ name: 'CPL', values: top.map((c) => (c.cpl === null ? 0 : Math.round(c.cpl * 100) / 100)) }, { name: 'CPL calificado', values: top.map((c) => (c.cpl_calificado === null ? 0 : Math.round(c.cpl_calificado * 100) / 100)) }]} format={(v) => fmt(v, money('usd2'))} label="CPL y CPL calificado de las campañas con más gasto" />
       </section>
     </>
   );
@@ -158,6 +226,7 @@ function AdsTable(p: {
   open: Set<string>; setOpen: (s: Set<string>) => void; leadsOf: Row | null; setLeadsOf: (r: Row | null) => void; creatives: Record<string, Creative>;
 }) {
   const { data } = p;
+  const money = moneyFmt(data);
   const camps = useMemo(() => data.campanas.map(withDerived), [data]);
   const sets = useMemo(() => data.conjuntos.map(withDerived), [data]);
   const ads = useMemo(() => data.anuncios.map(withDerived), [data]);
@@ -194,7 +263,7 @@ function AdsTable(p: {
 
   const cell = (r: Row, c: Col) => {
     if (c.fmt === 'entrega') return r.id === 'total' ? '' : <Pill tone={ENTREGA_TONE[r.entrega]}>{r.entrega}</Pill>;
-    return fmt(c.value(r), c.fmt);
+    return fmt(c.value(r), money(c.fmt));
   };
   const rows: { r: Row; lvl: Level; depth: number }[] = [];
   const walk = (list: Row[], lvl: Level, depth: number) => {

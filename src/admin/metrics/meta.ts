@@ -43,9 +43,19 @@ export interface MetaLead {
   califica: boolean;
   compro: boolean;
 }
+export interface MetaCuenta { id: string; nombre: string; moneda: string }
 export interface MetaInsights {
   ok: true;
+  /** Cuenta publicitaria de estos datos. */
   cuenta: string;
+  /** Moneda de la cuenta: los importes vienen así, sin convertir. */
+  moneda?: string;
+  /** true = la cuenta principal (la que usa todo el panel). */
+  principal?: boolean;
+  /** Todas las cuentas activas (la primera es la principal). */
+  cuentas?: MetaCuenta[];
+  /** Otras cuentas que no se pudieron leer (sus registros no se pudieron separar). */
+  cuentas_con_error?: { id: string; nombre: string; error: string }[];
   desde: string;
   hasta: string;
   cache: boolean;
@@ -56,7 +66,7 @@ export interface MetaInsights {
   campanas: MetaNode[];
   conjuntos: MetaNode[];
   anuncios: MetaNode[];
-  sin_cruzar: Outcomes & { motivos: { sin_datos: number; no_encontrado: number; ambiguo: number }; lead_ids: string[] };
+  sin_cruzar: Outcomes & { motivos: { sin_datos: number; no_encontrado: number; ambiguo: number }; lead_ids: string[]; otra_cuenta?: number };
   leads: Record<string, MetaLead>;
   /** Solo en ciclos con dos landings: gasto sin avatar y leads cruzados (anuncio de un avatar, landing del otro). */
   avatares?: { activo: true; sin_avatar: { id: string; nombre: string; spend: number }[]; cruzados: string[] } | null;
@@ -95,8 +105,9 @@ async function call<T>(body: Record<string, unknown>): Promise<T | { ok: false; 
   return data as T;
 }
 
-export async function fetchMeta(launch: string, since: string, until: string, refresh = false): Promise<MetaState> {
-  const r = await call<MetaInsights>({ action: 'insights', launch, since, until, refresh });
+/** Sin `cuenta`: la principal. */
+export async function fetchMeta(launch: string, since: string, until: string, refresh = false, cuenta?: string): Promise<MetaState> {
+  const r = await call<MetaInsights>({ action: 'insights', launch, since, until, refresh, ...(cuenta ? { cuenta } : {}) });
   if (r === null) return { kind: 'sin_funcion' };
   if (!r.ok) {
     if (r.falta?.length) return { kind: 'falta', falta: r.falta };
@@ -105,8 +116,8 @@ export async function fetchMeta(launch: string, since: string, until: string, re
   return { kind: 'ok', data: r as MetaInsights };
 }
 
-export async function fetchCreatives(): Promise<Record<string, Creative>> {
-  const r = await call<{ ok: true; creativos: Creative[] }>({ action: 'creativos' });
+export async function fetchCreatives(cuenta?: string): Promise<Record<string, Creative>> {
+  const r = await call<{ ok: true; creativos: Creative[] }>({ action: 'creativos', ...(cuenta ? { cuenta } : {}) });
   if (!r || !r.ok) return {};
   return Object.fromEntries((r as { creativos: Creative[] }).creativos.map((c) => [c.id, c]));
 }
