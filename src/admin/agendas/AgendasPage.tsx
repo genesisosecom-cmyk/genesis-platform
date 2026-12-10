@@ -1,0 +1,179 @@
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { useAsync } from '../../lib/useAsync';
+import { useLiveReload } from '../../lib/realtime';
+import { fmtDateTime } from '../../lib/format';
+import { Kpi, Pill, State } from '../ui';
+import { fetchSalesReps } from '../../crm/api';
+import { StatusPill, WhatsAppButton } from '../../crm/components';
+import { SegmentBadge } from '../../crm/segment';
+import { AppointmentStatus, fetchAllAppointments, fetchLeadRowsFor, isCancelled, markStep, STEPS, stepAt, stepBy, stepsDone, type GhlAppointment, type Step } from '../../crm/ghl';
+
+async function load() {
+  const [appts, reps] = await Promise.all([fetchAllAppointments(), fetchSalesReps()]);
+  const leads = await fetchLeadRowsFor([...new Set(appts.flatMap((a) => (a.lead_id ? [a.lead_id] : [])))]);
+  return { appts, reps, leads };
+}
+
+type When = 'proximas' | 'pasadas' | 'todas';
+/** Una cita sigue «próxima» hasta 2 horas después de empezar. */
+const GRACE = 2 * 3_600_000;
+
+/**
+ * Módulo Agendas: las citas de los calendarios de GoHighLevel (por defecto el prioritario) con el
+ * detalle de cada lead y el checklist del equipo: triage, envío por chat, grupo y confirmación.
+ */
+export default function AgendasPage() {
+  const { data, loading, error, reload } = useAsync(load, []);
+  useLiveReload(['ghl_appointments'], reload, { delayMs: 1500 });
+  const [when, setWhen] = useState<When>('proximas');
+  const [pending, setPending] = useState<Step | 'alguno' | null>(null);
+  const [allCals, setAllCals] = useState(false);
+  const [cancelled, setCancelled] = useState(false);
+  const [query, setQuery] = useState('');
+  const [busy, setBusy] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  // Cambios ya guardados, para que el check se vea al instante sin esperar la recarga.
+  const [local, setLocal] = useState<Record<string, GhlAppointment>>({});
+
+  const now = Date.now();
+  const all = (data?.appts ?? []).map((a) => local[a.id] && local[a.id].updated_at >= a.updated_at ? local[a.id] : a);
+  const isUpcoming = (a: GhlAppointment) => !a.start_at || Date.parse(a.start_at) >= now - GRACE;
+  const base = all.filter((a) => (allCals || a.prioritario) && (cancelled || !isCancelled(a)));
+  const upcoming = base.filter(isUpcoming);
+  const q = query.trim().toLowerCase();
+  const leadOf = (a: GhlAppointment) => (a.lead_id ? data?.leads.get(a.lead_id) : undefined);
+  const rows = base
+    .filter((a) => (when === 'todas' ? true : when === 'proximas' ? isUpcoming(a) : !isUpcoming(a)))
+    .filter((a) => !pending || (pending === 'alguno' ? stepsDone(a) < STEPS.length : !stepAt(a, pending)))
+    .filter((a) => {
+      if (!q) return true;
+      const l = leadOf(a)?.lead;
+      return `${a.full_name} ${a.email ?? ''} ${a.phone ?? ''} ${l?.full_name ?? ''} ${l?.email ?? ''} ${l?.phone ?? ''}`.toLowerCase().includes(q);
+    });
+  if (when === 'pasadas') rows.reverse();
+  const repName = (id: string | null) => (id ? data?.reps.find((r) => r.id === id)?.name ?? '—' : '—');
+  const missing = (s: Step) => upcoming.filter((a) => !stepAt(a, s)).length;
+
+  const toggle = async (a: GhlAppointment, s: Step) => {
+    setBusy(`${a.id}:${s}`);
+    setErr(null);
+    try {
+      const r = await markStep(a.id, s, !stepAt(a, s));
+      setLocal((m) => ({ ...m, [a.id]: r }));
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  return (
+    <>
+      <div className="toolbar">
+        <p className="muted">Citas del calendario prioritario de GoHighLevel. Llegan solas por el workflow de GHL; marcá cada paso a medida que lo hacen.</p>
+        <div className="toolbar__right">
+          <input className="field field--search" type="search" placeholder="Buscar por nombre, email o teléfono…" value={query} onChange={(e) => setQuery(e.target.value)} />
+          <button className="btn btn--ghost" onClick={reload}>Actualizar</button>
+        </div>
+      </div>
+
+      <State loading={loading} error={error}>
+        <div className="kpis kpis--4">
+          <Kpi label="Próximas" value={upcoming.length} hint={`${upcoming.filter((a) => stepsDone(a) === STEPS.length).length} con todo hecho`} />
+          <Kpi label="Sin triage" value={missing('triage')} tone={missing('triage') ? 'warn' : 'ok'} hint="De las próximas" />
+          <Kpi label="Sin chat · sin grupo" value={`${missing('chat')} · ${missing('grupo')}`} tone={missing('chat') || missing('grupo') ? 'warn' : 'ok'} hint="De las próximas" />
+          <Kpi label="Horario sin confirmar" value={missing('confirmado')} tone={missing('confirmado') ? 'warn' : 'ok'} hint="De las próximas" />
+        </div>
+
+        <div className="toolbar">
+          <div className="chips">
+            {([['proximas', 'Próximas'], ['pasadas', 'Ya pasaron'], ['todas', 'Todas']] as [When, string][]).map(([k, label]) => (
+              <button key={k} className={`chip${when === k ? ' is-active' : ''}`} onClick={() => setWhen(k)}>{label}</button>
+            ))}
+          </div>
+          <div className="filters">
+            <select className="field field--select" value={pending ?? ''} onChange={(e) => setPending((e.target.value || null) as Step | 'alguno' | null)} aria-label="Pendientes">
+              <option value="">Todas las tareas</option>
+              <option value="alguno">Con algo pendiente</option>
+              {STEPS.map((s) => <option key={s.key} value={s.key}>Falta: {s.long.toLowerCase()}</option>)}
+            </select>
+            <button type="button" className={`chip${cancelled ? ' is-active' : ''}`} onClick={() => setCancelled((c) => !c)}>Ver canceladas</button>
+            <button type="button" className={`chip${allCals ? ' is-active' : ''}`} onClick={() => setAllCals((c) => !c)} title="Por defecto solo el calendario prioritario.">Todos los calendarios</button>
+          </div>
+        </div>
+        {err && <p className="state--error">{err}</p>}
+
+        <State
+          loading={false}
+          error={null}
+          empty={!rows.length}
+          emptyState={all.length ? { title: 'Ninguna cita coincide', text: 'Probá con otra pestaña o filtro.' } : { title: 'Todavía no hay agendas', text: 'Llegan solas cuando alguien agenda en el calendario prioritario de GHL.' }}
+        >
+          <div className="glass table-wrap">
+            <table className="table agendas-table">
+              <thead>
+                <tr>
+                  <th>Cita</th>
+                  <th>Lead</th>
+                  <th>WhatsApp</th>
+                  <th>Califica</th>
+                  <th>SDR · closer</th>
+                  <th>Estado</th>
+                  {STEPS.map((s) => <th key={s.key} className="agendas-table__step">{s.label}</th>)}
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((a) => {
+                  const r = leadOf(a);
+                  return (
+                    <tr key={a.id} className={isCancelled(a) ? 'is-off' : undefined}>
+                      <td>
+                        <div className="cell-main">{a.start_at ? fmtDateTime(a.start_at) : '—'}</div>
+                        <div className="cell-sub"><AppointmentStatus a={a} /> {allCals && <span>{a.calendar_name}</span>}</div>
+                      </td>
+                      <td>
+                        <div className="cell-main">
+                          {r ? <Link to={`/admin/leads/${r.id}`}>{r.lead.full_name || a.full_name || '—'}</Link> : <span>{a.full_name || '—'}</span>}
+                          {r && <span className="lead-badges"><SegmentBadge row={r} /></span>}
+                          {!r && <Pill tone="warn">Sin lead</Pill>}
+                        </div>
+                        <div className="cell-sub">{r?.lead.email ?? a.email ?? '—'}</div>
+                      </td>
+                      <td><WhatsAppButton phone={r?.lead.phone ?? a.phone?.replace(/\D/g, '') ?? null} small /></td>
+                      <td>
+                        {r ? (
+                          <>
+                            <div>{r.califica ? <Pill tone="ok">Califica</Pill> : <span className="muted">No</span>}</div>
+                            <div className="cell-sub">{r.inversion_meta ?? '—'}</div>
+                          </>
+                        ) : <span className="muted">—</span>}
+                      </td>
+                      <td>
+                        <div>{r ? repName(r.lead.sdr_id) : '—'}</div>
+                        <div className="cell-sub">{r ? repName(r.closer_id) : '—'}</div>
+                      </td>
+                      <td>{r ? <StatusPill status={r.post_class_status} /> : <span className="muted">—</span>}</td>
+                      {STEPS.map((s) => {
+                        const at = stepAt(a, s.key);
+                        const by = stepBy(a, s.key);
+                        return (
+                          <td key={s.key} className="agendas-table__step">
+                            <label className={`step-check${at ? ' is-done' : ''}`} title={at ? `${s.long} · ${fmtDateTime(at)}${by ? ` · ${by}` : ''}` : `Marcar «${s.long}»`}>
+                              <input type="checkbox" checked={Boolean(at)} disabled={busy === `${a.id}:${s.key}`} onChange={() => toggle(a, s.key)} aria-label={s.long} />
+                            </label>
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          <p className="muted" style={{ marginTop: 10 }}>Pasá el mouse por un check para ver quién lo marcó y cuándo. Cada cambio queda en el historial del lead.</p>
+        </State>
+      </State>
+    </>
+  );
+}

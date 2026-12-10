@@ -63,6 +63,8 @@ const GROUPS: { title: string; items: Item[] }[] = [
     items: [
       { to: '/admin/ventas', label: 'Ventas', icon: Trend },
       { to: '/admin/leads', label: 'Leads', icon: Target },
+      // Citas del calendario prioritario de GHL, con el checklist del equipo.
+      { to: '/admin/agendas', label: 'Agendas', icon: Calendar },
       // Métricas de landing, VSL, tests y ads: son del webinar.
       { to: '/admin/metricas', label: 'Métricas', icon: Bars, kinds: ['webinar'] },
       { to: '/admin/reportes-ventas', label: 'Reportes de ventas', icon: Chart },

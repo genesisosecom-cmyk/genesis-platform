@@ -7,7 +7,7 @@ import LeadTable, { searchText } from '../../crm/LeadTable';
 import EvergreenLeads from '../../crm/EvergreenLeads';
 import { useFunnels } from '../../funnels/FunnelContext';
 import { fetchLandingVariants, isCrossed, landingOf, landingShort, type LandingVariant } from '../../crm/segment';
-import { fetchPriorityAppointments, mainAppointment, PriorityBadge, PriorityPanel, type GhlAppointment } from '../../crm/ghl';
+import { fetchPriorityAppointments, mainAppointment, PriorityBadge, type GhlAppointment } from '../../crm/ghl';
 
 /**
  * Ciclo en uso. Lo define el selector de funnel de arriba (funnel + ciclo), así que las páginas
@@ -131,7 +131,6 @@ function LaunchLeads({ launchId, picker }: { launchId: string; picker: ReactNode
           />
         </div>
         {notice && <p className="muted" style={{ marginBottom: 16 }}>{notice}</p>}
-        <PriorityPanel appts={appts} rows={rows} reps={reps} linkTo={(r) => `/admin/leads/${r.id}`} />
 
         <div className="toolbar">
           <div className="chips">
@@ -141,7 +140,7 @@ function LaunchLeads({ launchId, picker }: { launchId: string; picker: ReactNode
               </button>
             ))}
             {prioCount > 0 && (
-              <button type="button" className={`chip${prio ? ' is-active' : ''}`} onClick={() => setPrio((p) => !p)} title="Leads que agendaron en el calendario prioritario de GoHighLevel.">
+              <button type="button" className={`chip${prio ? ' is-active' : ''}`} onClick={() => setPrio((p) => !p)} title="Leads que agendaron en el calendario prioritario de GoHighLevel. El detalle y el checklist están en Agendas.">
                 Agenda prioritaria <span className="muted">{prioCount}</span>
               </button>
             )}
