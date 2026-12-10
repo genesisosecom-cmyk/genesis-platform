@@ -301,6 +301,8 @@ export interface LeadLaunch {
   send_resource_at: string | null;
   /** Desde cuándo está en «Ruta a la clase» (null = no está). */
   class_route_at: string | null;
+  /** Desde cuándo está en «Pre venta» (null = no está). */
+  presale_at: string | null;
   agents_sent: { agents: string[]; channel: string; at: string; by: string }[];
   // ---- Evergreen (todos opcionales; el webinar no los usa) ----
   subavatar: Subavatar | null;
