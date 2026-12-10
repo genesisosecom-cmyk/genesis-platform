@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Pill } from '../admin/ui';
 import { fmtDateTime } from '../lib/format';
@@ -15,8 +16,9 @@ const MAX_ROWS = 300;
 /**
  * Lista de leads. `linkTo` arma la ruta de la ficha; con `reps`, muestra SDR y closer.
  * Con `variants` (catálogo de versiones del ciclo), muestra el avatar: B2B/B2C, origen y cruzados.
+ * `badge` suma una etiqueta junto al nombre (p. ej. la agenda prioritaria de GHL en el admin).
  */
-export default function LeadTable({ rows, linkTo, reps, variants = [] }: { rows: LeadRow[]; linkTo: (r: LeadRow) => string; reps?: SalesRep[]; variants?: LandingVariant[] }) {
+export default function LeadTable({ rows, linkTo, reps, variants = [], badge }: { rows: LeadRow[]; linkTo: (r: LeadRow) => string; reps?: SalesRep[]; variants?: LandingVariant[]; badge?: (r: LeadRow) => ReactNode }) {
   const withAvatar = variants.length > 0 || rows.some((r) => r.segment || r.ahorro);
   const navigate = useNavigate();
   const name = (id: string | null) => (id ? reps?.find((r) => r.id === id)?.name ?? '—' : null);
@@ -53,6 +55,7 @@ export default function LeadTable({ rows, linkTo, reps, variants = [] }: { rows:
                         <CrossedBadge row={r} variants={variants} />
                       </span>
                     )}
+                    {badge?.(r)}
                     {r.lead.possible_duplicate && <Pill tone="warn">Posible duplicado</Pill>}
                   </div>
                   <div className="cell-sub">{r.lead.email ?? (r.lead.phone ? `+${r.lead.phone}` : r.lead.instagram ? `@${r.lead.instagram}` : '—')}</div>

@@ -3,6 +3,10 @@
 //   /functions/v1/ingest/optin · /visita · /grupo · /aplicacion
 // y ManyChat avisa cada palabra clave del evergreen (CUENTA, PISO…) a:
 //   /functions/v1/ingest/palabra   { nombre, instagram y/o telefono, keyword, canal, content_url? }
+// y GoHighLevel avisa las citas de sus calendarios (workflow «Cita agendada» → Webhook) a:
+//   /functions/v1/ingest/agenda?key=<token>   (el payload estándar de GHL, con `calendar`)
+//   Se valida con el token `ghl_agenda` de private.webhook_tokens, que va en la URL (?key=);
+//   el token no se guarda en el log.
 // Todos aceptan un campo opcional `funnel` (o `launch_id`): sin ese campo los de la landing entran
 // al ciclo actual del funnel `webinar`, como siempre, y /palabra al ciclo actual del evergreen.
 // Cada evento es una sola llamada a la función de Postgres ingest_<evento>, que hace
@@ -16,7 +20,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 
 declare const EdgeRuntime: { waitUntil: (p: Promise<unknown>) => void };
 
-const EVENTS = ['optin', 'visita', 'grupo', 'aplicacion', 'palabra'] as const;
+const EVENTS = ['optin', 'visita', 'grupo', 'aplicacion', 'palabra', 'agenda'] as const;
 /** Endpoints que no aceptan requests sin el secreto. */
 const STRICT: readonly string[] = ['palabra'];
 type IngestEvent = (typeof EVENTS)[number];
@@ -72,7 +76,9 @@ Deno.serve(async (req) => {
 
   const secret = checkSecret(req);
   const raw = await req.text().catch(() => '');
-  const body = parseBody(raw);
+  const parsed = parseBody(raw);
+  const key = new URL(req.url).searchParams.get('key');
+  const body = parsed && event === 'agenda' && key ? { ...parsed, token: key } : parsed;
 
   let status = 200;
   let result: Record<string, unknown>;
@@ -96,7 +102,7 @@ Deno.serve(async (req) => {
     }
   }
 
-  if (secret === 'falta' && !STRICT.includes(event)) console.warn(`ingest/${event}: llegó sin X-Genesis-Secret`);
+  if (secret === 'falta' && !STRICT.includes(event) && event !== 'agenda') console.warn(`ingest/${event}: llegó sin X-Genesis-Secret`);
   if (error) console.error(`ingest/${event}:`, error);
 
   // El log no demora la respuesta.
@@ -106,7 +112,7 @@ Deno.serve(async (req) => {
       .insert({
         endpoint: event,
         secret,
-        payload: body ?? { raw },
+        payload: body ? (({ token: _t, ...rest }) => rest)(body) : { raw },
         status,
         result,
         error,
