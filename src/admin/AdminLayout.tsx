@@ -24,6 +24,7 @@ import {
   Menu,
   Moon,
   Phone,
+  Play,
   Rocket,
   Sliders,
   Sun,
@@ -65,6 +66,8 @@ const GROUPS: { title: string; items: Item[] }[] = [
       { to: '/admin/leads', label: 'Leads', icon: Target },
       // Citas del calendario prioritario de GHL, con el checklist del equipo.
       { to: '/admin/agendas', label: 'Agendas', icon: Calendar },
+      // Banco de llamadas: grabaciones de Fathom.
+      { to: '/admin/llamadas', label: 'Llamadas', icon: Play },
       // Métricas de landing, VSL, tests y ads: son del webinar.
       { to: '/admin/metricas', label: 'Métricas', icon: Bars, kinds: ['webinar'] },
       { to: '/admin/reportes-ventas', label: 'Reportes de ventas', icon: Chart },
