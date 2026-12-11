@@ -7,7 +7,7 @@ import type { LeadRow } from './api';
 import { StatusPill, WhatsAppButton } from './components';
 import { WithTip } from '../components/InfoTip';
 import { LEAD_COLUMN_TIPS } from './tips';
-import { CrossedBadge, OriginBadge, SegmentBadge, respuestaOf, variantOf, landingOf, landingShort, type LandingVariant } from './segment';
+import { CrossedBadge, OriginBadge, SegmentBadge, respuestaOf, titularAt, variantOf, landingOf, landingShort, type LandingVariant } from './segment';
 
 const Th = ({ children }: { children: string }) => <th><WithTip tip={LEAD_COLUMN_TIPS[children]}>{children}</WithTip></th>;
 
@@ -66,7 +66,7 @@ export default function LeadTable({ rows, linkTo, reps, variants = [], badge }: 
                   {r.califica && <div className="cell-sub"><Pill tone="ok">Califica</Pill></div>}
                 </td>
                 <td>
-                  <div title={variantOf(r, variants)?.titular || undefined}>
+                  <div title={(variantOf(r, variants) && titularAt(variantOf(r, variants)!, r.optin_at)) || undefined}>
                     {landingOf(r, variants) ? `${landingShort(landingOf(r, variants))} · ${r.variant ?? '—'}` : `Versión ${r.variant ?? '—'}`}
                   </div>
                   <div className="cell-sub">{r.source ?? '—'}</div>

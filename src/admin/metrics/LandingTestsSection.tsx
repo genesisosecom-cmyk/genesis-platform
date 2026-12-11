@@ -49,7 +49,7 @@ export default function LandingTestsSection({ launchId, from, to, meta, variants
     ? [...new Map(variants.map((v) => [v.landing, v])).values()].filter((l) => !avatar || l.landing === avatar).map((l) => ({
         landing: l.landing,
         name: l.landing_name,
-        versions: variants.filter((v) => v.landing === l.landing).map((v) => ({ code: v.variant, label: v.titular || undefined })),
+        versions: variants.filter((v) => v.landing === l.landing && v.active).map((v) => ({ code: v.variant, label: v.titular || undefined })),
       }))
     : current ? [{ landing: 'clase', name: current.nombre, versions: activeVersions(current).map((v) => ({ code: v.code, label: shortName(v) })) }] : [];
 
@@ -118,7 +118,11 @@ function CurrentTest({ test, data, meta, estable, codes, note }: { test: Landing
   const costo = cost?.costo ?? null;
   const vs = activeVersions(test);
   const retired = retiredVersions(test);
-  const best = winnerOf(vs.map((v) => ({ key: v.code, t: totalsOf([v], costo) })), by);
+  // Quedó una sola versión y las otras salieron: esa es la ganadora y el test de esa landing está cerrado.
+  const decided = vs.length === 1 && retired.length > 0 ? vs[0] : null;
+  const best = decided
+    ? { key: decided.code, contra: null, confianza: null, confiable: true, pocosDatos: false }
+    : winnerOf(vs.map((v) => ({ key: v.code, t: totalsOf([v], costo) })), by);
   const titulares = groupBy(vs, 'titular_key');
   const ordenes = groupBy(vs, 'orden_key');
   const bestTit = winnerOf(titulares.map((g) => ({ key: g.key, t: totalsOf(g.versiones, costo) })), by);
@@ -131,21 +135,24 @@ function CurrentTest({ test, data, meta, estable, codes, note }: { test: Landing
       <div className="glass panel">
         <div className="panel__head">
           <h3 className="panel__title">{test.nombre}</h3>
-          {test.fin ? <Pill tone="muted">Terminado {fmtDateTime(test.fin)}</Pill> : <Pill tone="accent">Abierto</Pill>}
+          {test.fin ? <Pill tone="muted">Terminado {fmtDateTime(test.fin)}</Pill> : decided ? <Pill tone="ok">Ganó {decided.code}</Pill> : <Pill tone="accent">Abierto</Pill>}
         </div>
         <p className="muted lt__desc">
           Desde el {fmtDateTime(test.inicio)}{test.estable_desde && estable ? ` · datos desde que la página quedó estable (${fmtDateTime(test.estable_desde)})` : ''}. {test.descripcion}
         </p>
-        <div className="lt__winby">
+        {!decided && <div className="lt__winby">
           <span className="muted">Ganador por</span>
           <div className="seg">
             <button type="button" className={`seg__opt${by === 'conversion' ? ' is-on' : ''}`} onClick={() => setBy('conversion')}>Conversión</button>
             <button type="button" className={`seg__opt${by === 'calificados_por_visita' ? ' is-on' : ''}`} onClick={() => setBy('calificados_por_visita')}>Calificados por visita</button>
           </div>
-        </div>
+        </div>}
         <div className="lt__winners">
-          <WinnerLine label="Mejor versión" w={best} name={(k) => vs.find((v) => v.code === k)?.nombre ?? k} byLabel={byLabel} />
-          {retired.length > 0 && <p className="muted lt__note">Siguen en el test: {vs.map((v) => v.code).join(', ')}. {retired.length} versiones salieron el {fmtDateTime(retired[0].retirada)}.</p>}
+          {decided
+            ? <p className="lt__winner"><span className="muted">Ganadora:</span> <strong>{decided.nombre}</strong> <Pill tone="ok">Test cerrado</Pill>
+                <span className="muted"> · desde el {fmtDateTime(retired[0].retirada)} la landing muestra solo esta versión. Salieron {retired.map((v) => v.code).join(' y ')}; sus datos siguen abajo.</span></p>
+            : <WinnerLine label="Mejor versión" w={best} name={(k) => vs.find((v) => v.code === k)?.nombre ?? k} byLabel={byLabel} />}
+          {retired.length > 0 && !decided && <p className="muted lt__note">Siguen en el test: {vs.map((v) => v.code).join(', ')}. {retired.length} versiones salieron el {fmtDateTime(retired[0].retirada)}.</p>}
           {isMatrix && <WinnerLine label="Mejor titular" w={bestTit} name={(k) => `Titular ${k.toUpperCase()}`} byLabel={byLabel} />}
           {isMatrix && <WinnerLine label="Mejor orden" w={bestOrd} name={(k) => `Orden ${k} · ${vs.find((v) => v.orden_key === k)?.orden ?? ''}`} byLabel={byLabel} />}
         </div>
@@ -176,7 +183,7 @@ function CurrentTest({ test, data, meta, estable, codes, note }: { test: Landing
       <VersionCharts vs={vs} costo={costo} best={best?.key ?? null} />
 
       <h3 className="section-title section-title--sm">{isMatrix ? 'Por versión' : 'Versiones'}</h3>
-      <TotalsTable rows={vs.map((v) => ({ key: v.code, label: v.nombre, sub: v.titular, t: totalsOf([v], costo), rez: v.rezagados_visitas + v.rezagados_registros }))} best={best?.key ?? null} showCost={Boolean(costo)} />
+      <TotalsTable rows={(decided ? [...vs, ...retired] : vs).map((v) => ({ key: v.code, label: decided && v !== decided ? `${v.nombre} · salió` : v.nombre, sub: v.titular, t: totalsOf([v], costo), rez: v.rezagados_visitas + v.rezagados_registros }))} best={best?.key ?? null} showCost={Boolean(costo)} />
 
       {isMatrix && (
         <div className="two-col two-col--top lt__groups">
@@ -191,7 +198,7 @@ function CurrentTest({ test, data, meta, estable, codes, note }: { test: Landing
         </div>
       )}
 
-      {retired.length > 0 && <Retired versiones={retired} costo={costo} />}
+      {retired.length > 0 && !decided && <Retired versiones={retired} costo={costo} />}
 
       <Evolution test={test} active={vs.map((v) => v.code)} />
       {test.eventos.length > 0 && (

@@ -13,6 +13,7 @@ import { WithTip } from '../../components/InfoTip';
 import { fmt, type Fmt } from './defs';
 import { BarsChart } from '../charts';
 import { fetchAdsMetrics, type AdsMetrics, type AvatarRow } from './api';
+import { variantTip, type LandingVariant } from '../../crm/segment';
 import { AVATAR_LABEL, filterMeta, saveCampaignAvatar, type Avatar, type MetaInsights, type MetaState } from './meta';
 
 export type AvatarSel = 'todos' | 'lite' | 'os' | 'comparar';
@@ -130,7 +131,7 @@ const ROWS: { key: keyof Nums; label: string; fmt: Fmt; up?: boolean; tip: strin
   { key: 'roas_vendido', label: 'ROAS sobre vendido', fmt: 'x', up: true, tip: 'Vendido ÷ gasto del avatar.' },
 ];
 
-export function CompareSection({ launchId, from, to, total, meta, onSaved }: { launchId: string; from: string | null; to: string | null; total: AdsMetrics; meta: MetaState | null; onSaved: () => void }) {
+export function CompareSection({ launchId, from, to, total, meta, onSaved, variants = [] }: { launchId: string; from: string | null; to: string | null; total: AdsMetrics; meta: MetaState | null; onSaved: () => void; variants?: LandingVariant[] }) {
   const q = useAsync(() => Promise.all([fetchAdsMetrics(launchId, from, to, 'lite'), fetchAdsMetrics(launchId, from, to, 'os')]), [launchId, from, to]);
   const raw: MetaInsights | null = meta?.kind === 'ok' ? meta.data : null;
   const spendOf = (a: Avatar | 'sin') => (raw ? filterMeta(raw, a).total.spend : null);
@@ -194,7 +195,7 @@ export function CompareSection({ launchId, from, to, total, meta, onSaved }: { l
         <p className="muted mx__note">B2C + B2B + Común / sin avatar = Total. Los ciclos anteriores al 15/12 no tienen avatar.</p>
       </div>
 
-      {total.avatares && <LandingSegmentTables rows={total.avatares} />}
+      {total.avatares && <LandingSegmentTables rows={total.avatares} variants={variants} />}
 
       {raw && <CampaignAvatars meta={raw} onSaved={onSaved} />}
     </State>
@@ -226,7 +227,7 @@ function subtract(t: AdsMetrics, a: AdsMetrics, b: AdsMetrics): AdsMetrics {
 
 // ---------- Landing × segmento y por versión ----------
 
-function LandingSegmentTables({ rows }: { rows: AvatarRow[] }) {
+function LandingSegmentTables({ rows, variants }: { rows: AvatarRow[]; variants: LandingVariant[] }) {
   const landings = rows.filter((r) => r.variant === null);
   const versions = rows.filter((r) => r.variant !== null);
   const tot = landings.reduce((t, r) => ({
@@ -275,13 +276,13 @@ function LandingSegmentTables({ rows }: { rows: AvatarRow[] }) {
         </div>
       </div>
       <div className="glass panel">
-        <h3 className="panel__title"><WithTip tip="Cada versión se compara solo contra las de su misma landing. Pasá el cursor por la versión para ver el titular y la bajada.">Por versión</WithTip></h3>
+        <h3 className="panel__title"><WithTip tip="Cada versión se compara solo contra las de su misma landing. Si la landing quedó con una sola versión, esa es la ganadora. Pasá el cursor por la versión para ver el titular y la bajada.">Por versión</WithTip></h3>
         <div className="table-wrap">
           <table className="table mx__cmp">
             <thead>{head}</thead>
             <tbody>
               {landings.map((l) => (
-                <VersionGroup key={l.landing} landing={l} rows={versions.filter((v) => v.landing === l.landing)} cells={cells} own={own} />
+                <VersionGroup key={l.landing} landing={l} rows={versions.filter((v) => v.landing === l.landing)} cells={cells} own={own} variants={variants} />
               ))}
             </tbody>
           </table>
@@ -291,20 +292,25 @@ function LandingSegmentTables({ rows }: { rows: AvatarRow[] }) {
   );
 }
 
-function VersionGroup({ landing, rows, cells, own }: {
+function VersionGroup({ landing, rows, cells, own, variants }: {
+  variants: LandingVariant[];
   landing: AvatarRow;
   rows: AvatarRow[];
   cells: (r: AvatarRow, pctOwn: number | null) => ReactNode;
   own: (r: AvatarRow) => number | null;
 }) {
-  const best = rows.filter((r) => r.visitas > 0).sort((a, b) => (div(b.registros, b.visitas) ?? 0) - (div(a.registros, a.visitas) ?? 0))[0]?.variant;
+  const cat = (code: string | null) => variants.find((v) => v.landing === landing.landing && v.variant === code) ?? null;
+  // Si en el catálogo queda una sola versión activa de esta landing, ganó: no se recalcula entre las que salieron.
+  const activas = variants.filter((v) => v.landing === landing.landing && v.active);
+  const decided = activas.length === 1 && variants.some((v) => v.landing === landing.landing && !v.active) ? activas[0].variant : null;
+  const best = decided ?? rows.filter((r) => r.visitas > 0 && cat(r.variant)?.active !== false).sort((a, b) => (div(b.registros, b.visitas) ?? 0) - (div(a.registros, a.visitas) ?? 0))[0]?.variant;
   return (
     <>
-      <tr className="mx__group-row"><td colSpan={11}><strong>{landing.landing_name}</strong></td></tr>
+      <tr className="mx__group-row"><td colSpan={11}><strong>{landing.landing_name}</strong>{decided ? <span className="muted"> · ganó {decided}, la landing muestra solo esa versión</span> : null}</td></tr>
       {rows.map((r) => (
         <tr key={`${r.landing}-${r.variant}`}>
-          <td title={[r.titular, r.bajada].filter(Boolean).join('\n\n') || undefined} className={best === r.variant && rows.length > 1 ? 'is-best' : undefined}>
-            {r.variant === '—' ? 'Sin versión' : r.variant}
+          <td title={cat(r.variant) ? variantTip(cat(r.variant)!) : [r.titular, r.bajada].filter(Boolean).join('\n\n') || undefined} className={best === r.variant && rows.length > 1 ? 'is-best' : undefined}>
+            {r.variant === '—' ? 'Sin versión' : r.variant}{cat(r.variant)?.active === false ? <span className="muted"> · salió</span> : null}
           </td>
           {cells(r, own(r) === null ? null : div(own(r), r.registros, 100))}
         </tr>
