@@ -87,7 +87,7 @@ function CampaignAvatarRow({ id, nombre, spend, avatar, fuente, onSaved }: { id:
 
 // ---------- Comparar ----------
 
-interface Col { key: 'lite' | 'os' | 'sin' | 'total'; label: ReactNode; m: AdsMetrics | null; spend: number | null; spendShare?: number }
+interface Col { key: 'lite' | 'os' | 'sin' | 'total'; label: ReactNode; m: AdsMetrics | null; spend: number | null; spendShare?: number; lpv?: number | null }
 
 const sumBy = <T,>(rows: T[] | undefined, f: (r: T) => number) => (rows ?? []).reduce((s, r) => s + (Number(f(r)) || 0), 0);
 const div = (a: number | null | undefined, b: number | null | undefined, k = 1) => (a !== null && a !== undefined && b ? (a / b) * k : null);
@@ -105,7 +105,8 @@ function numbers(c: Col, commonSpend: number) {
   const prorrateado = spend !== null && c.spendShare !== undefined ? spend + commonSpend * c.spendShare : null;
   return {
     spend, regs, cpl: div(spend, regs), calif, cpl_calif: div(spend, calif),
-    conversion: m?.resumen.conversion_landing ?? null, pct_calif: m?.resumen.pct_calificados_pauta ?? null,
+    // Sobre las visitas que mide Meta; sin Meta, sobre las que cuenta la landing.
+    conversion: c.lpv ? div(regs, c.lpv, 100) : m?.resumen.conversion_landing ?? null, pct_calif: m?.resumen.pct_calificados_pauta ?? null,
     agendaron, costo_agenda: div(spend, agendaron), ventas, cpa: div(spend, ventas),
     vendido, cobrado, roas: div(cobrado, spend), roas_vendido: div(vendido, spend), roas_prorrateado: div(cobrado, prorrateado),
   };
@@ -119,7 +120,7 @@ const ROWS: { key: keyof Nums; label: string; fmt: Fmt; up?: boolean; tip: strin
   { key: 'calif', label: 'Calificados de pauta', fmt: 'num', up: true, tip: 'Lite: ahorro de USD 1.000 o más · OS: 100 USD/día o más en Meta.' },
   { key: 'pct_calif', label: '% calificados', fmt: 'pct', up: true, tip: 'Calificados de pauta ÷ registros de pauta.' },
   { key: 'cpl_calif', label: 'CPL calificado', fmt: 'usd2', up: false, tip: 'Gasto del avatar ÷ calificados de pauta.' },
-  { key: 'conversion', label: 'Conversión de la landing', fmt: 'pct', up: true, tip: 'Registros de pauta ÷ visitas de pauta de esa landing.' },
+  { key: 'conversion', label: 'Conversión de la landing', fmt: 'pct', up: true, tip: 'Registros de pauta ÷ visitas a la landing que mide Meta en las campañas de ese avatar (sin Meta, las que cuenta la landing).' },
   { key: 'agendaron', label: 'Agendaron', fmt: 'num', up: true, tip: 'Registros de esa landing con una call agendada.' },
   { key: 'costo_agenda', label: 'Costo por agenda', fmt: 'usd2', up: false, tip: 'Gasto ÷ agendados.' },
   { key: 'ventas', label: 'Ventas', fmt: 'num', up: true, tip: 'Calls cerradas de leads de esa landing (en el período).' },
@@ -135,16 +136,17 @@ export function CompareSection({ launchId, from, to, total, meta, onSaved, varia
   const q = useAsync(() => Promise.all([fetchAdsMetrics(launchId, from, to, 'lite'), fetchAdsMetrics(launchId, from, to, 'os')]), [launchId, from, to]);
   const raw: MetaInsights | null = meta?.kind === 'ok' ? meta.data : null;
   const spendOf = (a: Avatar | 'sin') => (raw ? filterMeta(raw, a).total.spend : null);
+  const lpvOf = (a: Avatar | 'sin') => (raw ? filterMeta(raw, a).total.lpv : null);
   const [lite, os] = q.data ?? [null, null];
   const regs = (m: AdsMetrics | null) => m?.resumen.optins_pauta ?? 0;
   const both = regs(lite) + regs(os);
   const commonSpend = spendOf('sin') ?? 0;
   const sinM = lite && os ? subtract(total, lite, os) : null;
   const cols: Col[] = [
-    { key: 'lite', label: AVATAR_LABEL.lite, m: lite, spend: spendOf('lite'), spendShare: both ? regs(lite) / both : 0 },
-    { key: 'os', label: AVATAR_LABEL.os, m: os, spend: spendOf('os'), spendShare: both ? regs(os) / both : 0 },
+    { key: 'lite', label: AVATAR_LABEL.lite, m: lite, spend: spendOf('lite'), spendShare: both ? regs(lite) / both : 0, lpv: lpvOf('lite') },
+    { key: 'os', label: AVATAR_LABEL.os, m: os, spend: spendOf('os'), spendShare: both ? regs(os) / both : 0, lpv: lpvOf('os') },
     { key: 'sin', label: <WithTip tip="Gasto de campañas comunes o sin avatar, y registros sin landing (que no entraron por /lite ni /os).">Común / sin avatar</WithTip>, m: sinM, spend: raw ? commonSpend : null },
-    { key: 'total', label: 'Total', m: total, spend: raw ? raw.total.spend : null },
+    { key: 'total', label: 'Total', m: total, spend: raw ? raw.total.spend : null, lpv: raw ? raw.total.lpv : null },
   ];
   const nums = cols.map((c) => numbers(c, commonSpend));
 
