@@ -176,7 +176,7 @@ function LaunchMetrics({ tab, launchId, from, to, avatar, variants }: { tab: Tab
           {avatar === 'comparar' && (
             <section className="mx__section">
               <SectionTitle id="comparar" tip="B2C · Lite contra B2B · OS: gasto, CPL, CPL calificado, costo por agenda, CPA, caja y ROAS de cada avatar, y cómo trae cada landing a su avatar. Las pestañas de abajo muestran el total.">Comparar avatares</SectionTitle>
-              <CompareSection launchId={launchId} from={from} to={to} total={m} meta={meta} onSaved={refreshMeta} />
+              <CompareSection launchId={launchId} from={from} to={to} total={m} meta={meta} onSaved={refreshMeta} variants={variants} />
             </section>
           )}
 

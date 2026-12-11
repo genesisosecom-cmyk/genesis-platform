@@ -17,20 +17,56 @@ export interface LandingVariant {
   target_segment: Segment | null;
   test_id: string | null;
   sort: number;
+  /** false: la landing ya no la muestra (sus datos siguen contando). */
+  active: boolean;
   titular: string;
   bajada: string;
+  /** Titular que tenía antes de titular_desde. */
+  titular_anterior: string | null;
+  titular_desde: string | null;
+  /** Hasta cuándo la landing mostró la bajada (null: la sigue mostrando). */
+  bajada_hasta: string | null;
 }
 
+type VariantText = { test_id: string; code: string; titular: string; bajada: string; titular_anterior: string | null; titular_desde: string | null; bajada_hasta: string | null };
+
 export async function fetchLandingVariants(launchId: string): Promise<LandingVariant[]> {
-  const rows = unwrap(await supabase.from('landing_variants').select('*').eq('launch_id', launchId).order('sort')) as Omit<LandingVariant, 'titular' | 'bajada'>[];
+  const rows = unwrap(await supabase.from('landing_variants').select('*').eq('launch_id', launchId).order('sort')) as Omit<LandingVariant, keyof Omit<VariantText, 'test_id' | 'code'>>[];
   if (!rows.length) return [];
   const tests = [...new Set(rows.map((r) => r.test_id).filter(Boolean))] as string[];
   // Solo admin puede leer los titulares: para el resto vuelve vacío y no pasa nada.
   const { data: texts } = tests.length
-    ? await supabase.from('landing_test_variants').select('test_id, code, titular, bajada').in('test_id', tests)
+    ? await supabase.from('landing_test_variants').select('test_id, code, titular, bajada, titular_anterior, titular_desde, bajada_hasta').in('test_id', tests)
     : { data: [] };
-  const text = new Map((texts ?? []).map((t: { test_id: string; code: string; titular: string; bajada: string }) => [`${t.test_id}|${t.code}`, t]));
-  return rows.map((r) => ({ ...r, titular: text.get(`${r.test_id}|${r.variant}`)?.titular ?? '', bajada: text.get(`${r.test_id}|${r.variant}`)?.bajada ?? '' }));
+  const text = new Map(((texts ?? []) as VariantText[]).map((t) => [`${t.test_id}|${t.code}`, t]));
+  return rows.map((r) => {
+    const t = text.get(`${r.test_id}|${r.variant}`);
+    return {
+      ...r, active: r.active !== false, titular: t?.titular ?? '', bajada: t?.bajada ?? '',
+      titular_anterior: t?.titular_anterior ?? null, titular_desde: t?.titular_desde ?? null, bajada_hasta: t?.bajada_hasta ?? null,
+    };
+  });
+}
+
+const before = (at: string | null | undefined, limit: string | null) => Boolean(limit && at && Date.parse(at) < Date.parse(limit));
+
+/** Titular que veía la versión en un momento (sin momento: el actual). */
+export const titularAt = (v: LandingVariant, at?: string | null) =>
+  v.titular_anterior && before(at, v.titular_desde) ? v.titular_anterior : v.titular;
+
+/** Bajada que veía la versión en un momento; null si ya no se mostraba. Sin momento: la de hoy. */
+export const bajadaAt = (v: LandingVariant, at?: string | null) =>
+  !v.bajada ? null : !v.bajada_hasta || before(at, v.bajada_hasta) ? v.bajada : null;
+
+/** Texto para pasar el cursor por una versión: titular de hoy, el anterior y la bajada con su fecha. */
+export function variantTip(v: LandingVariant) {
+  const d = (iso: string) => new Date(iso).toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', timeZone: 'America/Argentina/Buenos_Aires' });
+  return [
+    v.titular,
+    v.titular_anterior && v.titular_desde ? `Hasta el ${d(v.titular_desde)}: ${v.titular_anterior}` : null,
+    v.bajada ? (v.bajada_hasta ? `Bajada (se mostró hasta el ${d(v.bajada_hasta)}): ${v.bajada}` : `Bajada: ${v.bajada}`) : null,
+    !v.active ? 'La landing ya no muestra esta versión.' : null,
+  ].filter(Boolean).join('\n\n');
 }
 
 /** Corrige el segmento a mano (null = vuelve al que sale del registro). */

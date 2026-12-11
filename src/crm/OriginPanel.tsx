@@ -3,7 +3,7 @@ import { fmtDate, fmtDateTime } from '../lib/format';
 import type { LeadRow } from './api';
 import { updateLead } from './api';
 import {
-  CrossedBadge, SegmentBadge, landingOf, respuestaOf, segmentSourceLabel, setSegment, variantOf,
+  CrossedBadge, SegmentBadge, bajadaAt, landingOf, respuestaOf, segmentSourceLabel, setSegment, titularAt, variantOf,
   type LandingVariant, type Segment,
 } from './segment';
 
@@ -66,8 +66,9 @@ export default function OriginPanel({ row, variants, onChange }: { row: LeadRow;
     )],
     ['Respuesta', respuesta],
     ['Landing', landingName ? `${landingName}${row.variant ? ` · versión ${row.variant}` : ''}` : row.variant ? `Versión ${row.variant}` : '—'],
-    ...(v?.titular ? [['Titular', `«${v.titular}»`] as [string, React.ReactNode]] : []),
-    ...(v?.bajada ? [['Bajada', <span className="muted">«{v.bajada}»</span>] as [string, React.ReactNode]] : []),
+    // Lo que vio el lead al registrarse: el titular de ese momento y la bajada solo si todavía se mostraba.
+    ...(v && titularAt(v, row.optin_at) ? [['Titular', `«${titularAt(v, row.optin_at)}»`] as [string, React.ReactNode]] : []),
+    ...(v && bajadaAt(v, row.optin_at) ? [['Bajada', <span className="muted">«{bajadaAt(v, row.optin_at)}»{v.bajada_hasta ? ` · se mostró hasta el ${fmtDate(v.bajada_hasta)}` : ''}</span>] as [string, React.ReactNode]] : []),
     ['Llegó por', <>{row.source ?? '—'}{utm && <div className="cell-sub">{utm}</div>}{t.ad_id && <div className="cell-sub">Anuncio {t.ad_id}</div>}</>],
     ['Fecha', row.optin_at ? `Registro ${fmtDateTime(row.optin_at)} · se registró ${row.optin_count} ${row.optin_count === 1 ? 'vez' : 'veces'}` : '—'],
     ['Carril', (
