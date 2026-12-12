@@ -5,6 +5,7 @@ import { useLiveReload } from '../../lib/realtime';
 import { fmtDateTime } from '../../lib/format';
 import { Kpi, Pill, State } from '../ui';
 import { SegmentBadge } from '../../crm/segment';
+import { Check, Copy } from '../../components/Icons';
 import {
   callStart, connectFathom, disconnectFathom, externals, fetchCalls, fetchLeadsFor, fetchStatus, fmtDuration, summaryPreview, syncFathom,
   type FathomCall, type FathomStatus,
@@ -129,9 +130,32 @@ function CallCard({ c, lead }: { c: FathomCall; lead?: import('../../crm/api').L
         </div>
       </Link>
       {(c.share_url || c.url) && (
-        <a className="call-card__fathom" href={c.share_url ?? c.url ?? undefined} target="_blank" rel="noreferrer">Ver en Fathom ↗</a>
+        <div className="call-card__foot">
+          <a className="call-card__fathom" href={c.share_url ?? c.url ?? undefined} target="_blank" rel="noreferrer">Ver en Fathom ↗</a>
+          <CopyLink url={(c.share_url ?? c.url)!} />
+        </div>
       )}
     </article>
+  );
+}
+
+/** Botón chico para copiar el link de Fathom de la llamada. */
+function CopyLink({ url }: { url: string }) {
+  const [done, setDone] = useState(false);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(url);
+      setDone(true);
+      setTimeout(() => setDone(false), 1500);
+    } catch {
+      window.prompt('Copiá el link de Fathom:', url);
+    }
+  };
+  return (
+    <button type="button" className={`call-card__copy${done ? ' is-done' : ''}`} onClick={copy}
+      title={done ? 'Link copiado' : 'Copiar link de Fathom'} aria-label={done ? 'Link copiado' : 'Copiar link de Fathom'}>
+      {done ? <Check width={15} height={15} /> : <Copy width={15} height={15} />}
+    </button>
   );
 }
 

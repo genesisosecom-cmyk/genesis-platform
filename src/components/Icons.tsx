@@ -22,6 +22,9 @@ export const ArrowLeft = (p: P) => (
 export const Check = (p: P) => (
   <svg {...base} {...p}><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
 );
+export const Copy = (p: P) => (
+  <svg {...base} {...p}><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M15 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h3" /></svg>
+);
 export const Play = (p: P) => (
   <svg {...base} {...p}><path d="M8 5.5v13l11-6.5z" /></svg>
 );

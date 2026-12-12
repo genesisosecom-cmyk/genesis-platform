@@ -1826,7 +1826,11 @@ td.cell-clip .cell-main { display: block; overflow: hidden; text-overflow: ellip
 .call-card__preview { font-size: 13px; line-height: 1.45; margin: 2px 0 0; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
 .call-card__tags { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 4px; }
 .call-card__lead { display: inline-flex; gap: 4px; align-items: center; flex-wrap: wrap; }
-.call-card__fathom { display: block; padding: 9px 16px; border-top: 1px solid var(--line); font-size: 13px; font-weight: 600; }
+.call-card__foot { display: flex; align-items: center; border-top: 1px solid var(--line); }
+.call-card__fathom { display: block; flex: 1; padding: 9px 16px; font-size: 13px; font-weight: 600; }
+.call-card__copy { display: inline-grid; place-items: center; width: 28px; height: 28px; margin-right: 10px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--muted); cursor: pointer; opacity: 0.7; transition: opacity 0.15s, color 0.15s, background 0.15s; }
+.call-card__copy:hover, .call-card__copy:focus-visible { opacity: 1; color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.call-card__copy.is-done { opacity: 1; color: var(--p-success-text, #9fd8a8); background: var(--p-success-surface, transparent); }
 .call-detail__head { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: flex-start; }
 .call-detail__title { font-size: 20px; margin: 0 0 4px; }
 .call-detail__links { display: flex; gap: 8px; flex-wrap: wrap; }
