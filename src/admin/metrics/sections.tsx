@@ -61,7 +61,10 @@ function dailyRows(m: AdsMetrics, meta: MetaState) {
       ? derive({ ...x, optins: own ? x.optins ?? 0 : d.optins_pauta ?? 0, calificados: own ? x.calificados ?? 0 : d.calificados_pauta ?? 0 })
       : null;
     const { optins: _o, calificados: _c, ...metaDay } = x ?? {};
-    return { ...d, ...metaDay, ...(der ?? {}) } as Record<string, unknown> & { dia: string };
+    // Conversión sobre las visitas que mide Meta (la de la landing queda como «conversion_propia»).
+    const calif = own ? x?.calificados ?? 0 : d.calificados_pauta ?? 0;
+    const conv = x && x.lpv > 0 && der ? { conversion_landing: der.conversion, calificados_por_visita: (calif / x.lpv) * 100 } : {};
+    return { ...d, conversion_propia: d.conversion_landing, ...metaDay, ...(der ?? {}), ...conv } as Record<string, unknown> & { dia: string };
   });
 }
 
@@ -84,7 +87,17 @@ export function PautaSection({ m, meta }: { m: AdsMetrics; meta: MetaState }) {
   const chartDef = chartDefs.find((d) => d.key === metric) ?? SUMMARY[1];
   const cols = [...SUMMARY, ...(metaOk ? META_DEFS.filter((d) => ['spend', 'cpl', 'cpl_calificado', 'cpm', 'ctr', 'clicks', 'lpv'].includes(d.key)) : [])];
 
-  const val = (d: Def) => (m.resumen as Record<string, unknown>)[d.key];
+  // Conversión sobre las visitas que mide Meta; la de las visitas propias queda aparte.
+  const lpvOk = metaTotal && metaOk && metaOk.total.lpv > 0;
+  const resumen: Record<string, unknown> = {
+    ...m.resumen,
+    conversion_propia: m.resumen.conversion_landing,
+    ...(lpvOk ? {
+      conversion_landing: metaTotal.conversion,
+      calificados_por_visita: ((own ? metaOk.total.calificados : m.resumen.calificados_pauta ?? 0) / metaOk.total.lpv) * 100,
+    } : {}),
+  };
+  const val = (d: Def) => resumen[d.key];
   const metaVal = (d: Def) => (metaTotal as Record<string, unknown> | null)?.[d.key];
   const serie = (key: string) => rows.map((r) => (r[key] === null || r[key] === undefined ? null : Number(r[key])));
   const sumOf = (key: string) => serie(key).reduce<number>((s, v) => s + (v ?? 0), 0);
@@ -169,7 +182,7 @@ export function PautaSection({ m, meta }: { m: AdsMetrics; meta: MetaState }) {
         <span className="eyebrow mx__group-title">Tasas del período</span>
         <section className="glass panel" style={{ marginBottom: 16 }}>
           <div className="vz-gauges">
-            {pcts.map((d, i) => <Gauge key={d.key} value={val(d) as number | null} label={d.label} tip={d.tip} color={CHART_COLORS[i % 3]} max={['conversion_landing', 'calificados_por_visita'].includes(d.key) ? scaleFor([val(d) as number | null]) : 100} />)}
+            {pcts.map((d, i) => <Gauge key={d.key} value={val(d) as number | null} label={d.label} tip={d.tip} color={CHART_COLORS[i % 3]} max={['conversion_landing', 'calificados_por_visita', 'conversion_propia'].includes(d.key) ? scaleFor([val(d) as number | null]) : 100} />)}
           </div>
         </section>
         <span className="eyebrow mx__group-title">Volumen</span>
