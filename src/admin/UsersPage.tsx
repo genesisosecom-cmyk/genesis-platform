@@ -12,6 +12,7 @@ import type { Profile } from '../lib/types';
 import type { Module } from '../data/content';
 import { adminUsers, type TempCredentials } from '../lib/adminUsers';
 import { useContent } from '../content/ContentContext';
+import ModuleAccessPicker, { FULL_ACCESS, confirmEmptyAccess, type ModuleAccessValue } from './ModuleAccessPicker';
 import { fetchOnboardings, onboardingState, type OnboardingRow } from '../onboarding/api';
 import { LinkClientModal } from './onboarding/AccessModals';
 import type { Client } from '../lib/types';
@@ -71,7 +72,7 @@ export default function UsersPage() {
                     <div className="cell-main">{p.full_name || '—'} {p.role === 'superadmin' && <Pill tone="accent">Admin</Pill>}</div>
                     <div className="cell-sub">
                       {p.email}
-                      {p.modules_restricted && <> · <Pill tone="muted">{allowed.length} módulo{allowed.length === 1 ? '' : 's'}</Pill></>}
+                      {p.role === 'member' && p.modules_restricted && <> · <Pill tone="warn">Acceso restringido · {allowed.length} módulo{allowed.length === 1 ? '' : 's'}</Pill></>}
                       {client ? ` · Cliente: ${client.program ?? client.full_name}` : p.role === 'member' && <> · <Pill tone="warn">Sin ficha de cliente</Pill></>}
                     </div>
                   </td>
@@ -160,13 +161,21 @@ function CreateUserModal({ onClose, onCreated }: { onClose: () => void; onCreate
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const [creds, setCreds] = useState<TempCredentials | null>(null);
+  const [access, setAccess] = useState<ModuleAccessValue>(FULL_ACCESS);
+  const [accessError, setAccessError] = useState('');
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
+    if (role === 'member' && !confirmEmptyAccess(access)) return;
     setSaving(true);
     setError('');
     try {
       const result = await adminUsers<TempCredentials>({ action: 'create', email, full_name: fullName, role });
+      if (role === 'member' && access.restricted) {
+        await setModuleAccess(result.id, true, access.picked).catch((err: Error) =>
+          setAccessError(`El usuario se creó con acceso completo: no se pudo guardar el acceso restringido (${err.message}). Cambialo desde su ficha.`),
+        );
+      }
       setCreds(result);
       onCreated();
     } catch (err) {
@@ -179,6 +188,7 @@ function CreateUserModal({ onClose, onCreated }: { onClose: () => void; onCreate
   if (creds) {
     return (
       <Modal title={`Usuario creado: ${fullName || creds.email}`} onClose={onClose}>
+        {accessError && <p className="login__error">{accessError}</p>}
         <CredentialsCard creds={creds} name={fullName} onboarding={role === 'member'} />
       </Modal>
     );
@@ -195,6 +205,12 @@ function CreateUserModal({ onClose, onCreated }: { onClose: () => void; onCreate
             <button type="button" className={`chip${role === 'superadmin' ? ' is-active' : ''}`} onClick={() => setRole('superadmin')}>Admin</button>
           </div>
         </Field>
+        {role === 'member' && (
+          <div className="afield afield--full">
+            <span className="afield__label">Acceso a los módulos</span>
+            <ModuleAccessPicker value={access} onChange={setAccess} />
+          </div>
+        )}
         <p className="muted aform__note afield--full">Se genera una contraseña temporal que no vence. En el primer ingreso se le pide elegir una propia. Si existe un cliente con el mismo email, se vincula automáticamente.</p>
         {error && <p className="login__error afield--full">{error}</p>}
         <div className="aform__actions afield--full">
@@ -336,23 +352,21 @@ function UserDetail({ row, clients, formTitle, onClose, onChanged }: { row: Row;
   );
 }
 
-/** Qué módulos del campus ve el cliente: todos o solo los tildados. */
+/** Acceso completo o restringido a algunos módulos del campus. */
 function ModuleAccess({ profile: p, allowed, onChanged }: { profile: Profile; allowed: string[]; onChanged: () => void }) {
-  const { modules } = useContent();
-  const [restricted, setRestricted] = useState(p.modules_restricted);
-  const [picked, setPicked] = useState<string[]>(allowed);
+  const [value, setValue] = useState<ModuleAccessValue>({ restricted: p.modules_restricted, picked: allowed });
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState('');
 
-  const dirty = restricted !== p.modules_restricted || (restricted && [...picked].sort().join() !== [...allowed].sort().join());
-  const toggle = (id: string) => setPicked((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
+  const dirty =
+    value.restricted !== p.modules_restricted || (value.restricted && [...value.picked].sort().join() !== [...allowed].sort().join());
 
   const save = async () => {
-    if (restricted && !picked.length && !window.confirm('No tildaste ningún módulo: no va a ver ningún contenido del campus. ¿Guardar igual?')) return;
+    if (!confirmEmptyAccess(value)) return;
     setSaving(true);
     setMsg('');
     try {
-      await setModuleAccess(p.id, restricted, restricted ? picked : []);
+      await setModuleAccess(p.id, value.restricted, value.restricted ? value.picked : []);
       setMsg('Guardado');
       onChanged();
     } catch (err) {
@@ -364,29 +378,8 @@ function ModuleAccess({ profile: p, allowed, onChanged }: { profile: Profile; al
 
   return (
     <>
-      <h3 className="section-title">Módulos que puede ver</h3>
-      <div className="role-pick">
-        <button type="button" className={`chip${!restricted ? ' is-active' : ''}`} onClick={() => setRestricted(false)}>Todos los módulos</button>
-        <button type="button" className={`chip${restricted ? ' is-active' : ''}`} onClick={() => setRestricted(true)}>Solo algunos</button>
-      </div>
-      {restricted && (
-        <>
-          <p className="muted">Ve solo los módulos tildados. Los demás no le aparecen en el campus. Los módulos que crees más adelante tampoco le aparecen hasta que los tildes.</p>
-          <ul className="mini-list">
-            {modules.map((m) => (
-              <li key={m.id}>
-                <label className="mini-list__item" style={{ cursor: 'pointer' }}>
-                  <span>
-                    <input type="checkbox" checked={picked.includes(m.id)} onChange={() => toggle(m.id)} style={{ marginRight: 8 }} />
-                    {String(m.number).padStart(2, '0')} · {m.title}
-                  </span>
-                  <span className="muted">{m.lessons.length} clases</span>
-                </label>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
+      <h3 className="section-title">Acceso a los módulos</h3>
+      <ModuleAccessPicker value={value} onChange={setValue} />
       <div className="aform__actions aform__actions--start">
         <button className="btn btn--primary btn--sm" disabled={!dirty || saving} onClick={save}>{saving ? 'Guardando…' : 'Guardar acceso'}</button>
         {msg && <span className="muted">{msg}</span>}
