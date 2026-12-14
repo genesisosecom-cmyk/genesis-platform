@@ -5,6 +5,15 @@ import { todayISO } from '../lib/format';
 export const fetchProfiles = async () =>
   unwrap(await supabase.from('profiles').select('*').order('created_at', { ascending: false })) as Profile[];
 
+/** Módulos habilitados a cada usuario con acceso restringido. */
+export const fetchModuleAccess = async () =>
+  unwrap(await supabase.from('member_module_access').select('user_id, module_id')) as { user_id: string; module_id: string }[];
+
+export async function setModuleAccess(userId: string, restricted: boolean, moduleIds: string[]) {
+  const { error } = await supabase.rpc('set_module_access', { p_user_id: userId, p_restricted: restricted, p_module_ids: moduleIds });
+  if (error) throw new Error(error.message);
+}
+
 export const fetchAllProgress = async () =>
   unwrap(await supabase.from('lesson_progress').select('*')) as LessonProgressRow[];
 

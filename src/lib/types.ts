@@ -9,6 +9,8 @@ export interface Profile {
   last_seen_at: string | null;
   must_change_password: boolean;
   temp_password_expires_at: string | null;
+  /** Si es true, ve solo los módulos de member_module_access. */
+  modules_restricted: boolean;
   created_at: string;
 }
 

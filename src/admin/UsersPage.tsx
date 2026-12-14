@@ -3,19 +3,20 @@ import { Link } from 'react-router-dom';
 import { useAsync } from '../lib/useAsync';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../auth/AuthContext';
-import { fetchAllProgress, fetchClients, fetchForms, fetchProfiles, fetchResponses } from './api';
+import { fetchAllProgress, fetchClients, fetchForms, fetchModuleAccess, fetchProfiles, fetchResponses, setModuleAccess } from './api';
 import { summarizeProgress } from '../progress/ProgressContext';
 import { Field, Modal, Pill, State } from './ui';
 import ProgressBar from '../components/ProgressBar';
 import { fmtDate, fmtDateTime, relativeTime } from '../lib/format';
 import type { Profile } from '../lib/types';
+import type { Module } from '../data/content';
 import { adminUsers, type TempCredentials } from '../lib/adminUsers';
 import { useContent } from '../content/ContentContext';
 import { fetchOnboardings, onboardingState, type OnboardingRow } from '../onboarding/api';
 import { LinkClientModal } from './onboarding/AccessModals';
 import type { Client } from '../lib/types';
 
-const load = () => Promise.all([fetchProfiles(), fetchAllProgress(), fetchResponses(), fetchClients(), fetchForms(), fetchOnboardings()]);
+const load = () => Promise.all([fetchProfiles(), fetchAllProgress(), fetchResponses(), fetchClients(), fetchForms(), fetchOnboardings(), fetchModuleAccess()]);
 
 export default function UsersPage() {
   const { modules } = useContent();
@@ -24,17 +25,22 @@ export default function UsersPage() {
   const [creating, setCreating] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
 
-  const [profiles = [], progress = [], responses = [], clients = [], forms = [], onboardings = []] = data ?? [];
+  const [profiles = [], progress = [], responses = [], clients = [], forms = [], onboardings = [], access = []] = data ?? [];
   const q = query.trim().toLowerCase();
   const rows = profiles
     .filter((p) => !q || `${p.full_name} ${p.email}`.toLowerCase().includes(q))
-    .map((p) => ({
+    .map((p) => {
+      const allowed = access.filter((a) => a.user_id === p.id).map((a) => a.module_id);
+      return {
       profile: p,
-      summary: summarizeProgress(progress.filter((r) => r.user_id === p.id), modules),
+      allowed,
+      // El avance se mide sobre los módulos que puede ver.
+      summary: summarizeProgress(progress.filter((r) => r.user_id === p.id), visibleModules(p, allowed, modules)),
       responses: responses.filter((r) => r.user_id === p.id || r.respondent_email.toLowerCase() === p.email.toLowerCase()),
       client: clients.find((c) => c.profile_id === p.id),
       onboarding: onboardings.find((o) => o.user_id === p.id),
-    }));
+      };
+    });
   const current = rows.find((r) => r.profile.id === selected);
 
   return (
@@ -59,12 +65,13 @@ export default function UsersPage() {
               </tr>
             </thead>
             <tbody>
-              {rows.map(({ profile: p, summary, responses: rs, client, onboarding }) => (
+              {rows.map(({ profile: p, allowed, summary, responses: rs, client, onboarding }) => (
                 <tr key={p.id} className="table__row" onClick={() => setSelected(p.id)}>
                   <td>
                     <div className="cell-main">{p.full_name || '—'} {p.role === 'superadmin' && <Pill tone="accent">Admin</Pill>}</div>
                     <div className="cell-sub">
                       {p.email}
+                      {p.modules_restricted && <> · <Pill tone="muted">{allowed.length} módulo{allowed.length === 1 ? '' : 's'}</Pill></>}
                       {client ? ` · Cliente: ${client.program ?? client.full_name}` : p.role === 'member' && <> · <Pill tone="warn">Sin ficha de cliente</Pill></>}
                     </div>
                   </td>
@@ -96,6 +103,12 @@ export default function UsersPage() {
       )}
     </>
   );
+}
+
+/** Módulos que ve un usuario: todos, o solo los habilitados si tiene el acceso restringido. */
+function visibleModules(p: Profile, allowed: string[], modules: Module[]) {
+  if (!p.modules_restricted || p.role === 'superadmin') return modules;
+  return modules.filter((m) => allowed.includes(m.id));
 }
 
 function OnboardingPill({ row }: { row?: OnboardingRow }) {
@@ -195,6 +208,7 @@ function CreateUserModal({ onClose, onCreated }: { onClose: () => void; onCreate
 
 interface Row {
   profile: Profile;
+  allowed: string[];
   summary: ReturnType<typeof summarizeProgress>;
   responses: Awaited<ReturnType<typeof fetchResponses>>;
   client?: Client;
@@ -285,6 +299,8 @@ function UserDetail({ row, clients, formTitle, onClose, onChanged }: { row: Row;
         ))}
       </div>
 
+      {p.role === 'member' && <ModuleAccess key={`${p.id}-${p.modules_restricted}-${row.allowed.join()}`} profile={p} allowed={row.allowed} onChanged={onChanged} />}
+
       <h3 className="section-title">Formularios respondidos ({responses.length})</h3>
       {responses.length === 0 && <p className="muted">Todavía no respondió formularios.</p>}
       <ul className="mini-list">
@@ -317,5 +333,64 @@ function UserDetail({ row, clients, formTitle, onClose, onChanged }: { row: Row;
         </>
       )}
     </Modal>
+  );
+}
+
+/** Qué módulos del campus ve el cliente: todos o solo los tildados. */
+function ModuleAccess({ profile: p, allowed, onChanged }: { profile: Profile; allowed: string[]; onChanged: () => void }) {
+  const { modules } = useContent();
+  const [restricted, setRestricted] = useState(p.modules_restricted);
+  const [picked, setPicked] = useState<string[]>(allowed);
+  const [saving, setSaving] = useState(false);
+  const [msg, setMsg] = useState('');
+
+  const dirty = restricted !== p.modules_restricted || (restricted && [...picked].sort().join() !== [...allowed].sort().join());
+  const toggle = (id: string) => setPicked((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
+
+  const save = async () => {
+    if (restricted && !picked.length && !window.confirm('No tildaste ningún módulo: no va a ver ningún contenido del campus. ¿Guardar igual?')) return;
+    setSaving(true);
+    setMsg('');
+    try {
+      await setModuleAccess(p.id, restricted, restricted ? picked : []);
+      setMsg('Guardado');
+      onChanged();
+    } catch (err) {
+      setMsg((err as Error).message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <>
+      <h3 className="section-title">Módulos que puede ver</h3>
+      <div className="role-pick">
+        <button type="button" className={`chip${!restricted ? ' is-active' : ''}`} onClick={() => setRestricted(false)}>Todos los módulos</button>
+        <button type="button" className={`chip${restricted ? ' is-active' : ''}`} onClick={() => setRestricted(true)}>Solo algunos</button>
+      </div>
+      {restricted && (
+        <>
+          <p className="muted">Ve solo los módulos tildados. Los demás no le aparecen en el campus. Los módulos que crees más adelante tampoco le aparecen hasta que los tildes.</p>
+          <ul className="mini-list">
+            {modules.map((m) => (
+              <li key={m.id}>
+                <label className="mini-list__item" style={{ cursor: 'pointer' }}>
+                  <span>
+                    <input type="checkbox" checked={picked.includes(m.id)} onChange={() => toggle(m.id)} style={{ marginRight: 8 }} />
+                    {String(m.number).padStart(2, '0')} · {m.title}
+                  </span>
+                  <span className="muted">{m.lessons.length} clases</span>
+                </label>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      <div className="aform__actions aform__actions--start">
+        <button className="btn btn--primary btn--sm" disabled={!dirty || saving} onClick={save}>{saving ? 'Guardando…' : 'Guardar acceso'}</button>
+        {msg && <span className="muted">{msg}</span>}
+      </div>
+    </>
   );
 }
