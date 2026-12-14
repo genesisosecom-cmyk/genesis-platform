@@ -3,19 +3,21 @@ import { Link } from 'react-router-dom';
 import { useAsync } from '../lib/useAsync';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../auth/AuthContext';
-import { fetchAllProgress, fetchClients, fetchForms, fetchProfiles, fetchResponses } from './api';
+import { fetchAllProgress, fetchClients, fetchForms, fetchModuleAccess, fetchProfiles, fetchResponses, setModuleAccess } from './api';
 import { summarizeProgress } from '../progress/ProgressContext';
 import { Field, Modal, Pill, State } from './ui';
 import ProgressBar from '../components/ProgressBar';
 import { fmtDate, fmtDateTime, relativeTime } from '../lib/format';
 import type { Profile } from '../lib/types';
+import type { Module } from '../data/content';
 import { adminUsers, type TempCredentials } from '../lib/adminUsers';
 import { useContent } from '../content/ContentContext';
+import ModuleAccessPicker, { FULL_ACCESS, confirmEmptyAccess, type ModuleAccessValue } from './ModuleAccessPicker';
 import { fetchOnboardings, onboardingState, type OnboardingRow } from '../onboarding/api';
 import { LinkClientModal } from './onboarding/AccessModals';
 import type { Client } from '../lib/types';
 
-const load = () => Promise.all([fetchProfiles(), fetchAllProgress(), fetchResponses(), fetchClients(), fetchForms(), fetchOnboardings()]);
+const load = () => Promise.all([fetchProfiles(), fetchAllProgress(), fetchResponses(), fetchClients(), fetchForms(), fetchOnboardings(), fetchModuleAccess()]);
 
 export default function UsersPage() {
   const { modules } = useContent();
@@ -24,17 +26,22 @@ export default function UsersPage() {
   const [creating, setCreating] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
 
-  const [profiles = [], progress = [], responses = [], clients = [], forms = [], onboardings = []] = data ?? [];
+  const [profiles = [], progress = [], responses = [], clients = [], forms = [], onboardings = [], access = []] = data ?? [];
   const q = query.trim().toLowerCase();
   const rows = profiles
     .filter((p) => !q || `${p.full_name} ${p.email}`.toLowerCase().includes(q))
-    .map((p) => ({
+    .map((p) => {
+      const allowed = access.filter((a) => a.user_id === p.id).map((a) => a.module_id);
+      return {
       profile: p,
-      summary: summarizeProgress(progress.filter((r) => r.user_id === p.id), modules),
+      allowed,
+      // El avance se mide sobre los módulos que puede ver.
+      summary: summarizeProgress(progress.filter((r) => r.user_id === p.id), visibleModules(p, allowed, modules)),
       responses: responses.filter((r) => r.user_id === p.id || r.respondent_email.toLowerCase() === p.email.toLowerCase()),
       client: clients.find((c) => c.profile_id === p.id),
       onboarding: onboardings.find((o) => o.user_id === p.id),
-    }));
+      };
+    });
   const current = rows.find((r) => r.profile.id === selected);
 
   return (
@@ -59,12 +66,13 @@ export default function UsersPage() {
               </tr>
             </thead>
             <tbody>
-              {rows.map(({ profile: p, summary, responses: rs, client, onboarding }) => (
+              {rows.map(({ profile: p, allowed, summary, responses: rs, client, onboarding }) => (
                 <tr key={p.id} className="table__row" onClick={() => setSelected(p.id)}>
                   <td>
                     <div className="cell-main">{p.full_name || '—'} {p.role === 'superadmin' && <Pill tone="accent">Admin</Pill>}</div>
                     <div className="cell-sub">
                       {p.email}
+                      {p.role === 'member' && p.modules_restricted && <> · <Pill tone="warn">Acceso restringido · {allowed.length} módulo{allowed.length === 1 ? '' : 's'}</Pill></>}
                       {client ? ` · Cliente: ${client.program ?? client.full_name}` : p.role === 'member' && <> · <Pill tone="warn">Sin ficha de cliente</Pill></>}
                     </div>
                   </td>
@@ -96,6 +104,12 @@ export default function UsersPage() {
       )}
     </>
   );
+}
+
+/** Módulos que ve un usuario: todos, o solo los habilitados si tiene el acceso restringido. */
+function visibleModules(p: Profile, allowed: string[], modules: Module[]) {
+  if (!p.modules_restricted || p.role === 'superadmin') return modules;
+  return modules.filter((m) => allowed.includes(m.id));
 }
 
 function OnboardingPill({ row }: { row?: OnboardingRow }) {
@@ -147,13 +161,21 @@ function CreateUserModal({ onClose, onCreated }: { onClose: () => void; onCreate
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const [creds, setCreds] = useState<TempCredentials | null>(null);
+  const [access, setAccess] = useState<ModuleAccessValue>(FULL_ACCESS);
+  const [accessError, setAccessError] = useState('');
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
+    if (role === 'member' && !confirmEmptyAccess(access)) return;
     setSaving(true);
     setError('');
     try {
       const result = await adminUsers<TempCredentials>({ action: 'create', email, full_name: fullName, role });
+      if (role === 'member' && access.restricted) {
+        await setModuleAccess(result.id, true, access.picked).catch((err: Error) =>
+          setAccessError(`El usuario se creó con acceso completo: no se pudo guardar el acceso restringido (${err.message}). Cambialo desde su ficha.`),
+        );
+      }
       setCreds(result);
       onCreated();
     } catch (err) {
@@ -166,6 +188,7 @@ function CreateUserModal({ onClose, onCreated }: { onClose: () => void; onCreate
   if (creds) {
     return (
       <Modal title={`Usuario creado: ${fullName || creds.email}`} onClose={onClose}>
+        {accessError && <p className="login__error">{accessError}</p>}
         <CredentialsCard creds={creds} name={fullName} onboarding={role === 'member'} />
       </Modal>
     );
@@ -182,6 +205,12 @@ function CreateUserModal({ onClose, onCreated }: { onClose: () => void; onCreate
             <button type="button" className={`chip${role === 'superadmin' ? ' is-active' : ''}`} onClick={() => setRole('superadmin')}>Admin</button>
           </div>
         </Field>
+        {role === 'member' && (
+          <div className="afield afield--full">
+            <span className="afield__label">Acceso a los módulos</span>
+            <ModuleAccessPicker value={access} onChange={setAccess} />
+          </div>
+        )}
         <p className="muted aform__note afield--full">Se genera una contraseña temporal que no vence. En el primer ingreso se le pide elegir una propia. Si existe un cliente con el mismo email, se vincula automáticamente.</p>
         {error && <p className="login__error afield--full">{error}</p>}
         <div className="aform__actions afield--full">
@@ -195,6 +224,7 @@ function CreateUserModal({ onClose, onCreated }: { onClose: () => void; onCreate
 
 interface Row {
   profile: Profile;
+  allowed: string[];
   summary: ReturnType<typeof summarizeProgress>;
   responses: Awaited<ReturnType<typeof fetchResponses>>;
   client?: Client;
@@ -285,6 +315,8 @@ function UserDetail({ row, clients, formTitle, onClose, onChanged }: { row: Row;
         ))}
       </div>
 
+      {p.role === 'member' && <ModuleAccess key={`${p.id}-${p.modules_restricted}-${row.allowed.join()}`} profile={p} allowed={row.allowed} onChanged={onChanged} />}
+
       <h3 className="section-title">Formularios respondidos ({responses.length})</h3>
       {responses.length === 0 && <p className="muted">Todavía no respondió formularios.</p>}
       <ul className="mini-list">
@@ -317,5 +349,41 @@ function UserDetail({ row, clients, formTitle, onClose, onChanged }: { row: Row;
         </>
       )}
     </Modal>
+  );
+}
+
+/** Acceso completo o restringido a algunos módulos del campus. */
+function ModuleAccess({ profile: p, allowed, onChanged }: { profile: Profile; allowed: string[]; onChanged: () => void }) {
+  const [value, setValue] = useState<ModuleAccessValue>({ restricted: p.modules_restricted, picked: allowed });
+  const [saving, setSaving] = useState(false);
+  const [msg, setMsg] = useState('');
+
+  const dirty =
+    value.restricted !== p.modules_restricted || (value.restricted && [...value.picked].sort().join() !== [...allowed].sort().join());
+
+  const save = async () => {
+    if (!confirmEmptyAccess(value)) return;
+    setSaving(true);
+    setMsg('');
+    try {
+      await setModuleAccess(p.id, value.restricted, value.restricted ? value.picked : []);
+      setMsg('Guardado');
+      onChanged();
+    } catch (err) {
+      setMsg((err as Error).message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <>
+      <h3 className="section-title">Acceso a los módulos</h3>
+      <ModuleAccessPicker value={value} onChange={setValue} />
+      <div className="aform__actions aform__actions--start">
+        <button className="btn btn--primary btn--sm" disabled={!dirty || saving} onClick={save}>{saving ? 'Guardando…' : 'Guardar acceso'}</button>
+        {msg && <span className="muted">{msg}</span>}
+      </div>
+    </>
   );
 }

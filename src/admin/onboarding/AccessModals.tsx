@@ -4,6 +4,8 @@ import { adminUsers, type TempCredentials } from '../../lib/adminUsers';
 import type { Client, Profile } from '../../lib/types';
 import { Field, Modal } from '../ui';
 import { CredentialsCard } from '../UsersPage';
+import { setModuleAccess } from '../api';
+import ModuleAccessPicker, { FULL_ACCESS, confirmEmptyAccess, type ModuleAccessValue } from '../ModuleAccessPicker';
 
 /** Crea el usuario del campus para un cliente y lo deja vinculado a su ficha. */
 export function GiveAccessModal({ client, onClose, onDone }: { client: Client; onClose: () => void; onDone: () => void }) {
@@ -12,15 +14,23 @@ export function GiveAccessModal({ client, onClose, onDone }: { client: Client; o
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [creds, setCreds] = useState<TempCredentials | null>(null);
+  const [access, setAccess] = useState<ModuleAccessValue>(FULL_ACCESS);
+  const [accessError, setAccessError] = useState('');
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
+    if (!confirmEmptyAccess(access)) return;
     setBusy(true);
     setError('');
     try {
       const res = await adminUsers<TempCredentials>({ action: 'create', email, full_name: fullName, role: 'member', client_id: client.id });
       // Si el cliente no tenía email, le guardamos el del acceso.
       if (!client.email) await supabase.from('clients').update({ email: res.email }).eq('id', client.id);
+      if (access.restricted) {
+        await setModuleAccess(res.id, true, access.picked).catch((err: Error) =>
+          setAccessError(`El usuario se creó con acceso completo: no se pudo guardar el acceso restringido (${err.message}). Cambialo desde Usuarios.`),
+        );
+      }
       setCreds(res);
       onDone();
     } catch (err) {
@@ -33,6 +43,7 @@ export function GiveAccessModal({ client, onClose, onDone }: { client: Client; o
   if (creds) {
     return (
       <Modal title={`Acceso creado: ${fullName}`} onClose={onClose}>
+        {accessError && <p className="login__error">{accessError}</p>}
         <p className="muted">Mandale este mensaje por WhatsApp. Ya incluye el link al formulario de onboarding.</p>
         <CredentialsCard creds={creds} name={fullName} />
       </Modal>
@@ -44,6 +55,10 @@ export function GiveAccessModal({ client, onClose, onDone }: { client: Client; o
       <form className="aform" onSubmit={submit}>
         <Field label="Nombre y apellido" full><input className="field" value={fullName} onChange={(e) => setFullName(e.target.value)} required /></Field>
         <Field label="Email con el que va a ingresar" full><input className="field" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoFocus={!email} /></Field>
+        <div className="afield afield--full">
+          <span className="afield__label">Acceso a los módulos</span>
+          <ModuleAccessPicker value={access} onChange={setAccess} />
+        </div>
         <p className="muted aform__note afield--full">
           Se crea el usuario con una contraseña temporal, queda vinculado a esta ficha (pagos, programa y formularios) y al ingresar se le pide completar el onboarding.
         </p>
