@@ -29,6 +29,8 @@ export interface GhlAppointment {
   chat_at: string | null; chat_by: string | null;
   grupo_at: string | null; grupo_by: string | null;
   confirmado_at: string | null; confirmado_by: string | null;
+  /** Closer que va a tomar la cita (se elige en Agendas). */
+  closer_id: string | null; closer_set_at: string | null; closer_set_by: string | null;
 }
 
 /** Pasos del módulo Agendas, en orden. */
@@ -46,6 +48,9 @@ export const stepsDone = (a: GhlAppointment) => STEPS.filter((s) => stepAt(a, s.
 export const markStep = async (id: string, step: Step, done: boolean) =>
   unwrap(await supabase.rpc('ghl_appointment_mark', { p_id: id, p_step: step, p_done: done })) as GhlAppointment;
 
+export const setAppointmentCloser = async (id: string, closerId: string | null) =>
+  unwrap(await supabase.rpc('ghl_appointment_set_closer', { p_id: id, p_closer: closerId })) as GhlAppointment;
+
 /** Fila del lead (último ciclo en el que entró) de cada lead con cita. */
 export async function fetchLeadRowsFor(leadIds: string[]) {
   if (!leadIds.length) return new Map<string, LeadRow>();
@@ -56,7 +61,7 @@ export async function fetchLeadRowsFor(leadIds: string[]) {
   return out;
 }
 
-const COLS = 'id, appointment_id, calendar_id, calendar_name, prioritario, status, start_at, end_at, timezone, contact_id, full_name, email, phone, notes, lead_id, created_at, updated_at, triage_at, triage_by, chat_at, chat_by, grupo_at, grupo_by, confirmado_at, confirmado_by';
+const COLS = 'id, appointment_id, calendar_id, calendar_name, prioritario, status, start_at, end_at, timezone, contact_id, full_name, email, phone, notes, lead_id, created_at, updated_at, triage_at, triage_by, chat_at, chat_by, grupo_at, grupo_by, confirmado_at, confirmado_by, closer_id, closer_set_at, closer_set_by';
 
 export const fetchPriorityAppointments = async () =>
   unwrap(await supabase.from('ghl_appointments').select(COLS).eq('prioritario', true).order('start_at', { ascending: true, nullsFirst: false })) as GhlAppointment[];

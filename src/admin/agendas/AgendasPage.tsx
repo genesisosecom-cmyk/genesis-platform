@@ -7,7 +7,7 @@ import { Kpi, Pill, State } from '../ui';
 import { fetchSalesReps } from '../../crm/api';
 import { StatusPill, WhatsAppButton } from '../../crm/components';
 import { SegmentBadge } from '../../crm/segment';
-import { AppointmentStatus, fetchAllAppointments, fetchLeadRowsFor, isCancelled, markStep, STEPS, stepAt, stepBy, stepsDone, type GhlAppointment, type Step } from '../../crm/ghl';
+import { AppointmentStatus, fetchAllAppointments, fetchLeadRowsFor, isCancelled, markStep, setAppointmentCloser, STEPS, stepAt, stepBy, stepsDone, type GhlAppointment, type Step } from '../../crm/ghl';
 
 async function load() {
   const [appts, reps] = await Promise.all([fetchAllAppointments(), fetchSalesReps()]);
@@ -53,6 +53,9 @@ export default function AgendasPage() {
     });
   if (when === 'pasadas') rows.reverse();
   const repName = (id: string | null) => (id ? data?.reps.find((r) => r.id === id)?.name ?? '—' : '—');
+  // Closers activos de Equipo (más el ya elegido, aunque después lo hayan pausado o dado de baja).
+  const closersFor = (current: string | null) =>
+    (data?.reps ?? []).filter((r) => r.closer_status === 'activo' || r.id === current);
   const missing = (s: Step) => upcoming.filter((a) => !stepAt(a, s)).length;
 
   const toggle = async (a: GhlAppointment, s: Step) => {
@@ -60,6 +63,19 @@ export default function AgendasPage() {
     setErr(null);
     try {
       const r = await markStep(a.id, s, !stepAt(a, s));
+      setLocal((m) => ({ ...m, [a.id]: r }));
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const pickCloser = async (a: GhlAppointment, closerId: string | null) => {
+    setBusy(`${a.id}:closer`);
+    setErr(null);
+    try {
+      const r = await setAppointmentCloser(a.id, closerId);
       setLocal((m) => ({ ...m, [a.id]: r }));
     } catch (e) {
       setErr((e as Error).message);
@@ -151,7 +167,17 @@ export default function AgendasPage() {
                       </td>
                       <td>
                         <div>{r ? repName(r.lead.sdr_id) : '—'}</div>
-                        <div className="cell-sub">{r ? repName(r.closer_id) : '—'}</div>
+                        <select
+                          className={`field field--select field--sm agendas-closer${a.closer_id ? '' : ' is-empty'}`}
+                          value={a.closer_id ?? ''}
+                          disabled={busy === `${a.id}:closer`}
+                          onChange={(e) => pickCloser(a, e.target.value || null)}
+                          aria-label="Closer que la toma"
+                          title={a.closer_id && a.closer_set_at ? `Elegido ${fmtDateTime(a.closer_set_at)}${a.closer_set_by ? ` · ${a.closer_set_by}` : ''}` : 'Elegí qué closer la toma'}
+                        >
+                          <option value="">Elegir closer…</option>
+                          {closersFor(a.closer_id).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                        </select>
                       </td>
                       <td>{r ? <StatusPill status={r.post_class_status} /> : <span className="muted">—</span>}</td>
                       {STEPS.map((s) => {
