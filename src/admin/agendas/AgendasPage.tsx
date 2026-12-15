@@ -56,6 +56,11 @@ export default function AgendasPage() {
   // Closers activos de Equipo (más el ya elegido, aunque después lo hayan pausado o dado de baja).
   const closersFor = (current: string | null) =>
     (data?.reps ?? []).filter((r) => r.closer_status === 'activo' || r.id === current);
+  // Citas próximas asignadas a cada closer (activos, más los que tengan alguna asignada).
+  const perCloser = (data?.reps ?? [])
+    .filter((r) => r.closer_status === 'activo' || upcoming.some((a) => a.closer_id === r.id))
+    .map((r) => ({ rep: r, count: upcoming.filter((a) => a.closer_id === r.id).length }));
+  const sinCloser = upcoming.filter((a) => !a.closer_id).length;
   const missing = (s: Step) => upcoming.filter((a) => !stepAt(a, s)).length;
 
   const toggle = async (a: GhlAppointment, s: Step) => {
@@ -100,6 +105,13 @@ export default function AgendasPage() {
           <Kpi label="Sin triage" value={missing('triage')} tone={missing('triage') ? 'warn' : 'ok'} hint="De las próximas" />
           <Kpi label="Sin chat · sin grupo" value={`${missing('chat')} · ${missing('grupo')}`} tone={missing('chat') || missing('grupo') ? 'warn' : 'ok'} hint="De las próximas" />
           <Kpi label="Horario sin confirmar" value={missing('confirmado')} tone={missing('confirmado') ? 'warn' : 'ok'} hint="De las próximas" />
+        </div>
+
+        <div className="kpis kpis--4">
+          {perCloser.map(({ rep, count }) => (
+            <Kpi key={rep.id} label={`Asignadas a ${rep.name}`} value={count} hint="Citas próximas" />
+          ))}
+          <Kpi label="Sin closer" value={sinCloser} tone={sinCloser ? 'warn' : 'ok'} hint="Citas próximas sin asignar" />
         </div>
 
         <div className="toolbar">
