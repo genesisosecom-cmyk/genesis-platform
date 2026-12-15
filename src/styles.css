@@ -1802,6 +1802,8 @@ td.cell-clip .cell-main { display: block; overflow: hidden; text-overflow: ellip
 /* Módulo Agendas */
 .agendas-table__step { text-align: center; width: 76px; }
 .agendas-table tr.is-off { opacity: 0.55; }
+.agendas-table .agendas-closer { height: 28px; padding: 0 8px; font-size: 12px; width: auto; min-width: 130px; margin-top: 4px; }
+.agendas-table .agendas-closer.is-empty { color: var(--p-warn, #e0a93b); }
 .step-check { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--line); cursor: pointer; transition: background 0.15s, border-color 0.15s; }
 .step-check:hover { border-color: var(--accent-line, var(--accent)); }
 .step-check.is-done { border-color: rgba(22, 163, 74, 0.5); background: rgba(22, 163, 74, 0.12); }
