@@ -31,6 +31,10 @@ export interface GhlAppointment {
   confirmado_at: string | null; confirmado_by: string | null;
   /** Closer que va a tomar la cita (se elige en Agendas). */
   closer_id: string | null; closer_set_at: string | null; closer_set_by: string | null;
+  /** Último horario que mandó GHL. Si la cita se movió en el campus, start_at es otro. */
+  ghl_start_at: string | null; ghl_end_at: string | null;
+  /** Cuándo y quién la movió en el campus (null si tiene el horario de GHL). */
+  moved_at: string | null; moved_by: string | null;
 }
 
 /** Pasos del módulo Agendas, en orden. */
@@ -48,6 +52,10 @@ export const stepsDone = (a: GhlAppointment) => STEPS.filter((s) => stepAt(a, s.
 export const markStep = async (id: string, step: Step, done: boolean) =>
   unwrap(await supabase.rpc('ghl_appointment_mark', { p_id: id, p_step: step, p_done: done })) as GhlAppointment;
 
+/** Mueve la cita a otro día u horario, solo en el campus (GHL no se entera). Sin fin, mantiene la duración. */
+export const moveAppointment = async (id: string, start: Date, end?: Date) =>
+  unwrap(await supabase.rpc('ghl_appointment_move', { p_id: id, p_start: start.toISOString(), p_end: end ? end.toISOString() : null })) as GhlAppointment;
+
 export const setAppointmentCloser = async (id: string, closerId: string | null) =>
   unwrap(await supabase.rpc('ghl_appointment_set_closer', { p_id: id, p_closer: closerId })) as GhlAppointment;
 
@@ -61,7 +69,7 @@ export async function fetchLeadRowsFor(leadIds: string[]) {
   return out;
 }
 
-const COLS = 'id, appointment_id, calendar_id, calendar_name, prioritario, status, start_at, end_at, timezone, contact_id, full_name, email, phone, notes, lead_id, created_at, updated_at, triage_at, triage_by, chat_at, chat_by, grupo_at, grupo_by, confirmado_at, confirmado_by, closer_id, closer_set_at, closer_set_by';
+const COLS = 'id, appointment_id, calendar_id, calendar_name, prioritario, status, start_at, end_at, timezone, contact_id, full_name, email, phone, notes, lead_id, created_at, updated_at, triage_at, triage_by, chat_at, chat_by, grupo_at, grupo_by, confirmado_at, confirmado_by, closer_id, closer_set_at, closer_set_by, ghl_start_at, ghl_end_at, moved_at, moved_by';
 
 export const fetchPriorityAppointments = async () =>
   unwrap(await supabase.from('ghl_appointments').select(COLS).eq('prioritario', true).order('start_at', { ascending: true, nullsFirst: false })) as GhlAppointment[];
@@ -136,5 +144,15 @@ export function LeadAppointments({ appts }: { appts: GhlAppointment[] }) {
         ))}
       </ul>
     </>
+  );
+}
+
+/** Marca de una cita movida en el campus: GHL sigue con el horario original. */
+export function MovedPill({ a }: { a: GhlAppointment }) {
+  if (!a.moved_at) return null;
+  return (
+    <span title={`Movida en el campus${a.moved_by ? ` por ${a.moved_by}` : ''} el ${fmtDateTime(a.moved_at)}. En GHL sigue ${a.ghl_start_at ? `el ${fmtDateTime(a.ghl_start_at)}` : 'con el horario original'}.`}>
+      <Pill tone="warn">Movida · en GHL {a.ghl_start_at ? fmtDateTime(a.ghl_start_at) : 'otro horario'}</Pill>
+    </span>
   );
 }

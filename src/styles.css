@@ -1871,6 +1871,17 @@ td.cell-clip .cell-main { display: block; overflow: hidden; text-overflow: ellip
 .agcal-detail .agendas-closer.is-empty { color: var(--p-warn, #e0a93b); }
 .agcal-detail__steps { display: grid; gap: 6px; }
 .agcal-detail__step { display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 13px; }
+.agcal__ev[draggable='true'] { cursor: grab; }
+.agcal__ev.is-dragging { opacity: 0.4; }
+.agcal__moved { font-weight: 700; }
+.agcal__ghost { position: absolute; left: 2px; right: 2px; z-index: 2; pointer-events: none; border: 2px dashed var(--agc); border-radius: 6px; background: color-mix(in srgb, var(--agc) 12%, transparent); font-size: 11.5px; font-weight: 600; padding: 2px 6px; color: var(--text); }
+.agcal__cell.is-drop { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.agcal-detail__move { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.agcal-detail__move .field { width: auto; height: 30px; }
+.agcal-confirm { display: grid; gap: 10px; }
+.agcal-confirm p { margin: 0; }
+.agcal-confirm__warn { padding: 10px 12px; border-radius: 8px; font-size: 13px; background: var(--p-warning-surface, rgba(255, 184, 0, 0.15)); color: var(--p-warning-text, inherit); }
+.agcal-confirm__actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
 .prio-list__steps { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; font-size: 12.5px; color: var(--muted); }
 .prio-list__steps .is-done { color: #16a34a; font-weight: 600; }
 

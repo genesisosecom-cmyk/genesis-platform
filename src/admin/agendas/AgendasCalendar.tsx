@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties, type DragEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { fmtDateTime } from '../../lib/format';
 import { Pill } from '../ui';
@@ -6,13 +6,15 @@ import type { SalesRep } from '../../lib/types';
 import type { LeadRow } from '../../crm/api';
 import { StatusPill, WhatsAppButton } from '../../crm/components';
 import { SegmentBadge } from '../../crm/segment';
-import { AppointmentStatus, isCancelled, STEPS, stepAt, stepBy, type GhlAppointment, type Step } from '../../crm/ghl';
+import { AppointmentStatus, isCancelled, MovedPill, STEPS, stepAt, stepBy, type GhlAppointment, type Step } from '../../crm/ghl';
 
 /** Qué calendario se mira: todas las citas, las de un closer o las que no tienen closer. */
 export type CalCloser = 'todas' | 'sin' | string;
 type Range = 'semana' | 'mes';
 
 const HOUR_PX = 52;
+/** Al arrastrar, la hora salta de a 15 minutos. */
+const SNAP_MIN = 15;
 /** Si GHL no manda la hora de fin, la cita ocupa 45 minutos. */
 const DEFAULT_MIN = 45;
 const DAY_MS = 86_400_000;
@@ -68,7 +70,7 @@ function layoutDay(list: GhlAppointment[]) {
  * Calendario de las citas de Agendas: semana (con horas) o mes. Se puede ver el general (todas
  * las citas, cada closer con su color) o el de un closer.
  */
-export function AgendasCalendar({ appts, closers, closer, onCloser, leadOf, onOpen }: {
+export function AgendasCalendar({ appts, closers, closer, onCloser, leadOf, onOpen, onMove }: {
   appts: GhlAppointment[];
   /** Closers con pestaña propia, en el orden en que se muestran. Definen también los colores. */
   closers: SalesRep[];
@@ -76,7 +78,12 @@ export function AgendasCalendar({ appts, closers, closer, onCloser, leadOf, onOp
   onCloser: (c: CalCloser) => void;
   leadOf: (a: GhlAppointment) => LeadRow | undefined;
   onOpen: (a: GhlAppointment) => void;
+  /** Pide mover la cita (arrastrándola): quien la recibe confirma antes de guardar. */
+  onMove: (a: GhlAppointment, start: Date) => void;
 }) {
+  // Cita que se está arrastrando, a cuántos minutos de su inicio se la agarró, y dónde caería.
+  const [drag, setDrag] = useState<{ a: GhlAppointment; grabMin: number } | null>(null);
+  const [ghost, setGhost] = useState<{ day: string; min: number } | null>(null);
   const [range, setRange] = useState<Range>('semana');
   const [anchor, setAnchor] = useState(() => startOfDay(new Date()));
   // Reloj para la línea de «ahora» (se mueve cada minuto).
@@ -139,16 +146,46 @@ export function AgendasCalendar({ appts, closers, closer, onCloser, leadOf, onOp
   const hours = Array.from({ length: Math.min(24, lastHour) - firstHour }, (_, i) => firstHour + i);
   const todayKey = dayKey(now);
 
+  const canDrag = (a: GhlAppointment) => !isCancelled(a);
+  const startDrag = (e: DragEvent<HTMLButtonElement>, a: GhlAppointment) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', a.id);
+    setDrag({ a, grabMin: range === 'semana' ? ((e.clientY - rect.top) / HOUR_PX) * 60 : 0 });
+  };
+  const endDrag = () => {
+    setDrag(null);
+    setGhost(null);
+  };
+  /** Minuto del día (desde las 00:00) en el que caería la cita, según dónde está el mouse en la columna. */
+  const minuteAt = (e: DragEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const raw = firstHour * 60 + ((e.clientY - rect.top) / HOUR_PX) * 60 - (drag?.grabMin ?? 0);
+    const max = Math.min(24, firstHour + hours.length) * 60 - SNAP_MIN;
+    return Math.max(firstHour * 60, Math.min(max, Math.round(raw / SNAP_MIN) * SNAP_MIN));
+  };
+  const dropAt = (d: Date, min: number) => {
+    if (!drag) return;
+    const a = drag.a;
+    endDrag();
+    const start = new Date(d.getFullYear(), d.getMonth(), d.getDate(), Math.floor(min / 60), min % 60);
+    if (start.getTime() !== startOf(a).getTime()) onMove(a, start);
+  };
+  const minOfDay = (x: Date) => x.getHours() * 60 + x.getMinutes();
+
   const chip = (a: GhlAppointment, style?: CSSProperties, compact?: boolean) => (
     <button
       key={a.id}
       type="button"
       style={style}
-      className={`agcal__ev agcal__ev--c${colorOf(a)}${isCancelled(a) ? ' is-off' : ''}${compact ? ' agcal__ev--compact' : ''}`}
+      className={`agcal__ev agcal__ev--c${colorOf(a)}${isCancelled(a) ? ' is-off' : ''}${compact ? ' agcal__ev--compact' : ''}${drag?.a.id === a.id ? ' is-dragging' : ''}`}
       onClick={() => onOpen(a)}
-      title={`${fmtTime.format(startOf(a))} · ${nameOf(a)} · ${closerName(a)}`}
+      draggable={canDrag(a)}
+      onDragStart={(e) => startDrag(e, a)}
+      onDragEnd={endDrag}
+      title={`${fmtTime.format(startOf(a))} · ${nameOf(a)} · ${closerName(a)}${a.moved_at ? ' · movida en el campus' : ''}${canDrag(a) ? ' · arrastrala para moverla' : ''}`}
     >
-      <span className="agcal__ev-time">{fmtTime.format(startOf(a))}</span>
+      <span className="agcal__ev-time">{a.moved_at && <span className="agcal__moved" aria-label="Movida en el campus">↻ </span>}{fmtTime.format(startOf(a))}</span>
       <span className="agcal__ev-who">{nameOf(a)}</span>
       {!compact && closer === 'todas' && <span className="agcal__ev-closer">{closerName(a)}</span>}
     </button>
@@ -195,7 +232,19 @@ export function AgendasCalendar({ appts, closers, closer, onCloser, leadOf, onOp
               const isToday = dayKey(d) === todayKey;
               const nowTop = ((now.getHours() - firstHour) * 60 + now.getMinutes()) / 60 * HOUR_PX;
               return (
-                <div key={dayKey(d)} className={`agcal__col${isToday ? ' is-today' : ''}`} style={{ height: hours.length * HOUR_PX }}>
+                <div
+                  key={dayKey(d)}
+                  className={`agcal__col${isToday ? ' is-today' : ''}`}
+                  style={{ height: hours.length * HOUR_PX }}
+                  onDragOver={(e) => {
+                    if (!drag) return;
+                    e.preventDefault();
+                    const min = minuteAt(e);
+                    if (ghost?.day !== dayKey(d) || ghost.min !== min) setGhost({ day: dayKey(d), min });
+                  }}
+                  onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setGhost(null); }}
+                  onDrop={(e) => { e.preventDefault(); dropAt(d, minuteAt(e)); }}
+                >
                   {hours.map((h) => <div key={h} className="agcal__slot" style={{ top: (h - firstHour) * HOUR_PX, height: HOUR_PX }} />)}
                   {list.map((a) => {
                     const s = startOf(a);
@@ -209,6 +258,14 @@ export function AgendasCalendar({ appts, closers, closer, onCloser, leadOf, onOp
                       width: `calc(${100 / cols}% - 4px)`,
                     }, mins < 35 || cols > 2);
                   })}
+                  {drag && ghost?.day === dayKey(d) && (
+                    <div
+                      className={`agcal__ghost agcal__ev--c${colorOf(drag.a)}`}
+                      style={{ top: ((ghost.min - firstHour * 60) / 60) * HOUR_PX, height: Math.max(24, ((endOf(drag.a).getTime() - startOf(drag.a).getTime()) / 3_600_000) * HOUR_PX - 2) }}
+                    >
+                      {String(Math.floor(ghost.min / 60)).padStart(2, '0')}:{String(ghost.min % 60).padStart(2, '0')}
+                    </div>
+                  )}
                   {isToday && nowTop >= 0 && nowTop <= hours.length * HOUR_PX && <div className="agcal__now" style={{ top: nowTop }} />}
                 </div>
               );
@@ -223,7 +280,16 @@ export function AgendasCalendar({ appts, closers, closer, onCloser, leadOf, onOp
               const list = byDay.get(dayKey(d)) ?? [];
               const out = d.getMonth() !== anchor.getMonth();
               return (
-                <div key={dayKey(d)} className={`agcal__cell${out ? ' is-out' : ''}${dayKey(d) === todayKey ? ' is-today' : ''}`}>
+                <div
+                  key={dayKey(d)}
+                  className={`agcal__cell${out ? ' is-out' : ''}${dayKey(d) === todayKey ? ' is-today' : ''}${drag && ghost?.day === dayKey(d) ? ' is-drop' : ''}`}
+                  onDragOver={(e) => {
+                    if (!drag) return;
+                    e.preventDefault();
+                    if (ghost?.day !== dayKey(d)) setGhost({ day: dayKey(d), min: minOfDay(startOf(drag.a)) });
+                  }}
+                  onDrop={(e) => { e.preventDefault(); if (drag) dropAt(d, minOfDay(startOf(drag.a))); }}
+                >
                   <button type="button" className="agcal__date" onClick={() => { setAnchor(d); setRange('semana'); }} title="Ver la semana">{d.getDate()}</button>
                   {list.slice(0, 4).map((a) => chip(a, undefined, true))}
                   {list.length > 4 && (
@@ -240,16 +306,17 @@ export function AgendasCalendar({ appts, closers, closer, onCloser, leadOf, onOp
         <div className="agcal__legend muted">
           {closers.map((c, i) => <span key={c.id}><i className={`agcal__dot agcal__dot--c${i % 6}`} />{c.name}</span>)}
           <span><i className="agcal__dot agcal__dot--csin" />Sin closer</span>
-          <span>Tocá una cita para ver el detalle, elegir el closer o marcar los pasos.</span>
+          <span>Tocá una cita para ver el detalle, o arrastrala a otro día u horario para moverla.</span>
         </div>
       )}
+      {closer !== 'todas' && <p className="muted agcal__legend">Arrastrá una cita a otro día u horario para moverla. Antes de guardar te pide confirmación.</p>}
       {mine.length === 0 && <p className="muted" style={{ marginTop: 10 }}>No hay citas para este calendario con los filtros de arriba.</p>}
     </section>
   );
 }
 
 /** Detalle de una cita (se abre desde el calendario): lead, closer y checklist. */
-export function AppointmentDetail({ a, lead, closers, repName, busy, onToggle, onCloser }: {
+export function AppointmentDetail({ a, lead, closers, repName, busy, onToggle, onCloser, onMove }: {
   a: GhlAppointment;
   lead: LeadRow | undefined;
   closers: SalesRep[];
@@ -257,15 +324,38 @@ export function AppointmentDetail({ a, lead, closers, repName, busy, onToggle, o
   busy: string | null;
   onToggle: (a: GhlAppointment, s: Step) => void;
   onCloser: (a: GhlAppointment, closerId: string | null) => void;
+  /** Pide mover la cita: quien la recibe confirma antes de guardar. */
+  onMove: (a: GhlAppointment, start: Date) => void;
 }) {
   const r = lead;
+  // Fecha y hora local para el campo «Mover a» (formato de <input type="datetime-local">).
+  const toLocalInput = (iso: string | null) => {
+    if (!iso) return '';
+    const d = new Date(iso);
+    return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+  };
+  const [when, setWhen] = useState(() => toLocalInput(a.start_at));
+  useEffect(() => setWhen(toLocalInput(a.start_at)), [a.start_at]);
+  const newStart = when ? new Date(when) : null;
+  const changed = newStart && !Number.isNaN(newStart.getTime()) && newStart.toISOString() !== (a.start_at ? new Date(a.start_at).toISOString() : '');
   return (
     <div className="agcal-detail">
       <div className="agcal-detail__head">
         <strong>{a.start_at ? fmtDateTime(a.start_at) : 'Sin fecha'}</strong>
         <AppointmentStatus a={a} />
+        <MovedPill a={a} />
         <span className="muted">{a.calendar_name}</span>
       </div>
+      {!isCancelled(a) && (
+        <div className="agcal-detail__move">
+          <label className="muted" htmlFor={`move-${a.id}`}>Mover a</label>
+          <input id={`move-${a.id}`} className="field field--sm" type="datetime-local" step={SNAP_MIN * 60} value={when} onChange={(e) => setWhen(e.target.value)} />
+          <button type="button" className="btn btn--ghost btn--sm" disabled={!changed || busy === `${a.id}:move`} onClick={() => newStart && onMove(a, newStart)}>Mover…</button>
+          {a.moved_at && a.ghl_start_at && (
+            <button type="button" className="btn btn--ghost btn--sm" disabled={busy === `${a.id}:move`} onClick={() => onMove(a, new Date(a.ghl_start_at!))}>Volver al horario de GHL</button>
+          )}
+        </div>
+      )}
       <dl className="call-facts">
         <dt>Lead</dt>
         <dd>

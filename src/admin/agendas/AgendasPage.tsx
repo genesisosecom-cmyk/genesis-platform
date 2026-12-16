@@ -8,7 +8,7 @@ import { fetchSalesReps } from '../../crm/api';
 import { StatusPill, WhatsAppButton } from '../../crm/components';
 import { SegmentBadge } from '../../crm/segment';
 import { AgendasCalendar, AppointmentDetail, type CalCloser } from './AgendasCalendar';
-import { AppointmentStatus, fetchAllAppointments, fetchLeadRowsFor, isCancelled, markStep, setAppointmentCloser, STEPS, stepAt, stepBy, stepsDone, type GhlAppointment, type Step } from '../../crm/ghl';
+import { AppointmentStatus, fetchAllAppointments, fetchLeadRowsFor, isCancelled, markStep, moveAppointment, MovedPill, setAppointmentCloser, STEPS, stepAt, stepBy, stepsDone, type GhlAppointment, type Step } from '../../crm/ghl';
 
 async function load() {
   const [appts, reps] = await Promise.all([fetchAllAppointments(), fetchSalesReps()]);
@@ -49,6 +49,8 @@ export default function AgendasPage() {
       return n;
     }, { replace: true });
   const [openId, setOpenId] = useState<string | null>(null);
+  // Movida pendiente de confirmar (se pide al arrastrar en el calendario o desde el detalle).
+  const [pendingMove, setPendingMove] = useState<{ a: GhlAppointment; start: Date } | null>(null);
 
   const now = Date.now();
   const all = (data?.appts ?? []).map((a) => local[a.id] && local[a.id].updated_at >= a.updated_at ? local[a.id] : a);
@@ -88,6 +90,28 @@ export default function AgendasPage() {
     try {
       const r = await markStep(a.id, s, !stepAt(a, s));
       setLocal((m) => ({ ...m, [a.id]: r }));
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const askMove = (a: GhlAppointment, start: Date) => {
+    setErr(null);
+    setOpenId(null);
+    setPendingMove({ a, start });
+  };
+
+  const confirmMove = async () => {
+    if (!pendingMove) return;
+    const { a, start } = pendingMove;
+    setBusy(`${a.id}:move`);
+    setErr(null);
+    try {
+      const r = await moveAppointment(a.id, start);
+      setLocal((m) => ({ ...m, [a.id]: r }));
+      setPendingMove(null);
     } catch (e) {
       setErr((e as Error).message);
     } finally {
@@ -164,6 +188,7 @@ export default function AgendasPage() {
             onCloser={(c) => setParam('closer', c === 'todas' ? null : c)}
             leadOf={leadOf}
             onOpen={(a) => setOpenId(a.id)}
+            onMove={askMove}
           />
         )}
 
@@ -193,7 +218,7 @@ export default function AgendasPage() {
                     <tr key={a.id} className={isCancelled(a) ? 'is-off' : undefined}>
                       <td>
                         <div className="cell-main">{a.start_at ? fmtDateTime(a.start_at) : '—'}</div>
-                        <div className="cell-sub"><AppointmentStatus a={a} /> {allCals && <span>{a.calendar_name}</span>}</div>
+                        <div className="cell-sub"><AppointmentStatus a={a} /> <MovedPill a={a} /> {allCals && <span>{a.calendar_name}</span>}</div>
                       </td>
                       <td>
                         <div className="cell-main">
@@ -257,10 +282,36 @@ export default function AgendasPage() {
               busy={busy}
               onToggle={toggle}
               onCloser={pickCloser}
+              onMove={askMove}
             />
             {err && <p className="state--error">{err}</p>}
           </Modal>
         )}
+
+        {pendingMove && (() => {
+          const { a, start } = pendingMove;
+          const backToGhl = a.ghl_start_at ? Date.parse(a.ghl_start_at) === start.getTime() : false;
+          return (
+            <Modal title="¿Mover esta llamada?" onClose={() => { setPendingMove(null); setErr(null); }}>
+              <div className="agcal-confirm">
+                <p><strong>{leadOf(a)?.lead.full_name || a.full_name || 'Cita'}</strong>{a.closer_id ? ` · ${repName(a.closer_id)}` : ''}</p>
+                <p>De <strong>{a.start_at ? fmtDateTime(a.start_at) : '—'}</strong> a <strong>{fmtDateTime(start.toISOString())}</strong></p>
+                {backToGhl ? (
+                  <p className="muted">Vuelve al horario que tiene en GoHighLevel.</p>
+                ) : (
+                  <p className="agcal-confirm__warn">
+                    El cambio queda solo en el campus. GoHighLevel sigue con {a.ghl_start_at ? <>el {fmtDateTime(a.ghl_start_at)}</> : 'el horario original'}: al lead no le llega ningún aviso y los recordatorios de GHL salen a la hora vieja. Avisale vos al lead del nuevo horario. Si el lead reagenda en GHL, vale el horario de GHL.
+                  </p>
+                )}
+                {err && <p className="state--error">{err}</p>}
+                <div className="agcal-confirm__actions">
+                  <button type="button" className="btn btn--ghost" onClick={() => { setPendingMove(null); setErr(null); }}>Cancelar</button>
+                  <button type="button" className="btn btn--primary" disabled={busy === `${a.id}:move`} onClick={confirmMove}>{busy === `${a.id}:move` ? 'Moviendo…' : 'Mover'}</button>
+                </div>
+              </div>
+            </Modal>
+          );
+        })()}
       </State>
     </>
   );
