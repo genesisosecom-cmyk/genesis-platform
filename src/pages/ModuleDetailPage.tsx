@@ -8,6 +8,7 @@ import { useProgress } from '../progress/ProgressContext';
 import VideoPlayer from '../components/VideoPlayer';
 import ProgressBar from '../components/ProgressBar';
 import { ArrowLeft, ArrowRight, Check } from '../components/Icons';
+import ModuleCover from '../brand/ModuleCover';
 
 /** Lecciones agrupadas por sección (las sin sección primero), con su número dentro del módulo. */
 function groupBySection(module: Module) {
@@ -50,6 +51,7 @@ export default function ModuleDetailPage() {
       <aside className="lp-nav">
         <div className="lp-nav__inner">
           <Link to="/modulos" className="back lp-nav__back"><ArrowLeft width={16} height={16} /> Todos los módulos</Link>
+          <ModuleCover id={module.id} number={module.number} coverUrl={module.coverUrl} className="lp-nav__cover" />
           <div className="lp-nav__module">
             <span className="lp-nav__num">{pad(module.number)}</span>
             <div>

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { useProgress } from '../progress/ProgressContext';
@@ -7,6 +8,9 @@ import { ArrowRight, Chart, Layers, Play, Store, Vault } from '../components/Ico
 import ProgressBar from '../components/ProgressBar';
 import { useAsync } from '../lib/useAsync';
 import { fetchMyOnboarding } from '../onboarding/api';
+import GenesisOrb from '../brand/GenesisOrb';
+import ProgramMap from '../brand/ProgramMap';
+import ModuleCover from '../brand/ModuleCover';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -14,10 +18,11 @@ export default function HubPage() {
   const { profile, isAdmin } = useAuth();
   const { data: onboarding, loading: onbLoading } = useAsync(() => (profile && !isAdmin ? fetchMyOnboarding(profile.id) : Promise.resolve(null)), [profile?.id, isAdmin]);
   const showOnboarding = !isAdmin && !onbLoading && !onboarding?.completed_at;
-  const { overallPercent, completedCount, moduleProgress } = useProgress();
+  const { overallPercent, completedCount, moduleProgress, isCompleted } = useProgress();
+  const [tab, setTab] = useState<'mapa' | 'modulos' | 'campus'>('mapa');
   const { modules, tools, totalLessons, loading } = useContent();
   const resume = useResume();
-  const firstName = profile?.full_name.split(' ')[0] || 'de nuevo';
+  const firstName = profile?.full_name.split(' ')[0] || '';
   const resumeProgress = resume ? moduleProgress(resume.module) : null;
 
   // Una sola acción primaria: el onboarding si falta; si no, la clase para seguir.
@@ -32,14 +37,17 @@ export default function HubPage() {
 
   return (
     <div className="fade-in">
-      <header className="home__header">
-        <span className="eyebrow">Campus Genesis</span>
-        <h1 className="page__title">Hola, {firstName}</h1>
-        {totalLessons > 0 && (
-          <p className="home__lead">
-            Llevás <strong>{overallPercent} %</strong> del programa · {completedCount} de {totalLessons} clases
-          </p>
-        )}
+      <header className="home__header home__header--hero">
+        <div>
+          <span className="eyebrow">Campus Genesis</span>
+          <h1 className="home__title">Hola de nuevo{firstName && <>, <span className="home__name">{firstName}</span></>}</h1>
+          {totalLessons > 0 && (
+            <p className="home__lead">
+              Llevás <strong>{overallPercent} %</strong> del programa · {completedCount} de {totalLessons} clases
+            </p>
+          )}
+        </div>
+        <GenesisOrb size={132} className="home__orb" />
       </header>
 
       {showOnboarding && (
@@ -82,8 +90,46 @@ export default function HubPage() {
         )
       )}
 
-      <section className="home__sections">
-        <h2 className="section-title">Tu campus</h2>
+      <div className="hometabs">
+        <div className="hometabs__tabs" role="tablist" aria-label="Vistas del campus">
+          {([['mapa', 'Mapa'], ['modulos', 'Módulos'], ['campus', 'Tu campus']] as const).map(([k, label]) => (
+            <button key={k} type="button" role="tab" id={`tab-${k}`} aria-selected={tab === k} aria-controls={`panel-${k}`} className={`pill${tab === k ? ' is-on' : ''}`} onClick={() => setTab(k)}>
+              {label}
+            </button>
+          ))}
+        </div>
+        <div className="hometabs__links">
+          <Link to="/anuncios" className="pill">Anuncios <span className="pill__tag">Vista previa</span></Link>
+          <Link to="/ia" className="pill pill--ia">
+            <GenesisOrb size={18} /> Genesis IA <span className="pill__tag">Próximamente</span>
+          </Link>
+        </div>
+      </div>
+
+      {tab === 'mapa' && (
+        <section id="panel-mapa" role="tabpanel" aria-labelledby="tab-mapa" className="glass home__map">
+          <ProgramMap modules={modules} isCompleted={isCompleted} current={resume ? { moduleId: resume.module.id, lessonId: resume.lesson.id } : undefined} />
+        </section>
+      )}
+
+      {tab === 'modulos' && (
+        <section id="panel-modulos" role="tabpanel" aria-labelledby="tab-modulos" className="home__covers">
+          {modules.map((m) => {
+            const p = moduleProgress(m);
+            return (
+              <Link key={m.id} to={`/modulos/${m.id}`} className={`glass mini-cover${resume?.module.id === m.id ? ' is-current' : ''}`}>
+                <ModuleCover id={m.id} number={m.number} coverUrl={m.coverUrl} />
+                <span className="mini-cover__num">Módulo {pad(m.number)}</span>
+                <span className="mini-cover__title">{m.title}</span>
+                <span className="mini-cover__pct">{p.percent} %</span>
+              </Link>
+            );
+          })}
+        </section>
+      )}
+
+      {tab === 'campus' && (
+      <section id="panel-campus" role="tabpanel" aria-labelledby="tab-campus" className="home__sections">
         <div className="list">
           {rows.map(({ to, title, meta, value, Icon }) => (
             <Link key={to} to={to} className="glass home-row">
@@ -98,6 +144,7 @@ export default function HubPage() {
           ))}
         </div>
       </section>
+      )}
     </div>
   );
 }

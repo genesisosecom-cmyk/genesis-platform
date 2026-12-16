@@ -223,14 +223,27 @@ function ModuleModal({ module, nextPosition, onClose, onSaved }: { module: Modul
   const [title, setTitle] = useState(module?.title ?? '');
   const [subtitle, setSubtitle] = useState(module?.subtitle ?? '');
   const [published, setPublished] = useState(module?.published ?? false);
+  const [coverUrl, setCoverUrl] = useState(module?.coverUrl ?? '');
+  const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+
+  const uploadCover = async (file: File | undefined) => {
+    if (!file) return;
+    setUploading(true);
+    setError('');
+    const path = `${Date.now()}-${file.name.replace(/[^a-zA-Z0-9.]+/g, '-')}`;
+    const { error: upErr } = await supabase.storage.from('covers').upload(path, file, { upsert: false });
+    setUploading(false);
+    if (upErr) return setError(`No se pudo subir la portada: ${upErr.message}`);
+    setCoverUrl(supabase.storage.from('covers').getPublicUrl(path).data.publicUrl);
+  };
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (!title.trim()) return setError('El módulo necesita un título');
     setSaving(true);
-    const payload = { title: title.trim(), subtitle: subtitle.trim() || null, published };
+    const payload = { title: title.trim(), subtitle: subtitle.trim() || null, published, ...(coverUrl !== (module?.coverUrl ?? '') ? { cover_url: coverUrl || null } : {}) };
     const res = module
       ? await supabase.from('modules').update(payload).eq('id', module.id).select('id').single()
       : await supabase.from('modules').insert({ ...payload, position: nextPosition }).select('id').single();
@@ -244,6 +257,19 @@ function ModuleModal({ module, nextPosition, onClose, onSaved }: { module: Modul
       <form className="aform" onSubmit={submit}>
         <Field label="Título" full><input className="field" value={title} onChange={(e) => setTitle(e.target.value)} autoFocus /></Field>
         <Field label="Bajada (una línea)" full><input className="field" value={subtitle} onChange={(e) => setSubtitle(e.target.value)} placeholder="Ej: Construí una oferta que se venda sola." /></Field>
+        <Field label="Portada (opcional)" full>
+          <div className="cover-field">
+            {coverUrl ? <img src={coverUrl} alt="" className="cover-field__img" /> : <span className="muted">Sin imagen: el campus usa la portada generada de Genesis.</span>}
+            <div className="cover-field__actions">
+              <label className="btn btn--ghost btn--sm">
+                {uploading ? 'Subiendo…' : coverUrl ? 'Cambiar imagen' : 'Subir imagen'}
+                <input type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={(e) => uploadCover(e.target.files?.[0])} />
+              </label>
+              {coverUrl && <button type="button" className="btn btn--ghost btn--sm" onClick={() => setCoverUrl('')}>Usar la generada</button>}
+            </div>
+            <span className="muted aform__note">16:9, hasta 5 MB (PNG, JPG o WebP).</span>
+          </div>
+        </Field>
         <label className="check afield--full">
           <input type="checkbox" checked={published} onChange={(e) => setPublished(e.target.checked)} /> Publicado (visible para los alumnos)
         </label>

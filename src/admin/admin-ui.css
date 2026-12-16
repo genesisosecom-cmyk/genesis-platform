@@ -746,3 +746,8 @@ body.admin-ui .gfunnel__steps li:nth-child(4) { animation-delay: 120ms; }
 body.admin-ui .gfunnel__steps li:nth-child(n + 5) { animation-delay: 160ms; }
 body.admin-ui .gfunnel__steps strong { font-size: 18px; line-height: 24px; font-weight: 650; font-variant-numeric: tabular-nums; }
 body.admin-ui .gfunnel__label { color: var(--p-text-2); }
+
+/* Portada del módulo en el formulario de Contenido */
+body.admin-ui .cover-field { display: flex; flex-direction: column; gap: 8px; }
+body.admin-ui .cover-field__img { width: 100%; max-width: 320px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 8px; border: 1px solid var(--p-border); }
+body.admin-ui .cover-field__actions { display: flex; gap: 8px; flex-wrap: wrap; }

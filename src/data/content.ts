@@ -36,6 +36,8 @@ export interface Module {
   number: number;
   title: string;
   subtitle: string;
+  /** Imagen de portada subida desde el admin; sin ella se dibuja la generada. */
+  coverUrl?: string;
   published: boolean;
   /** Secciones en orden. Las lecciones vienen ordenadas: primero las sin sección y después sección por sección. */
   sections: ModuleSection[];

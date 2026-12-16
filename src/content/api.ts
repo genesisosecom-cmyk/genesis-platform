@@ -6,6 +6,7 @@ export interface ModuleRow {
   position: number;
   title: string;
   subtitle: string | null;
+  cover_url?: string | null;
   published: boolean;
 }
 
@@ -75,6 +76,7 @@ export async function fetchModules(): Promise<Module[]> {
       number: i + 1,
       title: m.title,
       subtitle: m.subtitle ?? '',
+      coverUrl: m.cover_url ?? undefined,
       published: m.published,
       sections: modSections.map((s) => ({ id: s.id, title: s.title })),
       lessons: modLessons

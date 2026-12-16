@@ -3,6 +3,7 @@ import { useAuth } from '../auth/AuthContext';
 import { useTeamHome } from '../auth/RequireAuth';
 import { Logout } from './Icons';
 import { LeadSoundToggle } from './NewLeadSound';
+import GenesisOrb from '../brand/GenesisOrb';
 
 export const SECTIONS = [
   { to: '/avance', label: 'Tu avance', short: 'Avance' },
@@ -24,7 +25,7 @@ export default function AppLayout() {
   return (
     <div className="shell">
       <header className="topbar">
-        <Link to={isTeamOnly && teamHome ? teamHome : '/'} className="brand">Genesis</Link>
+        <Link to={isTeamOnly && teamHome ? teamHome : '/'} className="brand"><GenesisOrb size={26} /> Genesis</Link>
         <nav className="topbar__nav">
           {!isTeamOnly &&
             SECTIONS.map((s) => (
