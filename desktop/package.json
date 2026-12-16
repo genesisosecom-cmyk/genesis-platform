@@ -1,0 +1,35 @@
+{
+  "name": "genesis-campus-desktop",
+  "productName": "Genesis Campus",
+  "version": "0.1.0",
+  "private": true,
+  "description": "App de escritorio del campus Genesis (versión de testeo).",
+  "type": "module",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "check": "node scripts/check.mjs",
+    "dist:win": "electron-builder --win nsis",
+    "dist:mac": "electron-builder --mac dmg zip"
+  },
+  "dependencies": {
+    "@anthropic-ai/claude-agent-sdk": "0.3.350",
+    "@anthropic-ai/sdk": "^1.22.0",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "electron": "^45.8.0",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "com.genesis.campus.desktop",
+    "productName": "Genesis Campus",
+    "directories": { "output": "release" },
+    "files": ["src/**/*", "package.json"],
+    "asarUnpack": ["node_modules/@anthropic-ai/claude-agent-sdk-*/**"],
+    "win": { "target": "nsis" },
+    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true },
+    "mac": { "target": ["dmg", "zip"], "category": "public.app-category.education" }
+  }
+}

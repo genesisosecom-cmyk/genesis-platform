@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'" />
+    <title>Conectar la IA</title>
+    <style>
+      :root { color-scheme: dark; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; }
+      body { margin: 0; padding: 28px; background: #0b0b0f; color: #f2f2f5; font-size: 14px; line-height: 1.5; }
+      h1 { font-size: 20px; margin: 0 0 4px; }
+      p { color: #b8b8c2; margin: 0 0 16px; }
+      .card { border: 1px solid #2a2a33; border-radius: 12px; padding: 16px; margin-bottom: 14px; }
+      .card.active { border-color: #7c5cff; }
+      .card h2 { font-size: 15px; margin: 0 0 6px; }
+      .status { padding: 10px 12px; border-radius: 8px; background: #15151c; margin-bottom: 18px; }
+      .ok { color: #5fd39a; } .warn { color: #f2c05c; }
+      button { background: #7c5cff; color: white; border: 0; border-radius: 8px; padding: 8px 14px; font-size: 13px; cursor: pointer; margin-right: 8px; }
+      button.quiet { background: #23232c; }
+      input { width: 100%; box-sizing: border-box; background: #15151c; color: #f2f2f5; border: 1px solid #2a2a33; border-radius: 8px; padding: 8px 10px; margin: 8px 0; font-family: ui-monospace, monospace; }
+      .error { color: #ff7b7b; min-height: 20px; }
+      small { color: #8a8a96; }
+    </style>
+  </head>
+  <body>
+    <h1>Conectar la IA</h1>
+    <p>La IA del campus usa tu propia cuenta de Claude. Genesis nunca ve tu sesión ni tu key.</p>
+    <div class="status" id="status">Revisando…</div>
+
+    <div class="card" id="card-cuenta">
+      <h2>Mi cuenta de Claude Code</h2>
+      <p>Usa la sesión que iniciaste en Claude Code, con tu plan Pro, Max o Ultra. Para iniciarla, abrí Claude Code, escribí <code>/login</code> y seguí los pasos en el navegador.</p>
+      <button id="use-cuenta">Usar mi cuenta</button>
+      <button class="quiet" id="login">Abrir Claude Code para iniciar sesión</button>
+      <button class="quiet" id="refresh">Revisar de nuevo</button>
+    </div>
+
+    <div class="card" id="card-key">
+      <h2>Mi API key de Anthropic</h2>
+      <p>Pagás por uso desde tu cuenta de Claude Console. La key se guarda cifrada en esta compu.</p>
+      <input id="key" type="password" placeholder="sk-ant-…" autocomplete="off" />
+      <button id="save-key">Guardar y usar la key</button>
+      <button class="quiet" id="clear-key">Borrar la key</button>
+    </div>
+
+    <div class="error" id="error"></div>
+    <small>Versión de testeo. Para dársela a alumnos con su cuenta de Claude hace falta la confirmación de Anthropic.</small>
+    <script src="settings.js"></script>
+  </body>
+</html>
