@@ -5,7 +5,7 @@
 //
 // POST { action: 'peek' }                                  → cuántas búsquedas y reportes le quedan hoy (gratis)
 // POST { action: 'search', query?, filters?, page? }       → { ads, total, has_more }        (1 búsqueda)
-// POST { action: 'brands', query }                         → { brands }                      (gratis en GetHookd)
+// POST { action: 'brands', query }                         → { brands }                      (un anuncio por marca, cacheado)
 // POST { action: 'brand', brand_id }                       → { brand, overview, funnels }    (1 reporte de marca)
 // POST { action: 'funnel_ads', brand_id, url }             → { ads }                         (incluido en el reporte)
 //
@@ -18,6 +18,7 @@ const KEY = (Deno.env.get('GETHOOKD_API_KEY') ?? '').trim();
 const LIMIT = 24;            // anuncios por búsqueda: 0,24 créditos
 const DAILY = 15;            // búsquedas por alumno por día
 const BRAND_DAILY = 5;       // reportes de marca por alumno por día
+const BRAND_SEARCH_DAILY = 20; // búsquedas de marcas por alumno por día (hasta 0,20 créditos cada una)
 const FUNNELS = 8;           // landings por reporte
 const FUNNEL_ADS = 8;        // anuncios al abrir un funnel entero
 const PER_BRAND = 3;         // que una marca sola no llene la página
@@ -90,12 +91,21 @@ const host = (u: string) => { try { return new URL(u).hostname.replace(/^www\./,
 
 class ApiError extends Error { constructor(public status: number) { super(`GetHookd ${status}`); } }
 
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 async function hookd(path: string, params?: URLSearchParams): Promise<Raw> {
-  const res = await fetch(`${API}${path}${params ? `?${params}` : ''}`, { headers: { Authorization: `Bearer ${KEY}`, Accept: 'application/json' } });
-  const out = (await res.json().catch(() => ({}))) as Raw;
-  if (!res.ok || out.errors === true) {
-    console.error(redact(`gethookd ${res.status} ${path}: ${str(out.message)}`));
-    throw new ApiError(res.status);
+  // GetHookd limita cuántas búsquedas corre la cuenta a la vez: si responde 429, se espera y se reintenta.
+  let res: Response | null = null;
+  let out: Raw = {};
+  for (let attempt = 0; attempt < 4; attempt++) {
+    res = await fetch(`${API}${path}${params ? `?${params}` : ''}`, { headers: { Authorization: `Bearer ${KEY}`, Accept: 'application/json' } });
+    out = (await res.json().catch(() => ({}))) as Raw;
+    if (res.status !== 429) break;
+    await wait(1200 * (attempt + 1));
+  }
+  if (!res || !res.ok || out.errors === true) {
+    const status = res?.status ?? 0;
+    console.error(redact(`gethookd ${status} ${path}: ${str(out.message)}`));
+    throw new ApiError(status);
   }
   return out;
 }
@@ -204,18 +214,21 @@ Deno.serve(async (req) => {
       const q = str(body.query).trim().slice(0, 80);
       if (q.length < 2) return json({ brands: [] });
       const bare = q.replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/\/.*$/, '');
-      const p = new URLSearchParams({ limit: '12' });
-      if (/^[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(bare)) p.set('domain', bare.toLowerCase());
-      else p.set('search', q);
-      const key = 'brands:' + (await sha(p.toString()));
+      // Se busca en los anuncios activos (el nombre de la marca está indexado) o por el dominio al que mandan, un anuncio por marca.
+      const p = new URLSearchParams({ per_page: '20', limit: '20', status: 'active', ads_per_brand_limit: '1', sort_column: 'performance_score', sort_direction: 'desc' });
+      if (/^[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(bare)) p.set('landing_page_domain', bare.toLowerCase());
+      else p.set('query', q);
+      const key = 'brands:v2:' + (await sha(p.toString()));
       const hit = await cached(key, TTL_BRAND);
       if (hit) return json(hit);
-      const out = await hookd('/brands', p);
-      const brands = (Array.isArray(out.data) ? (out.data as Raw[]) : []).map((b) => ({
-        id: num(b.id), name: str(b.name), logo: str(pick(b, 'logo_url', 'brand_logo_url')), domain: str(b.advertised_domain), active: num(b.active_ads),
-      })).filter((b) => b.id);
+      if ((await usedOf('brand_search')) >= BRAND_SEARCH_DAILY) return json({ error: 'Hiciste muchas búsquedas de marcas hoy. Mañana se renuevan.' }, 429);
+      const out = await hookd('/explore', p);
+      const seen = new Set<number>();
+      const brands = (Array.isArray(out.data) ? (out.data as Raw[]) : []).map(normalizeAd)
+        .filter((a) => a.brandId && !seen.has(a.brandId) && seen.add(a.brandId))
+        .map((a) => ({ id: a.brandId, name: a.brand, logo: a.logo, domain: a.domain, active: null as number | null }));
       const payload = { brands };
-      await store(key, payload);
+      await Promise.all([store(key, payload), log('brand_search', q, brands.length)]);
       return json(payload);
     }
 
@@ -248,19 +261,11 @@ Deno.serve(async (req) => {
       }
       if (used >= BRAND_DAILY) return json({ error: `Usaste los ${BRAND_DAILY} reportes de marca de hoy. Mañana se renuevan.`, brands_left: 0, brands_daily: BRAND_DAILY }, 429);
 
-      const [info, overview, landings] = await Promise.all([
-        hookd(`/brands/${id}`).catch(() => ({} as Raw)),
+      const [overview, landings] = await Promise.all([
         hookd('/ads/overview', new URLSearchParams({ brand_id: String(id), top: '8' })).catch(() => ({} as Raw)),
         hookd(`/brands/${id}/landing-pages`, new URLSearchParams({ limit: String(FUNNELS) })),
       ]);
-      let b = (info.data ?? info) as Raw;
       const scopeName = str(pick(overview, 'data.scope.brand.name'));
-      if (!str(pick(b, 'name')) && scopeName) {
-        // Si la ficha de la marca no vino, se busca por nombre (gratis) para sacar dominio y anuncios activos.
-        const found = await hookd('/brands', new URLSearchParams({ search: scopeName, limit: '12' })).catch(() => ({} as Raw));
-        const list = Array.isArray(found.data) ? (found.data as Raw[]) : [];
-        b = list.find((x) => num(x.id) === id) ?? b;
-      }
       const lmeta = (landings.meta ?? {}) as Raw;
       const sections = (pick(overview, 'data.sections') ?? {}) as Record<string, Raw[]>;
       const groups = (sec: string) =>
@@ -276,17 +281,20 @@ Deno.serve(async (req) => {
       })).filter((f) => f.url);
 
       // Los mejores anuncios de cada funnel vienen con el reporte, así el alumno ve el recorrido completo de una.
-      const withAds = await Promise.all(funnels.map(async (f, i) => {
-        if (i >= 5) return { ...f, top: [] as ReturnType<typeof normalizeAd>[] };
+      // De a uno, para no chocar con el tope de búsquedas simultáneas de GetHookd.
+      const withAds: (typeof funnels[number] & { top: ReturnType<typeof normalizeAd>[] })[] = [];
+      for (const [i, f] of funnels.entries()) {
+        if (i >= 5) { withAds.push({ ...f, top: [] }); continue; }
         const p = new URLSearchParams({ brand_id: String(id), landing_page_url: f.url, landing_page_match: 'page', status: 'active', per_page: '4', limit: '4', sort_column: 'performance_score', sort_direction: 'desc' });
         const out = await hookd('/explore', p).catch(() => ({} as Raw));
-        return { ...f, top: (Array.isArray(out.data) ? (out.data as Raw[]) : []).map(normalizeAd) };
-      }));
+        withAds.push({ ...f, top: (Array.isArray(out.data) ? (out.data as Raw[]) : []).map(normalizeAd) });
+      }
+      const firstAd = withAds.find((f) => f.top.length)?.top[0];
 
       const payload = {
         brand: {
-          id, name: str(pick(b, 'name')) || scopeName || str(pick(lmeta, 'brand.name')) || 'Marca',
-          logo: str(pick(b, 'logo_url', 'brand_logo_url')), domain: str(pick(b, 'advertised_domain')), active: num(pick(b, 'active_ads')),
+          id, name: scopeName || firstAd?.brand || 'Marca',
+          logo: firstAd?.logo ?? '', domain: firstAd?.domain || host(funnels[0]?.url ?? ''), active: num(pick(overview, 'data.matching_ads')),
           withLanding: num(lmeta.total_ads_with_landing_page), totalFunnels: num(lmeta.total),
         },
         overview: {
