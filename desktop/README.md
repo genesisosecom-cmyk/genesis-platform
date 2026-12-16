@@ -14,7 +14,9 @@ App en Electron que abre el campus web y le da una IA que corre con la cuenta de
 1. Instalá Node 22 o más nuevo y Claude Code (instalador oficial de Anthropic).
 2. Abrí una terminal, corré `claude`, escribí `/login` y entrá con tu cuenta Pro, Max o Ultra. Es una sola vez.
 3. En esta carpeta: `npm install` y después `npm start`.
-4. Para armar el instalador sin firmar: `npm run dist:win` (queda en `release/`).
+4. Para armar el instalador sin firmar: `npm run dist:win` (queda en `release/`). Desde Linux, sin wine: `npm run dist:win:dir` y después `makensis build/installer.nsi`.
+
+El instalador no trae Claude Code adentro: usa el que instalaste con el instalador oficial.
 
 En la app, el menú **IA → Conectar la IA…** muestra si está conectada y deja elegir entre tu cuenta de Claude Code o una API key.
 

@@ -10,7 +10,8 @@
     "start": "electron .",
     "check": "node scripts/check.mjs",
     "dist:win": "electron-builder --win nsis",
-    "dist:mac": "electron-builder --mac dmg zip"
+    "dist:mac": "electron-builder --mac dmg zip",
+    "dist:win:dir": "electron-builder --win dir --x64"
   },
   "dependencies": {
     "@anthropic-ai/claude-agent-sdk": "0.3.350",
@@ -25,11 +26,36 @@
   "build": {
     "appId": "com.genesis.campus.desktop",
     "productName": "Genesis Campus",
-    "directories": { "output": "release" },
-    "files": ["src/**/*", "package.json"],
-    "asarUnpack": ["node_modules/@anthropic-ai/claude-agent-sdk-*/**"],
-    "win": { "target": "nsis" },
-    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true },
-    "mac": { "target": ["dmg", "zip"], "category": "public.app-category.education" }
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "src/**/*",
+      "package.json",
+      "!node_modules/@anthropic-ai/claude-agent-sdk-*/**"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "Genesis-Campus-Setup-${version}.${ext}"
+    },
+    "mac": {
+      "target": [
+        "dmg",
+        "zip"
+      ],
+      "category": "public.app-category.education"
+    }
   }
 }
