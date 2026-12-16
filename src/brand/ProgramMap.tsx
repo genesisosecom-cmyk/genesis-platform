@@ -64,7 +64,7 @@ export default function ProgramMap({
   const target = (i: number): Cam => {
     if (i < 0 || !galaxy.mods[i]) return { lx: 0, ly: 0, lz: 0, yaw: 0.35, pitch: 0.95, zoom: 1 };
     const m = galaxy.mods[i];
-    return { lx: m.x, ly: m.y, lz: m.z, yaw: m.a + 0.35, pitch: 0.42, zoom: 4.2 };
+    return { lx: m.x, ly: m.y, lz: m.z, yaw: m.a + 0.35, pitch: 0.42, zoom: typeof window !== 'undefined' && window.innerWidth < 600 ? 6.4 : 4.2 };
   };
 
   if (!cam.current) {
@@ -156,7 +156,8 @@ export default function ProgramMap({
       // Módulos y sus clases
       const H: Hit[] = [];
       const near = Math.min(1, Math.max(0, (zoom - 2.2) / 1.6));
-      ctx.font = `500 ${w < 500 ? 11 : 13}px Geist, "DM Sans", system-ui, sans-serif`;
+      ctx.font = `500 ${w < 500 ? 10 : 11}px Geist, "DM Sans", system-ui, sans-serif`;
+      const taken: { x: number; y: number; w: number; h: number }[] = [];
       modules.forEach((m, i) => {
         const mp = galaxy.mods[i];
         const q = P(mp);
@@ -166,10 +167,13 @@ export default function ProgramMap({
         const isNow = current?.moduleId === m.id;
         // Clases orbitando
         const Lc = m.lessons.length;
+        // Disco tipo girasol en el plano de la galaxia: los puntos quedan parejos con 5 o con 30 clases.
+        const discR = 0.05 + Math.min(0.17, Math.sqrt(Lc) * 0.032);
+        const spin = t * 0.00005;
         m.lessons.forEach((l, li) => {
-          const ring = 0.05 + (li % 3) * 0.022 + Math.floor(li / 3) * 0.012;
-          const a = (li / Math.max(1, Lc)) * TAU + t * 0.00012 * (1 + (li % 3) * 0.3);
-          const lp = { x: mp.x + Math.cos(a) * ring, y: mp.y + Math.sin(a) * ring * 0.35, z: mp.z + Math.sin(a) * ring };
+          const ring = discR * (0.28 + 0.72 * Math.sqrt((li + 0.5) / Math.max(1, Lc)));
+          const a = li * 2.39996 + spin;
+          const lp = { x: mp.x + Math.cos(a) * ring, y: mp.y, z: mp.z + Math.sin(a) * ring };
           const lq = P(lp);
           if (!lq) return;
           const ld = isCompleted(m.id, l.id), ln = current?.moduleId === m.id && current.lessonId === l.id;
@@ -194,12 +198,17 @@ export default function ProgramMap({
             ctx.beginPath(); ctx.arc(lq.x, lq.y, 5 + kk * 18, 0, TAU); ctx.stroke();
           }
           if (sel && near > 0) {
-            ctx.globalCompositeOperation = 'source-over';
-            ctx.globalAlpha = near * 0.95;
-            ctx.textAlign = lq.x >= q.x ? 'left' : 'right';
-            ctx.fillStyle = ld ? '#7fdcaa' : ln ? '#ff8a45' : '#f3ece6';
-            const label = `${pad(li + 1)}  ${l.title.length > 34 ? l.title.slice(0, 33) + '…' : l.title}`;
-            ctx.fillText(w < 500 ? pad(li + 1) : label, lq.x + (lq.x >= q.x ? 12 : -12), lq.y + 4);
+            // Solo el número, y solo si no pisa a otro. El nombre sale al pasar el mouse y en la lista de abajo.
+            const tx = lq.x, ty = lq.y - Math.max(9, s * 0.6) - 3;
+            const box = { x: tx - 11, y: ty - 10, w: 22, h: 13 };
+            if (!taken.some((r) => box.x < r.x + r.w && r.x < box.x + box.w && box.y < r.y + r.h && r.y < box.y + box.h)) {
+              taken.push(box);
+              ctx.globalCompositeOperation = 'source-over';
+              ctx.globalAlpha = near * 0.9;
+              ctx.textAlign = 'center';
+              ctx.fillStyle = ld ? '#7fdcaa' : ln ? '#ff8a45' : 'rgba(243,236,230,0.75)';
+              ctx.fillText(pad(li + 1), tx, ty);
+            }
           }
           H.push({ kind: 'lesson', mod: i, les: li, x: lq.x, y: lq.y, r: Math.max(9, s) });
         });

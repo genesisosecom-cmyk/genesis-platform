@@ -2246,15 +2246,18 @@ a.card:hover, button.card:hover { border-color: rgba(255, 255, 255, 0.14); }
 /* Cerebro de Genesis IA */
 .brain { position: absolute; inset: 0; }
 .brain__fx { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+.brain__media {
+  position: absolute; left: 50%; top: 45%; width: 70%; aspect-ratio: 4 / 3; pointer-events: none;
+  transform: translate(-50%, -50%); animation: brain-float 9s ease-in-out infinite; mix-blend-mode: screen;
+}
 .brain__img {
-  position: absolute; left: 50%; top: 47%; width: min(88%, 156vh * 0.56); aspect-ratio: 1344 / 752; height: auto;
-  transform: translate(-50%, -50%); mix-blend-mode: screen; pointer-events: none;
-  -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 70%, transparent 100%); mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 70%, transparent 100%);
-  animation: brain-float 9s ease-in-out infinite, brain-glow 4.5s ease-in-out infinite;
+  display: block; width: 100%; height: 100%; object-fit: cover;
+  -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 66%, transparent 100%); mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 66%, transparent 100%);
+  animation: brain-glow 4.5s ease-in-out infinite;
 }
 @keyframes brain-float { 50% { translate: 0 -10px; } }
 @keyframes brain-glow { 0%, 100% { filter: brightness(0.95) saturate(1); } 50% { filter: brightness(1.15) saturate(1.1) drop-shadow(0 0 24px rgba(255, 106, 26, 0.35)); } }
-@media (prefers-reduced-motion: reduce) { .brain__img { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .brain__img, .brain__media { animation: none; } }
 .trail__count { white-space: nowrap; }
 .htab .topbar__short { display: none; }
 @media (max-width: 720px) {
@@ -2291,3 +2294,20 @@ a.card:hover, button.card:hover { border-color: rgba(255, 255, 255, 0.14); }
 }
 .ads__go { flex: none; }
 .ads__note { font-size: 14px; color: var(--muted); margin: 0 0 12px; }
+
+/* Genesis IA, página propia */
+.iap { position: relative; }
+.iap::before {
+  content: ''; position: absolute; inset: -40px 0 auto; height: 720px; z-index: -1; pointer-events: none;
+  background: radial-gradient(ellipse 60% 60% at 50% 30%, rgba(255, 106, 26, 0.16), transparent 70%);
+}
+.iap__back { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 14px; text-decoration: none; padding: 6px 0; }
+.iap__back:hover { color: var(--text); }
+.iap .ia { max-width: 1160px; }
+.iap .ia__stage { height: clamp(440px, 74vh, 780px); margin-top: -8px; }
+.iap .ia__chip { left: calc(50% + cos(var(--a)) * 45%); top: calc(47% + sin(var(--a)) * 43%); }
+.iap .ia__hero { margin-top: -24px; }
+@media (max-width: 720px) {
+  .iap .ia__stage { height: 440px; margin: 0 -16px; }
+  .iap .ia__chip { left: calc(50% + cos(var(--a)) * 40%); top: calc(47% + sin(var(--a)) * 40%); }
+}

@@ -1,10 +1,10 @@
 import { useEffect, useRef } from 'react';
-import { animate, fitCanvas, glowSprite, proj, rot, seeded } from './canvas';
+import { animate, fitCanvas, glowSprite, proj, reducedMotion, rot, seeded } from './canvas';
 
 const TAU = Math.PI * 2;
 
 /** Una capa de efectos sobre el cerebro: la órbita (atrás o adelante), destellos y el barrido de luz. */
-function useLayer(ref: React.RefObject<HTMLCanvasElement>, front: boolean) {
+function useLayer(ref: React.RefObject<HTMLCanvasElement>, front: boolean, media?: React.RefObject<HTMLElement>) {
   useEffect(() => {
     const cv = ref.current!;
     const sp = glowSprite();
@@ -14,9 +14,15 @@ function useLayer(ref: React.RefObject<HTMLCanvasElement>, front: boolean) {
       const { ctx, w, h } = fitCanvas(cv);
       if (!w || !h) return;
       ctx.clearRect(0, 0, w, h);
-      const cx = w / 2, cy = h * 0.47;
-      const BW = Math.min(w * 0.44, h * 0.78), BH = BW * 0.56; // medio ancho y medio alto del cerebro en pantalla
-      const R = BW * 1.18;
+      const cx = w / 2, cy = h * 0.45;
+      // Medio ancho y medio alto del cerebro en pantalla. La órbita (R) nunca pasa del 46 % del ancho: no se corta.
+      const BW = Math.min(w * 0.3, h * 0.5), BH = BW * 0.56;
+      const R = BW * 1.42;
+      const el = media?.current;
+      if (el) {
+        const px = `${Math.round(BW * 2.6)}px`;
+        if (el.style.width !== px) el.style.width = px;
+      }
       const tilt = 0.32;
       // Órbita
       ctx.globalCompositeOperation = 'source-over';
@@ -89,19 +95,30 @@ function useLayer(ref: React.RefObject<HTMLCanvasElement>, front: boolean) {
       ctx.globalAlpha = 1;
       ctx.globalCompositeOperation = 'source-over';
     });
-  }, [ref, front]);
+  }, [ref, front, media]);
 }
 
 /** El cerebro de Genesis: el holograma, con órbita, destellos y un barrido de luz. */
 export default function GenesisBrain({ className = '' }: { className?: string }) {
   const back = useRef<HTMLCanvasElement>(null);
   const front = useRef<HTMLCanvasElement>(null);
-  useLayer(back, false);
+  const media = useRef<HTMLDivElement>(null);
+  useLayer(back, false, media);
   useLayer(front, true);
+  const still = reducedMotion();
   return (
     <div className={`brain ${className}`} aria-hidden="true">
       <canvas ref={back} className="brain__fx" />
-      <img src="/brand/cerebro.webp" alt="" className="brain__img" />
+      <div ref={media} className="brain__media">
+        {still ? (
+          <img src="/brand/cerebro.webp" alt="" className="brain__img" />
+        ) : (
+          <video className="brain__img" poster="/brand/cerebro.webp" autoPlay muted loop playsInline preload="auto">
+            <source src="/brand/cerebro.webm" type="video/webm" />
+            <source src="/brand/cerebro.mp4" type="video/mp4" />
+          </video>
+        )}
+      </div>
       <canvas ref={front} className="brain__fx" />
     </div>
   );

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { useProgress } from '../progress/ProgressContext';
 import { useResume } from '../progress/useResume';
@@ -12,7 +12,6 @@ import GenesisOrb from '../brand/GenesisOrb';
 import ProgramMap from '../brand/ProgramMap';
 import ModuleCover from '../brand/ModuleCover';
 import ToolboxView from '../brand/ToolboxView';
-import IaSection from '../brand/IaSection';
 import AdsLibraryPage from './AdsLibraryPage';
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -22,7 +21,7 @@ const TABS = [
   { k: 'baul', label: 'Herramientas', short: 'Baúl' },
   { k: 'anuncios', label: 'Anuncios', short: 'Anuncios' },
 ] as const;
-type Tab = (typeof TABS)[number]['k'] | 'ia';
+type Tab = (typeof TABS)[number]['k'];
 
 export default function HubPage() {
   const { profile, isAdmin } = useAuth();
@@ -46,6 +45,7 @@ export default function HubPage() {
   }, [resume?.module.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const focusModule = modules.find((m) => m.id === focus) ?? null;
 
+  if (params.get('vista') === 'ia') return <Navigate to="/ia" replace />;
   return (
     <div className="fade-in home">
       <header className="home__hero">
@@ -94,9 +94,9 @@ export default function HubPage() {
               <span className="topbar__short">{short}</span>
             </button>
           ))}
-          <button type="button" role="tab" id="tab-ia" aria-selected={tab === 'ia'} aria-controls="home-panel" className={`htab htab--ia${tab === 'ia' ? ' is-on' : ''}`} onClick={() => setTab('ia')}>
+          <Link to="/ia" className="htab htab--ia">
             <GenesisOrb size={22} tone="white" /> Genesis IA
-          </button>
+          </Link>
         </div>
       </nav>
 
@@ -167,7 +167,6 @@ export default function HubPage() {
 
         {tab === 'baul' && <ToolboxView />}
         {tab === 'anuncios' && <AdsLibraryPage embedded />}
-        {tab === 'ia' && <IaSection />}
       </div>
     </div>
   );
