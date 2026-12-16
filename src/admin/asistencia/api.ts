@@ -22,6 +22,7 @@ export interface AttendanceRow {
   minutes: number | null;
   joins: number | null;
   first_join: string | null;
+  last_leave: string | null;
   /** email | cita | otro_ciclo | manual; null = no cruzó con ningún lead. */
   matched_by: 'email' | 'cita' | 'otro_ciclo' | 'manual' | null;
   excluded: boolean;
@@ -46,6 +47,8 @@ export interface AttendanceUpload {
   rows_in_file: number | null;
   uploaded_at: string;
   uploaded_by: string | null;
+  /** Duración de la clase elegida a mano (si no, la de Zoom). */
+  class_minutes: number | null;
 }
 
 export const fetchAttendanceReport = async (launchId: string) =>
