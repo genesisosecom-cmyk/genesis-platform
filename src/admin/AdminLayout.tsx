@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom';
 import { Link, NavLink, useLocation, useNavigate, useOutlet } from 'react-router-dom';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { useAuth } from '../auth/AuthContext';
+import { CAMPUS_URL } from '../config';
 import { LeadSoundToggle } from '../components/NewLeadSound';
 import { FunnelMenu, useFunnels } from '../funnels/FunnelContext';
 import type { Funnel } from '../lib/types';
@@ -252,10 +253,12 @@ export default function AdminLayout() {
         </nav>
 
         <div className="rail__bottom">
-          <Link to="/" className="rail__item" title={expanded ? undefined : 'Ir al campus'}>
-            <Grid width={18} height={18} />
-            <span className="rail__label">Ir al campus</span>
-          </Link>
+          {CAMPUS_URL && (
+            <a href={CAMPUS_URL} className="rail__item" title={expanded ? undefined : 'Ir al campus'}>
+              <Grid width={18} height={18} />
+              <span className="rail__label">Ir al campus</span>
+            </a>
+          )}
           <div className="rail__me">
             <button type="button" className="rail__item rail__avatar-btn" onClick={() => setMenu((m) => !m)} aria-haspopup="menu" aria-expanded={menu} title={profile?.email}>
               <span className="rail__avatar">{initial}</span>

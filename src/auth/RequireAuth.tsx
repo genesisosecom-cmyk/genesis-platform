@@ -3,10 +3,12 @@ import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from './AuthContext';
 import FullScreenMessage from '../components/FullScreenMessage';
 import ChangeTempPasswordPage from '../pages/ChangeTempPasswordPage';
+import { ADMIN_URL, CAMPUS_URL } from '../config';
 
-type Area = 'admin' | 'campus' | 'sdr' | 'closer' | 'sops';
+/** `team`: cualquiera del equipo (admin, SDR o closer). Es la puerta de la app de admin. */
+type Area = 'admin' | 'campus' | 'sdr' | 'closer' | 'sops' | 'team';
 
-/** Inicio de cada usuario del equipo de ventas (no ve el campus). */
+/** Inicio de cada usuario del equipo de ventas dentro de la app de admin. */
 export function useTeamHome() {
   const { isSdr, isCloser } = useAuth();
   return isSdr ? '/sdr' : isCloser ? '/closer' : null;
@@ -23,26 +25,50 @@ export default function RequireAuth({ children, area }: { children: ReactNode; a
     return (
       <FullScreenMessage
         title="Acceso desactivado"
-        text="Tu cuenta no tiene acceso al campus en este momento. Escribinos si creés que es un error."
+        text="Tu cuenta no tiene acceso en este momento. Escribinos si creés que es un error."
         action={{ label: 'Cerrar sesión', onClick: logout }}
       />
     );
   }
   if (profile.must_change_password) return <ChangeTempPasswordPage />;
 
-  if (area === 'admin' && !isAdmin) return <Navigate to="/" replace />;
+  // App de admin: solo el equipo. Un alumno que entra acá ve a dónde ir y nada más.
+  if (area === 'team' && !isAdmin && !isSdr && !isCloser) {
+    return (
+      <FullScreenMessage
+        title="Esta parte es solo para el equipo"
+        text="Tu acceso es al campus."
+        action={
+          CAMPUS_URL
+            ? { label: 'Ir al campus', onClick: () => window.location.assign(CAMPUS_URL) }
+            : { label: 'Cerrar sesión', onClick: logout }
+        }
+      />
+    );
+  }
+
+  if (area === 'admin' && !isAdmin) return <Navigate to={teamHome ?? '/'} replace />;
   if (area === 'sdr' && !isSdr && !isAdmin) return <Navigate to="/" replace />;
   if (area === 'closer' && !isCloser && !isAdmin) return <Navigate to="/" replace />;
   // Los SOPs del negocio son para el equipo, no para los alumnos.
   if (area === 'sops' && !isAdmin && !isSdr && !isCloser) return <Navigate to="/" replace />;
-  // SDRs y closers ven solo su panel.
+
+  // Campus: SDRs y closers trabajan en la app de admin, no en el campus.
   if (area === 'campus' && isTeamOnly) {
-    if (teamHome) return <Navigate to={teamHome} replace />;
+    const working = isSdr || isCloser;
     return (
       <FullScreenMessage
-        title="Sin acceso"
-        text="Tu usuario del equipo de ventas está dado de baja. Escribile al administrador si creés que es un error."
-        action={{ label: 'Cerrar sesión', onClick: logout }}
+        title={working ? 'Tu trabajo está en la app del equipo' : 'Sin acceso'}
+        text={
+          working
+            ? 'Tus leads, tus llamadas y los SOPs están en la app del equipo.'
+            : 'Tu usuario del equipo de ventas está dado de baja. Escribile al administrador si creés que es un error.'
+        }
+        action={
+          working && ADMIN_URL
+            ? { label: 'Ir a la app del equipo', onClick: () => window.location.assign(ADMIN_URL) }
+            : { label: 'Cerrar sesión', onClick: logout }
+        }
       />
     );
   }

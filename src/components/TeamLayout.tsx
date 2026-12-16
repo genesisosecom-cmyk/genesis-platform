@@ -1,0 +1,57 @@
+import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { useAuth } from '../auth/AuthContext';
+import { useTeamHome } from '../auth/RequireAuth';
+import { Logout } from './Icons';
+import { LeadSoundToggle } from './NewLeadSound';
+
+/** Barra de la app de admin para SDRs y closers (y admins que entran a sus paneles o a los SOPs). */
+export default function TeamLayout() {
+  const { profile, isAdmin, isSdr, isCloser, logout } = useAuth();
+  const teamHome = useTeamHome();
+  const navigate = useNavigate();
+
+  const handleLogout = async () => {
+    await logout();
+    navigate('/login', { replace: true });
+  };
+
+  return (
+    <div className="shell">
+      <header className="topbar">
+        <Link to={isAdmin ? '/admin' : teamHome ?? '/'} className="brand">Genesis</Link>
+        <nav className="topbar__nav">
+          {isSdr && (
+            <NavLink to="/sdr" className="topbar__link">
+              Leads
+            </NavLink>
+          )}
+          {isCloser && (
+            <NavLink to="/closer" className="topbar__link">
+              Calls
+            </NavLink>
+          )}
+          <NavLink to="/sops" className="topbar__link">
+            SOPs
+          </NavLink>
+          {isAdmin && (
+            <NavLink to="/admin" className="topbar__link topbar__link--admin">
+              Admin
+            </NavLink>
+          )}
+        </nav>
+        <div className="topbar__user">
+          <LeadSoundToggle />
+          <span className="avatar" title={profile?.email}>
+            {(profile?.full_name || profile?.email || '?').charAt(0).toUpperCase()}
+          </span>
+          <button className="icon-btn" onClick={handleLogout} aria-label="Cerrar sesión" title="Cerrar sesión">
+            <Logout />
+          </button>
+        </div>
+      </header>
+      <main className="page">
+        <Outlet />
+      </main>
+    </div>
+  );
+}
