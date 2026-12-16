@@ -251,7 +251,7 @@ Deno.serve(async (req) => {
         return json(payload);
       }
 
-      const key = `brand:v2:${id}`;
+      const key = `brand:v3:${id}`;
       const used = await usedOf('brand');
       const hit = await cached(key, TTL_BRAND);
       if (hit) {
