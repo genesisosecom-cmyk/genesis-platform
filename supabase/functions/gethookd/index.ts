@@ -13,7 +13,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 const API = 'https://app.gethookd.ai/api/v1';
 const KEY = (Deno.env.get('GETHOOKD_API_KEY') ?? '').trim();
 const LIMIT = 12;
-const DAILY = 20;
+const DAILY = 40; // cada anuncio cuesta 0,01 crédito: una búsqueda de 12 sale 0,12
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -39,21 +39,26 @@ const daysSince = (d: unknown) => {
 };
 
 /** Lleva cada anuncio de GetHookd a una forma fija para el campus (los nombres de campo varían). */
+// Campos tal como los devuelve GetHookd (verificado con una búsqueda real, 16/12/2026):
+// id, title, body, hook, landing_page, start_date, days_active, display_format, countries[],
+// primary_image_url, brand.name, media[].type y media[].thumbnail_url. Se dejan nombres alternativos por si cambian.
+const FORMATS: Record<string, string> = { video: 'Video', image: 'Estático', carousel: 'Carrusel', dco: 'Varias versiones', dpa: 'Catálogo' };
 function normalize(a: Raw) {
   const media = (pick(a, 'media', 'creatives', 'assets') as Raw[] | undefined)?.[0];
   const days = Number(pick(a, 'days_active', 'days_running', 'running_days', 'active_days')) || daysSince(pick(a, 'start_date', 'started_at', 'first_seen', 'created_at'));
-  const copy = str(pick(a, 'hook', 'headline', 'title', 'body', 'ad_copy', 'text', 'copy'));
+  const copy = str(pick(a, 'hook', 'title', 'headline', 'body', 'ad_copy', 'text', 'copy')).replace(/\s+/g, ' ').trim();
+  const kind = str(pick(media, 'type') ?? pick(a, 'asset_type', 'display_format', 'format', 'media_type')).toLowerCase();
   return {
     id: str(pick(a, 'id', 'ad_id')),
     brand: str(pick(a, 'brand.name', 'brand_name', 'page_name', 'advertiser.name', 'advertiser_name')) || 'Marca',
     hook: copy.length > 140 ? copy.slice(0, 139) + '…' : copy,
-    format: str(pick(a, 'format', 'display_format', 'media_type', 'type')),
-    market: str(pick(a, 'country', 'countries.0', 'market')),
+    format: FORMATS[kind] ?? kind,
+    market: str(pick(a, 'countries.0', 'country', 'market')),
     niche: str(pick(a, 'niche', 'category', 'niches.0')),
     days: days ?? null,
-    thumb: str(pick(a, 'thumbnail_url', 'thumbnail', 'image_url', 'preview_url', 'media.0.thumbnail_url') ?? pick(media, 'thumbnail_url', 'thumbnail', 'url')),
-    video: str(pick(a, 'video_url', 'media.0.video_url') ?? pick(media, 'video_url')),
-    link: str(pick(a, 'landing_page_url', 'link_url', 'landing_url', 'url')),
+    thumb: str(pick(a, 'primary_image_url', 'thumbnail_url', 'image_url', 'preview_url') ?? pick(media, 'thumbnail_url', 'resized_url', 'url')),
+    video: str(pick(a, 'video_url') ?? (kind === 'video' ? pick(media, 'download_url') : undefined)),
+    link: str(pick(a, 'landing_page', 'landing_page_url', 'link_url', 'landing_url')),
   };
 }
 
