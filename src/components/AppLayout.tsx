@@ -5,10 +5,10 @@ import { Logout } from './Icons';
 import { LeadSoundToggle } from './NewLeadSound';
 
 export const SECTIONS = [
-  { to: '/avance', label: 'Tu avance' },
-  { to: '/modulos', label: 'Módulos' },
-  { to: '/herramientas', label: 'Baúl de herramientas' },
-  { to: '/tienda', label: 'Mi tienda' },
+  { to: '/avance', label: 'Tu avance', short: 'Avance' },
+  { to: '/modulos', label: 'Módulos', short: 'Módulos' },
+  { to: '/herramientas', label: 'Baúl de herramientas', short: 'Baúl' },
+  { to: '/tienda', label: 'Mi tienda', short: 'Tienda' },
 ];
 
 export default function AppLayout() {
@@ -29,7 +29,8 @@ export default function AppLayout() {
           {!isTeamOnly &&
             SECTIONS.map((s) => (
               <NavLink key={s.to} to={s.to} className="topbar__link">
-                {s.label}
+                <span className="topbar__long">{s.label}</span>
+                <span className="topbar__short">{s.short}</span>
               </NavLink>
             ))}
           {isSdr && (

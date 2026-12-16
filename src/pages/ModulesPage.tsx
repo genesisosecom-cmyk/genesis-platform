@@ -4,10 +4,12 @@ import { useContent } from '../content/ContentContext';
 import { useProgress } from '../progress/ProgressContext';
 import ProgressBar from '../components/ProgressBar';
 import { Check } from '../components/Icons';
+import { useResume } from '../progress/useResume';
 
 export default function ModulesPage() {
   const { moduleProgress } = useProgress();
   const { modules: MODULES, loading } = useContent();
+  const current = useResume()?.module.id;
   return (
     <div className="fade-in">
       <header className="page__header">
@@ -20,10 +22,14 @@ export default function ModulesPage() {
         {MODULES.map((m) => {
           const p = moduleProgress(m);
           return (
-            <Link key={m.id} to={`/modulos/${m.id}`} className="glass module-card">
+            <Link key={m.id} to={`/modulos/${m.id}`} className={`glass module-card${m.id === current ? ' is-current' : ''}`}>
               <div className="module-card__top">
                 <span className="module-card__num">{String(m.number).padStart(2, '0')}</span>
-                {p.percent === 100 && <span className="badge"><Check width={14} height={14} /> Completo</span>}
+                {p.percent === 100 ? (
+                  <span className="badge badge--good"><Check width={14} height={14} /> Completo</span>
+                ) : m.id === current ? (
+                  <span className="badge">En curso</span>
+                ) : null}
               </div>
               <h2 className="module-card__title">{m.title}</h2>
               <p className="muted">{m.subtitle}</p>

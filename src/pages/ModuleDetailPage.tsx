@@ -130,7 +130,7 @@ export default function ModuleDetailPage() {
               <Link className="btn btn--ghost btn--lg lp-next" to={`/modulos/${module.id}/${next.id}`}>
                 <span className="lp-next__label">
                   <small>Siguiente</small>
-                  {next.title}
+                  <span className="lp-next__title">{next.title}</span>
                 </span>
                 <ArrowRight width={16} height={16} />
               </Link>
@@ -138,7 +138,7 @@ export default function ModuleDetailPage() {
               <Link className="btn btn--ghost btn--lg lp-next" to={`/modulos/${nextModule.id}`}>
                 <span className="lp-next__label">
                   <small>Siguiente módulo</small>
-                  {nextModule.title}
+                  <span className="lp-next__title">{nextModule.title}</span>
                 </span>
                 <ArrowRight width={16} height={16} />
               </Link>

@@ -5,10 +5,11 @@ import { useContent } from '../content/ContentContext';
 import ProgressRing from '../components/ProgressRing';
 import ProgressBar from '../components/ProgressBar';
 import { ArrowRight, Play } from '../components/Icons';
+import { useResume } from '../progress/useResume';
 
 export default function ProgressPage() {
-  const { overallPercent, completedCount, lastWatched, moduleProgress, isCompleted } = useProgress();
-  const { modules: MODULES, totalLessons: TOTAL_LESSONS, findModule } = useContent();
+  const { overallPercent, completedCount, moduleProgress, isCompleted } = useProgress();
+  const { modules: MODULES, totalLessons: TOTAL_LESSONS } = useContent();
 
   const minutesDone = MODULES.reduce(
     (sum, m) => sum + m.lessons.filter((l) => isCompleted(m.id, l.id)).reduce((s, l) => s + l.duration, 0),
@@ -16,17 +17,7 @@ export default function ProgressPage() {
   );
   const modulesDone = MODULES.filter((m) => m.lessons.length > 0 && moduleProgress(m).percent === 100).length;
 
-  // Siguiente lección: la última vista o la primera sin completar.
-  const resume = (() => {
-    const m = findModule(lastWatched?.moduleId);
-    const l = m?.lessons.find((x) => x.id === lastWatched?.lessonId);
-    if (m && l && !isCompleted(m.id, l.id)) return { module: m, lesson: l };
-    for (const mod of MODULES) {
-      const next = mod.lessons.find((x) => !isCompleted(mod.id, x.id));
-      if (next) return { module: mod, lesson: next };
-    }
-    return null;
-  })();
+  const resume = useResume();
 
   return (
     <div className="fade-in">
@@ -45,7 +36,7 @@ export default function ProgressPage() {
           <div className="glass stat"><span className="stat__value">{formatMinutes(minutesDone)}</span><span className="eyebrow">Tiempo visto</span></div>
           {resume ? (
             <Link to={`/modulos/${resume.module.id}/${resume.lesson.id}`} className="glass stat stat--cta">
-              <span className="eyebrow">Continuar · Módulo {resume.module.number}</span>
+              <span className="eyebrow">Seguí donde quedaste · Módulo {String(resume.module.number).padStart(2, '0')}</span>
               <span className="stat__resume"><Play width={16} height={16} /> {resume.lesson.title}</span>
             </Link>
           ) : (

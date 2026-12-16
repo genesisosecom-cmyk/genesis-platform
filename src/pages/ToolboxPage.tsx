@@ -3,6 +3,12 @@ import { useContent } from '../content/ContentContext';
 import { openFileOrLink } from '../content/files';
 import { External } from '../components/Icons';
 
+const Download = () => (
+  <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M12 4v11M7 10l5 5 5-5M5 20h14" />
+  </svg>
+);
+
 const ALL = 'Todas';
 
 export default function ToolboxPage() {
@@ -40,13 +46,14 @@ export default function ToolboxPage() {
       <div className="grid">
         {tools.map((t) => (
           <button key={t.id} type="button" onClick={() => openFileOrLink(t)} className="glass tool-card tool-card--btn">
-            <div className="tool-card__top">
-              <span className="badge badge--soft">{t.type}</span>
-              <span className="tool-card__ext">{t.filePath ? 'Descargar' : <External width={16} height={16} />}</span>
-            </div>
             <h2 className="tool-card__title">{t.name}</h2>
-            <p className="muted">{t.description}</p>
-            <span className="eyebrow">{t.category}</span>
+            {t.description && <p className="muted">{t.description}</p>}
+            <span className="tool-card__foot">
+              <span>{t.category}</span>
+              <span className="tool-card__action">
+                {t.filePath ? <>Descargar <Download /></> : <>Abrir <External width={16} height={16} /></>}
+              </span>
+            </span>
           </button>
         ))}
         {!loading && !tools.length && <p className="muted">{TOOLS.length ? 'No hay herramientas que coincidan con tu búsqueda.' : 'Todavía no hay herramientas publicadas.'}</p>}
