@@ -23,7 +23,7 @@ export default function ModulesPage() {
         {MODULES.map((m) => {
           const p = moduleProgress(m);
           return (
-            <Link key={m.id} to={`/modulos/${m.id}`} className={`glass module-card${m.id === current ? ' is-current' : ''}`}>
+            <Link key={m.id} to={`/modulos/${m.id}`} className={`glass spot module-card${m.id === current ? ' is-current' : ''}`}>
               <div className="module-card__media">
                 <ModuleCover id={m.id} number={m.number} coverUrl={m.coverUrl} />
                 <span className="module-card__num">{String(m.number).padStart(2, '0')}</span>

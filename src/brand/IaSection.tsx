@@ -1,10 +1,12 @@
-import GenesisOrb from '../brand/GenesisOrb';
+import GenesisBrain from './GenesisBrain';
+import GenesisOrb from './GenesisOrb';
+
+const TOPICS = ['Producto', 'Marca', 'Copy', 'Creativos', 'Métricas', 'Escala', 'Suscripciones', 'Email', 'Operaciones'];
 
 const EXAMPLES = [
   'Gasté USD 230 en un conjunto y el costo por compra me da justo con mi margen. ¿Lo escalo?',
   'Tengo buen CTR pero casi nadie agrega al carrito. ¿Dónde está la fuga?',
   'Armame tres ángulos para una suscripción de colágeno.',
-  '¿Qué le mando al suscriptor antes del segundo cobro para que no se dé de baja?',
 ];
 
 const FEATURES = [
@@ -13,28 +15,30 @@ const FEATURES = [
   { title: 'Responde con el método', text: 'Cada respuesta sale de las más de 700 fichas del programa, las mismas de las clases.' },
 ];
 
-/** Vista previa de Genesis IA: todavía no responde. */
-export default function IaPage() {
+/** Genesis IA: el cerebro del método. Vista previa, todavía no responde. */
+export default function IaSection() {
   return (
-    <div className="fade-in ia">
+    <div className="ia">
+      <div className="ia__stage">
+        <GenesisBrain className="ia__brain" />
+        {TOPICS.map((t, i) => (
+          <span key={t} className="ia__chip" style={{ ['--i' as string]: i }}>{t}</span>
+        ))}
+      </div>
       <header className="ia__hero">
-        <GenesisOrb size={168} className="ia__orb" />
-        <span className="badge badge--soon">Próximamente</span>
-        <h1 className="ia__title">Genesis IA</h1>
-        <p className="ia__lead">Preguntale al método como le preguntarías a tu mentor. Incluida para alumnos de Genesis Lite y Genesis OS.</p>
+        <span className="ia__badge"><GenesisOrb size={18} /> Próximamente</span>
+        <h2 className="ia__title">Genesis IA</h2>
+        <p className="ia__lead">El cerebro del método, con más de 700 fichas. Preguntale como le preguntarías a tu mentor. Incluida para alumnos de Genesis Lite y Genesis OS.</p>
       </header>
-
       <section className="ia__features">
         {FEATURES.map((f) => (
-          <div key={f.title} className="glass ia__feature">
-            <h2 className="ia__feature-title">{f.title}</h2>
+          <div key={f.title} className="card ia__feature">
+            <h3 className="ia__feature-title">{f.title}</h3>
             <p className="muted">{f.text}</p>
           </div>
         ))}
       </section>
-
-      <section className="glass ia__chat" aria-label="Vista previa del chat">
-        <span className="eyebrow">Lo que vas a poder preguntarle</span>
+      <section className="card ia__chat" aria-label="Vista previa del chat">
         <ul className="ia__examples">
           {EXAMPLES.map((q) => <li key={q} className="ia__bubble">{q}</li>)}
         </ul>

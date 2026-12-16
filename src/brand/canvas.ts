@@ -71,3 +71,16 @@ export function animate(cv: HTMLCanvasElement, draw: (t: number) => void, opts: 
     ro.disconnect();
   };
 }
+
+/** Un punto 3D rotado (yaw sobre Y, pitch sobre X) y proyectado con perspectiva. */
+export type V3 = { x: number; y: number; z: number };
+export function rot(p: V3, yaw: number, pitch: number): V3 {
+  const cy = Math.cos(yaw), sy = Math.sin(yaw);
+  const x = p.x * cy + p.z * sy, z1 = -p.x * sy + p.z * cy;
+  const cp = Math.cos(pitch), spn = Math.sin(pitch);
+  return { x, y: p.y * cp - z1 * spn, z: p.y * spn + z1 * cp };
+}
+export function proj(p: V3, cx: number, cy: number, R: number, f = 3.2) {
+  const s = f / (f + p.z);
+  return { x: cx + p.x * R * s, y: cy + p.y * R * s, s, z: p.z };
+}

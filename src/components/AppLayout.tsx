@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { useTeamHome } from '../auth/RequireAuth';
@@ -17,6 +18,19 @@ export default function AppLayout() {
   const teamHome = useTeamHome();
   const navigate = useNavigate();
 
+  // Luz que sigue al mouse sobre las tarjetas con la clase "spot".
+  useEffect(() => {
+    const onMove = (e: PointerEvent) => {
+      const el = (e.target as HTMLElement)?.closest?.('.spot') as HTMLElement | null;
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      el.style.setProperty('--mx', `${e.clientX - r.left}px`);
+      el.style.setProperty('--my', `${e.clientY - r.top}px`);
+    };
+    window.addEventListener('pointermove', onMove, { passive: true });
+    return () => window.removeEventListener('pointermove', onMove);
+  }, []);
+
   const handleLogout = async () => {
     await logout();
     navigate('/login', { replace: true });
@@ -25,7 +39,7 @@ export default function AppLayout() {
   return (
     <div className="shell">
       <header className="topbar">
-        <Link to={isTeamOnly && teamHome ? teamHome : '/'} className="brand"><GenesisOrb size={26} /> Genesis</Link>
+        <Link to={isTeamOnly && teamHome ? teamHome : '/'} className="brand"><GenesisOrb size={30} /> <span className="brand__word">Campus</span></Link>
         <nav className="topbar__nav">
           {!isTeamOnly &&
             SECTIONS.map((s) => (

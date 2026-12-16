@@ -1,150 +1,167 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { useProgress } from '../progress/ProgressContext';
 import { useResume } from '../progress/useResume';
 import { useContent } from '../content/ContentContext';
-import { ArrowRight, Chart, Layers, Play, Store, Vault } from '../components/Icons';
-import ProgressBar from '../components/ProgressBar';
+import { ArrowRight, Check } from '../components/Icons';
 import { useAsync } from '../lib/useAsync';
 import { fetchMyOnboarding } from '../onboarding/api';
+import { formatMinutes, moduleDuration } from '../data/content';
 import GenesisOrb from '../brand/GenesisOrb';
 import ProgramMap from '../brand/ProgramMap';
 import ModuleCover from '../brand/ModuleCover';
+import ToolboxView from '../brand/ToolboxView';
+import IaSection from '../brand/IaSection';
+import AdsLibraryPage from './AdsLibraryPage';
 
 const pad = (n: number) => String(n).padStart(2, '0');
+const TABS = [
+  { k: 'recorrido', label: 'Recorrido', short: 'Recorrido' },
+  { k: 'modulos', label: 'Módulos', short: 'Módulos' },
+  { k: 'baul', label: 'Herramientas', short: 'Baúl' },
+  { k: 'anuncios', label: 'Anuncios', short: 'Anuncios' },
+] as const;
+type Tab = (typeof TABS)[number]['k'] | 'ia';
 
 export default function HubPage() {
   const { profile, isAdmin } = useAuth();
   const { data: onboarding, loading: onbLoading } = useAsync(() => (profile && !isAdmin ? fetchMyOnboarding(profile.id) : Promise.resolve(null)), [profile?.id, isAdmin]);
   const showOnboarding = !isAdmin && !onbLoading && !onboarding?.completed_at;
   const { overallPercent, completedCount, moduleProgress, isCompleted } = useProgress();
-  const [tab, setTab] = useState<'mapa' | 'modulos' | 'campus'>('mapa');
-  const { modules, tools, totalLessons, loading } = useContent();
+  const { modules, totalLessons, loading } = useContent();
   const resume = useResume();
   const firstName = profile?.full_name.split(' ')[0] || '';
-  const resumeProgress = resume ? moduleProgress(resume.module) : null;
-
-  // Una sola acción primaria: el onboarding si falta; si no, la clase para seguir.
-  const resumeIsPrimary = !showOnboarding;
-
-  const rows = [
-    { to: '/avance', title: 'Tu avance', meta: `${completedCount} de ${totalLessons} clases vistas`, value: `${overallPercent} %`, Icon: Chart },
-    { to: '/modulos', title: 'Módulos', meta: 'Contenido grabado, a tu ritmo', value: `${modules.length}`, Icon: Layers },
-    { to: '/herramientas', title: 'Baúl de herramientas', meta: 'Plantillas, recursos y software', value: `${tools.length}`, Icon: Vault },
-    { to: '/tienda', title: 'Mi tienda', meta: 'Tus ventas de Shopify en el campus', value: '', Icon: Store },
-  ];
+  const [params, setParams] = useSearchParams();
+  const tab = (params.get('vista') as Tab) || 'recorrido';
+  const setTab = (k: Tab) => setParams(k === 'recorrido' ? {} : { vista: k }, { replace: true });
+  const [focus, setFocus] = useState<string | null>(null);
+  useEffect(() => { if (!focus && resume) setFocus(resume.module.id); }, [resume?.module.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const focusModule = modules.find((m) => m.id === focus) ?? modules[0];
 
   return (
-    <div className="fade-in">
-      <header className="home__header home__header--hero">
-        <div>
-          <span className="eyebrow">Campus Genesis</span>
-          <h1 className="home__title">Hola de nuevo{firstName && <>, <span className="home__name">{firstName}</span></>}</h1>
-          {totalLessons > 0 && (
-            <p className="home__lead">
-              Llevás <strong>{overallPercent} %</strong> del programa · {completedCount} de {totalLessons} clases
-            </p>
-          )}
-        </div>
-        <GenesisOrb size={132} className="home__orb" />
+    <div className="fade-in home">
+      <header className="home__hero">
+        <h1 className="home__title">Hola de nuevo{firstName && <>, <span className="home__name">{firstName}</span></>}</h1>
       </header>
 
       {showOnboarding && (
-        <Link to="/onboarding" className="glass onb-banner">
-          <div className="onb-banner__text">
-            <span className="eyebrow">Primer paso</span>
-            <span className="onb-banner__title">{onboarding ? 'Terminá tu formulario de onboarding' : 'Completá tu formulario de onboarding'}</span>
-            <span className="muted">Con esto el equipo conoce tu punto de partida y arma tu plan. Tu avance se guarda solo.</span>
+        <Link to="/onboarding" className="card spot resume resume--now">
+          <div className="resume__body">
+            <span className="resume__kicker">Primer paso</span>
+            <h2 className="resume__title">{onboarding ? 'Terminá tu formulario de onboarding' : 'Completá tu formulario de onboarding'}</h2>
+            <p className="resume__sub">Con esto el equipo conoce tu punto de partida y arma tu plan. Tu avance se guarda solo.</p>
           </div>
-          <span className="btn btn--primary">{onboarding ? 'Continuar' : 'Empezar'} <ArrowRight width={16} height={16} /></span>
+          <span className="btn btn--primary btn--round">{onboarding ? 'Continuar' : 'Empezar'}</span>
         </Link>
       )}
 
-      {resume && resumeProgress ? (
-        <Link to={`/modulos/${resume.module.id}/${resume.lesson.id}`} className={`glass resume${resumeIsPrimary ? ' resume--now' : ''}`}>
+      {resume ? (
+        <Link to={`/modulos/${resume.module.id}/${resume.lesson.id}`} className={`card spot resume${showOnboarding ? '' : ' resume--now'}`}>
           <div className="resume__body">
-            <span className="eyebrow">Seguí donde quedaste · Módulo {pad(resume.module.number)}</span>
+            <span className="resume__kicker">Retomá donde quedaste</span>
             <h2 className="resume__title">{resume.lesson.title}</h2>
-            <div className="resume__meta">
-              <span>{resume.module.title}</span>
-              <span>Clase {resume.index + 1} de {resume.module.lessons.length}</span>
-              {resume.lesson.duration > 0 && <span>{resume.lesson.duration} min</span>}
-            </div>
-            <ProgressBar percent={resumeProgress.percent} />
+            <p className="resume__sub">M{resume.module.number} · {resume.module.title}</p>
+            <div className="resume__bar"><span style={{ width: `${overallPercent}%` }} /></div>
+            <p className="resume__meta">{completedCount} de {totalLessons} clases completadas · {overallPercent} %</p>
           </div>
-          <span className={`btn ${resumeIsPrimary ? 'btn--primary' : 'btn--ghost'}`}>
-            <Play width={16} height={16} /> Ver la clase
-          </span>
+          <span className={`btn btn--round ${showOnboarding ? 'btn--ghost' : 'btn--primary'}`}>Retomar</span>
         </Link>
       ) : (
-        !loading &&
-        totalLessons > 0 && (
-          <div className="glass resume">
+        !loading && totalLessons > 0 && (
+          <div className="card resume">
             <div className="resume__body">
-              <span className="eyebrow">Programa completo</span>
+              <span className="resume__kicker">Programa completo</span>
               <h2 className="resume__title">Viste todas las clases publicadas.</h2>
-              <p className="muted">Cuando subamos una clase nueva, te aparece acá.</p>
+              <p className="resume__sub">Cuando subamos una clase nueva, te aparece acá.</p>
             </div>
           </div>
         )
       )}
 
-      <div className="hometabs">
-        <div className="hometabs__tabs" role="tablist" aria-label="Vistas del campus">
-          {([['mapa', 'Mapa'], ['modulos', 'Módulos'], ['campus', 'Tu campus']] as const).map(([k, label]) => (
-            <button key={k} type="button" role="tab" id={`tab-${k}`} aria-selected={tab === k} aria-controls={`panel-${k}`} className={`pill${tab === k ? ' is-on' : ''}`} onClick={() => setTab(k)}>
-              {label}
+      <nav className="htabs" aria-label="Vistas del campus">
+        <div className="htabs__bar" role="tablist">
+          {TABS.map(({ k, label, short }) => (
+            <button key={k} type="button" role="tab" id={`tab-${k}`} aria-selected={tab === k} aria-controls="home-panel" className={`htab${tab === k ? ' is-on' : ''}`} onClick={() => setTab(k)}>
+              <span className="topbar__long">{label}</span>
+              <span className="topbar__short">{short}</span>
             </button>
           ))}
+          <button type="button" role="tab" id="tab-ia" aria-selected={tab === 'ia'} aria-controls="home-panel" className={`htab htab--ia${tab === 'ia' ? ' is-on' : ''}`} onClick={() => setTab('ia')}>
+            <GenesisOrb size={22} /> Genesis IA
+          </button>
         </div>
-        <div className="hometabs__links">
-          <Link to="/anuncios" className="pill">Anuncios <span className="pill__tag">Vista previa</span></Link>
-          <Link to="/ia" className="pill pill--ia">
-            <GenesisOrb size={18} /> Genesis IA <span className="pill__tag">Próximamente</span>
-          </Link>
-        </div>
+      </nav>
+
+      <div id="home-panel" role="tabpanel" aria-labelledby={`tab-${tab}`} className="home__panel">
+        {tab === 'recorrido' && (
+          <section className="trail">
+            <div className="trail__head">
+              <p>El recorrido del programa, módulo por módulo</p>
+              <span className="trail__count"><strong>{completedCount}</strong> / {totalLessons}</span>
+            </div>
+            <div className="trail__bar"><span style={{ width: `${overallPercent}%` }} /></div>
+            <div className="trail__chips">
+              {modules.map((m) => {
+                const p = moduleProgress(m);
+                return (
+                  <button key={m.id} type="button" aria-pressed={focusModule?.id === m.id} className={`stage${focusModule?.id === m.id ? ' is-on' : ''}${p.percent === 100 ? ' is-done' : ''}`} onClick={() => setFocus(m.id)}>
+                    <span className="stage__n">{p.percent === 100 ? <Check width={12} height={12} /> : pad(m.number)}</span>
+                    {m.title}
+                  </button>
+                );
+              })}
+            </div>
+            <ProgramMap modules={modules} isCompleted={isCompleted} current={resume ? { moduleId: resume.module.id, lessonId: resume.lesson.id } : undefined} focus={focusModule?.id} onFocus={setFocus} />
+            {focusModule && (
+              <div className="card stage-panel">
+                <ModuleCover id={focusModule.id} number={focusModule.number} coverUrl={focusModule.coverUrl} className="stage-panel__cover" />
+                <div className="stage-panel__body">
+                  <span className="resume__kicker">Módulo {pad(focusModule.number)} · {focusModule.lessons.length} clases · {formatMinutes(moduleDuration(focusModule))}</span>
+                  <h3 className="stage-panel__title">{focusModule.title}</h3>
+                  {focusModule.subtitle && <p className="resume__sub">{focusModule.subtitle}</p>}
+                  <ol className="stage-panel__list">
+                    {focusModule.lessons.map((l, i) => {
+                      const done = isCompleted(focusModule.id, l.id);
+                      const now = resume?.lesson.id === l.id && resume.module.id === focusModule.id;
+                      return (
+                        <li key={l.id}>
+                          <Link to={`/modulos/${focusModule.id}/${l.id}`} className={`stage-lesson${done ? ' is-done' : ''}${now ? ' is-now' : ''}`}>
+                            <span className="stage-lesson__n">{done ? <Check width={12} height={12} /> : pad(i + 1)}</span>
+                            <span className="stage-lesson__t">{l.title}</span>
+                            <span className="stage-lesson__d">{l.duration ? `${l.duration} min` : ''}</span>
+                          </Link>
+                        </li>
+                      );
+                    })}
+                  </ol>
+                  <Link to={`/modulos/${focusModule.id}`} className="stage-panel__more">Abrir el módulo <ArrowRight width={14} height={14} /></Link>
+                </div>
+              </div>
+            )}
+          </section>
+        )}
+
+        {tab === 'modulos' && (
+          <section className="home__covers">
+            {modules.map((m) => {
+              const p = moduleProgress(m);
+              return (
+                <Link key={m.id} to={`/modulos/${m.id}`} className={`card spot mini-cover${resume?.module.id === m.id ? ' is-current' : ''}`}>
+                  <ModuleCover id={m.id} number={m.number} coverUrl={m.coverUrl} />
+                  <span className="mini-cover__num">Módulo {pad(m.number)}</span>
+                  <span className="mini-cover__title">{m.title}</span>
+                  <span className="mini-cover__pct">{p.percent} %</span>
+                </Link>
+              );
+            })}
+          </section>
+        )}
+
+        {tab === 'baul' && <ToolboxView />}
+        {tab === 'anuncios' && <AdsLibraryPage embedded />}
+        {tab === 'ia' && <IaSection />}
       </div>
-
-      {tab === 'mapa' && (
-        <section id="panel-mapa" role="tabpanel" aria-labelledby="tab-mapa" className="glass home__map">
-          <ProgramMap modules={modules} isCompleted={isCompleted} current={resume ? { moduleId: resume.module.id, lessonId: resume.lesson.id } : undefined} />
-        </section>
-      )}
-
-      {tab === 'modulos' && (
-        <section id="panel-modulos" role="tabpanel" aria-labelledby="tab-modulos" className="home__covers">
-          {modules.map((m) => {
-            const p = moduleProgress(m);
-            return (
-              <Link key={m.id} to={`/modulos/${m.id}`} className={`glass mini-cover${resume?.module.id === m.id ? ' is-current' : ''}`}>
-                <ModuleCover id={m.id} number={m.number} coverUrl={m.coverUrl} />
-                <span className="mini-cover__num">Módulo {pad(m.number)}</span>
-                <span className="mini-cover__title">{m.title}</span>
-                <span className="mini-cover__pct">{p.percent} %</span>
-              </Link>
-            );
-          })}
-        </section>
-      )}
-
-      {tab === 'campus' && (
-      <section id="panel-campus" role="tabpanel" aria-labelledby="tab-campus" className="home__sections">
-        <div className="list">
-          {rows.map(({ to, title, meta, value, Icon }) => (
-            <Link key={to} to={to} className="glass home-row">
-              <span className="home-row__icon" aria-hidden="true"><Icon width={20} height={20} /></span>
-              <span>
-                <span className="home-row__title">{title}</span>
-                <span className="home-row__meta" style={{ display: 'block' }}>{meta}</span>
-              </span>
-              <span className="home-row__value">{value}</span>
-              <ArrowRight width={18} height={18} className="row__arrow" />
-            </Link>
-          ))}
-        </div>
-      </section>
-      )}
     </div>
   );
 }

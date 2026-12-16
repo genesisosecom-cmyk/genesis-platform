@@ -41,7 +41,7 @@ function Thumb({ ad }: { ad: Ad }) {
 }
 
 /** Vista previa de la biblioteca de anuncios (GetHookd adentro del campus). */
-export default function AdsLibraryPage() {
+export default function AdsLibraryPage({ embedded = false }: { embedded?: boolean }) {
   const [q, setQ] = useState('');
   const [format, setFormat] = useState('Todos');
   const [market, setMarket] = useState('Todos');
@@ -56,13 +56,10 @@ export default function AdsLibraryPage() {
   const toggle = (id: number) => setSaved((prev) => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
 
   return (
-    <div className="fade-in">
-      <header className="page__header">
-        <div className="ads__eyebrow">
-          <span className="eyebrow">Biblioteca de anuncios</span>
-          <span className="badge badge--soon">Vista previa · datos de ejemplo</span>
-        </div>
-        <h1 className="page__title">Anuncios que están escalando</h1>
+    <div className={embedded ? '' : 'fade-in'}>
+      <header className={`page__header page__header--center${embedded ? ' page__header--embedded' : ''}`}>
+        <span className="badge badge--soon">Vista previa · datos de ejemplo</span>
+        {embedded ? <h2 className="page__title page__title--sm">Anuncios que están escalando</h2> : <h1 className="page__title">Anuncios que están escalando</h1>}
         <p className="page__lead">Buscá por producto, nicho o marca y filtrá por días activo: un anuncio que lleva meses prendido es uno que alguien sigue pagando porque le deja plata.</p>
       </header>
 
@@ -87,14 +84,14 @@ export default function AdsLibraryPage() {
       <p className="ads__count muted">{list.length} {list.length === 1 ? 'anuncio' : 'anuncios'} · ordenados por días activo</p>
 
       {list.length === 0 ? (
-        <div className="glass ads__empty">
+        <div className="card ads__empty">
           <p>No hay anuncios con esos filtros.</p>
           <button type="button" className="btn btn--ghost" onClick={() => { setQ(''); setFormat('Todos'); setMarket('Todos'); setMinDays(0); }}>Limpiar filtros</button>
         </div>
       ) : (
         <div className="ads__grid">
           {list.map((ad) => (
-            <article key={ad.id} className="glass ad-card">
+            <article key={ad.id} className="card spot ad-card">
               <Thumb ad={ad} />
               <div className="ad-card__body">
                 <div className="ad-card__row">
