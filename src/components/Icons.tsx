@@ -66,6 +66,9 @@ export const Bars = (p: P) => (
 export const Team = (p: P) => (
   <svg {...base} {...p}><circle cx="9" cy="8" r="3" /><path d="M3.5 19a5.5 5.5 0 0111 0M16 5.2a3 3 0 010 5.6M17.5 14.5a5.5 5.5 0 013 4.5" /></svg>
 );
+export const UserCheck = (p: P) => (
+  <svg {...base} {...p}><circle cx="9" cy="8" r="3" /><path d="M3.5 19a5.5 5.5 0 0111 0M15.5 12.5l2 2 4-4.5" /></svg>
+);
 export const Sliders = (p: P) => (
   <svg {...base} {...p}><path d="M5 4v6M5 14v6M12 4v3M12 11v9M19 4v9M19 17v3M3 12h4M10 9h4M17 15h4" /></svg>
 );

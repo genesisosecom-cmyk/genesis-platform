@@ -32,6 +32,7 @@ import {
   Team,
   Trend,
   User,
+  UserCheck,
   Wallet,
   Wrench,
 } from '../components/Icons';
@@ -66,6 +67,8 @@ const GROUPS: { title: string; items: Item[] }[] = [
       { to: '/admin/leads', label: 'Leads', icon: Target },
       // Citas del calendario prioritario de GHL, con el checklist del equipo.
       { to: '/admin/agendas', label: 'Agendas', icon: Calendar },
+      // Quién vino a la clase (lista de Zoom) y quién no, cruzado con las agendas.
+      { to: '/admin/asistencia', label: 'Asistencia', icon: UserCheck, kinds: ['webinar'] },
       // Banco de llamadas: grabaciones de Fathom.
       { to: '/admin/llamadas', label: 'Llamadas', icon: Play },
       // Métricas de landing, VSL, tests y ads: son del webinar.

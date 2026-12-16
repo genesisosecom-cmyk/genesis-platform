@@ -29,6 +29,7 @@ import ToolsAdminPage from './admin/ToolsAdminPage';
 import FinancePage from './admin/finance/FinancePage';
 import LeadsPage from './admin/leads/LeadsPage';
 import AgendasPage from './admin/agendas/AgendasPage';
+import AsistenciaPage from './admin/asistencia/AsistenciaPage';
 import CallsPage from './admin/calls/CallsPage';
 import CallDetailPage from './admin/calls/CallDetailPage';
 import AdminLeadPage from './admin/leads/AdminLeadPage';
@@ -120,6 +121,7 @@ export default function App() {
           <Route path="finanzas" element={<FinancePage />} />
           <Route path="leads" element={<LeadsPage />} />
           <Route path="agendas" element={<AgendasPage />} />
+          <Route path="asistencia" element={<AsistenciaPage />} />
           <Route path="llamadas" element={<CallsPage />} />
           <Route path="llamadas/:callId" element={<CallDetailPage />} />
           <Route path="leads/:leadLaunchId" element={<AdminLeadPage />} />
