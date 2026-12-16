@@ -43,15 +43,61 @@ function guardCampusUrl(win, url) {
   }
 }
 
+const isMac = process.platform === 'darwin';
+const icon = path.join(here, 'assets', isMac ? 'icon.png' : 'icon.ico');
+const BG = '#090705';
+// Barra de título propia: en Windows los botones de minimizar, maximizar y
+// cerrar quedan arriba a la derecha sobre el fondo del campus; en Mac, los
+// semáforos arriba a la izquierda.
+const TITLE_BAR = 36;
+const frame = isMac
+  ? { titleBarStyle: 'hiddenInset' }
+  : { titleBarStyle: 'hidden', titleBarOverlay: { color: 'rgba(0, 0, 0, 0)', symbolColor: '#f3ece6', height: TITLE_BAR } };
+
+/** Lo que se le agrega al campus adentro de la app. */
+const CAMPUS_CSS = `
+.topbar { -webkit-app-region: drag; }
+.topbar a, .topbar button, .topbar input, .topbar select, .topbar .avatar { -webkit-app-region: no-drag; }
+${isMac ? '.topbar { padding-left: calc(clamp(16px, 4vw, 48px) + 72px) !important; }' : '.topbar { padding-right: calc(clamp(16px, 4vw, 48px) + 144px) !important; }'}
+/* Sin topbar (login, cambio de clave): una franja arriba para mover la ventana. */
+html:not(:has(.topbar)) body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; height: ${TITLE_BAR}px; -webkit-app-region: drag; z-index: 2147483000; }
+/* El dashboard de admin y los SOPs del equipo no van en la app. */
+.topbar__nav a[href="/admin"], .topbar__nav a[href="/sops"] { display: none !important; }
+.gd-ia-btn { position: relative; }
+.gd-ia-btn .gd-dot { position: absolute; top: 6px; right: 6px; width: 7px; height: 7px; border-radius: 50%; background: var(--muted, #a8a09a); }
+.gd-ia-btn.is-on { color: var(--text, #f3ece6); }
+.gd-ia-btn.is-on .gd-dot { background: var(--good, #7fdcaa); }
+`;
+
+/** Atajos que antes daba el menú. */
+function shortcuts(win) {
+  win.webContents.on('before-input-event', (event, input) => {
+    if (input.type !== 'keyDown') return;
+    const mod = isMac ? input.meta : input.control;
+    if (input.key === 'F5' || (mod && input.key.toLowerCase() === 'r')) {
+      event.preventDefault();
+      win.webContents.reload();
+    } else if (mod && input.shift && input.key.toLowerCase() === 'i') {
+      event.preventDefault();
+      win.webContents.toggleDevTools();
+    }
+  });
+}
+
 function createCampusWindow() {
   const win = new BrowserWindow({
     width: 1360,
     height: 880,
     minWidth: 960,
     minHeight: 640,
-    title: 'Genesis Campus',
-    backgroundColor: '#0b0b0f',
+    title: 'Genesis',
+    icon,
+    backgroundColor: BG,
+    ...frame,
     webPreferences: secure,
+  });
+  win.webContents.on('dom-ready', () => {
+    if (isCampus(win.webContents.getURL())) win.webContents.insertCSS(CAMPUS_CSS);
   });
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (url.startsWith('https://') || url.startsWith('mailto:')) shell.openExternal(url);
@@ -66,41 +112,48 @@ function createCampusWindow() {
   // El campus es una SPA: los cambios de ruta no disparan will-navigate.
   win.webContents.on('did-navigate', (_e, url) => guardCampusUrl(win, url));
   win.webContents.on('did-navigate-in-page', (_e, url) => guardCampusUrl(win, url));
+  shortcuts(win);
   win.loadURL(CAMPUS_URL);
   return win;
+}
+
+/** Le avisa al campus que cambió la conexión de la IA. */
+function notifyIaChanged() {
+  if (campusWindow && !campusWindow.isDestroyed()) campusWindow.webContents.send('genesis:ia:changed');
 }
 
 function openSettings() {
   if (settingsWindow && !settingsWindow.isDestroyed()) return settingsWindow.focus();
   settingsWindow = new BrowserWindow({
-    width: 560,
-    height: 640,
+    width: 520,
+    height: 740,
     resizable: false,
+    minimizable: false,
+    maximizable: false,
     title: 'Conectar la IA',
+    icon,
     parent: campusWindow ?? undefined,
-    backgroundColor: '#0b0b0f',
+    modal: !isMac,
+    backgroundColor: BG,
+    ...(isMac ? { titleBarStyle: 'hiddenInset' } : { titleBarStyle: 'hidden', titleBarOverlay: { color: 'rgba(0, 0, 0, 0)', symbolColor: '#f3ece6', height: TITLE_BAR } }),
     webPreferences: secure,
   });
-  settingsWindow.setMenuBarVisibility(false);
+  settingsWindow.on('closed', notifyIaChanged);
   settingsWindow.loadFile(path.join(here, 'settings', 'index.html'));
 }
 
 function buildMenu() {
-  const template = [
-    ...(process.platform === 'darwin' ? [{ role: 'appMenu' }] : []),
-    {
-      label: 'IA',
-      submenu: [
-        { label: 'Conectar la IA…', click: openSettings },
-        { type: 'separator' },
-        { label: 'Volver al inicio del campus', click: () => campusWindow?.loadURL(CAMPUS_URL) },
-      ],
-    },
-    { role: 'editMenu' },
-    { role: 'viewMenu' },
-    { role: 'windowMenu' },
-  ];
-  Menu.setApplicationMenu(Menu.buildFromTemplate(template));
+  // En Windows sin barra de menú (IA, Edit, View, Window). En Mac el menú va
+  // en la barra del sistema y hace falta para copiar y pegar.
+  if (!isMac) return Menu.setApplicationMenu(null);
+  Menu.setApplicationMenu(
+    Menu.buildFromTemplate([
+      { role: 'appMenu' },
+      { role: 'editMenu' },
+      { label: 'IA', submenu: [{ label: 'Conectar la IA…', click: openSettings }] },
+      { role: 'windowMenu' },
+    ]),
+  );
 }
 
 async function iaStatus() {
@@ -164,16 +217,19 @@ function registerIpc() {
   ipcMain.handle('genesis:settings:set-mode', (event, mode) => {
     if (!fromSettings(event)) throw new Error('No permitido');
     store.setMode(mode);
+    notifyIaChanged();
     return iaStatus();
   });
   ipcMain.handle('genesis:settings:save-key', (event, key) => {
     if (!fromSettings(event)) throw new Error('No permitido');
     store.saveApiKey(key);
+    notifyIaChanged();
     return iaStatus();
   });
   ipcMain.handle('genesis:settings:clear-key', (event) => {
     if (!fromSettings(event)) throw new Error('No permitido');
     store.clearApiKey();
+    notifyIaChanged();
     return iaStatus();
   });
   ipcMain.handle('genesis:settings:login', (event) => {
@@ -181,6 +237,8 @@ function registerIpc() {
     return openLoginTerminal();
   });
 }
+
+if (process.platform === 'win32') app.setAppUserModelId('com.genesis.campus.desktop');
 
 app.whenReady().then(() => {
   registerIpc();

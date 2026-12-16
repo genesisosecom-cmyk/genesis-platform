@@ -1,15 +1,20 @@
 const api = window.genesisDesktop.settings;
 const $ = (id) => document.getElementById(id);
+if (navigator.userAgent.includes('Mac')) document.body.classList.add('mac');
 
 function render(s) {
   $('card-cuenta').classList.toggle('active', s.mode === 'cuenta');
   $('card-key').classList.toggle('active', s.mode === 'apiKey');
+  $('use-cuenta').hidden = s.mode === 'cuenta';
+  const status = $('status');
+  status.classList.toggle('is-on', Boolean(s.connected));
+  status.classList.toggle('is-warn', !s.connected);
   let text;
-  if (!s.installed) text = '<span class="warn">No encontré Claude Code en esta compu.</span> Instalalo desde claude.com/claude-code y tocá "Revisar de nuevo".';
-  else if (s.connected) text = `<span class="ok">IA conectada</span> con ${s.mode === 'apiKey' ? 'tu API key' : 'tu cuenta de Claude Code'}.`;
-  else if (s.mode === 'apiKey') text = '<span class="warn">Falta guardar una API key.</span>';
-  else text = '<span class="warn">Claude Code no tiene una sesión iniciada.</span> Abrilo para iniciar sesión.';
-  $('status').innerHTML = text;
+  if (!s.installed) text = 'No encontré Claude Code en esta compu. Instalalo y tocá Revisar de nuevo.';
+  else if (s.connected) text = `IA conectada con ${s.mode === 'apiKey' ? 'tu API key' : 'tu cuenta de Claude Code'}`;
+  else if (s.mode === 'apiKey') text = 'Falta guardar una API key';
+  else text = 'Claude Code no tiene una sesión iniciada';
+  $('status-text').textContent = text;
   $('clear-key').disabled = !s.hasApiKey;
 }
 

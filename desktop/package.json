@@ -1,7 +1,7 @@
 {
   "name": "genesis-campus-desktop",
   "productName": "Genesis Campus",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "App de escritorio del campus Genesis (versión de testeo).",
   "type": "module",
@@ -43,7 +43,8 @@
           ]
         }
       ],
-      "signAndEditExecutable": false
+      "icon": "build/icon.ico",
+      "signAndEditExecutable": true
     },
     "nsis": {
       "oneClick": false,
@@ -55,7 +56,8 @@
         "dmg",
         "zip"
       ],
-      "category": "public.app-category.education"
+      "category": "public.app-category.education",
+      "icon": "build/icon.png"
     }
   }
 }
