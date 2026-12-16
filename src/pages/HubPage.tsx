@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { useProgress } from '../progress/ProgressContext';
@@ -35,9 +35,16 @@ export default function HubPage() {
   const [params, setParams] = useSearchParams();
   const tab = (params.get('vista') as Tab) || 'recorrido';
   const setTab = (k: Tab) => setParams(k === 'recorrido' ? {} : { vista: k }, { replace: true });
+  // Arranca en la galaxia entera y después viaja sola hasta el módulo en curso.
   const [focus, setFocus] = useState<string | null>(null);
-  useEffect(() => { if (!focus && resume) setFocus(resume.module.id); }, [resume?.module.id]); // eslint-disable-line react-hooks/exhaustive-deps
-  const focusModule = modules.find((m) => m.id === focus) ?? modules[0];
+  const intro = useRef(false);
+  useEffect(() => {
+    if (intro.current || !resume) return;
+    const id = resume.module.id;
+    const tm = window.setTimeout(() => { intro.current = true; setFocus((f) => f ?? id); }, 1200);
+    return () => window.clearTimeout(tm);
+  }, [resume?.module.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const focusModule = modules.find((m) => m.id === focus) ?? null;
 
   return (
     <div className="fade-in home">
@@ -88,7 +95,7 @@ export default function HubPage() {
             </button>
           ))}
           <button type="button" role="tab" id="tab-ia" aria-selected={tab === 'ia'} aria-controls="home-panel" className={`htab htab--ia${tab === 'ia' ? ' is-on' : ''}`} onClick={() => setTab('ia')}>
-            <GenesisOrb size={22} /> Genesis IA
+            <GenesisOrb size={22} tone="white" /> Genesis IA
           </button>
         </div>
       </nav>
@@ -96,16 +103,16 @@ export default function HubPage() {
       <div id="home-panel" role="tabpanel" aria-labelledby={`tab-${tab}`} className="home__panel">
         {tab === 'recorrido' && (
           <section className="trail">
-            <div className="trail__head">
-              <p>El recorrido del programa, módulo por módulo</p>
+            <p className="trail__head">El recorrido del programa, paso a paso</p>
+            <div className="trail__barrow">
+              <div className="trail__bar"><span style={{ width: `${overallPercent}%` }} /></div>
               <span className="trail__count"><strong>{completedCount}</strong> / {totalLessons}</span>
             </div>
-            <div className="trail__bar"><span style={{ width: `${overallPercent}%` }} /></div>
             <div className="trail__chips">
               {modules.map((m) => {
                 const p = moduleProgress(m);
                 return (
-                  <button key={m.id} type="button" aria-pressed={focusModule?.id === m.id} className={`stage${focusModule?.id === m.id ? ' is-on' : ''}${p.percent === 100 ? ' is-done' : ''}`} onClick={() => setFocus(m.id)}>
+                  <button key={m.id} type="button" aria-pressed={focusModule?.id === m.id} className={`stage${focusModule?.id === m.id ? ' is-on' : ''}${p.percent === 100 ? ' is-done' : ''}`} onClick={() => setFocus(focusModule?.id === m.id ? null : m.id)}>
                     <span className="stage__n">{p.percent === 100 ? <Check width={12} height={12} /> : pad(m.number)}</span>
                     {m.title}
                   </button>

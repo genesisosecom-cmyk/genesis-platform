@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { animate, fitCanvas, glowSprite } from './canvas';
 
 /** El orbe de Genesis: el anillo naranja del logo, con luz que lo recorre y un núcleo que respira. */
-export default function GenesisOrb({ size = 28, className = '', label }: { size?: number; className?: string; label?: string }) {
+export default function GenesisOrb({ size = 28, className = '', label, tone = 'orange' }: { size?: number; className?: string; label?: string; tone?: 'orange' | 'white' }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const cv = ref.current!;
@@ -30,12 +30,13 @@ export default function GenesisOrb({ size = 28, className = '', label }: { size?
       ctx.fill();
       // El anillo
       const ring = ctx.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
-      ring.addColorStop(0, '#ffb27a');
-      ring.addColorStop(0.5, '#ff6a1a');
-      ring.addColorStop(1, '#c8360b');
+      const white = tone === 'white';
+      ring.addColorStop(0, white ? '#ffffff' : '#ffb27a');
+      ring.addColorStop(0.5, white ? '#fff4ea' : '#ff6a1a');
+      ring.addColorStop(1, white ? '#ffd9bd' : '#c8360b');
       ctx.lineWidth = lw;
       ctx.strokeStyle = ring;
-      ctx.shadowColor = 'rgba(255,106,26,0.8)';
+      ctx.shadowColor = white ? 'rgba(255,240,225,0.9)' : 'rgba(255,106,26,0.8)';
       ctx.shadowBlur = R * 0.35;
       ctx.beginPath();
       ctx.arc(cx, cy, r, 0, Math.PI * 2);
@@ -62,7 +63,7 @@ export default function GenesisOrb({ size = 28, className = '', label }: { size?
       ctx.globalAlpha = 1;
       ctx.globalCompositeOperation = 'source-over';
     });
-  }, [size]);
+  }, [size, tone]);
   return (
     <canvas ref={ref} className={`orb ${className}`} style={{ width: size, height: size }} role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true} />
   );

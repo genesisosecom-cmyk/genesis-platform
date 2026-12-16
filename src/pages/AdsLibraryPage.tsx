@@ -1,5 +1,8 @@
 import { useMemo, useState } from 'react';
 import { seeded } from '../brand/canvas';
+import { supabase } from '../lib/supabase';
+
+type LiveAd = { id: string; brand: string; hook: string; format: string; market: string; niche: string; days: number | null; thumb: string; video: string; link: string };
 
 type Ad = { id: number; brand: string; niche: string; format: string; market: string; days: number; hook: string; ratio: '9:16' | '1:1' | '4:5' };
 
@@ -47,6 +50,27 @@ export default function AdsLibraryPage({ embedded = false }: { embedded?: boolea
   const [market, setMarket] = useState('Todos');
   const [minDays, setMinDays] = useState(0);
   const [saved, setSaved] = useState<Set<number>>(new Set());
+  // Búsqueda real en GetHookd (por la función del servidor). Sin clave configurada, quedan los ejemplos.
+  const [live, setLive] = useState<LiveAd[] | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState('');
+  const search = async () => {
+    const term = q.trim();
+    if (!term || busy) return;
+    setBusy(true);
+    setNote('');
+    const { data, error } = await supabase.functions.invoke('gethookd', { body: { query: term } });
+    setBusy(false);
+    if (error || !data) {
+      let msg = 'No se pudo buscar. Probá de nuevo.';
+      try { msg = (await (error as { context?: Response })?.context?.json())?.error ?? msg; } catch { /* sin detalle */ }
+      setNote(msg);
+      return;
+    }
+    if (data.configured === false) { setNote('La conexión con GetHookd todavía no está activa: estos son anuncios de ejemplo.'); return; }
+    setLive(data.ads as LiveAd[]);
+    setNote(typeof data.remaining_today === 'number' ? `Te quedan ${data.remaining_today} búsquedas hoy.` : '');
+  };
 
   const list = useMemo(() => {
     const s = q.trim().toLowerCase();
@@ -58,7 +82,7 @@ export default function AdsLibraryPage({ embedded = false }: { embedded?: boolea
   return (
     <div className={embedded ? '' : 'fade-in'}>
       <header className={`page__header page__header--center${embedded ? ' page__header--embedded' : ''}`}>
-        <span className="badge badge--soon">Vista previa · datos de ejemplo</span>
+        <span className="badge badge--soon">{live ? 'En vivo · GetHookd' : 'Vista previa · datos de ejemplo'}</span>
         {embedded ? <h2 className="page__title page__title--sm">Anuncios que están escalando</h2> : <h1 className="page__title">Anuncios que están escalando</h1>}
         <p className="page__lead">Buscá por producto, nicho o marca y filtrá por días activo: un anuncio que lleva meses prendido es uno que alguien sigue pagando porque le deja plata.</p>
       </header>
@@ -66,7 +90,8 @@ export default function AdsLibraryPage({ embedded = false }: { embedded?: boolea
       <div className="ads__bar">
         <label className="ads__search">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
-          <input className="ads__input" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Colágeno, magnesio, una marca…" aria-label="Buscar anuncios" />
+          <input className="ads__input" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && search()} placeholder="Colágeno, magnesio, una marca… y Enter" aria-label="Buscar anuncios" />
+          <button type="button" className="btn btn--ghost btn--sm ads__go" onClick={search} disabled={busy || !q.trim()}>{busy ? 'Buscando…' : 'Buscar'}</button>
         </label>
         <select className="field ads__select" value={market} onChange={(e) => setMarket(e.target.value)} aria-label="Mercado">
           {MARKETS.map((m) => <option key={m} value={m}>{m === 'Todos' ? 'Todos los mercados' : m}</option>)}
@@ -81,7 +106,33 @@ export default function AdsLibraryPage({ embedded = false }: { embedded?: boolea
         ))}
       </div>
 
-      <p className="ads__count muted">{list.length} {list.length === 1 ? 'anuncio' : 'anuncios'} · ordenados por días activo</p>
+      {note && <p className="ads__note">{note}</p>}
+
+      {live ? (
+        live.length === 0 ? (
+          <div className="card ads__empty"><p>GetHookd no encontró anuncios para “{q}”. Probá con otra palabra, mejor en inglés.</p></div>
+        ) : (
+          <div className="ads__grid">
+            {live.filter((ad) => ad.days == null || ad.days >= minDays).map((ad, i) => (
+              <article key={ad.id || i} className="card spot ad-card">
+                <div className="ad-card__thumb" style={ad.thumb ? { backgroundImage: `linear-gradient(180deg, rgba(0,0,0,0) 45%, rgba(0,0,0,.75)), url("${ad.thumb}")`, backgroundSize: 'cover', backgroundPosition: 'center' } : undefined}>
+                  {ad.hook && <span className="ad-card__hook">{ad.hook}</span>}
+                  {ad.video && <span className="ad-card__play" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg></span>}
+                </div>
+                <div className="ad-card__body">
+                  <div className="ad-card__row">
+                    <span className="ad-card__brand">{ad.brand}</span>
+                    {ad.days != null && <span className="ad-card__days">{ad.days} días</span>}
+                  </div>
+                  <span className="ad-card__meta">{[ad.niche, ad.format, ad.market].filter(Boolean).join(' · ')}</span>
+                  {ad.link && <a className="btn btn--ghost ad-card__save" href={ad.link} target="_blank" rel="noreferrer">Ver la página ↗</a>}
+                </div>
+              </article>
+            ))}
+          </div>
+        )
+      ) : (<>
+      <p className="ads__count muted">{list.length} {list.length === 1 ? 'anuncio' : 'anuncios'} de ejemplo · ordenados por días activo</p>
 
       {list.length === 0 ? (
         <div className="card ads__empty">
@@ -107,6 +158,7 @@ export default function AdsLibraryPage({ embedded = false }: { embedded?: boolea
           ))}
         </div>
       )}
+      </>)}
     </div>
   );
 }
