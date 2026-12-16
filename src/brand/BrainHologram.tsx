@@ -7,7 +7,7 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 
 /**
- * El cerebro de Genesis IA en 3D real: partículas sobre la superficie de un modelo del cerebro,
+ * El cerebro de Genesis AI en 3D real: partículas sobre la superficie de un modelo del cerebro,
  * sinapsis entre puntos cercanos, pulsos de luz que lo recorren y resplandor (bloom).
  * El último paso convierte el brillo en transparencia: se suma a la página como luz, sin recuadro.
  *

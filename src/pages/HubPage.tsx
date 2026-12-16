@@ -96,7 +96,7 @@ export default function HubPage() {
           ))}
           <Link to="/test-builder" className="htab htab--tb">Test Builder</Link>
           <Link to="/ia" className="htab htab--ia">
-            <GenesisOrb size={22} tone="white" /> Genesis IA
+            <GenesisOrb size={22} tone="white" /> Genesis AI
           </Link>
         </div>
       </nav>

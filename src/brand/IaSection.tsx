@@ -18,7 +18,7 @@ const FEATURES = [
 
 const THINK_MS = 4800;
 
-/** Genesis IA: el cerebro del método. Vista previa: al preguntar, el cerebro se enciende; todavía no responde. */
+/** Genesis AI: el cerebro del método. Vista previa: al preguntar, el cerebro se enciende; todavía no responde. */
 export default function IaSection() {
   const [q, setQ] = useState('');
   const [asked, setAsked] = useState<string | null>(null);
@@ -58,24 +58,24 @@ export default function IaSection() {
             {thinking ? (
               <p className="ia__live-status">Buscando en las fichas del método<span className="ia__dots" aria-hidden="true"><i /><i /><i /></span></p>
             ) : (
-              <p className="ia__live-status is-done">Genesis IA abre muy pronto. Cuando esté, esta pregunta se responde con las fichas del método.</p>
+              <p className="ia__live-status is-done">Genesis AI abre muy pronto. Cuando esté, esta pregunta se responde con las fichas del método.</p>
             )}
           </div>
         )}
       </div>
       <header className="ia__hero">
         <span className="ia__badge"><GenesisOrb size={18} /> Próximamente</span>
-        <h2 className="ia__title">Genesis IA</h2>
+        <h2 className="ia__title">Genesis AI</h2>
         <p className="ia__lead">El cerebro del método, con más de 700 fichas. Preguntale como le preguntarías a tu mentor. Incluida para alumnos de Genesis Lite y Genesis OS.</p>
       </header>
-      <section className="card ia__chat" aria-label="Preguntale a Genesis IA">
+      <section className="card ia__chat" aria-label="Preguntale a Genesis AI">
         <ul className="ia__examples">
           {EXAMPLES.map((e) => (
             <li key={e}><button type="button" className="ia__bubble" onClick={() => ask(e)} disabled={thinking}>{e}</button></li>
           ))}
         </ul>
         <form className="ia__input" onSubmit={(e) => { e.preventDefault(); ask(q); }}>
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Preguntale algo a Genesis IA" aria-label="Tu pregunta" maxLength={300} disabled={thinking} />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Preguntale algo a Genesis AI" aria-label="Tu pregunta" maxLength={300} disabled={thinking} />
           <button type="submit" className="ia__send" aria-label="Preguntar" disabled={thinking || !q.trim()}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
           </button>

@@ -1998,7 +1998,7 @@ td.cell-clip .cell-main { display: block; overflow: hidden; text-overflow: ellip
 
 /* ===================================================================
    Marca "bio" (premium): orbe, tarjetas con luz, inicio estilo campus
-   high ticket, recorrido en 3D, portadas, Genesis IA y baúl.
+   high ticket, recorrido en 3D, portadas, Genesis AI y baúl.
    =================================================================== */
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .orb { display: block; flex: none; }
@@ -2137,7 +2137,7 @@ a.card:hover, button.card:hover { border-color: rgba(255, 255, 255, 0.14); }
 .mini-cover__pct { right: 20px; bottom: 18px; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .mini-cover.is-current .mini-cover__num { color: var(--accent); }
 
-/* Genesis IA */
+/* Genesis AI */
 .ia { max-width: 920px; margin: 0 auto; }
 .ia__stage { position: relative; height: clamp(380px, 56vh, 540px); }
 .ia__brain { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
@@ -2253,7 +2253,7 @@ a.card:hover, button.card:hover { border-color: rgba(255, 255, 255, 0.14); }
   .module-card__media .cover, .mini-cover .cover { transition: none; }
 }
 
-/* Cerebro de Genesis IA */
+/* Cerebro de Genesis AI */
 .brain { position: absolute; inset: 0; }
 .brain__fx { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
 @keyframes brain-float { 50% { translate: 0 -10px; } }
@@ -2302,7 +2302,7 @@ a.card:hover, button.card:hover { border-color: rgba(255, 255, 255, 0.14); }
   mask-image: radial-gradient(ellipse 50% 50% at 50% 46%, #000 62%, transparent 100%);
 }
 .brain__holo canvas { display: block; width: 100% !important; height: 100% !important; }
-/* Genesis IA, página propia */
+/* Genesis AI, página propia */
 .iap { position: relative; }
 .iap::before {
   content: ''; position: absolute; inset: -40px 0 auto; height: 720px; z-index: -1; pointer-events: none;
