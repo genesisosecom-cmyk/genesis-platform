@@ -71,7 +71,7 @@ function useLayer(ref: React.RefObject<HTMLCanvasElement>, front: boolean, media
 }
 
 /** El cerebro de Genesis: el holograma, con órbita, destellos y un barrido de luz. */
-export default function GenesisBrain({ className = '' }: { className?: string }) {
+export default function GenesisBrain({ className = '', active = false }: { className?: string; active?: boolean }) {
   const back = useRef<HTMLCanvasElement>(null);
   const front = useRef<HTMLCanvasElement>(null);
   useLayer(back, false);
@@ -80,7 +80,7 @@ export default function GenesisBrain({ className = '' }: { className?: string })
     <div className={`brain ${className}`} aria-hidden="true">
       <canvas ref={back} className="brain__fx" />
       <Suspense fallback={null}>
-        <BrainHologram />
+        <BrainHologram active={active} />
       </Suspense>
       <canvas ref={front} className="brain__fx" />
     </div>
