@@ -173,7 +173,7 @@ export default function BrandScraper({ brandId, onPick }: { brandId: number | nu
         ) : <div className="card ex__empty"><p>No encontramos marcas con ese nombre. Probá con el dominio de la tienda.</p></div>
       )}
 
-      {loading && <div className="card bs__loading"><span className="bs__spinner" aria-hidden="true" />Armando el Funnel Hacking: anuncios, páginas y ofertas de la marca…</div>}
+      {loading && <div className="card bs__loading"><span className="bs__spinner" aria-hidden="true" />Armando el Funnel Hacking: anuncios, páginas y ofertas de la marca. Puede tardar hasta medio minuto la primera vez…</div>}
 
       {r && (
         <div className="bs__report">
