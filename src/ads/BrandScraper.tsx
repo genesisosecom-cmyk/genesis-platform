@@ -199,6 +199,7 @@ export default function BrandScraper({ brandId, onPick }: { brandId: number | nu
 
           <section className="bs__section">
             <h3 className="bs__h">Cómo vende</h3>
+            {!r.overview.analyzed && <p className="muted bs__lead">GetHookd todavía no analizó los anuncios de esta marca, así que por ahora solo se ven el rendimiento y los formatos. Los ángulos, ofertas, hooks y quién aparece se suman cuando los analice.</p>}
             <div className="bs__grid">
               {tiersTotal > 0 && (
                 <div className="bs__block">

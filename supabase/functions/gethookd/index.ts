@@ -238,7 +238,7 @@ Deno.serve(async (req) => {
         return json(payload);
       }
 
-      const key = `brand:${id}`;
+      const key = `brand:v2:${id}`;
       const used = await usedOf('brand');
       const hit = await cached(key, TTL_BRAND);
       if (hit) {
@@ -253,7 +253,14 @@ Deno.serve(async (req) => {
         hookd('/ads/overview', new URLSearchParams({ brand_id: String(id), top: '8' })).catch(() => ({} as Raw)),
         hookd(`/brands/${id}/landing-pages`, new URLSearchParams({ limit: String(FUNNELS) })),
       ]);
-      const b = (info.data ?? info) as Raw;
+      let b = (info.data ?? info) as Raw;
+      const scopeName = str(pick(overview, 'data.scope.brand.name'));
+      if (!str(pick(b, 'name')) && scopeName) {
+        // Si la ficha de la marca no vino, se busca por nombre (gratis) para sacar dominio y anuncios activos.
+        const found = await hookd('/brands', new URLSearchParams({ search: scopeName, limit: '12' })).catch(() => ({} as Raw));
+        const list = Array.isArray(found.data) ? (found.data as Raw[]) : [];
+        b = list.find((x) => num(x.id) === id) ?? b;
+      }
       const lmeta = (landings.meta ?? {}) as Raw;
       const sections = (pick(overview, 'data.sections') ?? {}) as Record<string, Raw[]>;
       const groups = (sec: string) =>
@@ -278,7 +285,7 @@ Deno.serve(async (req) => {
 
       const payload = {
         brand: {
-          id, name: str(pick(b, 'name')) || str(pick(lmeta, 'brand.name')) || 'Marca',
+          id, name: str(pick(b, 'name')) || scopeName || str(pick(lmeta, 'brand.name')) || 'Marca',
           logo: str(pick(b, 'logo_url', 'brand_logo_url')), domain: str(pick(b, 'advertised_domain')), active: num(pick(b, 'active_ads')),
           withLanding: num(lmeta.total_ads_with_landing_page), totalFunnels: num(lmeta.total),
         },
