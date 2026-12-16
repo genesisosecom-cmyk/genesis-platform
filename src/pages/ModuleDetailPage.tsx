@@ -119,7 +119,7 @@ export default function ModuleDetailPage() {
         </div>
 
         <div className="lp-actions">
-          <button className={`btn btn--lg ${done ? 'btn--done' : 'btn--primary'}`} onClick={() => toggleCompleted(module.id, lesson.id)}>
+          <button className={`btn btn--lg ${done ? 'btn--done' : 'btn--primary'}`} onClick={() => toggleCompleted(module.id, lesson.id)} aria-pressed={done}>
             <Check width={16} height={16} /> {done ? 'Completada' : 'Marcar como completada'}
           </button>
           <div className="lp-actions__nav">
@@ -127,7 +127,7 @@ export default function ModuleDetailPage() {
               <Link className="btn btn--ghost btn--lg" to={`/modulos/${module.id}/${prev.id}`}><ArrowLeft width={16} height={16} /> Anterior</Link>
             )}
             {next ? (
-              <Link className="btn btn--ghost btn--lg lp-next" to={`/modulos/${module.id}/${next.id}`}>
+              <Link className={`btn btn--lg lp-next ${done ? 'btn--primary' : 'btn--ghost'}`} to={`/modulos/${module.id}/${next.id}`}>
                 <span className="lp-next__label">
                   <small>Siguiente</small>
                   <span className="lp-next__title">{next.title}</span>
@@ -135,7 +135,7 @@ export default function ModuleDetailPage() {
                 <ArrowRight width={16} height={16} />
               </Link>
             ) : nextModule ? (
-              <Link className="btn btn--ghost btn--lg lp-next" to={`/modulos/${nextModule.id}`}>
+              <Link className={`btn btn--lg lp-next ${done ? 'btn--primary' : 'btn--ghost'}`} to={`/modulos/${nextModule.id}`}>
                 <span className="lp-next__label">
                   <small>Siguiente módulo</small>
                   <span className="lp-next__title">{nextModule.title}</span>

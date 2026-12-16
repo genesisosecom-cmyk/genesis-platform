@@ -282,7 +282,7 @@ export default function PublicFormPage() {
               <span aria-hidden>👉</span> {st.callout} {st.callout_highlight && <strong>{st.callout_highlight}</strong>}
             </p>
           )}
-          <OkRow label="Ok, entendido" onClick={() => setStage(0)} />
+          <OkRow label="Empezar" onClick={() => setStage(0)} />
         </div>
       </Shell>
     );

@@ -47,38 +47,56 @@ export default function LoginPage() {
     setInfo('');
   };
 
+  const isLogin = mode === 'login';
+
   return (
     <div className="login">
       <form className="login__card fade-in" onSubmit={onSubmit} noValidate>
-        <h1 className="login__brand">Genesis</h1>
-        <input
-          className="field"
-          type="email"
-          placeholder="Email"
-          autoComplete="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          autoFocus
-        />
-        {mode === 'login' && (
+        <span className="login__brand">Genesis</span>
+        <header className="login__head">
+          <h1 className="login__title">{isLogin ? 'Entrá al campus' : 'Recuperá tu contraseña'}</h1>
+          <p className="login__sub">
+            {isLogin ? 'Con el email y la contraseña que te pasó el equipo.' : 'Te mandamos un link para que elijas una nueva.'}
+          </p>
+        </header>
+        <label className="login__field">
+          <span>Email</span>
           <input
             className="field"
-            type="password"
-            placeholder="Contraseña"
-            autoComplete="current-password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            type="email"
+            placeholder="vos@email.com"
+            autoComplete="email"
+            inputMode="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            autoFocus
           />
+        </label>
+        {isLogin && (
+          <label className="login__field">
+            <span className="login__label-row">
+              Contraseña
+              <button type="button" className="login__link" onClick={switchMode}>¿La olvidaste?</button>
+            </span>
+            <input
+              className="field"
+              type="password"
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+          </label>
         )}
-        <p className={info ? 'login__info' : 'login__error'} role="alert">{error || info}</p>
-        <button className="login__submit" type="submit" disabled={loading} aria-label={mode === 'login' ? 'Ingresar' : 'Enviar link'}>
-          {loading ? <span className="spinner" /> : <ArrowRight width={26} height={26} />}
+        <p className={info ? 'login__info' : 'login__error'} role={error ? 'alert' : 'status'}>{error || info}</p>
+        <button className="btn btn--primary btn--lg login__submit" type="submit" disabled={loading}>
+          {loading ? <span className="spinner spinner--on-accent" /> : <>{isLogin ? 'Ingresar' : 'Enviar link'} <ArrowRight width={16} height={16} /></>}
         </button>
-        <button type="button" className="login__link" onClick={switchMode}>
-          {mode === 'login' ? '¿Olvidaste tu contraseña?' : 'Volver a ingresar'}
-        </button>
-        <a className="login__request" href={REQUEST_ACCESS_URL}>Solicitar acceso</a>
-        <span className="eyebrow login__note">Solo miembros con licencia</span>
+        {!isLogin && (
+          <button type="button" className="login__link login__back" onClick={switchMode}>Volver a ingresar</button>
+        )}
+        <p className="login__foot">
+          ¿Todavía no sos alumno? <a className="login__request" href={REQUEST_ACCESS_URL}>Solicitar acceso</a>
+        </p>
       </form>
     </div>
   );

@@ -142,7 +142,7 @@ export default function OnboardingPage() {
 
           <div className="onb__body" key={step.id}>
             <h2 className="onb__title">
-              Paso {i + 1} — {step.title}
+              {step.title}
               {step.today && <span className="onb__today">⚡ Hacelo hoy</span>}
             </h2>
             {step.subtitle && <p className="muted onb__subtitle">{step.subtitle}</p>}

@@ -39,13 +39,22 @@ export default function UpdatePasswordPage() {
   return (
     <div className="login">
       <form className="login__card fade-in" onSubmit={onSubmit} noValidate>
-        <h1 className="login__brand">Genesis</h1>
-        <p className="muted login__lead">Elegí tu nueva contraseña</p>
-        <input className="field" type="password" placeholder="Nueva contraseña" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} autoFocus />
-        <input className="field" type="password" placeholder="Repetir contraseña" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
+        <span className="login__brand">Genesis</span>
+        <header className="login__head">
+          <h1 className="login__title">Elegí tu nueva contraseña</h1>
+          <p className="login__sub">La vas a usar desde ahora para entrar al campus.</p>
+        </header>
+        <label className="login__field">
+          <span>Nueva contraseña</span>
+          <input className="field" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} autoFocus />
+        </label>
+        <label className="login__field">
+          <span>Repetila</span>
+          <input className="field" type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
+        </label>
         <p className="login__error" role="alert">{error}</p>
-        <button className="login__submit" type="submit" disabled={saving} aria-label="Guardar">
-          {saving ? <span className="spinner" /> : <ArrowRight width={26} height={26} />}
+        <button className="btn btn--primary btn--lg login__submit" type="submit" disabled={saving}>
+          {saving ? <span className="spinner spinner--on-accent" /> : <>Guardar contraseña <ArrowRight width={16} height={16} /></>}
         </button>
       </form>
     </div>
