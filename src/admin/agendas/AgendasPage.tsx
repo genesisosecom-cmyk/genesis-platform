@@ -1,12 +1,13 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useAsync } from '../../lib/useAsync';
 import { useLiveReload } from '../../lib/realtime';
 import { fmtDateTime } from '../../lib/format';
-import { Kpi, Pill, State } from '../ui';
+import { Kpi, Modal, Pill, State } from '../ui';
 import { fetchSalesReps } from '../../crm/api';
 import { StatusPill, WhatsAppButton } from '../../crm/components';
 import { SegmentBadge } from '../../crm/segment';
+import { AgendasCalendar, AppointmentDetail, type CalCloser } from './AgendasCalendar';
 import { AppointmentStatus, fetchAllAppointments, fetchLeadRowsFor, isCancelled, markStep, setAppointmentCloser, STEPS, stepAt, stepBy, stepsDone, type GhlAppointment, type Step } from '../../crm/ghl';
 
 async function load() {
@@ -16,6 +17,7 @@ async function load() {
 }
 
 type When = 'proximas' | 'pasadas' | 'todas';
+type View = 'lista' | 'calendario';
 /** Una cita sigue «próxima» hasta 2 horas después de empezar. */
 const GRACE = 2 * 3_600_000;
 
@@ -35,6 +37,18 @@ export default function AgendasPage() {
   const [err, setErr] = useState<string | null>(null);
   // Cambios ya guardados, para que el check se vea al instante sin esperar la recarga.
   const [local, setLocal] = useState<Record<string, GhlAppointment>>({});
+  // Lista o calendario, y de quién es el calendario: quedan en la dirección para poder guardarla.
+  const [params, setParams] = useSearchParams();
+  const view: View = params.get('vista') === 'calendario' ? 'calendario' : 'lista';
+  const calCloser: CalCloser = params.get('closer') || 'todas';
+  const setParam = (k: string, v: string | null) =>
+    setParams((p) => {
+      const n = new URLSearchParams(p);
+      if (v) n.set(k, v);
+      else n.delete(k);
+      return n;
+    }, { replace: true });
+  const [openId, setOpenId] = useState<string | null>(null);
 
   const now = Date.now();
   const all = (data?.appts ?? []).map((a) => local[a.id] && local[a.id].updated_at >= a.updated_at ? local[a.id] : a);
@@ -43,14 +57,14 @@ export default function AgendasPage() {
   const upcoming = base.filter(isUpcoming);
   const q = query.trim().toLowerCase();
   const leadOf = (a: GhlAppointment) => (a.lead_id ? data?.leads.get(a.lead_id) : undefined);
-  const rows = base
-    .filter((a) => (when === 'todas' ? true : when === 'proximas' ? isUpcoming(a) : !isUpcoming(a)))
+  const filtered = base
     .filter((a) => !pending || (pending === 'alguno' ? stepsDone(a) < STEPS.length : !stepAt(a, pending)))
     .filter((a) => {
       if (!q) return true;
       const l = leadOf(a)?.lead;
       return `${a.full_name} ${a.email ?? ''} ${a.phone ?? ''} ${l?.full_name ?? ''} ${l?.email ?? ''} ${l?.phone ?? ''}`.toLowerCase().includes(q);
     });
+  const rows = filtered.filter((a) => (when === 'todas' ? true : when === 'proximas' ? isUpcoming(a) : !isUpcoming(a)));
   if (when === 'pasadas') rows.reverse();
   const repName = (id: string | null) => (id ? data?.reps.find((r) => r.id === id)?.name ?? '—' : '—');
   // Closers activos de Equipo (más el ya elegido, aunque después lo hayan pausado o dado de baja).
@@ -61,6 +75,11 @@ export default function AgendasPage() {
     .filter((r) => r.closer_status === 'activo' || upcoming.some((a) => a.closer_id === r.id))
     .map((r) => ({ rep: r, count: upcoming.filter((a) => a.closer_id === r.id).length }));
   const sinCloser = upcoming.filter((a) => !a.closer_id).length;
+  // Closers con calendario propio: los activos de Equipo y los que tengan alguna cita asignada.
+  const calClosers = (data?.reps ?? [])
+    .filter((r) => r.closer_status === 'activo' || all.some((a) => a.closer_id === r.id))
+    .sort((x, y) => x.name.localeCompare(y.name, 'es'));
+  const openAppt = openId ? all.find((a) => a.id === openId) : undefined;
   const missing = (s: Step) => upcoming.filter((a) => !stepAt(a, s)).length;
 
   const toggle = async (a: GhlAppointment, s: Step) => {
@@ -116,7 +135,12 @@ export default function AgendasPage() {
 
         <div className="toolbar">
           <div className="chips">
-            {([['proximas', 'Próximas'], ['pasadas', 'Ya pasaron'], ['todas', 'Todas']] as [When, string][]).map(([k, label]) => (
+            <div className="seg" role="tablist" aria-label="Vista">
+              {([['lista', 'Lista'], ['calendario', 'Calendario']] as [View, string][]).map(([k, label]) => (
+                <button key={k} type="button" role="tab" aria-selected={view === k} className={`seg__opt${view === k ? ' is-on' : ''}`} onClick={() => setParam('vista', k === 'lista' ? null : k)}>{label}</button>
+              ))}
+            </div>
+            {view === 'lista' && ([['proximas', 'Próximas'], ['pasadas', 'Ya pasaron'], ['todas', 'Todas']] as [When, string][]).map(([k, label]) => (
               <button key={k} className={`chip${when === k ? ' is-active' : ''}`} onClick={() => setWhen(k)}>{label}</button>
             ))}
           </div>
@@ -132,7 +156,18 @@ export default function AgendasPage() {
         </div>
         {err && <p className="state--error">{err}</p>}
 
-        <State
+        {view === 'calendario' && (
+          <AgendasCalendar
+            appts={filtered}
+            closers={calClosers}
+            closer={calCloser}
+            onCloser={(c) => setParam('closer', c === 'todas' ? null : c)}
+            leadOf={leadOf}
+            onOpen={(a) => setOpenId(a.id)}
+          />
+        )}
+
+        {view === 'lista' && <State
           loading={false}
           error={null}
           empty={!rows.length}
@@ -210,7 +245,22 @@ export default function AgendasPage() {
             </table>
           </div>
           <p className="muted" style={{ marginTop: 10 }}>Pasá el mouse por un check para ver quién lo marcó y cuándo. Cada cambio queda en el historial del lead.</p>
-        </State>
+        </State>}
+
+        {openAppt && (
+          <Modal title={leadOf(openAppt)?.lead.full_name || openAppt.full_name || 'Cita'} onClose={() => setOpenId(null)}>
+            <AppointmentDetail
+              a={openAppt}
+              lead={leadOf(openAppt)}
+              closers={closersFor(openAppt.closer_id)}
+              repName={repName}
+              busy={busy}
+              onToggle={toggle}
+              onCloser={pickCloser}
+            />
+            {err && <p className="state--error">{err}</p>}
+          </Modal>
+        )}
       </State>
     </>
   );
