@@ -2257,7 +2257,7 @@ a.card:hover, button.card:hover { border-color: rgba(255, 255, 255, 0.14); }
 }
 @keyframes brain-float { 50% { translate: 0 -10px; } }
 @keyframes brain-glow { 0%, 100% { filter: brightness(0.95) saturate(1); } 50% { filter: brightness(1.15) saturate(1.1) drop-shadow(0 0 24px rgba(255, 106, 26, 0.35)); } }
-@media (prefers-reduced-motion: reduce) { .brain__img, .brain__media { animation: none; } }
+
 .trail__count { white-space: nowrap; }
 .htab .topbar__short { display: none; }
 @media (max-width: 720px) {

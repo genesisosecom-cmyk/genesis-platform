@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { animate, fitCanvas, glowSprite, proj, reducedMotion, rot, seeded } from './canvas';
+import { animate, fitCanvas, glowSprite, proj, rot, seeded } from './canvas';
 
 const TAU = Math.PI * 2;
 
@@ -105,19 +105,35 @@ export default function GenesisBrain({ className = '' }: { className?: string })
   const media = useRef<HTMLDivElement>(null);
   useLayer(back, false, media);
   useLayer(front, true);
-  const still = reducedMotion();
+  const video = useRef<HTMLVideoElement>(null);
+  // El giro es lento y es lo que muestra la página: se reproduce siempre, aunque el navegador no quiera autoplay.
+  useEffect(() => {
+    const v = video.current;
+    if (!v) return;
+    v.muted = true;
+    v.defaultMuted = true;
+    v.playsInline = true;
+    const play = () => { if (v.paused) v.play().catch(() => {}); };
+    play();
+    v.addEventListener('canplay', play);
+    const evs = ['pointerdown', 'pointermove', 'touchstart', 'scroll', 'keydown'] as const;
+    evs.forEach((e) => window.addEventListener(e, play, { passive: true }));
+    const onVis = () => { if (!document.hidden) play(); };
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      v.removeEventListener('canplay', play);
+      evs.forEach((e) => window.removeEventListener(e, play));
+      document.removeEventListener('visibilitychange', onVis);
+    };
+  }, []);
   return (
     <div className={`brain ${className}`} aria-hidden="true">
       <canvas ref={back} className="brain__fx" />
       <div ref={media} className="brain__media">
-        {still ? (
-          <img src="/brand/cerebro.webp" alt="" className="brain__img" />
-        ) : (
-          <video className="brain__img" poster="/brand/cerebro.webp" autoPlay muted loop playsInline preload="auto">
-            <source src="/brand/cerebro.webm" type="video/webm" />
-            <source src="/brand/cerebro.mp4" type="video/mp4" />
-          </video>
-        )}
+        <video ref={video} className="brain__img" poster="/brand/cerebro.webp" autoPlay muted loop playsInline preload="auto" disablePictureInPicture>
+          <source src="/brand/cerebro.mp4" type="video/mp4" />
+          <source src="/brand/cerebro.webm" type="video/webm" />
+        </video>
       </div>
       <canvas ref={front} className="brain__fx" />
     </div>
