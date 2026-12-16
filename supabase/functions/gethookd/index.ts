@@ -3,7 +3,8 @@
 // Secret: GETHOOKD_API_KEY (una clave de SOLO LECTURA creada en GetHookd → API & AI Agent).
 // La clave nunca sale de acá: no va en las respuestas, ni en los errores, ni en los logs.
 //
-// POST { query, limit? } → { ads: [...], remaining_today, used_credits? }
+// POST { query?, filters?, page? } → { ads: [...], remaining_today, has_more }
+// POST { peek: true } → { remaining_today } (no busca ni gasta créditos)
 //   · Solo para usuarios con sesión.
 //   · Cada búsqueda gasta créditos de GetHookd según los resultados, así que hay un tope:
 //     LIMIT resultados por búsqueda y DAILY búsquedas por usuario cada 24 horas (tabla ad_searches).
@@ -12,8 +13,49 @@ import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 
 const API = 'https://app.gethookd.ai/api/v1';
 const KEY = (Deno.env.get('GETHOOKD_API_KEY') ?? '').trim();
-const LIMIT = 12;
-const DAILY = 40; // cada anuncio cuesta 0,01 crédito: una búsqueda de 12 sale 0,12
+const LIMIT = 24;
+const DAILY = 15; // cada anuncio cuesta 0,01 crédito: una búsqueda de 24 sale 0,24
+const PER_BRAND = 2; // que una marca sola no llene la página
+
+// Filtros que acepta el campus, con su lista cerrada de valores (los de GetHookd, verificados el 16/12/2026).
+// Lo que no está en la lista se descarta, así nunca se manda a GetHookd algo que el alumno inventó.
+const CSV = (v: unknown, ok: Set<string>) => {
+  const list = (Array.isArray(v) ? v : String(v ?? '').split(',')).map((x) => String(x).trim()).filter((x) => ok.has(x));
+  return list.length ? [...new Set(list)].join(',') : '';
+};
+const set = (...v: string[]) => new Set(v);
+const ALLOWED: Record<string, Set<string>> = {
+  language: set('es', 'en', 'pt'),
+  geo: set('US', 'ES', 'GB', 'PT', 'FR', 'DE', 'IT'),
+  ad_format: set('video', 'image', 'carousels'),
+  video_format: set('ugc', 'demo', 'motion_graphics', 'animation', 'broll', 'before_after', 'skit', 'ai_avatar', 'scrolling_text', 'podcast', 'yapper', 'vsl', 'founder_ad', 'news_style'),
+  static_format: set('sale_graphic', 'product_shot', 'lifestyle', 'native', 'before_after', 'infographic_comparison', 'organic_photo', 'illustration', 'screenshot', 'social_proof_graphic', 'cartoon_meme'),
+  who_in_ad: set('customer_creator', 'expert', 'founder', 'ai_person', 'mascot', 'celebrity', 'employee', 'multiple_people', 'nobody'),
+  awareness: set('unaware', 'problem_aware', 'solution_aware', 'product_aware', 'ready_to_buy'),
+  angle: set('benefits', 'offer', 'problem_solution', 'fear', 'dream_outcome', 'educational', 'social_proof', 'urgency', 'mechanism', 'founder_story', 'old_way_vs_new_way', 'myth_busting', 'david_vs_goliath', 'cost_of_waiting', 'new_launch', 'seasonal'),
+  offer_type: set('percent_off', 'dollar_off', 'bogo_1_1', 'bogo_2_1', 'bundle', 'free_gift', 'free_shipping', 'guarantee', 'subscription', 'free_trial', 'payment_plans', 'limited_drop', 'quiz', 'none'),
+  performance_scores: set('winning', 'optimized', 'growing', 'scaling', 'testing'),
+  niche: set('1', '5', '11', '13', '16', '17', '19', '20', '22', '23', '26', '27', '30', '32', '34'),
+};
+const SORTS: Record<string, string> = { days_active: 'desc', performance_score: 'desc', start_date: 'desc', used_count: 'desc' };
+
+function buildParams(query: string, f: Raw, page: number) {
+  const p = new URLSearchParams({ per_page: String(LIMIT), limit: String(LIMIT), page: String(page), status: 'active', ads_per_brand_limit: String(PER_BRAND) });
+  if (query) p.set('query', query);
+  let filters = 0;
+  for (const [k, ok] of Object.entries(ALLOWED)) {
+    const v = CSV(f[k], ok);
+    if (v) { p.set(k, v); filters++; }
+  }
+  if (f.is_drama === true) { p.set('is_drama', 'true'); filters++; }
+  const run = Math.floor(Number(f.run_time));
+  if (run > 0 && run <= 365) { p.set('run_time', String(run)); filters++; }
+  const since = Math.floor(Number(f.launched_days));
+  if (since > 0 && since <= 365) { p.set('started_after', new Date(Date.now() - since * 86400000).toISOString().slice(0, 10)); filters++; }
+  const sort = String(f.sort ?? '');
+  if (SORTS[sort]) { p.set('sort_column', sort); p.set('sort_direction', SORTS[sort]); }
+  return { params: p, filters };
+}
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -53,6 +95,8 @@ function normalize(a: Raw) {
     brand: str(pick(a, 'brand.name', 'brand_name', 'page_name', 'advertiser.name', 'advertiser_name')) || 'Marca',
     hook: copy.length > 140 ? copy.slice(0, 139) + '…' : copy,
     format: FORMATS[kind] ?? kind,
+    score: str(pick(a, 'performance_score_title')),
+    share: str(pick(a, 'share_url', 'meta_ad_library_url')),
     market: str(pick(a, 'countries.0', 'country', 'market')),
     niche: str(pick(a, 'niche', 'category', 'niches.0')),
     days: days ?? null,
@@ -74,18 +118,20 @@ Deno.serve(async (req) => {
   if (!KEY) return json({ configured: false });
 
   const body = await req.json().catch(() => ({}));
-  const query = String(body.query ?? '').trim().slice(0, 80);
-  if (!query) return json({ error: 'Escribí qué querés buscar.' }, 400);
-  const limit = Math.min(LIMIT, Math.max(1, Number(body.limit) || LIMIT));
-
   const since = new Date(Date.now() - 86400000).toISOString();
   const { count } = await db.from('ad_searches').select('id', { count: 'exact', head: true }).eq('user_id', user.id).gte('created_at', since);
   const used = count ?? 0;
+  if (body.peek) return json({ remaining_today: Math.max(0, DAILY - used), daily: DAILY });
+
+  const query = String(body.query ?? '').trim().slice(0, 80);
+  const page = Math.min(10, Math.max(1, Math.floor(Number(body.page)) || 1));
+  const { params, filters } = buildParams(query, (body.filters && typeof body.filters === 'object' ? body.filters : {}) as Raw, page);
+  if (!query && !filters) return json({ error: 'Escribí qué querés buscar o elegí algún filtro.' }, 400);
   if (used >= DAILY) return json({ error: `Llegaste a las ${DAILY} búsquedas de hoy. Mañana se renuevan.`, remaining_today: 0 }, 429);
 
   let res: Response;
   try {
-    res = await fetch(`${API}/explore?${new URLSearchParams({ query, limit: String(limit) })}`, {
+    res = await fetch(`${API}/explore?${params}`, {
       headers: { Authorization: `Bearer ${KEY}`, Accept: 'application/json' },
     });
   } catch (e) {
@@ -93,11 +139,13 @@ Deno.serve(async (req) => {
   }
   const out = await res.json().catch(() => ({}));
   if (!res.ok || out.errors) {
-    const msg = res.status === 402 ? 'La biblioteca se quedó sin créditos. Avisale al equipo.' : res.status === 429 ? 'Muchas búsquedas juntas. Probá en un minuto.' : `La biblioteca respondió ${res.status}.`;
+    const msg = res.status === 422 ? 'Esa combinación de filtros no se puede buscar. Probá sacando alguno.' : res.status === 402 ? 'La biblioteca se quedó sin créditos. Avisale al equipo.' : res.status === 429 ? 'Muchas búsquedas juntas. Probá en un minuto.' : `La biblioteca respondió ${res.status}.`;
     console.error(redact(`gethookd ${res.status}: ${out.message ?? ''}`));
     return json({ error: msg }, 502);
   }
-  await db.from('ad_searches').insert({ user_id: user.id, query, results: Array.isArray(out.data) ? out.data.length : 0 });
-  const ads = (Array.isArray(out.data) ? out.data : []).map((a: Raw) => normalize(a));
-  return json({ ads, remaining_today: DAILY - used - 1, used_credits: out.used_credits ?? null });
+  const rows = Array.isArray(out.data) ? out.data : [];
+  await db.from('ad_searches').insert({ user_id: user.id, query: query || '(solo filtros)', results: rows.length });
+  const ads = rows.map((a: Raw) => normalize(a));
+  const hasMore = out.meta?.has_more ?? rows.length >= LIMIT;
+  return json({ ads, page, has_more: page < 10 && !!hasMore, remaining_today: DAILY - used - 1, daily: DAILY });
 });
