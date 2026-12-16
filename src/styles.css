@@ -2246,15 +2246,6 @@ a.card:hover, button.card:hover { border-color: rgba(255, 255, 255, 0.14); }
 /* Cerebro de Genesis IA */
 .brain { position: absolute; inset: 0; }
 .brain__fx { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
-.brain__media {
-  position: absolute; left: 50%; top: 45%; width: 70%; aspect-ratio: 4 / 3; pointer-events: none;
-  transform: translate(-50%, -50%); animation: brain-float 9s ease-in-out infinite; mix-blend-mode: screen;
-}
-.brain__img {
-  display: block; width: 100%; height: 100%; object-fit: cover;
-  -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 66%, transparent 100%); mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 66%, transparent 100%);
-  animation: brain-glow 4.5s ease-in-out infinite;
-}
 @keyframes brain-float { 50% { translate: 0 -10px; } }
 @keyframes brain-glow { 0%, 100% { filter: brightness(0.95) saturate(1); } 50% { filter: brightness(1.15) saturate(1.1) drop-shadow(0 0 24px rgba(255, 106, 26, 0.35)); } }
 
@@ -2295,6 +2286,8 @@ a.card:hover, button.card:hover { border-color: rgba(255, 255, 255, 0.14); }
 .ads__go { flex: none; }
 .ads__note { font-size: 14px; color: var(--muted); margin: 0 0 12px; }
 
+.brain__holo { position: absolute; inset: 0; mix-blend-mode: screen; pointer-events: none; }
+.brain__holo canvas { display: block; width: 100% !important; height: 100% !important; }
 /* Genesis IA, página propia */
 .iap { position: relative; }
 .iap::before {
