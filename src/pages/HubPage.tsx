@@ -94,6 +94,7 @@ export default function HubPage() {
               <span className="topbar__short">{short}</span>
             </button>
           ))}
+          <Link to="/test-builder" className="htab htab--tb">Test Builder</Link>
           <Link to="/ia" className="htab htab--ia">
             <GenesisOrb size={22} tone="white" /> Genesis IA
           </Link>
