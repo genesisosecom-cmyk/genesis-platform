@@ -132,3 +132,34 @@
 /* Admin: carga del cerebro */
 .tba-brain { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 16px; margin-bottom: 16px; }
 .tba-brain p { margin: 4px 0 0; font-size: 13px; }
+
+/* Tracker */
+.tbk { display: flex; flex-direction: column; gap: 10px; }
+.tbk__top { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12.5px; color: var(--muted); }
+.tbk__top strong { color: var(--text); font-weight: 500; }
+.tbk__win button { font-size: 12px; padding: 6px 8px; }
+.tbk__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.tbk__set { border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+.tbk__set.is-off { opacity: 0.7; }
+.tbk__head { display: flex; align-items: center; gap: 10px; background: none; border: 0; padding: 0; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.tbk__code { display: flex; flex-direction: column; font-weight: 600; font-size: 14px; min-width: 64px; }
+.tbk__code small { font-weight: 400; color: var(--muted); font-size: 11px; }
+.tbk__nums { flex: 1; font-size: 12.5px; color: var(--muted); }
+.tbk__chip { font-size: 11px; padding: 3px 8px; border-radius: 999px; white-space: nowrap; background: rgba(255, 255, 255, 0.05); color: var(--muted); }
+.tbk__chip.is-ok { background: rgba(255, 226, 196, 0.12); color: #ffe2c4; }
+.tbk__chip.is-bad { background: rgba(255, 106, 26, 0.16); color: #ffb27a; }
+.tbk__chip.is-warn { background: rgba(255, 210, 122, 0.12); color: #ffd27a; }
+.tbk__reason { margin: 0; font-size: 12.5px; }
+.tbk__alert { margin: 0; font-size: 12px; color: #ffd27a; }
+.tbk__body { display: flex; flex-direction: column; gap: 8px; }
+.tbk__kpis { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px 12px; margin: 0; font-size: 12px; }
+.tbk__kpis div { display: flex; justify-content: space-between; gap: 8px; }
+.tbk__kpis dt { color: var(--muted); }
+.tbk__kpis dd { margin: 0; }
+.tbk__kpis .is-bad dd { color: #ffb27a; }
+.tbk__ads { width: 100%; border-collapse: collapse; font-size: 12px; }
+.tbk__ads th, .tbk__ads td { text-align: left; padding: 4px 6px; border-bottom: 1px solid rgba(255, 255, 255, 0.06); vertical-align: top; }
+.tbk__ads th { color: var(--muted); font-weight: 500; }
+.tbk__ads small { display: block; color: var(--muted); font-size: 11px; }
+.tbk__confirm { display: flex; align-items: center; gap: 6px; font-size: 12px; }
+.tbk__foot { margin: 0; font-size: 12px; }

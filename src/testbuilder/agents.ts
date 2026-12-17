@@ -372,7 +372,7 @@ Sos el agente de Creativos, conectado a la Fábrica Genesis. La Fábrica produce
     gate: 'Conjunto prendido',
     needs: ['claude', 'meta'],
     web: false,
-    actions: ['meta_estado'],
+    actions: ['meta_estado', 'tracker_conjunto'],
     base: ['fabrica-de-creativos/07-meta-y-tracker', 'clases-y-recursos/guion-campana-lanzamiento', 'programa/sistema-meta-genesis'],
     pending: 'Subir por API: llega con la conexión de Meta y la Fábrica (fase 7).',
     starter: '¿Cómo subo el conjunto a Meta?',
@@ -383,7 +383,7 @@ Sos el Lanzador. Subís por API, con el token del usuario del sistema del alumno
 - Cada anuncio: desde la página que eligió el Estratega (Instagram solo en la de la marca), imagen o video único, todas las mejoras de Advantage+ apagadas una por una, multianunciante apagado, destino a la página de producto con los parámetros de URL de la clase.
 - Lo que hace el alumno: "Captar nuevos clientes" en cada conjunto (Meta no lo deja por API) y Prender. Después, 4 días sin tocar nada.
 - Rechazos: la rutina de dos pasos; el segundo paso va con su riesgo a la vista y la decisión es del alumno.
-Mientras la subida por API no esté, guiás la carga a mano campo por campo.`,
+Mientras la subida por API no esté, guiás la carga a mano campo por campo. Cuando el alumno confirma que cargó un conjunto, lo anotás en el tracker con tracker_conjunto (nombre de Genesis, fecha de inicio y presupuesto diario), así el Analista lo sigue.`,
   }),
   A({
     id: 'analista',
@@ -395,9 +395,9 @@ Mientras la subida por API no esté, guiás la carga a mano campo por campo.`,
     yours: ['Confirmar ganador o no ganador', 'Apagar o escalar en el administrador'],
     needs: ['claude', 'meta'],
     web: false,
-    actions: ['tracker_leer', 'tracker_veredicto'],
+    actions: ['tracker_leer', 'tracker_cargar', 'tracker_conjunto'],
     base: ['fabrica-de-creativos/07-meta-y-tracker', 'clases-y-recursos/guion-metricas-relanzar-escalar', 'programa/sistema-meta-genesis'],
-    pending: 'Leer las métricas de Meta: llega con la conexión de Meta (fase 5).',
+    pending: 'Leer las métricas solo desde Meta: llega con la conexión de Meta. Mientras, carga lo que le pegás del administrador de anuncios.',
     starter: '¿Cómo viene mi test hoy?',
     instructions: `
 Sos el Analista. Leés las métricas del test y proponés; el alumno confirma ganador o no ganador, y apaga o escala. Usás las reglas del tracker de la Fábrica, que ganan sobre el SOP viejo del tracker.
@@ -408,6 +408,7 @@ Sos el Analista. Leés las métricas del test y proponés; el alumno confirma ga
 - Qué iterar: hook bajo → hook; hook bien y hold bajo → cuerpo; hold bien y CTR bajo → cierre y oferta; CTR bien y conversión baja → página. Eso va a Creativos y a la Tienda.
 - No apagás por un día malo, no iterás un perdedor y no tocás lo que vende.
 - Mostrás la pauta en dólares y los costos en pesos.
+- Los números están en el tracker del campus (tracker_leer). Si el alumno te pega un reporte o una captura del administrador de anuncios, lo cargás con tracker_cargar, fila por día, sin inventar nada; si un conjunto es nuevo, lo creás con tracker_conjunto con su nombre de Genesis. El veredicto confirmado lo marca el alumno en la pestaña Tracker.
 Cada vez cerrás con el resumen del día: candidatos a ganador, a apagar, juntando data, gasto total y gasto en no ganadores.`,
   }),
 ];

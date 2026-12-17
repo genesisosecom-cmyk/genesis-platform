@@ -7,6 +7,7 @@ import { createTest, listConnections, listSteps, listTests, type StepStatus, typ
 import ConfigTutorials from '../testbuilder/ConfigTutorials';
 import { desktop } from '../testbuilder/desktop';
 import Markdown from '../testbuilder/Markdown';
+import TrackerView from '../testbuilder/TrackerView';
 import { TUTORIALS, partDone } from '../testbuilder/tutorials';
 import '../testbuilder/testbuilder.css';
 
@@ -15,7 +16,7 @@ const STATUS: Record<StepStatus, string> = { sin_empezar: 'Sin empezar', trabaja
 const CONN: Record<ConnectionId, string> = { claude: 'Claude', meta: 'Meta', shopify: 'Shopify', fabrica: 'Fábrica', marca: 'Marca', fiscal: 'Fiscal' };
 const pad = (n: number) => String(n).padStart(2, '0');
 
-type Tab = 'chat' | 'entrega' | 'paso' | 'tutoriales';
+type Tab = 'chat' | 'entrega' | 'paso' | 'tutoriales' | 'tracker';
 
 export default function TestBuilderPage() {
   const [tests, setTests] = useState<TbTest[] | null>(null);
@@ -198,6 +199,8 @@ function AgentPanel({
   const entrega = typeof step?.output?.entrega === 'string' ? (step.output.entrega as string) : '';
   const tabs: { id: Tab; label: string }[] = agent === 'configuracion'
     ? [{ id: 'tutoriales', label: 'Tutoriales' }, { id: 'chat', label: 'Ayuda' }]
+    : agent === 'analista'
+      ? [{ id: 'chat', label: 'Chat' }, { id: 'tracker', label: 'Tracker' }, { id: 'paso', label: 'El paso' }]
     : isStep
       ? [{ id: 'chat', label: 'Chat' }, { id: 'entrega', label: 'Entrega' }, { id: 'paso', label: 'El paso' }]
       : [{ id: 'chat', label: 'Chat' }];
@@ -230,6 +233,7 @@ function AgentPanel({
       <div className="tbp__body">
         {tab === 'chat' && <AgentChat agent={agent} test={isStep ? test : null} onStepSaved={onStepSaved} />}
         {tab === 'tutoriales' && <ConfigTutorials connections={conns} onChange={onConnChange} />}
+        {tab === 'tracker' && (test ? <TrackerView test={test} refreshKey={step?.updated_at} /> : <p className="muted">Elegí un test para ver su tracker.</p>)}
         {tab === 'entrega' && (entrega ? <div className="tbp__doc"><Markdown text={entrega} /></div> : <p className="muted">Todavía no hay entrega. Cuando {a.name} guarde su trabajo, aparece acá.</p>)}
         {tab === 'paso' && (
           <div className="tbp__info">

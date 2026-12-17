@@ -1,6 +1,7 @@
 // Datos del Test Builder en Supabase (tablas tb_* y kb_docs; ver la migración 20261217180000).
 import { supabase, unwrap } from '../lib/supabase';
 import type { AgentId, ConnectionId } from './agents';
+import type { DayRow, SetRow } from './tracker';
 
 export type StepStatus = 'sin_empezar' | 'trabajando' | 'esperando' | 'listo';
 
@@ -178,4 +179,36 @@ export async function kbUpload(docs: KbUpload[], onProgress: (done: number) => v
   const stale = existing.map((e) => e.slug).filter((s) => !keep.has(s));
   for (let i = 0; i < stale.length; i += 100) unwrap(await supabase.from('kb_docs').delete().in('slug', stale.slice(i, i + 100)));
   return { uploaded: docs.length, removed: stale.length };
+}
+
+// ---------- Tracker ----------
+
+export async function listTrackerSets(testId: string): Promise<SetRow[]> {
+  return (unwrap(await supabase.from('tb_tracker_sets').select('code,concept,name,launched_on,active,daily_budget_usd,confirmed,notes').eq('test_id', testId).order('code')) ?? []) as SetRow[];
+}
+
+export async function listTrackerDays(testId: string, from?: string): Promise<DayRow[]> {
+  let q = supabase.from('tb_tracker_days').select('set_code,ad_code,ad_name,day,spend_usd,sales,revenue,impressions,reach,link_clicks,views_3s,thruplays,visits,carts,checkouts,ad_active').eq('test_id', testId).order('day').limit(5000);
+  if (from) q = q.gte('day', from);
+  return ((unwrap(await q) ?? []) as DayRow[]).map((r) => ({ ...r, spend_usd: Number(r.spend_usd), revenue: Number(r.revenue) }));
+}
+
+export async function upsertTrackerSet(testId: string, set: Partial<SetRow> & { code: string }) {
+  unwrap(await supabase.from('tb_tracker_sets').upsert({ test_id: testId, ...set }, { onConflict: 'test_id,code' }));
+}
+
+export async function upsertTrackerDays(testId: string, rows: (Partial<DayRow> & { set_code: string; day: string })[]) {
+  if (!rows.length) return;
+  unwrap(await supabase.from('tb_tracker_days').upsert(rows.map((r) => ({ test_id: testId, ad_code: '', ...r })), { onConflict: 'test_id,set_code,ad_code,day' }));
+}
+
+export async function confirmTrackerSet(testId: string, code: string, confirmed: 'ganador' | 'no_ganador' | null) {
+  unwrap(await supabase.from('tb_tracker_sets').update({ confirmed, confirmed_at: confirmed ? new Date().toISOString() : null }).eq('test_id', testId).eq('code', code));
+}
+
+/** El CPA de equilibrio en dólares que guardó la Oferta. */
+export async function breakEvenUsd(testId: string): Promise<number | null> {
+  const st = (await listSteps(testId)).find((s) => s.step === 'oferta');
+  const v = Number((st?.output?.datos as { cpa_equilibrio_usd?: unknown } | undefined)?.cpa_equilibrio_usd);
+  return Number.isFinite(v) && v > 0 ? v : null;
 }

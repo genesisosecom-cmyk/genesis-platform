@@ -20,6 +20,9 @@ const TOOL_LABEL: Record<string, string> = {
   gethookd_marca: 'Leyendo el reporte de la marca',
   oferta_calcular: 'Calculando',
   shopify_estado: 'Mirando tu Shopify',
+  tracker_leer: 'Leyendo el tracker',
+  tracker_cargar: 'Cargando números en el tracker',
+  tracker_conjunto: 'Anotando el conjunto en el tracker',
   WebSearch: 'Buscando en la web',
   WebFetch: 'Leyendo una página',
 };

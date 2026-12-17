@@ -4,7 +4,8 @@
 import { hookd } from '../ads/api';
 import { supabase } from '../lib/supabase';
 import { AGENT, type AgentId } from './agents';
-import { getCost, kbRead, kbSearch, listApprovals, listConnections, listSteps, saveStep, type StepStatus, type TbTest } from './api';
+import { breakEvenUsd, getCost, kbRead, kbSearch, listApprovals, listConnections, listSteps, listTrackerDays, listTrackerSets, saveStep, upsertTrackerDays, upsertTrackerSet, type StepStatus, type TbTest } from './api';
+import { judgeAll, KPI, kpiFlags, parseName, VERDICT, type Metrics } from './tracker';
 import { calcularOferta } from './calc';
 
 export type ActionCtx = { agent: AgentId; test: TbTest | null; onStepSaved?: () => void };
@@ -149,7 +150,94 @@ const SPECIFIC: Action[] = [
   },
 ];
 
-const ALL = new Map([...COMMON, ...SPECIFIC].map((a) => [a.name, a]));
+
+const n = (v: unknown) => { const x = Number(v); return Number.isFinite(x) && x >= 0 ? x : 0; };
+const today = () => new Date().toISOString().slice(0, 10);
+const isoDay = (v: unknown) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);
+const pct = (v: number | null) => (v == null ? null : Math.round(v * 1000) / 10);
+const usd = (v: number | null) => (v == null ? null : Math.round(v * 100) / 100);
+const brief = (m: Metrics) => ({
+  gasto_usd: usd(m.spend), ventas: m.sales, cpa_usd: usd(m.cpa), roas: m.roas == null ? null : Math.round(m.roas * 100) / 100,
+  frecuencia: m.frequency == null ? null : Math.round(m.frequency * 100) / 100, hook_pct: pct(m.hook), hold_pct: pct(m.hold), ctr_pct: pct(m.ctr),
+  cpc_usd: usd(m.cpc), costo_por_visita_usd: usd(m.costPerVisit), trafico_efectivo_pct: pct(m.effectiveTraffic),
+  carrito_pct: pct(m.cartRate), inicio_pago_pct: pct(m.checkoutRate), compra_pct: pct(m.purchaseRate),
+  fuera_de_referencia: kpiFlags(m).map((f) => KPI[f.key].label),
+});
+
+const TRACKER: Action[] = [
+  {
+    name: 'tracker_leer',
+    description: 'El tracker del test: cada conjunto con sus números, el veredicto con las reglas de Genesis (1 CPA de equilibrio por día durante 4 días), alertas y los anuncios. Args: { dias?: 7 | 14 | 30 | 60 (sin dias, todo) }.',
+    async run(a, ctx) {
+      const test = needTest(ctx);
+      const be = await breakEvenUsd(test.id);
+      if (!be) return { aviso: 'Falta el CPA de equilibrio en dólares: lo guarda la Oferta (datos.cpa_equilibrio_usd). Sin eso no se puede dar veredicto.' };
+      const d = [7, 14, 30, 60].includes(Number(a.dias)) ? Number(a.dias) : null;
+      const from = d ? new Date(Date.now() - (d - 1) * 86_400_000).toISOString().slice(0, 10) : undefined;
+      const [sets, rows] = await Promise.all([listTrackerSets(test.id), listTrackerDays(test.id, from)]);
+      if (!sets.length) return { cpa_equilibrio_usd: be, aviso: 'Todavía no hay conjuntos en el tracker.' };
+      const { results, summary } = judgeAll(sets, rows, be, today());
+      return {
+        cpa_equilibrio_usd: be, ventana: d ? `últimos ${d} días` : 'todo', resumen: summary,
+        conjuntos: results.map((r) => ({
+          codigo: r.set.code, concepto: r.set.concept || undefined, prendido: r.set.active, dia: r.day,
+          veredicto: VERDICT[r.verdict].label, motivo: r.reason, confirmado_por_el_alumno: r.set.confirmed ?? undefined,
+          alertas: r.alerts.length ? r.alerts : undefined, numeros: brief(r.metrics), ultima_semana: { gasto_usd: usd(r.last7.spend), ventas: r.last7.sales, cpa_usd: usd(r.last7.cpa) },
+          anuncios: r.ads.map((x) => ({ codigo: x.code, nombre: x.name, ganador_de_anuncio: x.winner || undefined, que_iterar: x.hint ?? undefined, ...brief(x.metrics) })),
+        })),
+      };
+    },
+  },
+  {
+    name: 'tracker_conjunto',
+    description: 'Crea o actualiza un conjunto del tracker. Args: { nombre: nombre en Meta con la nomenclatura de Genesis ("CJ01 | P1A1O1 | 17/12"), codigo?: si el nombre no lo trae, fecha_inicio?: AAAA-MM-DD, prendido?: boolean, presupuesto_diario_usd?, notas? }. No confirma veredictos: eso lo hace el alumno.',
+    async run(a, ctx) {
+      const test = needTest(ctx);
+      const name = s(a.nombre, 200);
+      const parsed = parseName(name);
+      const code = (parsed.set ?? s(a.codigo, 20)).toUpperCase();
+      if (!/^[A-Z0-9-]{2,20}$/.test(code)) throw new Error('Falta el código del conjunto (CJ01, CJ02…).');
+      const fields: Record<string, unknown> = { code, name };
+      if (parsed.concept) fields.concept = parsed.concept;
+      if (isoDay(a.fecha_inicio)) fields.launched_on = a.fecha_inicio;
+      if (typeof a.prendido === 'boolean') fields.active = a.prendido;
+      if (a.presupuesto_diario_usd != null) fields.daily_budget_usd = n(a.presupuesto_diario_usd);
+      if (typeof a.notas === 'string') fields.notes = s(a.notas, 4000);
+      await upsertTrackerSet(test.id, fields as never);
+      ctx.onStepSaved?.();
+      return { ok: true, codigo: code, concepto: parsed.concept };
+    },
+  },
+  {
+    name: 'tracker_cargar',
+    description: 'Carga o corrige números del tracker, una fila por día (del conjunto o de cada anuncio). Usalo con lo que el alumno pega del administrador de anuncios. Args: { filas: [{ fecha: AAAA-MM-DD, conjunto: "CJ01", anuncio?: "AD03", nombre_anuncio?, gasto_usd, ventas, ingreso?, impresiones?, alcance?, clics?, reproducciones_3s?, thruplays?, visitas?, carritos?, pagos_iniciados?, anuncio_prendido? }] }. Si hay filas por anuncio, el conjunto se suma de ellas. Nunca inventes números: lo que no está, no se manda.',
+    async run(a, ctx) {
+      const test = needTest(ctx);
+      const filas = Array.isArray(a.filas) ? (a.filas as Args[]).slice(0, 2000) : [];
+      if (!filas.length) throw new Error('No hay filas para cargar.');
+      const sets = new Set((await listTrackerSets(test.id)).map((x) => x.code));
+      const rows = [];
+      for (const f of filas) {
+        const day = isoDay(f.fecha);
+        const set = s(f.conjunto, 20).toUpperCase();
+        if (!day || !set) throw new Error('Cada fila necesita fecha (AAAA-MM-DD) y conjunto.');
+        if (!sets.has(set)) { await upsertTrackerSet(test.id, { code: set }); sets.add(set); }
+        rows.push({
+          set_code: set, ad_code: s(f.anuncio, 20).toUpperCase(), ad_name: s(f.nombre_anuncio, 200), day,
+          spend_usd: n(f.gasto_usd), sales: Math.round(n(f.ventas)), revenue: n(f.ingreso), impressions: Math.round(n(f.impresiones)),
+          reach: Math.round(n(f.alcance)), link_clicks: Math.round(n(f.clics)), views_3s: Math.round(n(f.reproducciones_3s)),
+          thruplays: Math.round(n(f.thruplays)), visits: Math.round(n(f.visitas)), carts: Math.round(n(f.carritos)),
+          checkouts: Math.round(n(f.pagos_iniciados)), ad_active: typeof f.anuncio_prendido === 'boolean' ? f.anuncio_prendido : null,
+        });
+      }
+      await upsertTrackerDays(test.id, rows);
+      ctx.onStepSaved?.();
+      return { ok: true, filas: rows.length };
+    },
+  },
+];
+
+const ALL = new Map([...COMMON, ...SPECIFIC, ...TRACKER].map((a) => [a.name, a]));
 
 /** Las acciones que puede pedir un agente (las comunes más las suyas que ya existen). */
 export function actionsFor(agent: AgentId) {
