@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { setConnection, type TbConnection } from './api';
-import { desktop } from './desktop';
+import { desktop, desktopFabrica } from './desktop';
 import MetaConnect from './MetaConnect';
 import { partDone, TUTORIALS, type Tutorial } from './tutorials';
 
@@ -52,6 +52,18 @@ export default function ConfigTutorials({ connections, onChange }: { connections
             : faltan.length ? `Tu tienda está conectada, pero para que el agente la arme le faltan estos permisos a la app: ${faltan.join(', ')}.`
             : 'Listo, tu tienda está conectada y lista para que el agente la arme.',
         }));
+      } else if (t.verify === 'fabrica') {
+        const fab = desktopFabrica();
+        if (!fab) throw new Error('Abrí el campus desde la app de escritorio de Genesis (la versión con la Fábrica) y probá de nuevo.');
+        let st = await fab.status();
+        if (!st.instalada) {
+          st = await fab.elegirCarpeta();
+          if (!st.instalada) throw new Error('No encontré la Fábrica en esta compu. Seguí los pasos de instalación y probá de nuevo.');
+        }
+        // Instalada con Node y las claves alcanza: la marca la carga Creativos después.
+        const faltan = st.faltan.filter((f) => !f.startsWith('cargar la marca'));
+        await mark(t, faltan.length === 0, { fabrica: { version: st.version ?? null, marcas: st.marcas } });
+        setMsg((m) => ({ ...m, [t.id]: faltan.length ? `La Fábrica está instalada, pero falta: ${faltan.join('; ')}.` : 'Listo, la Fábrica está instalada y con sus claves. La marca la carga el agente de Creativos.' }));
       } else {
         await mark(t, !done(t));
       }

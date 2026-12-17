@@ -19,7 +19,11 @@ export type IaRequest = {
   web?: boolean;
   context?: Record<string, unknown>;
   actions?: Array<{ name: string; description: string }>;
+  /** El rol con la Fábrica Genesis: la app le da a Claude el MCP de la Fábrica con las herramientas de ese rol. */
+  fabrica?: FabricaRol;
 };
+
+export type FabricaRol = 'creativos' | 'lanzador' | 'analista';
 
 export type DesktopIa = {
   status(): Promise<IaStatus>;
@@ -39,7 +43,32 @@ export type DesktopMeta = {
   get(path: string, params?: Record<string, unknown>): Promise<unknown>;
 };
 
-type GenesisDesktopWindow = { genesisDesktop?: { version: string; ia: DesktopIa; meta?: DesktopMeta } };
+export type FabricaStatus = {
+  instalada: boolean;
+  ruta: string | null;
+  version?: string | null;
+  prendida: boolean;
+  prendidaPorLaApp?: boolean;
+  node?: boolean;
+  claves?: Record<'APIMART_API_KEY' | 'ELEVENLABS_API_KEY' | 'META_TOKEN', boolean>;
+  marcas: string[];
+  faltan: string[];
+};
+/** Lo que se aprueba con un botón del alumno (la app pide confirmación propia para lo que gasta o sube). */
+export type FabricaOk = 'aprobar_conjunto' | 'aprobar_guion' | 'descartar_guion' | 'producir' | 'aprobar_presupuesto' | 'aprobar_video' | 'pedir_cambio' | 'elegir_estatico' | 'subir_a_meta';
+export type DesktopFabrica = {
+  status(): Promise<FabricaStatus>;
+  elegirCarpeta(): Promise<FabricaStatus>;
+  prender(): Promise<FabricaStatus>;
+  apagar(): Promise<FabricaStatus>;
+  ver(nombre: 'listar_marcas' | 'ver_conjuntos' | 'ver_creativos' | 'ver_guiones' | 'estado_fabrica' | 'ver_tracker', args?: { marca?: string; estado?: string }): Promise<unknown>;
+  plantillas(): Promise<Record<string, string | null>>;
+  abrir(archivo: string): Promise<{ ok: boolean }>;
+  guardarMarca(input: { id: string; marca: Record<string, unknown>; estrategia?: Record<string, unknown>; fundacional?: string }): Promise<{ ok: boolean; marca: string; archivos: string[] }>;
+  aprobar(nombre: FabricaOk, args: Record<string, unknown>, detalle?: string): Promise<unknown>;
+};
+
+type GenesisDesktopWindow = { genesisDesktop?: { version: string; ia: DesktopIa; meta?: DesktopMeta; fabrica?: DesktopFabrica } };
 
 export const desktop = (): DesktopIa | null =>
   typeof window !== 'undefined' ? (window as unknown as GenesisDesktopWindow).genesisDesktop?.ia ?? null : null;
@@ -49,3 +78,7 @@ export const desktopVersion = () => (typeof window !== 'undefined' ? (window as 
 /** Meta del alumno en la app de escritorio (versiones viejas de la app no la tienen). */
 export const desktopMeta = (): DesktopMeta | null =>
   typeof window !== 'undefined' ? (window as unknown as GenesisDesktopWindow).genesisDesktop?.meta ?? null : null;
+
+/** La Fábrica Genesis de la compu del alumno (versiones viejas de la app no la tienen). */
+export const desktopFabrica = (): DesktopFabrica | null =>
+  typeof window !== 'undefined' ? (window as unknown as GenesisDesktopWindow).genesisDesktop?.fabrica ?? null : null;

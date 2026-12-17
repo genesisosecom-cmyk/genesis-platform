@@ -184,3 +184,21 @@
 .tbk__sync { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12px; }
 .tbp__chatwrap { display: flex; flex-direction: column; flex: 1; min-height: 0; }
 .tbp__chatwrap[hidden], .tb2__panel[hidden] { display: none; }
+
+/* Pestaña Fábrica (Creativos y Lanzador) */
+.tbf { display: grid; gap: 14px; }
+.tbf__bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.tbf__bar select { background: transparent; color: inherit; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 8px; padding: 4px 8px; }
+.tbf__dot { width: 8px; height: 8px; border-radius: 50%; background: rgba(255, 255, 255, 0.3); }
+.tbf__dot.is-on { background: #ffb27a; box-shadow: 0 0 10px rgba(255, 106, 26, 0.6); }
+.tbf__sec { display: grid; gap: 10px; }
+.tbf__sec h3 { margin: 4px 0 0; font-size: 13px; color: #ffb27a; font-weight: 500; }
+.tbf__card { border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 12px; padding: 12px 14px; background: rgba(255, 255, 255, 0.02); display: grid; gap: 8px; }
+.tbf__card p { margin: 0; font-size: 13px; }
+.tbf__acts { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.tbf__var { display: inline-flex; gap: 4px; }
+.tbf__cambio { display: flex; gap: 8px; }
+.tbf__cambio .field { flex: 1; min-width: 0; }
+.tbf__piezas { margin: 0; padding-left: 18px; font-size: 12.5px; color: rgba(255, 255, 255, 0.65); }
+.tbf__piezas .is-ok { color: #ffe2c4; }
+.tbf__texto { white-space: pre-wrap; font-size: 12.5px; }

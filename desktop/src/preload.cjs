@@ -41,6 +41,20 @@ const meta = {
   get: (path, params) => ipcRenderer.invoke('genesis:meta:get', path, params),
 };
 
+// La Fábrica Genesis de la compu del alumno. Aprobar, gastar y subir a Meta en pausa son botones del
+// alumno (la app además pide confirmación en una ventana propia para lo que gasta o sube).
+const fabrica = {
+  status: () => ipcRenderer.invoke('genesis:fabrica:status'),
+  elegirCarpeta: () => ipcRenderer.invoke('genesis:fabrica:elegir-carpeta'),
+  prender: () => ipcRenderer.invoke('genesis:fabrica:prender'),
+  apagar: () => ipcRenderer.invoke('genesis:fabrica:apagar'),
+  ver: (nombre, args) => ipcRenderer.invoke('genesis:fabrica:ver', nombre, args),
+  plantillas: () => ipcRenderer.invoke('genesis:fabrica:plantillas'),
+  abrir: (archivo) => ipcRenderer.invoke('genesis:fabrica:abrir', archivo),
+  guardarMarca: (input) => ipcRenderer.invoke('genesis:fabrica:guardar-marca', input),
+  aprobar: (nombre, args, detalle) => ipcRenderer.invoke('genesis:fabrica:aprobar', nombre, args, detalle),
+};
+
 const settings = {
   status: () => ipcRenderer.invoke('genesis:ia:status'),
   setMode: (mode) => ipcRenderer.invoke('genesis:settings:set-mode', mode),
@@ -51,7 +65,7 @@ const settings = {
 
 contextBridge.exposeInMainWorld(
   'genesisDesktop',
-  isSettingsPage ? { version: '0.1.0', settings } : { version: '0.1.0', ia, meta },
+  isSettingsPage ? { version: '0.1.0', settings } : { version: '0.1.0', ia, meta, fabrica },
 );
 
 // Botón de IA en la barra del campus, al lado del avatar. El campus es una

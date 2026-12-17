@@ -12,6 +12,7 @@ import path from 'node:path';
 import { z } from 'zod';
 import { AGENTS, ALLOWED_TOOLS, CAMPUS_TOOL, sanitizeSubagents } from './agents.js';
 import { resolveClaude } from './claude.js';
+import * as fabrica from './fabrica.js';
 
 const running = new Map(); // requestId -> AbortController
 const pendingActions = new Map(); // callId -> { resolve, timer }
@@ -78,6 +79,8 @@ function normalize(req) {
     subagents: sanitizeSubagents(req?.agents),
     instructions: typeof req?.instructions === 'string' ? req.instructions.slice(0, 40_000) : '',
     web: req?.web !== false,
+    // Rol con la Fábrica Genesis (creativos, lanzador o analista): la app decide qué herramientas le da.
+    fabrica: typeof req?.fabrica === 'string' && Object.hasOwn(fabrica.ROLES, req.fabrica) ? req.fabrica : undefined,
   };
 }
 
@@ -91,6 +94,13 @@ export async function run({ requestId, request, env, workspace, send }) {
   const def = AGENTS[r.agent];
   const web = def.acceptsInstructions ? r.web : true;
   const tools = [...def.tools.filter((t) => ALLOWED_TOOLS.includes(t) && web), ...(r.subagents ? ['Agent'] : [])];
+  // La Fábrica: solo para los agentes del Test Builder, solo si está instalada, y con las herramientas de su rol.
+  const fab = def.acceptsInstructions && r.fabrica ? fabrica.mcpParaClaude(r.fabrica) : null;
+  const fabricaBlock = r.fabrica
+    ? fab
+      ? '\n\nTenés la Fábrica Genesis de esta compu con las herramientas mcp__fabrica__*. Aprobar, gastar y subir a Meta en pausa lo hace el alumno con los botones de la pestaña Fábrica: vos le decís qué tocar.'
+      : '\n\nLa Fábrica Genesis no está instalada en esta compu: decile al alumno que la instale desde Configuración y mientras tanto trabajá sin ella.'
+    : '';
   const instructionsBlock = def.acceptsInstructions && r.instructions ? `\n\n${r.instructions}` : '';
   const contextBlock = r.context ? `\n\n<contexto_del_campus>\n${JSON.stringify(r.context).slice(0, 50_000)}\n</contexto_del_campus>` : '';
   const cwd = path.join(workspace, r.agent);
@@ -110,12 +120,12 @@ export async function run({ requestId, request, env, workspace, send }) {
         // No cargar settings, hooks ni CLAUDE.md de la compu: la sesión de
         // Claude Code (o la API key) sigue funcionando igual.
         settingSources: [],
-        systemPrompt: def.system + instructionsBlock + contextBlock,
+        systemPrompt: def.system + instructionsBlock + fabricaBlock + contextBlock,
         tools,
-        allowedTools: [...tools, CAMPUS_TOOL],
+        allowedTools: [...tools, CAMPUS_TOOL, ...(fab ? fab.tools : [])],
         // Lo que no está permitido arriba se rechaza sin preguntar.
         permissionMode: 'dontAsk',
-        mcpServers: { campus: campusServer(requestId, r.actions, send) },
+        mcpServers: { campus: campusServer(requestId, r.actions, send), ...(fab ? { fabrica: fab.server } : {}) },
         ...(r.subagents ? { agents: r.subagents } : {}),
         ...(r.sessionId ? { resume: r.sessionId } : {}),
         includePartialMessages: true,

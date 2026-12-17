@@ -170,6 +170,7 @@ export function useAgentChat(agent: AgentId, test: TbTest | null, opts: { onStep
         sessionId,
         context: { alumno: optsRef.current.context ?? {}, test: test ? { nombre: test.name, producto: test.product, nicho: test.niche, paso_actual: test.current_step } : null, pantalla: `Test Builder · ${AGENT[agent].name}` },
         actions: actionsFor(agent).map((a) => ({ name: a.name, description: a.description })),
+        ...(AGENT[agent].fabrica ? { fabrica: AGENT[agent].fabrica } : {}),
       });
       reqId.current = requestId;
       for (const e of early.splice(0)) if (e.requestId === requestId) handle(e);

@@ -1,5 +1,5 @@
 // Proceso principal de la app de escritorio del campus Genesis.
-import { app, BrowserWindow, ipcMain, Menu, shell } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, Menu, shell } from 'electron';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -8,6 +8,7 @@ import { authStatus, openLoginTerminal } from './claude.js';
 import { CAMPUS_ORIGIN, CAMPUS_URL, isBlockedPath, isWebOnlyPath } from './config.js';
 import * as store from './settings-store.js';
 import * as meta from './meta.js';
+import * as fabrica from './fabrica.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const preload = path.join(here, 'preload.cjs');
@@ -235,6 +236,61 @@ function registerIpc() {
     return meta.get(p, params);
   });
 
+  // La Fábrica Genesis de la compu del alumno (ver fabrica.js).
+  ipcMain.handle('genesis:fabrica:status', (event) => {
+    if (!fromCampus(event)) throw new Error('No permitido');
+    return fabrica.estado();
+  });
+  ipcMain.handle('genesis:fabrica:elegir-carpeta', async (event) => {
+    if (!fromCampus(event)) throw new Error('No permitido');
+    const r = await dialog.showOpenDialog(campusWindow ?? undefined, { title: 'Elegí la carpeta de la Fábrica Genesis', properties: ['openDirectory'] });
+    if (r.canceled || !r.filePaths[0]) return fabrica.estado();
+    fabrica.elegirRuta(r.filePaths[0]);
+    return fabrica.estado();
+  });
+  ipcMain.handle('genesis:fabrica:prender', (event) => {
+    if (!fromCampus(event)) throw new Error('No permitido');
+    return fabrica.prender();
+  });
+  ipcMain.handle('genesis:fabrica:apagar', (event) => {
+    if (!fromCampus(event)) throw new Error('No permitido');
+    return fabrica.apagar();
+  });
+  ipcMain.handle('genesis:fabrica:ver', (event, nombre, args) => {
+    if (!fromCampus(event)) throw new Error('No permitido');
+    return fabrica.ver(nombre, args);
+  });
+  ipcMain.handle('genesis:fabrica:abrir', (event, archivo) => {
+    if (!fromCampus(event)) throw new Error('No permitido');
+    return fabrica.abrir(archivo);
+  });
+  ipcMain.handle('genesis:fabrica:plantillas', (event) => {
+    if (!fromCampus(event)) throw new Error('No permitido');
+    return fabrica.plantillas();
+  });
+  ipcMain.handle('genesis:fabrica:guardar-marca', (event, input) => {
+    if (!fromCampus(event)) throw new Error('No permitido');
+    return fabrica.guardarMarca(input);
+  });
+  // Lo que gasta plata o sube a Meta lo confirma el alumno en una ventana de la app, no solo en la web.
+  ipcMain.handle('genesis:fabrica:aprobar', async (event, nombre, args, detalle) => {
+    if (!fromCampus(event)) throw new Error('No permitido');
+    const confirmar = { aprobar_presupuesto: 'Aprobar el gasto de este video', producir: 'Arrancar la producción', subir_a_meta: 'Subir el conjunto a Meta en pausa' }[nombre];
+    if (confirmar) {
+      const r = await dialog.showMessageBox(campusWindow ?? undefined, {
+        type: 'question',
+        buttons: ['Sí, dale', 'Cancelar'],
+        defaultId: 1,
+        cancelId: 1,
+        title: 'Fábrica Genesis',
+        message: `${confirmar}?`,
+        detail: typeof detalle === 'string' ? detalle.slice(0, 600) : '',
+      });
+      if (r.response !== 0) return { ok: false, cancelado: true };
+    }
+    return fabrica.aprobar(nombre, args);
+  });
+
   ipcMain.handle('genesis:ia:open-settings', (event) => {
     if (fromCampus(event)) openSettings();
   });
@@ -274,6 +330,8 @@ app.whenReady().then(() => {
     if (BrowserWindow.getAllWindows().length === 0) campusWindow = createCampusWindow();
   });
 });
+
+app.on('before-quit', () => fabrica.alSalir());
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit();

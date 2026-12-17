@@ -32,6 +32,8 @@ export type IaRequest = {
   context?: Record<string, unknown>;
   /** Acciones que Claude puede pedirle al campus con la herramienta "campus". */
   actions?: Array<{ name: string; description: string }>;
+  /** Solo con agent 'tb': el rol con la Fábrica Genesis. La app le da el MCP de la Fábrica con las herramientas de ese rol. */
+  fabrica?: 'creativos' | 'lanzador' | 'analista';
   /** Subagentes, por ejemplo uno por fase del test builder. */
   agents?: Record<string, IaSubagent>;
 };
@@ -71,6 +73,36 @@ export type GenesisDesktop = {
     setAdAccount(id: string): Promise<MetaStatus>;
     get(path: string, params?: Record<string, unknown>): Promise<unknown>;
   };
+  /** La Fábrica Genesis de la compu del alumno (versiones viejas de la app no la tienen). */
+  fabrica?: DesktopFabrica;
+};
+
+export type FabricaStatus = {
+  instalada: boolean;
+  ruta: string | null;
+  version?: string | null;
+  prendida: boolean;
+  prendidaPorLaApp?: boolean;
+  node?: boolean;
+  /** Solo si cada clave tiene valor; nunca el valor. */
+  claves?: Record<'APIMART_API_KEY' | 'ELEVENLABS_API_KEY' | 'META_TOKEN', boolean>;
+  marcas: string[];
+  faltan: string[];
+};
+
+export type DesktopFabrica = {
+  status(): Promise<FabricaStatus>;
+  elegirCarpeta(): Promise<FabricaStatus>;
+  prender(): Promise<FabricaStatus>;
+  apagar(): Promise<FabricaStatus>;
+  /** Lecturas del MCP de la Fábrica: listar_marcas, ver_conjuntos, ver_creativos, ver_guiones, estado_fabrica, ver_tracker. */
+  ver(nombre: string, args?: { marca?: string; estado?: string }): Promise<unknown>;
+  plantillas(): Promise<Record<string, string | null>>;
+  /** Abre en la compu un video o una imagen de la Fábrica. */
+  abrir(archivo: string): Promise<{ ok: boolean }>;
+  guardarMarca(input: { id: string; marca: Record<string, unknown>; estrategia?: Record<string, unknown>; fundacional?: string }): Promise<{ ok: boolean; marca: string; archivos: string[] }>;
+  /** El OK del alumno (botones): aprobar_conjunto, aprobar_guion, descartar_guion, producir, aprobar_presupuesto, aprobar_video, pedir_cambio, elegir_estatico, subir_a_meta. */
+  aprobar(nombre: string, args: Record<string, unknown>, detalle?: string): Promise<unknown>;
 };
 
 export type MetaStatus = { connected: boolean; user: { id: string; name: string } | null; adAccount: string | null; version: string; savedAt: string | null };

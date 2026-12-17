@@ -8,6 +8,8 @@ export type Verify =
   | 'claude'
   /** El campus consulta la conexión de Shopify. */
   | 'shopify'
+  /** La app de escritorio encuentra la Fábrica Genesis instalada, con sus claves y la marca. */
+  | 'fabrica'
   /** El alumno marca que lo hizo. */
   | 'manual';
 
@@ -121,17 +123,16 @@ export const TUTORIALS: Tutorial[] = [
     provider: 'fabrica',
     part: 'fabrica',
     title: 'Fábrica Genesis de creativos',
-    why: 'La Fábrica produce tus estáticos, natives y videos con tus propias cuentas y los sube a Meta en pausa.',
-    usedBy: 'Creativos y Lanzador',
+    why: 'La Fábrica produce tus estáticos, natives y videos con tus propias cuentas y los sube a Meta en pausa. Para el testeo corre en tu compu, mientras tenés abierta la app; cuando validás, la podés pasar a un servidor propio.',
+    usedBy: 'Creativos, Lanzador y Analista',
     steps: [
-      'Tené Claude con Claude Code instalado e iniciado con tu cuenta.',
-      'Abrí las cuentas que usa la Fábrica: ApiMart para imágenes y video, y ElevenLabs para las voces. Son tuyas, la Fábrica no presta claves de nadie.',
-      'Elegí dónde corre: tu compu o un servidor propio.',
-      'Pegá el documento de instalación en Claude Code y decile "instalame la fábrica". Te va pidiendo solo lo que hacés vos: crear las cuentas, iniciar sesión y guardar las claves en un archivo, nunca en un chat.',
-      'Cuando la revisión de la Fábrica da todo bien, tocá Ya lo hice.',
+      'Tené Claude con Claude Code instalado e iniciado con tu cuenta, y Node 22 instalado.',
+      'Abrí las cuentas que usa la Fábrica: ApiMart (con saldo) para imágenes y video, y ElevenLabs para las voces. Son tuyas, la Fábrica no presta claves de nadie.',
+      'Pedile al equipo de Genesis acceso al repositorio de la Fábrica con tu usuario de GitHub y aceptá la invitación que te llega por mail.',
+      'Abrí Claude Code, pegale el documento de instalación de la Fábrica (INSTALAR.md) y decile "instalame la fábrica en esta compu". Te va pidiendo solo lo que hacés vos: crear las cuentas, iniciar sesión y guardar las claves en un archivo, nunca en un chat. La marca no la cargues ahí: la arma el agente de Creativos con lo que ya hiciste en el Test Builder.',
+      'Volvé acá y tocá Verificar. Si la instalaste en otra carpeta que no sea fabrica-genesis en tu usuario, la app te deja elegirla.',
     ],
-    verify: 'manual',
-    pending: 'El instalador y la conexión de la Fábrica con el Test Builder llegan cuando esté su repositorio.',
+    verify: 'fabrica',
     source: ['fabrica-de-creativos/08-como-montarla-y-costos', 'clases-y-recursos/guion-setup-vscode-claude-code'],
   },
   {

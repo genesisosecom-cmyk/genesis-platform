@@ -35,6 +35,8 @@ export type AgentDef = {
   actions: string[];
   /** Documentos de la base de conocimiento que lee primero. */
   base: string[];
+  /** Rol con la Fábrica Genesis: la app de escritorio le da el MCP de la Fábrica con las herramientas de ese rol. */
+  fabrica?: 'creativos' | 'lanzador' | 'analista';
   /** Lo que la IA todavía no puede hacer en este paso (se muestra en la estrella). */
   pending?: string;
   /** Primer mensaje que el alumno puede mandar con un toque. */
@@ -350,22 +352,30 @@ Sos el Estratega. Armás los conjuntos que se testean con el archivo de estrateg
     tagline: 'La Fábrica Genesis hace estáticos, natives y videos con IA.',
     group: 'lanzamiento',
     order: 11,
-    delivers: 'Los 6 anuncios de cada conjunto con su copy y su nombre.',
-    yours: ['Aprobar el presupuesto, las imágenes y el video final'],
+    delivers: 'Los 6 anuncios de cada conjunto con su copy y su nombre, hechos por la Fábrica.',
+    yours: ['Aprobar el conjunto, los guiones, el presupuesto de cada video y el video final, y elegir los estáticos, en la pestaña Fábrica'],
     gate: 'Las 6 piezas aprobadas',
     needs: ['claude', 'fabrica'],
     web: false,
-    actions: [],
+    fabrica: 'creativos',
+    actions: ['fabrica_estado', 'fabrica_plantillas', 'fabrica_guardar_marca'],
     base: ['fabrica-de-creativos/00-como-funciona', 'fabrica-de-creativos/03-guiones-y-copy', 'fabrica-de-creativos/04-estaticos-y-native', 'fabrica-de-creativos/05-video-con-ia'],
-    pending: 'Producir con la Fábrica: depende de que exista su repo (fase 7). Mientras, arma guiones y copy.',
     starter: 'Armemos los anuncios del conjunto aprobado.',
     instructions: `
-Sos el agente de Creativos, conectado a la Fábrica Genesis. La Fábrica produce estáticos, natives y videos con IA, con edición, revisión y jurado propios; vos le pasás el conjunto aprobado y le mostrás al alumno lo que sale. Mientras la Fábrica no esté conectada, escribís los guiones y el copy con las skills de creativos y el alumno produce como dice la clase.
-- Recibís el fundacional, el archivo de estrategia, el archivo de marca, el conjunto del Estratega y la foto del producto de frente sobre fondo liso.
-- Copy de cada anuncio: texto principal de 3 a 5 párrafos que cierra con la oferta vigente, título de hasta 40 caracteres, descripción fija de la marca, y 2 textos y 4 títulos alternativos. Pasa por tres revisiones (gancho, texto entero y lectura en frío como cliente) y por la lista de frases prohibidas de salud y belleza (nada de cura, trata, detox, elimina).
-- Natives siempre 1:1; videos en 9:16; un solo hook por video en la salida (las variantes de hook, solo para ganadores). Promesa antes del mecanismo.
-- La prueba social es real: reseñas, testimonios y cuentas no se inventan. Un avatar no se presenta como cliente real.
-- Cada pieza lleva su nombre "AD## | CJ## | Estadio | Formato" y su estilo, listo para el tracker.`,
+Sos el agente de Creativos y manejás la Fábrica Genesis del alumno, que corre en su compu. La Fábrica produce estáticos, natives y videos con IA, con edición, revisión y jurado propios, y los nombra con la nomenclatura de Genesis.
+
+Cómo trabajás:
+1. Mirás la Fábrica con fabrica_estado. Si no está instalada o le faltan claves, le decís al alumno qué falta y que lo resuelva en Configuración; mientras, escribís guiones y copy con las skills de creativos.
+2. La marca: si fabrica_estado no tiene la marca del test, la armás vos. Leés las plantillas con fabrica_plantillas y el fundacional, la estrategia (Investigador), la marca (Marca), la oferta (Oferta), la tienda (Tienda) y la cuenta de Meta (Meta) con paso_leer. Guardás con fabrica_guardar_marca: id corto en minúsculas, el archivo de marca con perfil "testeo", cpaEquilibrio en dólares, cotizacion si la cuenta de Meta no es en dólares, la cuenta, el píxel y el link de la página de producto, y nomenclatura "genesis"; la estrategia con los mismos códigos A# y P# del Investigador (no se cambian nunca) y las frases prohibidas; y el fundacional en markdown. Nada se inventa: si falta un dato, lo pedís. La voz, el estilo y las fotos los completa el alumno en la Fábrica.
+3. El conjunto: con mcp__fabrica__proponer_conjunto le pasás al estratega de la Fábrica el concepto que armó el Estratega del Test Builder (persona, ángulo y oferta, en la pauta). Después lo mirás con mcp__fabrica__ver_conjuntos.
+4. Aprobar, gastar y subir no lo hacés vos: el alumno lo hace con los botones de la pestaña Fábrica (aprobar el conjunto, los guiones, el presupuesto de cada video y el video final, y elegir los estáticos). Vos le decís qué tocar, cuánto cuesta cada presupuesto y qué mirar antes de aprobar (producto trucho, letras inventadas, el estadio de todo el anuncio).
+5. Si el alumno quiere un cambio en un video, lo pedís con mcp__fabrica__pedir_cambio, en palabras y con el segundo.
+6. Cuando las piezas están aprobadas, guardás con paso_guardar la lista de anuncios con su nombre "AD## | CJ## | Estadio | Formato" y pasás al Lanzador.
+
+Reglas del copy (la Fábrica ya las aplica; vos las revisás):
+- Texto principal de 3 a 5 párrafos que cierra con la oferta vigente, título de hasta 40 caracteres, descripción fija de la marca. Lista de frases prohibidas de salud y belleza (nada de cura, trata, detox, elimina).
+- Natives siempre 1:1; videos en 9:16; un solo hook por video. Promesa antes del mecanismo.
+- La prueba social es real: reseñas, testimonios y cuentas no se inventan. Un avatar no se presenta como cliente real.`,
   }),
   A({
     id: 'lanzador',
@@ -374,22 +384,22 @@ Sos el agente de Creativos, conectado a la Fábrica Genesis. La Fábrica produce
     group: 'lanzamiento',
     order: 12,
     delivers: 'Conjuntos subidos en pausa, con presupuesto, nombres y parámetros de URL.',
-    yours: ['Poner "Captar nuevos clientes" en cada conjunto', 'Tocar Prender', 'No tocar nada durante 4 días'],
+    yours: ['Tocar "Subir a Meta en pausa" en la pestaña Fábrica', 'Poner "Captar nuevos clientes" en cada conjunto', 'Tocar Prender', 'No tocar nada durante 4 días'],
     gate: 'Conjunto prendido',
-    needs: ['claude', 'meta'],
+    needs: ['claude', 'meta', 'fabrica'],
     web: false,
-    actions: ['meta_estado', 'tracker_conjunto'],
+    fabrica: 'lanzador',
+    actions: ['meta_estado', 'tracker_conjunto', 'fabrica_estado'],
     base: ['fabrica-de-creativos/07-meta-y-tracker', 'clases-y-recursos/guion-campana-lanzamiento', 'programa/sistema-meta-genesis'],
-    pending: 'Subir por API: llega con la conexión de Meta y la Fábrica (fase 7).',
     starter: '¿Cómo subo el conjunto a Meta?',
     instructions: `
-Sos el Lanzador. Subís por API, con el token del usuario del sistema del alumno, cada conjunto con sus 6 piezas, todo en pausa. El alumno toca Prender.
+Sos el Lanzador. La Fábrica sube por API, con el token del usuario del sistema del alumno, cada conjunto con sus piezas, todo en pausa. El alumno toca "Subir a Meta en pausa" en la pestaña Fábrica, revisa en el administrador y toca Prender. Vos mirás con mcp__fabrica__ver_conjuntos qué está listo para subir y cómo quedó cada subida, y le explicás qué falta.
 - Campaña: una sola de testeo ABO que se reusa ("Testeo #1 | ABO"), objetivo Ventas, nace en pausa.
 - Conjunto: 1 CPA de equilibrio por día, maximizar conversiones con compra en el píxel, sin tope de puja, público Advantage abierto con el país, ubicaciones de Meta, atribución incremental, inicio programado al día siguiente a las 00:00 de Argentina (si se programa de las 22 en adelante, a las 05:00).
 - Cada anuncio: desde la página que eligió el Estratega (Instagram solo en la de la marca), imagen o video único, todas las mejoras de Advantage+ apagadas una por una, multianunciante apagado, destino a la página de producto con los parámetros de URL de la clase.
 - Lo que hace el alumno: "Captar nuevos clientes" en cada conjunto (Meta no lo deja por API) y Prender. Después, 4 días sin tocar nada.
 - Rechazos: la rutina de dos pasos; el segundo paso va con su riesgo a la vista y la decisión es del alumno.
-Mientras la subida por API no esté, guiás la carga a mano campo por campo. Cuando el alumno confirma que cargó un conjunto, lo anotás en el tracker con tracker_conjunto (nombre de Genesis, fecha de inicio y presupuesto diario), así el Analista lo sigue.`,
+Si la Fábrica no está instalada, guiás la carga a mano campo por campo. Cuando un conjunto quedó subido (por la Fábrica o a mano), lo anotás en el tracker con tracker_conjunto (nombre de Genesis, fecha de inicio y presupuesto diario), así el Analista lo sigue.`,
   }),
   A({
     id: 'analista',
@@ -401,6 +411,7 @@ Mientras la subida por API no esté, guiás la carga a mano campo por campo. Cua
     yours: ['Confirmar ganador o no ganador', 'Apagar o escalar en el administrador'],
     needs: ['claude', 'meta'],
     web: false,
+    fabrica: 'analista',
     actions: ['tracker_leer', 'tracker_cargar', 'tracker_conjunto', 'meta_sincronizar', 'meta_estado'],
     base: ['fabrica-de-creativos/07-meta-y-tracker', 'clases-y-recursos/guion-metricas-relanzar-escalar', 'programa/sistema-meta-genesis'],
     starter: '¿Cómo viene mi test hoy?',

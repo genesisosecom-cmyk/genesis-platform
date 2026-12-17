@@ -6,6 +6,7 @@ import { supabase } from '../lib/supabase';
 import { AGENT, type AgentId } from './agents';
 import { breakEvenUsd, getCost, kbRead, kbSearch, listApprovals, listConnections, listSteps, listTrackerDays, listTrackerSets, saveStep, upsertTrackerDays, upsertTrackerSet, type StepStatus, type TbTest } from './api';
 import { metaOverview, syncMetaToTracker } from './meta';
+import { desktopFabrica } from './desktop';
 import { judgeAll, KPI, kpiFlags, mergeDayRows, parseName, VERDICT, type Metrics } from './tracker';
 import { calcularOferta } from './calc';
 
@@ -273,7 +274,43 @@ const META: Action[] = [
   },
 ];
 
-const ALL = new Map([...COMMON, ...SPECIFIC, ...TRACKER, ...META].map((a) => [a.name, a]));
+// La Fábrica Genesis de la compu del alumno. Acá solo hay lecturas y cargar la marca (archivos locales, con
+// respaldo). Aprobar, gastar y subir a Meta son botones de la pestaña Fábrica: ninguna acción los hace.
+const needFabrica = () => {
+  const f = desktopFabrica();
+  if (!f) throw new Error('La Fábrica se maneja desde la app de escritorio de Genesis (versión con Fábrica).');
+  return f;
+};
+const FABRICA: Action[] = [
+  {
+    name: 'fabrica_estado',
+    description: 'La Fábrica Genesis de la compu del alumno: si está instalada y prendida, la versión, qué claves tiene cargadas (solo sí o no) y las marcas. Sin argumentos.',
+    async run() {
+      return needFabrica().status();
+    },
+  },
+  {
+    name: 'fabrica_plantillas',
+    description: 'Las plantillas de la Fábrica (archivo de marca y de estrategia, con su explicación), para armar la marca con los campos correctos. Sin argumentos.',
+    async run() {
+      return needFabrica().plantillas();
+    },
+  },
+  {
+    name: 'fabrica_guardar_marca',
+    description: 'Carga la marca del test en la Fábrica: escribe cerebro/<id>.json, <id>-estrategia.json y <id>-fundacional.md (con respaldo del anterior; la voz, el estilo y los recursos que el alumno ya cargó se conservan). Args: { id: minúsculas y guiones, marca: objeto con los campos de la plantilla, estrategia?: objeto, fundacional?: markdown }.',
+    async run(a) {
+      const id = s(a.id, 40);
+      if (!/^[a-z0-9-]{2,40}$/.test(id)) throw new Error('El id de la marca va en minúsculas, números y guiones (por ejemplo "luma").');
+      const obj = (v: unknown) => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : undefined);
+      const marca = obj(a.marca);
+      if (!marca) throw new Error('Falta el archivo de marca (un objeto).');
+      return needFabrica().guardarMarca({ id, marca, estrategia: obj(a.estrategia), fundacional: typeof a.fundacional === 'string' ? a.fundacional.slice(0, 400_000) : undefined });
+    },
+  },
+];
+
+const ALL = new Map([...COMMON, ...SPECIFIC, ...TRACKER, ...META, ...FABRICA].map((a) => [a.name, a]));
 
 /** Las acciones que puede pedir un agente (las comunes más las suyas que ya existen). */
 export function actionsFor(agent: AgentId) {
