@@ -792,3 +792,23 @@ body.admin-ui .wins__thumb-dl { position: absolute; top: 4px; right: 4px; width:
 body.admin-ui .wins-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
 body.admin-ui .wins-card { display: flex; flex-direction: column; gap: 6px; padding: 14px; }
 body.admin-ui .agendas-outcome { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 4px; }
+
+/* ---------- Banco de objeciones ---------- */
+.analisis-week { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; justify-content: space-between; }
+.analisis-week__pick { display: grid; gap: 4px; min-width: 280px; }
+.analisis-week__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.analisis-cards { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+.analisis-card { display: grid; gap: 6px; align-content: start; }
+.analisis-cards > .analisis-card:not(.panel) { padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; }
+.analisis-card p { margin: 0; }
+.analisis-card__head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+.analisis-card__head .panel__title { margin: 0; }
+.analisis-sub { font-size: 13px; font-weight: 600; margin: 10px 0 4px; }
+.analisis-list { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+.analisis-quotes { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.analisis-quotes > li { border-left: 3px solid var(--line); padding-left: 10px; }
+.analisis-quotes--scroll { max-height: 480px; overflow: auto; }
+.analisis-row { cursor: pointer; }
+.fathom-conns__head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+.fathom-conns { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 10px; }
+.fathom-conns__row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--line); }

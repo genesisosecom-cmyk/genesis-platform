@@ -2,9 +2,10 @@
 //
 // Pública (desplegar con --no-verify-jwt): el webhook de Fathom no manda JWT. Cada ruta se valida:
 //   POST /fathom                 { action, … }  → solo superadmin (JWT del panel)
-//     · connect    { api_key }   valida la key, crea el webhook en Fathom y trae el último mes
-//     · sync                     vuelve a pedir las llamadas desde la última sincronización
-//     · disconnect               borra el webhook en Fathom y la key (las llamadas quedan)
+//     · connect    { api_key, owner_id? }  valida la key, crea el webhook en Fathom y trae el último mes.
+//                                 Una cuenta por closer (owner_id = sales_reps.id): reemplaza solo la de ese closer
+//     · sync       { id? }       vuelve a pedir las llamadas desde la última sincronización
+//     · disconnect { id? }       borra el webhook en Fathom y la key (las llamadas quedan)
 //     · backfill   (interno)     sigue un backfill largo; header x-internal = service role key
 //   POST /fathom/webhook?c=<id>   «New meeting content ready» de Fathom; firma verificada con el
 //                                 secreto del webhook (webhook-id / webhook-timestamp / webhook-signature)
@@ -180,19 +181,19 @@ async function onWebhook(req: Request) {
 
 // ---------- Acciones del panel ----------
 
-async function connect(apiKey: string, user: { id: string; name: string }) {
+async function connect(apiKey: string, user: { id: string; name: string }, owner: { id: string; name: string } | null) {
   const key = apiKey.trim();
   secrets = [key];
   // Validar la key (una página sin transcripciones: no es un pedido «pesado»).
   const probe = await fathom(key, `/meetings?created_after=${encodeURIComponent(new Date(Date.now() - BACKFILL_DAYS * 86_400_000).toISOString())}`);
   const first = ((probe.items as Record<string, unknown>[]) ?? [])[0]?.recorded_by as { email?: string; name?: string } | undefined;
 
-  // Una sola conexión: si ya había una, se borra su webhook en Fathom.
-  const old = (await conn('get')) as Conn | null;
+  // Una conexión por closer: si ese closer ya tenía una, se borra su webhook en Fathom.
+  const old = (await conn('get', { owner: owner?.id ?? '' })) as Conn | null;
   if (old?.webhook_id) await fathom(old.api_key, `/webhooks/${old.webhook_id}`, { method: 'DELETE' }).catch((e) => console.error('fathom: no se pudo borrar el webhook viejo:', redact((e as Error).message)));
   secrets = [key];
 
-  const { id } = (await conn('create', { api_key: key, account_email: first?.email ?? null, account_name: first?.name ?? null, connected_by: user.id, connected_by_name: user.name })) as { id: string };
+  const { id } = (await conn('create', { api_key: key, account_email: first?.email ?? null, account_name: first?.name ?? null, connected_by: user.id, connected_by_name: user.name, owner_id: owner?.id ?? null, owner_name: owner?.name ?? null })) as { id: string };
   const destination = `${SELF}/webhook?c=${id}`;
   const payload = (triggered_for: string[]) => JSON.stringify({ destination_url: destination, include_transcript: true, include_summary: true, include_action_items: true, include_crm_matches: true, triggered_for });
   let hook: Record<string, unknown>;
@@ -247,9 +248,15 @@ Deno.serve(async (req) => {
 
     if (body.action === 'connect') {
       if (typeof body.api_key !== 'string' || body.api_key.trim().length < 10) return json({ error: 'Pegá la API key de Fathom' }, 400);
-      return json(await connect(body.api_key, user));
+      let owner: { id: string; name: string } | null = null;
+      if (typeof body.owner_id === 'string' && body.owner_id) {
+        const { data: rep } = await db.from('sales_reps').select('id, name').eq('id', body.owner_id).maybeSingle();
+        if (!rep) return json({ error: 'No existe ese closer' }, 400);
+        owner = rep as { id: string; name: string };
+      }
+      return json(await connect(body.api_key, user, owner));
     }
-    const c = (await conn('get')) as Conn | null;
+    const c = (await conn('get', typeof body.id === 'string' && body.id ? { id: body.id } : {})) as Conn | null;
     if (!c) return json({ error: 'No hay ninguna cuenta de Fathom vinculada' }, 400);
     if (body.action === 'sync') {
       // Desde la última sincronización (con un día de margen) o el último mes.

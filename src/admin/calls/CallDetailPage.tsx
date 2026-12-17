@@ -8,6 +8,7 @@ import Markdown from '../../components/Markdown';
 import { SegmentBadge } from '../../crm/segment';
 import { StatusPill, WhatsAppButton } from '../../crm/components';
 import { callStart, fetchCall, fetchLeadsFor, fmtDuration, type FathomCall } from './api';
+import CallAnalysisPanel from '../analisis/CallAnalysisPanel';
 
 async function load(id: string) {
   const call = await fetchCall(id);
@@ -54,6 +55,8 @@ export default function CallDetailPage() {
                     </div>
                   </div>
                 </section>
+
+                <CallAnalysisPanel callId={c.id} />
 
                 <section className="glass panel">
                   <h2 className="panel__title">Resumen{c.summary_template ? <span className="muted"> · {c.summary_template}</span> : null}</h2>

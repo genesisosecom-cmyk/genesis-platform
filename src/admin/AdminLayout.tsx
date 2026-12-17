@@ -39,6 +39,7 @@ import {
   UserCheck,
   Wallet,
   Wrench,
+  Chat,
 } from '../components/Icons';
 // Orden: primero el modo claro del CSS viejo (generado), después el estilo del panel, que manda.
 import './admin-light-legacy.css';
@@ -77,6 +78,8 @@ const GROUPS: { title: string; items: Item[] }[] = [
       { to: '/admin/asistencia', label: 'Asistencia', icon: UserCheck, kinds: ['webinar'] },
       // Banco de llamadas: grabaciones de Fathom.
       { to: '/admin/llamadas', label: 'Llamadas', icon: Play },
+      // Análisis con IA de las llamadas: objeciones, frases y desempeño de cada closer.
+      { to: '/admin/objeciones', label: 'Banco de objeciones', icon: Chat },
       // Métricas de landing, VSL, tests y ads: son del webinar.
       { to: '/admin/metricas', label: 'Métricas', icon: Bars, kinds: ['webinar'] },
       { to: '/admin/reportes-ventas', label: 'Reportes de ventas', icon: Chart },

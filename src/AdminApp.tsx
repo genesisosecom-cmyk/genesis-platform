@@ -30,6 +30,7 @@ import AgendasPage from './admin/agendas/AgendasPage';
 import AsistenciaPage from './admin/asistencia/AsistenciaPage';
 import CallsPage from './admin/calls/CallsPage';
 import CallDetailPage from './admin/calls/CallDetailPage';
+import ObjecionesPage from './admin/analisis/ObjecionesPage';
 import AdminLeadPage from './admin/leads/AdminLeadPage';
 import MetricsPage from './admin/leads/MetricsPage';
 import TeamPage from './admin/team/TeamPage';
@@ -120,6 +121,7 @@ export default function AdminApp() {
           <Route path="asistencia" element={<AsistenciaPage />} />
           <Route path="llamadas" element={<CallsPage />} />
           <Route path="llamadas/:callId" element={<CallDetailPage />} />
+          <Route path="objeciones" element={<ObjecionesPage />} />
           <Route path="leads/:leadLaunchId" element={<AdminLeadPage />} />
           <Route path="metricas" element={<MetricsPage />} />
           <Route path="equipo" element={<TeamPage />} />
