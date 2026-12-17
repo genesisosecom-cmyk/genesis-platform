@@ -42,7 +42,7 @@ export default function ModuleDetailPage() {
         <Link to="/modulos" className="back"><ArrowLeft width={16} height={16} /> Todos los módulos</Link>
         <LockedPanel
           title={module.title}
-          text="Este módulo es parte del programa con acompañamiento del equipo. Tu plan incluye Día cero y el Fast Roadmap."
+          text="Este módulo es parte del programa con acompañamiento del equipo. Tu plan incluye el Fast Roadmap."
           cta="Conocer el programa"
           href={PROGRAM_URL}
         />
