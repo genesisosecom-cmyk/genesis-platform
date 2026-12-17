@@ -13,6 +13,7 @@ import ProgramMap from '../brand/ProgramMap';
 import ModuleCover from '../brand/ModuleCover';
 import ToolboxView from '../brand/ToolboxView';
 import AdsLibraryPage from './AdsLibraryPage';
+import { LockIcon } from '../access/Locked';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const TABS = [
@@ -115,7 +116,7 @@ export default function HubPage() {
                 const p = moduleProgress(m);
                 return (
                   <button key={m.id} type="button" aria-pressed={focusModule?.id === m.id} className={`stage${focusModule?.id === m.id ? ' is-on' : ''}${p.percent === 100 ? ' is-done' : ''}`} onClick={() => setFocus(focusModule?.id === m.id ? null : m.id)}>
-                    <span className="stage__n">{p.percent === 100 ? <Check width={12} height={12} /> : pad(m.number)}</span>
+                    <span className="stage__n">{m.locked ? <LockIcon width={12} height={12} /> : p.percent === 100 ? <Check width={12} height={12} /> : pad(m.number)}</span>
                     {m.title}
                   </button>
                 );
@@ -126,7 +127,7 @@ export default function HubPage() {
               <div className="card stage-panel">
                 <ModuleCover id={focusModule.id} number={focusModule.number} coverUrl={focusModule.coverUrl} className="stage-panel__cover" />
                 <div className="stage-panel__body">
-                  <span className="resume__kicker">Módulo {pad(focusModule.number)} · {focusModule.lessons.length} clases · {formatMinutes(moduleDuration(focusModule))}</span>
+                  <span className="resume__kicker">{focusModule.locked ? `Módulo ${pad(focusModule.number)} · bloqueado · parte del programa con acompañamiento` : `Módulo ${pad(focusModule.number)} · ${focusModule.lessons.length} clases · ${formatMinutes(moduleDuration(focusModule))}`}</span>
                   <h3 className="stage-panel__title">{focusModule.title}</h3>
                   {focusModule.subtitle && <p className="resume__sub">{focusModule.subtitle}</p>}
                   <ol className="stage-panel__list">

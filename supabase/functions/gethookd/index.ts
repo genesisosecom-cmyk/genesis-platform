@@ -166,6 +166,11 @@ Deno.serve(async (req) => {
   const { data: caller } = await db.auth.getUser(jwt);
   const user = caller?.user;
   if (!user) return json({ error: 'Necesitás iniciar sesión.' }, 401);
+  // Plan de USD 49 del low ticket: los anuncios y el Brand Scraper son del plan completo.
+  const { data: me } = await db.from('profiles').select('role, plan').eq('id', user.id).maybeSingle();
+  if (me && me.role !== 'superadmin' && me.plan === 'base') {
+    return json({ error: 'Los anuncios y el Brand Scraper son parte del plan completo.', locked: true }, 403);
+  }
   if (!KEY) return json({ configured: false });
 
   const body = (await req.json().catch(() => ({}))) as Raw;

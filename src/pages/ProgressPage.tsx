@@ -11,7 +11,9 @@ const pad = (n: number) => String(n).padStart(2, '0');
 
 export default function ProgressPage() {
   const { overallPercent, completedCount, moduleProgress, isCompleted } = useProgress();
-  const { modules: MODULES, totalLessons: TOTAL_LESSONS, loading } = useContent();
+  const { modules: ALL_MODULES, totalLessons: TOTAL_LESSONS, loading } = useContent();
+  // El avance se mide sobre los módulos del plan: los bloqueados no cuentan.
+  const MODULES = ALL_MODULES.filter((m) => !m.locked);
   const resume = useResume();
 
   const minutesDone = MODULES.reduce(

@@ -1,9 +1,14 @@
 import { useSearchParams } from 'react-router-dom';
 import Explore from '../ads/Explore';
 import BrandScraper from '../ads/BrandScraper';
+import { useAuth } from '../auth/AuthContext';
+import { canUse, UPGRADE_URL } from '../access/plan';
+import { LockedPanel } from '../access/Locked';
 
 /** Anuncios: Explorar (la biblioteca de GetHookd) y Brand Scraper (el Funnel Hacking de una marca). */
 export default function AdsLibraryPage({ embedded = false }: { embedded?: boolean }) {
+  const { profile } = useAuth();
+  const open = canUse(profile, 'ads');
   const [params, setParams] = useSearchParams();
   const mode = params.get('modo') === 'marcas' ? 'marcas' : 'explorar';
   const brandId = Number(params.get('marca')) || null;
@@ -30,7 +35,14 @@ export default function AdsLibraryPage({ embedded = false }: { embedded?: boolea
         </button>
       </div>
 
-      {mode === 'explorar' ? <Explore onBrand={(id) => openBrand(id)} /> : <BrandScraper brandId={brandId} onPick={openBrand} />}
+      {!open ? (
+        <LockedPanel
+          title={mode === 'explorar' ? 'Explorar anuncios' : 'Brand Scraper'}
+          text="Los anuncios que están escalando en otros países y el Funnel Hacking de cada marca son parte del plan completo, junto con Genesis AI."
+          cta="Pasarme al plan completo"
+          href={UPGRADE_URL}
+        />
+      ) : mode === 'explorar' ? <Explore onBrand={(id) => openBrand(id)} /> : <BrandScraper brandId={brandId} onPick={openBrand} />}
     </div>
   );
 }

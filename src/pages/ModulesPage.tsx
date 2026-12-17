@@ -5,6 +5,7 @@ import { useProgress } from '../progress/ProgressContext';
 import ProgressBar from '../components/ProgressBar';
 import { Check } from '../components/Icons';
 import { useResume } from '../progress/useResume';
+import { LockIcon } from '../access/Locked';
 import ModuleCover from '../brand/ModuleCover';
 
 export default function ModulesPage() {
@@ -23,11 +24,13 @@ export default function ModulesPage() {
         {MODULES.map((m) => {
           const p = moduleProgress(m);
           return (
-            <Link key={m.id} to={`/modulos/${m.id}`} className={`glass spot module-card${m.id === current ? ' is-current' : ''}`}>
+            <Link key={m.id} to={`/modulos/${m.id}`} className={`glass spot module-card${m.id === current ? ' is-current' : ''}${m.locked ? ' is-locked' : ''}`}>
               <div className="module-card__media">
                 <ModuleCover id={m.id} number={m.number} coverUrl={m.coverUrl} />
                 <span className="module-card__num">{String(m.number).padStart(2, '0')}</span>
-                {p.percent === 100 ? (
+                {m.locked ? (
+                  <span className="badge module-card__badge badge--locked"><LockIcon width={13} height={13} /> Bloqueado</span>
+                ) : p.percent === 100 ? (
                   <span className="badge badge--good module-card__badge"><Check width={14} height={14} /> Completo</span>
                 ) : m.id === current ? (
                   <span className="badge module-card__badge">En curso</span>
@@ -36,11 +39,17 @@ export default function ModulesPage() {
               <div className="module-card__body">
                 <h2 className="module-card__title">{m.title}</h2>
                 <p className="muted">{m.subtitle}</p>
-                <div className="module-card__meta">
-                  <span>{m.lessons.length} lecciones · {formatMinutes(moduleDuration(m))}</span>
-                  <span>{p.percent} %</span>
-                </div>
-                <ProgressBar percent={p.percent} />
+                {m.locked ? (
+                  <div className="module-card__meta"><span>Parte del programa con acompañamiento</span></div>
+                ) : (
+                  <>
+                    <div className="module-card__meta">
+                      <span>{m.lessons.length} lecciones · {formatMinutes(moduleDuration(m))}</span>
+                      <span>{p.percent} %</span>
+                    </div>
+                    <ProgressBar percent={p.percent} />
+                  </>
+                )}
               </div>
             </Link>
           );
