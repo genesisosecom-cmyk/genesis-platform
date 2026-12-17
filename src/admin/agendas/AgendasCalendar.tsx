@@ -6,7 +6,7 @@ import type { SalesRep } from '../../lib/types';
 import type { LeadRow } from '../../crm/api';
 import { StatusPill, WhatsAppButton } from '../../crm/components';
 import { SegmentBadge } from '../../crm/segment';
-import { AppointmentStatus, isCancelled, MovedPill, RoutineChecks, useNow, type GhlAppointment, type Step } from '../../crm/ghl';
+import { AppointmentStatus, isCancelled, MovedPill, NextAction, routine, RoutineChecks, routineTone, useNow, type GhlAppointment, type Step } from '../../crm/ghl';
 
 /** Qué calendario se mira: todas las citas, las de un closer o las que no tienen closer. */
 export type CalCloser = 'todas' | 'sin' | string;
@@ -173,7 +173,11 @@ export function AgendasCalendar({ appts, closers, closer, onCloser, leadOf, onOp
   };
   const minOfDay = (x: Date) => x.getHours() * 60 + x.getMinutes();
 
-  const chip = (a: GhlAppointment, style?: CSSProperties, compact?: boolean) => (
+  const ROUTINE_TXT = { vencida: 'rutina atrasada', ya: 'hacer ya', ahora: 'rutina para hacer', ok: 'rutina al día' } as const;
+  const chip = (a: GhlAppointment, style?: CSSProperties, compact?: boolean) => {
+    const steps = routine(a, now.getTime());
+    const tone = routineTone(steps);
+    return (
     <button
       key={a.id}
       type="button"
@@ -183,13 +187,20 @@ export function AgendasCalendar({ appts, closers, closer, onCloser, leadOf, onOp
       draggable={canDrag(a)}
       onDragStart={(e) => startDrag(e, a)}
       onDragEnd={endDrag}
-      title={`${fmtTime.format(startOf(a))} · ${nameOf(a)} · ${closerName(a)}${a.moved_at ? ' · movida en el campus' : ''}${canDrag(a) ? ' · arrastrala para moverla' : ''}`}
+      title={`${fmtTime.format(startOf(a))} · ${nameOf(a)} · ${closerName(a)}${tone ? ` · ${ROUTINE_TXT[tone]} (${steps.filter((x) => x.state === 'hecho').length}/${steps.length})` : ''}${a.moved_at ? ' · movida en el campus' : ''}${canDrag(a) ? ' · arrastrala para moverla' : ''}`}
     >
-      <span className="agcal__ev-time">{a.moved_at && <span className="agcal__moved" aria-label="Movida en el campus">↻ </span>}{fmtTime.format(startOf(a))}</span>
+      <span className="agcal__ev-time">
+        {tone && <i className={`agcal__rt-dot is-${tone}`} aria-label={ROUTINE_TXT[tone]} />}
+        {a.moved_at && <span className="agcal__moved" aria-label="Movida en el campus">↻ </span>}{fmtTime.format(startOf(a))}
+      </span>
       <span className="agcal__ev-who">{nameOf(a)}</span>
       {!compact && closer === 'todas' && <span className="agcal__ev-closer">{closerName(a)}</span>}
+      {!compact && steps.length > 0 && (
+        <span className="agcal__rt" aria-hidden="true">{steps.map((x) => <i key={x.def.key} className={`is-${x.state}`} />)}</span>
+      )}
     </button>
-  );
+    );
+  };
 
   return (
     <section className="agcal">
@@ -306,6 +317,7 @@ export function AgendasCalendar({ appts, closers, closer, onCloser, leadOf, onOp
         <div className="agcal__legend muted">
           {closers.map((c, i) => <span key={c.id}><i className={`agcal__dot agcal__dot--c${i % 6}`} />{c.name}</span>)}
           <span><i className="agcal__dot agcal__dot--csin" />Sin closer</span>
+          <span className="agcal__legend-rt">Rutina: <i className="agcal__rt-dot is-vencida" />atrasada <i className="agcal__rt-dot is-ya" />hacer ya <i className="agcal__rt-dot is-ahora" />para hacer <i className="agcal__rt-dot is-ok" />al día · abrí la cita para marcarla</span>
           <span>Tocá una cita para ver el detalle, o arrastrala a otro día u horario para moverla.</span>
         </div>
       )}
@@ -348,6 +360,12 @@ export function AppointmentDetail({ a, lead, closers, repName, busy, onToggle, o
         <span className="muted">{a.calendar_name}</span>
       </div>
       {!isCancelled(a) && (
+        <section className="agcal-detail__routine">
+          <NextAction a={a} now={now} busy={busy} canEdit onToggle={onToggle} />
+          <RoutineChecks a={a} now={now} busy={busy} canEdit onToggle={onToggle} />
+        </section>
+      )}
+      {!isCancelled(a) && (
         <div className="agcal-detail__move">
           <label className="muted" htmlFor={`move-${a.id}`}>Mover a</label>
           <input id={`move-${a.id}`} className="field field--sm" type="datetime-local" step={SNAP_MIN * 60} value={when} onChange={(e) => setWhen(e.target.value)} />
@@ -389,8 +407,6 @@ export function AppointmentDetail({ a, lead, closers, repName, busy, onToggle, o
         </dd>
         {a.notes && (<><dt>Notas</dt><dd>{a.notes}</dd></>)}
       </dl>
-      <h3 className="agcal-detail__title">Rutina de la llamada</h3>
-      <RoutineChecks a={a} now={now} busy={busy} canEdit onToggle={onToggle} />
     </div>
   );
 }
