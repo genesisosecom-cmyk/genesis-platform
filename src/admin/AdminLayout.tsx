@@ -75,6 +75,8 @@ const GROUPS: { title: string; items: Item[] }[] = [
       // Métricas de landing, VSL, tests y ads: son del webinar.
       { to: '/admin/metricas', label: 'Métricas', icon: Bars, kinds: ['webinar'] },
       { to: '/admin/reportes-ventas', label: 'Reportes de ventas', icon: Chart },
+      // Las tres landings del low ticket (Fast Roadmap + Test Builder) y sus ventas en Whop.
+      { to: '/admin/landings', label: 'Landings low ticket', icon: Rocket },
     ],
   },
   {

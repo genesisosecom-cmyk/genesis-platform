@@ -40,6 +40,7 @@ import TasksPage from './admin/tasks/TasksPage';
 import ContentPiecesPage from './admin/funnel/ContentPiecesPage';
 import SalesReportsPage from './admin/funnel/SalesReportsPage';
 import TestimoniosPage from './admin/wins/TestimoniosPage';
+import LandingsPage from './admin/landings/LandingsPage';
 import SdrPage from './crm/SdrPage';
 import CloserPage from './crm/CloserPage';
 import FullScreenMessage from './components/FullScreenMessage';
@@ -131,6 +132,7 @@ export default function AdminApp() {
           <Route path="piezas" element={<ContentPiecesPage />} />
           <Route path="reportes-ventas" element={<SalesReportsPage />} />
           <Route path="testimonios" element={<TestimoniosPage />} />
+          <Route path="landings" element={<LandingsPage />} />
           <Route path="panel-sdr" element={<SdrPage />} />
           <Route path="panel-closer" element={<CloserPage />} />
         </Route>
