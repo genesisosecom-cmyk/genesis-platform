@@ -1,6 +1,6 @@
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { useAsync } from '../lib/useAsync';
-import { adminApprove, adminListTests, adminRevoke, adminSetCost, type AdminTestRow } from '../testbuilder/api';
+import { adminApprove, adminListTests, adminRevoke, adminSetCost, kbStats, kbUpload, parseKbFile, type AdminTestRow } from '../testbuilder/api';
 import Markdown from '../testbuilder/Markdown';
 import { Field, Modal, Pill, State } from './ui';
 import '../testbuilder/testbuilder.css';
@@ -30,6 +30,7 @@ export default function TestBuilderAdminPage() {
 
   return (
     <>
+      <BrainLoader />
       <div className="toolbar">
         <p className="muted">Los tests de los alumnos. Acá das el visto bueno de cada validación y cargás el costo por unidad cuando llega la cotización. {pendingGo > 0 && <strong>{pendingGo} esperan visto bueno.</strong>} {pendingCost > 0 && <strong>{pendingCost} esperan cotización.</strong>}</p>
       </div>
@@ -176,5 +177,43 @@ function ValidationModal({ row, approved, onClose, onSaved }: { row: AdminTestRo
         )}
       </div>
     </Modal>
+  );
+}
+
+/** El cerebro de Genesis que leen los agentes: cuántas fichas hay y cómo se actualiza. */
+function BrainLoader() {
+  const { data, error, reload } = useAsync(kbStats, []);
+  const [state, setState] = useState<{ busy: boolean; msg: string; done: number; total: number }>({ busy: false, msg: '', done: 0, total: 0 });
+  const input = useRef<HTMLInputElement>(null);
+
+  const pick = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const docs = parseKbFile(await file.text());
+      if (!window.confirm(`Vas a cargar ${docs.length} documentos del cerebro. Los que ya no estén en el archivo se borran de la base. ¿Sigo?`)) return;
+      setState({ busy: true, msg: '', done: 0, total: docs.length });
+      const r = await kbUpload(docs, (done) => setState((s) => ({ ...s, done })));
+      setState({ busy: false, msg: `Listo: ${r.uploaded} documentos cargados${r.removed ? ` y ${r.removed} borrados` : ''}.`, done: 0, total: 0 });
+      reload();
+    } catch (err) {
+      setState({ busy: false, msg: err instanceof Error ? err.message : String(err), done: 0, total: 0 });
+    }
+  };
+
+  return (
+    <div className="glass tba-brain">
+      <div>
+        <strong>Cerebro de Genesis</strong>
+        <p className="muted">
+          {error ? `No pude leer la base: ${error}` : data ? `${data.count} documentos${data.updated_at ? ` · actualizado el ${new Date(data.updated_at).toLocaleDateString('es-AR')}` : ''}. Es lo que leen Genesis AI y los agentes.` : 'Cargando…'}
+        </p>
+        {state.busy && <p className="muted">Cargando {state.done} de {state.total}…</p>}
+        {state.msg && <p className="muted" role="status">{state.msg}</p>}
+      </div>
+      <input ref={input} type="file" accept="application/json,.json" hidden onChange={pick} />
+      <button type="button" className="btn btn--ghost btn--sm" onClick={() => input.current?.click()} disabled={state.busy}>{data?.count ? 'Actualizar el cerebro' : 'Cargar el cerebro'}</button>
+    </div>
   );
 }

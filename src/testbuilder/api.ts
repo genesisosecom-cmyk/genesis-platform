@@ -138,3 +138,44 @@ export async function adminApprove(testId: string, step: AgentId, note: string) 
 export async function adminRevoke(testId: string, step: AgentId) {
   unwrap(await supabase.from('tb_approvals').delete().eq('test_id', testId).eq('step', step));
 }
+
+// ---------- Cerebro de Genesis (kb_docs), lo carga el equipo ----------
+
+export type KbUpload = { slug: string; kind: string; title: string; agents: string[]; source: string; body: string };
+
+export async function kbStats(): Promise<{ count: number; updated_at: string | null }> {
+  const { count, error } = await supabase.from('kb_docs').select('slug', { count: 'exact', head: true });
+  if (error) throw new Error(error.message);
+  const last = unwrap(await supabase.from('kb_docs').select('updated_at').order('updated_at', { ascending: false }).limit(1).maybeSingle()) as { updated_at: string } | null;
+  return { count: count ?? 0, updated_at: last?.updated_at ?? null };
+}
+
+const KINDS = ['clase', 'skill', 'sop', 'regla', 'fabrica', 'conocimiento', 'recurso'];
+
+/** Revisa el archivo que genera scripts/cerebro-a-campus.mjs --json. */
+export function parseKbFile(text: string): KbUpload[] {
+  const data = JSON.parse(text) as unknown;
+  const list = (Array.isArray(data) ? data : (data as { docs?: unknown })?.docs) as unknown;
+  if (!Array.isArray(list) || !list.length) throw new Error('El archivo no tiene documentos.');
+  return list.map((d, i) => {
+    const x = d as Partial<KbUpload>;
+    if (typeof x.slug !== 'string' || !/^[a-z0-9][a-z0-9/_.-]{1,160}$/.test(x.slug)) throw new Error(`El documento ${i + 1} tiene un slug inválido.`);
+    if (!KINDS.includes(String(x.kind))) throw new Error(`${x.slug}: tipo "${x.kind}" desconocido.`);
+    if (typeof x.title !== 'string' || typeof x.body !== 'string' || !x.body.trim()) throw new Error(`${x.slug}: falta el título o el texto.`);
+    return { slug: x.slug, kind: String(x.kind), title: x.title.slice(0, 500), agents: Array.isArray(x.agents) ? x.agents.map(String) : [], source: typeof x.source === 'string' ? x.source : '', body: x.body };
+  });
+}
+
+/** Sube el cerebro en tandas y borra los documentos que ya no están en el archivo. */
+export async function kbUpload(docs: KbUpload[], onProgress: (done: number) => void) {
+  const BATCH = 40;
+  for (let i = 0; i < docs.length; i += BATCH) {
+    unwrap(await supabase.from('kb_docs').upsert(docs.slice(i, i + BATCH), { onConflict: 'slug' }));
+    onProgress(Math.min(docs.length, i + BATCH));
+  }
+  const keep = new Set(docs.map((d) => d.slug));
+  const existing = (unwrap(await supabase.from('kb_docs').select('slug')) ?? []) as { slug: string }[];
+  const stale = existing.map((e) => e.slug).filter((s) => !keep.has(s));
+  for (let i = 0; i < stale.length; i += 100) unwrap(await supabase.from('kb_docs').delete().in('slug', stale.slice(i, i + 100)));
+  return { uploaded: docs.length, removed: stale.length };
+}
