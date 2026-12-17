@@ -9,6 +9,7 @@ import { metaOverview, syncMetaToTracker } from './meta';
 import { desktopFabrica } from './desktop';
 import { judgeAll, KPI, kpiFlags, mergeDayRows, parseName, VERDICT, type Metrics } from './tracker';
 import { calcularOferta } from './calc';
+import { SHOPIFY_FN } from '../lib/functions';
 
 export type ActionCtx = { agent: AgentId; test: TbTest | null; onStepSaved?: () => void };
 type Args = Record<string, unknown>;
@@ -146,7 +147,7 @@ const SPECIFIC: Action[] = [
     name: 'shopify_estado',
     description: 'Si el alumno tiene su tienda Shopify conectada al campus. Sin argumentos.',
     async run() {
-      const { data, error } = await supabase.functions.invoke('shopify', { body: { action: 'status' } });
+      const { data, error } = await supabase.functions.invoke(SHOPIFY_FN, { body: { action: 'status' } });
       if (error) return { ok: false, error: 'No se pudo consultar la conexión con Shopify.' };
       return data;
     },
@@ -158,7 +159,7 @@ const SPECIFIC: Action[] = [
       const op = s(a.op, 40);
       if (!op) throw new Error('Falta op.');
       const input = a.input && typeof a.input === 'object' && !Array.isArray(a.input) ? a.input : {};
-      const { data, error } = await supabase.functions.invoke('shopify', { body: { action: 'build', op, input } });
+      const { data, error } = await supabase.functions.invoke(SHOPIFY_FN, { body: { action: 'build', op, input } });
       if (error) return { ok: false, error: 'No se pudo hablar con Shopify desde el campus. Probá de nuevo en un rato.' };
       return data;
     },

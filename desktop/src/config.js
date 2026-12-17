@@ -2,7 +2,21 @@
 
 /** Web del campus que carga la ventana. Se puede cambiar con GENESIS_CAMPUS_URL
  * (por ejemplo http://localhost:5173 para probar contra `npm run dev`). */
-export const CAMPUS_URL = process.env.GENESIS_CAMPUS_URL || 'https://genesis-platform-pi.vercel.app';
+import { existsSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+// Versión de prueba: si al lado de este archivo hay un campus-prueba.json (lo arma el build de
+// prueba y no va al repo), la app abre esa vista previa. { "url": "...", "inicio": "..." }
+// "inicio" es el link para compartir de Vercel, que deja entrar a la vista previa sin login.
+const pruebaFile = fileURLToPath(new URL('./campus-prueba.json', import.meta.url));
+const prueba = (() => {
+  try { return existsSync(pruebaFile) ? JSON.parse(readFileSync(pruebaFile, 'utf8')) : null; } catch { return null; }
+})();
+
+export const CAMPUS_URL = process.env.GENESIS_CAMPUS_URL || prueba?.url || 'https://genesis-platform-pi.vercel.app';
+
+/** Primera página que abre la ventana (en la versión de prueba, el link para compartir). */
+export const CAMPUS_START_URL = process.env.GENESIS_CAMPUS_START_URL || prueba?.inicio || CAMPUS_URL;
 
 export const CAMPUS_ORIGIN = new URL(CAMPUS_URL).origin;
 

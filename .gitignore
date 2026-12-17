@@ -4,3 +4,4 @@ dist
 .env.local
 *.tsbuildinfo
 dist-admin
+desktop/src/campus-prueba.json

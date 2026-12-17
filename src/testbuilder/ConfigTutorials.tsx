@@ -5,6 +5,7 @@ import { setConnection, type TbConnection } from './api';
 import { desktop, desktopFabrica } from './desktop';
 import MetaConnect from './MetaConnect';
 import { partDone, TUTORIALS, type Tutorial } from './tutorials';
+import { SHOPIFY_FN } from '../lib/functions';
 
 /** Los tutoriales de Configuración, con el estado de cada uno y su botón para verificar. */
 export default function ConfigTutorials({ connections, onChange }: { connections: TbConnection[]; onChange: () => void }) {
@@ -40,7 +41,7 @@ export default function ConfigTutorials({ connections, onChange }: { connections
         await mark(t, true, { metodo: st.authMethod ?? st.mode });
         setMsg((m) => ({ ...m, [t.id]: 'Listo, tu Claude está conectado.' }));
       } else if (t.verify === 'shopify') {
-        const { data, error } = await supabase.functions.invoke('shopify', { body: { action: 'status' } });
+        const { data, error } = await supabase.functions.invoke(SHOPIFY_FN, { body: { action: 'status' } });
         if (error) throw new Error('No se pudo consultar la conexión con Shopify.');
         const d = data as { conectada?: boolean; tienda?: { dominio?: string }; faltan_permisos_armado?: string[] } | null;
         const ok = Boolean(d?.conectada);

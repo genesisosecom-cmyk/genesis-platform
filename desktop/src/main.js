@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as ai from './ai-bridge.js';
 import { authStatus, openLoginTerminal } from './claude.js';
-import { CAMPUS_ORIGIN, CAMPUS_URL, isBlockedPath, isWebOnlyPath } from './config.js';
+import { CAMPUS_ORIGIN, CAMPUS_START_URL, CAMPUS_URL, isBlockedPath, isWebOnlyPath } from './config.js';
 import * as store from './settings-store.js';
 import * as meta from './meta.js';
 import * as fabrica from './fabrica.js';
@@ -115,7 +115,7 @@ function createCampusWindow() {
   win.webContents.on('did-navigate', (_e, url) => guardCampusUrl(win, url));
   win.webContents.on('did-navigate-in-page', (_e, url) => guardCampusUrl(win, url));
   shortcuts(win);
-  win.loadURL(CAMPUS_URL);
+  win.loadURL(CAMPUS_START_URL);
   return win;
 }
 

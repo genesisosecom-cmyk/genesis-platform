@@ -1,4 +1,5 @@
 import { supabase } from '../lib/supabase';
+import { SHOPIFY_FN } from '../lib/functions';
 
 /** Lo que devuelve la función `shopify` (ver supabase/functions/shopify). Nunca trae credenciales. */
 export interface StoreConnection {
@@ -37,7 +38,7 @@ export type StoreResponse = StoreConnection & {
 
 /** Llama a la función. Los errores de Shopify vuelven con ok: false y un mensaje para mostrar. */
 async function call(body: Record<string, unknown>): Promise<StoreResponse> {
-  const { data, error } = await supabase.functions.invoke('shopify', { body });
+  const { data, error } = await supabase.functions.invoke(SHOPIFY_FN, { body });
   if (error) {
     const res = (error as { context?: Response }).context;
     if (res?.status === 404) return { ok: false, conectada: false, error: 'La integración con Shopify todavía no está activada. Avisale al equipo.' };
