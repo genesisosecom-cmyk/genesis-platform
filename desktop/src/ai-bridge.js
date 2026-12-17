@@ -125,7 +125,10 @@ export async function run({ requestId, request, env, workspace, send }) {
         systemPrompt: def.system + instructionsBlock + fabricaBlock + contextBlock,
         tools,
         allowedTools: [...tools, CAMPUS_TOOL, ...(fab ? fab.tools : [])],
-        ...(fab ? { disallowedTools: fab.disallowed, strictMcpConfig: true } : {}),
+        // Solo los MCP que pasa la app: nunca los que el alumno registró en su Claude Code (por ejemplo una
+        // Fábrica sin restricción, "fabrica-genesis").
+        strictMcpConfig: true,
+        disallowedTools: ['mcp__fabrica-genesis', ...(fab ? fab.disallowed : [])],
         // Lo que no está permitido arriba se rechaza sin preguntar.
         permissionMode: 'dontAsk',
         mcpServers: { campus: campusServer(requestId, r.actions, send), ...(fab ? { fabrica: fab.server } : {}) },

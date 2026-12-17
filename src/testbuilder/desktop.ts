@@ -55,7 +55,7 @@ export type FabricaStatus = {
   faltan: string[];
 };
 /** Lo que se aprueba con un botón del alumno (la app pide confirmación propia para lo que gasta o sube). */
-export type FabricaOk = 'aprobar_imagenes' | 'aprobar_conjunto' | 'aprobar_guion' | 'descartar_guion' | 'producir' | 'aprobar_presupuesto' | 'aprobar_video' | 'pedir_cambio' | 'elegir_estatico' | 'subir_a_meta';
+export type FabricaOk = 'ampliar_presupuesto' | 'no_ampliar' | 'aprobar_imagenes' | 'aprobar_conjunto' | 'aprobar_guion' | 'descartar_guion' | 'producir' | 'aprobar_presupuesto' | 'aprobar_video' | 'pedir_cambio' | 'elegir_estatico' | 'subir_a_meta';
 export type DesktopFabrica = {
   status(): Promise<FabricaStatus>;
   elegirCarpeta(): Promise<FabricaStatus>;

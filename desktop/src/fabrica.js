@@ -23,16 +23,20 @@ const isWin = process.platform === 'win32';
 const MARCA_RESERVADA = /(^_)|(-(estrategia|fundacional))$/;
 const MARCA_ID = /^[a-z0-9-]{2,40}$/;
 
-/** El puerto del panel: el de fabrica/.env (PUERTO) o 4747. Es lo único que la app lee de ese archivo. */
+/** Dónde escucha el panel: PUERTO y FAB_HOST de fabrica/.env (o 4747 en esta compu). Son lo único que la app lee de ese archivo. */
 function base(dir) {
   let puerto = 4747;
+  let host = '127.0.0.1';
   try {
-    const m = /^PUERTO=\s*(\d{2,5})\s*$/m.exec(readFileSync(path.join(dir, 'fabrica', '.env'), 'utf8'));
-    if (m) puerto = Number(m[1]);
+    const env = readFileSync(path.join(dir, 'fabrica', '.env'), 'utf8');
+    const p = /^PUERTO=\s*(\d{2,5})\s*$/m.exec(env);
+    if (p) puerto = Number(p[1]);
+    const h = /^FAB_HOST=\s*([0-9a-zA-Z.:-]+)\s*$/m.exec(env);
+    if (h && !['0.0.0.0', '::', '127.0.0.1', 'localhost'].includes(h[1])) host = h[1].includes(':') ? `[${h[1]}]` : h[1];
   } catch {
     /* sin .env */
   }
-  return `http://127.0.0.1:${puerto}`;
+  return `http://${host}:${puerto}`;
 }
 
 // ---------- dónde está ----------
@@ -221,27 +225,54 @@ function arrancar(dir, node, logs) {
     cwd: path.join(dir, 'fabrica'),
     env: {
       ...process.env,
+      // Apagado limpio: la Fábrica sale sola cuando la app le cierra el stdin (en Windows kill() no deja
+      // que se despida, y la contaría como caída para la vuelta atrás de versiones).
+      FAB_STDIN_APAGAR: 'si',
       // El link con la clave del panel no va al log de la app.
       FAB_MOSTRAR_LINK: 'no',
       // Nada se sube solo a Meta mientras la maneja la app: subir en pausa es un botón del alumno.
       FAB_META_AUTO: 'no',
     },
-    stdio: ['ignore', out, out],
+    stdio: ['pipe', out, out],
     windowsHide: true,
   });
+  p.stdin.on('error', () => {});
   proceso = p;
   p.on('exit', (code) => {
     if (proceso !== p) return;
     proceso = null;
-    // 75 = la Fábrica se actualizó a una versión publicada y pide arrancar de nuevo (actualizar.js).
-    if (code === 75 && !apagando) setTimeout(() => arrancar(dir, node, logs), 1500);
+    // 75 = la Fábrica se actualizó (o volvió a la versión anterior) y pide arrancar de nuevo. Con freno:
+    // hasta 5 veces cada 5 minutos, cada vez esperando más.
+    if (code !== 75 || apagando) return;
+    const ahora = Date.now();
+    reinicios = reinicios.filter((t) => ahora - t < 5 * 60_000);
+    if (reinicios.length >= 5) return;
+    reinicios.push(ahora);
+    setTimeout(() => arrancar(dir, node, logs), 1500 * 2 ** (reinicios.length - 1));
   });
 }
 let apagando = false;
+let reinicios = [];
+
+/** Le cierra el stdin (apagado limpio) y, si en 8 s no salió, la corta. */
+function cerrar(p, espera = 8000) {
+  return new Promise((resolve) => {
+    if (!p || p.exitCode !== null) return resolve();
+    const t = setTimeout(() => {
+      p.kill();
+      resolve();
+    }, espera);
+    p.once('exit', () => {
+      clearTimeout(t);
+      resolve();
+    });
+    p.stdin?.end();
+  });
+}
 
 export async function apagar() {
   apagando = true;
-  if (proceso && proceso.exitCode === null) proceso.kill();
+  await cerrar(proceso);
   proceso = null;
   setTimeout(() => {
     apagando = false;
@@ -252,7 +283,8 @@ export async function apagar() {
 
 /** Al cerrar la app: si la prendió la app, la apaga. */
 export function alSalir() {
-  if (proceso && proceso.exitCode === null) proceso.kill();
+  // Al cerrar la app el caño se cierra solo y la Fábrica sale limpia.
+  if (proceso && proceso.exitCode === null) proceso.stdin?.end();
 }
 
 // ---------- el MCP ----------
@@ -269,9 +301,12 @@ export const ROLES = {
 
 /** Lo que solo hace un clic del alumno (aprueba, gasta o sube a Meta en pausa). */
 /** Herramientas que gastan, aprueban o suben: la IA nunca las tiene, aunque cambie una lista. */
-export const NUNCA_IA = ['aprobar_conjunto', 'aprobar_guion', 'descartar_guion', 'producir', 'aprobar_presupuesto', 'aprobar_video', 'pedir_cambio', 'elegir_estatico', 'subir_a_meta', 'aprobar_imagenes', 'rehacer_imagen', 'revisar_clips', 'juzgar_video', 'entregar_edicion', 'subir_al_banco', 'cambiar_revisor', 'cambiar_editor', 'dejar_encargo', 'cerrar_encargo'];
+export const NUNCA_IA = ['ampliar_presupuesto', 'no_ampliar', 'aprobar_conjunto', 'aprobar_guion', 'descartar_guion', 'producir', 'aprobar_presupuesto', 'aprobar_video', 'pedir_cambio', 'elegir_estatico', 'subir_a_meta', 'aprobar_imagenes', 'rehacer_imagen', 'revisar_clips', 'juzgar_video', 'entregar_edicion', 'subir_al_banco', 'cambiar_revisor', 'cambiar_editor', 'dejar_encargo', 'cerrar_encargo'];
 
 const BOTONES = {
+  // El monto lo pone la Fábrica (pideExtra), no la web: ver detalleParaConfirmar.
+  ampliar_presupuesto: (a) => ({ video: videoId(a.video), monto: Math.max(0, Math.min(50, Number(a.monto) || 0)) }),
+  no_ampliar: (a) => ({ video: videoId(a.video) }),
   aprobar_imagenes: (a) => ({ pedido: texto(a.pedido, 80), guion: texto(a.guion, 40) }),
   aprobar_conjunto: (a) => ({ id: texto(a.id, 40) }),
   aprobar_guion: (a) => ({ id: texto(a.id, 60) }),
@@ -316,7 +351,10 @@ export function mcpParaClaude(rol) {
 function llamarMcp(dir, nombre, args) {
   return new Promise((resolve, reject) => {
     const { command, args: a, env } = mcpComando(dir);
-    const p = spawn(command, a, { cwd: path.join(dir, 'fabrica'), env: { ...process.env, ...env }, stdio: ['pipe', 'pipe', 'ignore'], windowsHide: true });
+    // Lista explícita: si el alumno puso FAB_MCP_HERRAMIENTAS en su .env, los botones igual andan.
+    const lista = [...Object.keys(BOTONES), ...LECTURA_BOTONES, 'prever_subida'].join(',');
+    const p = spawn(command, a, { cwd: path.join(dir, 'fabrica'), env: { ...process.env, ...env, FAB_MCP_HERRAMIENTAS: lista }, stdio: ['pipe', 'pipe', 'ignore'], windowsHide: true });
+    p.stdin.on('error', () => {});
     let buf = '';
     const timer = setTimeout(() => {
       p.kill();
@@ -356,10 +394,7 @@ function llamarMcp(dir, nombre, args) {
       }
     });
     p.on('error', (e) => fin(reject, e));
-    p.on('exit', () => {
-      clearTimeout(timer);
-      reject(new Error('La Fábrica cortó sin contestar.'));
-    });
+    p.on('close', () => fin(reject, new Error('La Fábrica cortó sin contestar.')));
     const enviar = (m) => p.stdin.write(`${JSON.stringify(m)}\n`);
     enviar({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'genesis-campus-desktop', version: '0.2.0' } } });
     enviar({ jsonrpc: '2.0', method: 'notifications/initialized' });
@@ -398,6 +433,13 @@ export async function detalleParaConfirmar(nombre, args = {}) {
       if (!r) throw new Error('Ese video ya no está esperando presupuesto.');
       return { titulo: 'Aprobar el gasto de este video?', detalle: `${r.x.codigo || a.video}: hasta ${plata(r.x.presupuesto?.usd)} en imágenes y clips, con tu saldo de ApiMart.` };
     }
+    case 'ampliar_presupuesto': {
+      const r = await buscar(dir, 'ver_creativos', { estado: 'para_aprobar' }, (c) => c.video === a.video && typeof c.pideExtra === 'number');
+      if (!r) throw new Error('Ese video ya no está frenado por el tope.');
+      return { titulo: `Aprobar ${plata(r.x.pideExtra)} más para este video?`, detalle: `${r.x.codigo || a.video}: ${r.x.avisoExceso || 'se pasó del presupuesto aprobado'}. Se paga con tu saldo de ApiMart.`, args: { video: a.video, monto: r.x.pideExtra } };
+    }
+    case 'no_ampliar':
+      return null;
     case 'aprobar_imagenes':
       return { titulo: 'Aprobar las imágenes de las tomas?', detalle: `${a.pedido}/${a.guion}: se animan los clips con tu saldo de ApiMart, dentro del presupuesto que ya aprobaste.` };
     case 'producir':
@@ -412,19 +454,26 @@ export async function detalleParaConfirmar(nombre, args = {}) {
     case 'aprobar_video':
       return { titulo: 'Aprobar este video?', detalle: `${a.video}: queda listo para subir. No se sube solo: subir a Meta en pausa es otro botón.` };
     case 'pedir_cambio':
-      return { titulo: 'Pedir este cambio?', detalle: `${a.video}: la Fábrica puede rehacer la voz, las tomas o las imágenes, dentro del presupuesto que ya aprobaste para ese video.` };
-    case 'subir_a_meta': {
-      const r = await buscar(dir, 'ver_conjuntos', {}, (c) => c.id === a.conjunto);
-      if (!r) throw new Error('No encontré ese conjunto.');
-      const mm = marcaEnDisco(dir, r.marca);
-      const listas = (r.x.piezas ?? []).filter((p) => p.estado === 'listo').length;
       return {
-        titulo: `Subir ${r.x.nombre || a.conjunto} a Meta en pausa?`,
+        titulo: 'Pedir este cambio?',
+        detalle: a.video.includes('/')
+          ? `${a.video}: la Fábrica puede rehacer la voz, las tomas o las imágenes, dentro del presupuesto que ya aprobaste para ese video.`
+          : `${a.video}: es un UGC con IA suelto, así que la Fábrica hace un video nuevo con tu saldo de ApiMart y ElevenLabs (dentro del tope de la marca, ${tope(marcasEnDisco(dir)[0])} por video).`,
+      };
+    case 'subir_a_meta': {
+      // Lo que va a usar la subida, calculado por la Fábrica con el mismo código que sube.
+      const v = await llamarMcp(dir, 'prever_subida', { conjunto: a.conjunto, parcial: a.parcial === true });
+      if (!v || typeof v !== 'object') throw new Error('La Fábrica no pudo prever la subida.');
+      if (v.error) throw new Error(`No se puede subir todavía: ${v.error}`);
+      if (v.yaSubido && !(v.piezas?.listas > 0)) throw new Error('Ese conjunto ya está subido.');
+      return {
+        titulo: `Subir ${v.nombre || a.conjunto} a Meta en pausa?`,
         detalle: [
-          `Cuenta: ${mm.meta?.cuenta || 'sin dato'}`,
-          `Destino: ${mm.meta?.link || 'sin dato'}`,
-          `Anuncios: ${listas || 'los que estén listos'}, en un conjunto nuevo, todo en pausa.`,
-          `Cuando lo prendas: 1 CPA de equilibrio por día (${plata(Number(mm.cpaEquilibrio))}${mm.cotizacion ? `, a ${mm.cotizacion} por dólar` : ''}).`,
+          `Cuenta: ${v.cuenta || 'sin dato'}`,
+          `Destino: ${v.link || 'sin dato'}`,
+          `País: ${(v.paises || []).join(', ') || 'sin dato'}`,
+          `Anuncios: ${v.piezas?.listas ?? '?'} de ${v.piezas?.total ?? '?'}, en ${v.yaSubido ? 'el conjunto que ya está' : 'un conjunto nuevo'}, todo en pausa.`,
+          `Cuando lo prendas: ${v.montoDia || 'sin presupuesto cargado'}.`,
           'No gasta nada hasta que lo prendas vos en el administrador de anuncios.',
         ].join('\n'),
       };
@@ -463,8 +512,11 @@ function objeto(v, nombre) {
   return v;
 }
 function escribirConRespaldo(f, contenido) {
+  // Primero se escribe al lado; recién después se mueve el viejo a .bak y el nuevo a su lugar.
+  const tmp = `${f}.tmp`;
+  writeFileSync(tmp, contenido, { mode: 0o600 });
   if (existsSync(f)) renameSync(f, `${f}.${new Date().toISOString().replace(/[:.]/g, '-')}.bak`);
-  writeFileSync(f, contenido, { mode: 0o600 });
+  renameSync(tmp, f);
   // Se guardan los 5 respaldos más nuevos de cada archivo.
   const dir = path.dirname(f);
   const pref = `${path.basename(f)}.`;
@@ -510,7 +562,11 @@ export function planMarca(input) {
     ['Cuenta publicitaria', (m) => m.meta?.cuenta],
     ['Píxel', (m) => m.meta?.pixel],
     ['Link de los anuncios', (m) => m.meta?.link],
-    ['CPA de equilibrio (USD)', (m) => m.cpaEquilibrio],
+    ['CPA de equilibrio', (m) => m.cpaEquilibrio],
+    ['Moneda del CPA de equilibrio', (m) => m.cpaEquilibrioMoneda ?? 'USD'],
+    ['País', (m) => m.meta?.pais],
+    ['Molde del conjunto', (m) => m.meta?.molde],
+    ['Perfil', (m) => m.perfil],
     ['Cotización (moneda de la cuenta por dólar)', (m) => m.cotizacion],
     ['Tope por video (USD)', (m) => m.politica?.tope],
   ];
@@ -556,7 +612,8 @@ export function plantillas() {
 export async function abrir(archivo) {
   const dir = ruta();
   const f = path.resolve(String(archivo || ''));
-  const dentro = (base) => Boolean(base) && (f === base || f.startsWith(base + path.sep));
+  const norm = (x) => (isWin ? x.toLowerCase() : x);
+  const dentro = (b) => Boolean(b) && (norm(f) === norm(b) || norm(f).startsWith(norm(b) + path.sep));
   if (!dir || !(dentro(dir) || dentro(path.join(os.homedir(), 'Videos')))) throw new Error('Ese archivo no es de la Fábrica.');
   if (!/\.(mp4|mov|m4v|webm|png|jpe?g|webp)$/i.test(f) || !existsSync(f)) throw new Error('No encontré ese archivo.');
   const err = await electron.shell.openPath(f);

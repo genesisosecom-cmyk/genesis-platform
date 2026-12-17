@@ -16,6 +16,7 @@ type Creativo = {
   tipo: 'video' | 'estatico' | 'ugc'; video?: string; id?: string; codigo?: string | null; titulo?: string; etapa?: string;
   queFalta?: string | null; mp4?: string | null; archivo?: string | null; presupuesto?: { usd?: number };
   variantes?: Array<{ variante: number; archivo: string }>; jurado?: { aprobado: boolean; arreglos?: string[] };
+  pideExtra?: number; avisoExceso?: string;
 };
 type Guion = { id: string; titulo?: string; formato?: string; nivel?: string; texto?: string; codigo?: string };
 
@@ -143,9 +144,18 @@ export default function FabricaView({ modo }: { modo: 'creativos' | 'lanzador' }
             return (
               <article key={key} className="tbf__card">
                 <header><strong>{c.codigo || key}</strong> <span className="muted">{c.tipo === 'estatico' ? 'Estático' : 'Video'}{c.titulo ? ` · ${c.titulo}` : ''}</span></header>
-                {c.queFalta && <p className="muted">{c.queFalta.replace(/\s*\([a-z_]+\)/g, '')}</p>}
+                {c.avisoExceso ? <p className="muted">Frenó por el tope: {c.avisoExceso}.</p> : c.queFalta && <p className="muted">{c.queFalta.replace(/\s*\([a-z_]+\)/g, '')}</p>}
                 {c.jurado && !c.jurado.aprobado && (c.jurado.arreglos?.length ?? 0) > 0 && <p className="muted">El jurado pidió: {c.jurado.arreglos!.join('; ')}</p>}
                 <div className="tbf__acts">
+                  {typeof c.pideExtra === 'number' && c.video && (
+                    <>
+                      <button type="button" className="btn btn--primary btn--sm" disabled={ocupado || !st.prendida}
+                        onClick={() => ok('ampliar_presupuesto', { video: c.video, monto: c.pideExtra }, 'Presupuesto ampliado: el video sigue.')}>
+                        Aprobar {usd(c.pideExtra)} más
+                      </button>
+                      <button type="button" className="btn btn--ghost btn--sm" disabled={ocupado || !st.prendida} onClick={() => ok('no_ampliar', { video: c.video }, 'Queda frenado: no se gasta más en ese video.')}>Dejarlo así</button>
+                    </>
+                  )}
                   {c.etapa === 'esperaPresupuesto' && c.video && (
                     <button type="button" className="btn btn--primary btn--sm" disabled={ocupado || !st.prendida}
                       onClick={() => ok('aprobar_presupuesto', { video: c.video }, 'Presupuesto aprobado: se generan las imágenes y los clips.')}>
@@ -213,7 +223,7 @@ export default function FabricaView({ modo }: { modo: 'creativos' | 'lanzador' }
                 )}
                 {c.estado !== 'propuesta' && !subiendo && faltaSubir && (
                   <button type="button" className="btn btn--primary btn--sm" disabled={ocupado || !st.prendida}
-                    onClick={() => ok('subir_a_meta', { conjunto: c.id, parcial: listas < piezas.length }, 'Subido a Meta en pausa. Revisalo en el administrador de anuncios y prendelo vos.')}>
+                    onClick={() => ok('subir_a_meta', { conjunto: c.id, parcial: listas < piezas.length }, 'Subiendo a Meta en pausa: en un rato aparece acá cómo quedó. Después lo revisás en el administrador de anuncios y lo prendés vos.')}>
                     {subidos ? `Subir lo que falta (${listas - subidos})` : `Subir a Meta en pausa${listas < piezas.length ? ` (${listas} de ${piezas.length})` : ''}`}
                   </button>
                 )}

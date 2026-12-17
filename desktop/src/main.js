@@ -301,7 +301,8 @@ function registerIpc() {
     if (!fromCampus(event)) throw new Error('No permitido');
     const pregunta = await fabrica.detalleParaConfirmar(nombre, args);
     if (pregunta && !(await confirmar(pregunta.titulo, pregunta.detalle))) return { ok: false, cancelado: true };
-    return fabrica.aprobar(nombre, args);
+    // Lo que se confirmó es lo que se manda (por ejemplo, el monto que pide la Fábrica para ampliar).
+    return fabrica.aprobar(nombre, pregunta?.args ?? args);
   });
 
   ipcMain.handle('genesis:ia:open-settings', (event) => {
