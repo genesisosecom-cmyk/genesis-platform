@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import './locked.css';
 
 export const LockIcon = (p: { width?: number; height?: number }) => (
   <svg viewBox="0 0 24 24" width={p.width ?? 16} height={p.height ?? 16} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
