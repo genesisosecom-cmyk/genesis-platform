@@ -215,9 +215,15 @@ a.glass:hover {
   position: sticky; top: 0; z-index: 10;
   display: flex; align-items: center; justify-content: space-between; gap: 24px;
   padding: 18px clamp(16px, 4vw, 48px);
+}
+/* El fondo y el desenfoque de la barra van en una capa que se desvanece hacia abajo: sin borde recto en la luz. */
+.topbar::before {
+  content: ''; position: absolute; inset: 0 0 -28px; z-index: -1; pointer-events: none;
   background: linear-gradient(to bottom, rgba(9, 7, 5, 0.8), rgba(9, 7, 5, 0));
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
+  -webkit-mask-image: linear-gradient(to bottom, #000 45%, transparent);
+  mask-image: linear-gradient(to bottom, #000 45%, transparent);
 }
 .brand {
   font-size: 12px;
@@ -2318,6 +2324,9 @@ a.card:hover, button.card:hover { border-color: rgba(255, 255, 255, 0.14); }
 .iap::before {
   content: ''; position: absolute; inset: -40px 0 auto; height: 720px; z-index: -1; pointer-events: none;
   background: radial-gradient(ellipse 60% 60% at 50% 30%, rgba(255, 106, 26, 0.16), transparent 70%);
+  /* Sin esto el brillo terminaba en una línea recta arriba de la página. */
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 220px);
+  mask-image: linear-gradient(to bottom, transparent, #000 220px);
 }
 .iap__back { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 14px; text-decoration: none; padding: 6px 0; }
 .iap__back:hover { color: var(--text); }
@@ -2346,6 +2355,19 @@ a.card:hover, button.card:hover { border-color: rgba(255, 255, 255, 0.14); }
 .ia__dots i:nth-child(3) { animation-delay: 0.3s; }
 @keyframes dot { 0%, 100% { opacity: 0.25; transform: translateY(0); } 50% { opacity: 1; transform: translateY(-3px); } }
 .iap .ia__chat { margin: 0 auto 14px; max-width: 760px; }
+/* Genesis AI en pantalla ancha: el chat a la izquierda y el cerebro a la derecha. */
+@media (min-width: 961px) {
+  .iap::before { background: radial-gradient(ellipse 45% 60% at 72% 34%, rgba(255, 106, 26, 0.16), transparent 70%); }
+  .iap .ia {
+    display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); column-gap: clamp(24px, 3vw, 48px);
+    grid-template-areas: "hero stage" "chat stage" "features features"; grid-template-rows: auto 1fr auto; align-items: start;
+  }
+  .iap .ia__stage { grid-area: stage; position: sticky; top: 84px; height: clamp(460px, 76vh, 760px); margin-top: 0; }
+  .iap .ia__hero { grid-area: hero; align-items: flex-start; text-align: left; margin: clamp(24px, 6vh, 72px) 0 24px; }
+  .iap .ia__lead { max-width: 460px; }
+  .iap .ia__chat { grid-area: chat; margin: 0; max-width: none; }
+  .iap .ia__features { grid-area: features; margin-top: 28px; }
+}
 .ia__chip { transition: opacity 0.4s; }
 .ia.has-live .ia__chip--low { opacity: 0; pointer-events: none; }
 
