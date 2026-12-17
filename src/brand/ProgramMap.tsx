@@ -23,14 +23,22 @@ export default function ProgramMap({
   current,
   focus,
   onFocus,
+  bleedFrom,
 }: {
   modules: Module[];
   isCompleted: (m: string, l: string) => boolean;
   current?: { moduleId: string; lessonId: string };
   focus?: string | null;
   onFocus?: (moduleId: string | null) => void;
+  /** Elemento de arriba (encabezado y pills) detrás del cual la galaxia sigue viéndose. */
+  bleedFrom?: React.RefObject<HTMLElement | null>;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const box = useRef<HTMLDivElement>(null);
+  // Cuánto sube el lienzo por encima de la caja de la galaxia, para no cortarse debajo de las pills.
+  const [bleed, setBleed] = useState(0);
+  const bleedRef = useRef(0);
+  bleedRef.current = bleed;
   const navigate = useNavigate();
   const index = modules.findIndex((m) => m.id === focus); // -1: la galaxia entera
   const [hover, setHover] = useState<{ label: string; sub: string; x: number; y: number; to: string } | null>(null);
@@ -84,6 +92,17 @@ export default function ProgramMap({
   }, [index, galaxy]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
+    const top = bleedFrom?.current, el = box.current;
+    if (!top || !el) return;
+    const measure = () => setBleed(Math.max(0, Math.min(460, Math.round(el.getBoundingClientRect().top - top.getBoundingClientRect().top))));
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(top);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [bleedFrom]);
+
+  useEffect(() => {
     const cv = ref.current!;
     const sp = glowSprite();
     const DUR = 2200;
@@ -98,11 +117,14 @@ export default function ProgramMap({
       const idle = k >= 1 ? (index < 0 ? t * 0.00002 : Math.sin(t * 0.00025) * 0.12) : 0;
       const yaw = c.cur.yaw + idle, pitch = c.cur.pitch;
 
-      const { ctx, w, h } = fitCanvas(cv);
-      if (!w || !h) return;
-      ctx.clearRect(0, 0, w, h);
+      const { ctx, w, h: full } = fitCanvas(cv);
+      if (!w || !full) return;
+      ctx.clearRect(0, 0, w, full);
+      // El dibujo se centra en la caja de la galaxia; lo que sube por detrás de las pills es extra.
+      const ext = Math.min(bleedRef.current, full);
+      const h = full - ext;
       const base = Math.min(w, h * 1.7) * 0.2;
-      const cx = w / 2, cy = h * 0.46;
+      const cx = w / 2, cy = ext + h * 0.46;
       const P = (p: V3) => {
         const r = rot({ x: (p.x - c.cur.lx) * zoom, y: (p.y - c.cur.ly) * zoom, z: (p.z - c.cur.lz) * zoom }, yaw, pitch);
         return r.z < -3 ? null : proj(r, cx, cy, base, 3.4);
@@ -118,7 +140,7 @@ export default function ProgramMap({
       // Estrellas
       for (const st of galaxy.stars) {
         const q = P(st);
-        if (!q || q.x < -20 || q.x > w + 20 || q.y < -20 || q.y > h + 20) continue;
+        if (!q || q.x < -20 || q.x > w + 20 || q.y < -20 || q.y > full + 20) continue;
         const tw = 0.65 + 0.35 * Math.sin(t * 0.0015 + st.ph);
         ctx.globalAlpha = Math.min(1, (0.25 + 0.75 * Math.max(0, 1 - st.c / 2.6)) * tw * Math.min(1.2, q.s));
         ctx.fillStyle = st.c < 0.35 ? '#fff1de' : st.c < 1.1 ? '#ffb27a' : '#ff7a2e';
@@ -263,7 +285,9 @@ export default function ProgramMap({
 
   return (
     <div
+      ref={box}
       className="galaxy"
+      style={{ '--bleed': `${bleed}px` } as React.CSSProperties}
       tabIndex={0}
       aria-label="Galaxia del programa. Usá las flechas para recorrer los módulos."
       onKeyDown={(e) => {
@@ -277,7 +301,7 @@ export default function ProgramMap({
         aria-hidden="true"
         onPointerMove={(e) => {
           const hh = pick(e);
-          setHover(hh ? { ...hitInfo(hh), x: hh.x, y: hh.y } : null);
+          setHover(hh ? { ...hitInfo(hh), x: hh.x, y: hh.y - bleed } : null);
         }}
         onPointerLeave={() => setHover(null)}
         onClick={(e) => {

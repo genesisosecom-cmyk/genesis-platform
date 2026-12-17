@@ -37,6 +37,7 @@ export default function HubPage() {
   // Arranca en la galaxia entera y después viaja sola hasta el módulo en curso.
   const [focus, setFocus] = useState<string | null>(null);
   const intro = useRef(false);
+  const trailRef = useRef<HTMLElement>(null);
   useEffect(() => {
     if (intro.current || !resume) return;
     const id = resume.module.id;
@@ -103,7 +104,7 @@ export default function HubPage() {
 
       <div id="home-panel" role="tabpanel" aria-labelledby={`tab-${tab}`} className="home__panel">
         {tab === 'recorrido' && (
-          <section className="trail">
+          <section className="trail" ref={trailRef}>
             <p className="trail__head">El recorrido del programa, paso a paso</p>
             <div className="trail__barrow">
               <div className="trail__bar"><span style={{ width: `${overallPercent}%` }} /></div>
@@ -120,7 +121,7 @@ export default function HubPage() {
                 );
               })}
             </div>
-            <ProgramMap modules={modules} isCompleted={isCompleted} current={resume ? { moduleId: resume.module.id, lessonId: resume.lesson.id } : undefined} focus={focusModule?.id} onFocus={setFocus} />
+            <ProgramMap modules={modules} isCompleted={isCompleted} current={resume ? { moduleId: resume.module.id, lessonId: resume.lesson.id } : undefined} focus={focusModule?.id} onFocus={setFocus} bleedFrom={trailRef} />
             {focusModule && (
               <div className="card stage-panel">
                 <ModuleCover id={focusModule.id} number={focusModule.number} coverUrl={focusModule.coverUrl} className="stage-panel__cover" />
