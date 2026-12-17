@@ -8,6 +8,7 @@ import AppLayout from './components/AppLayout';
 import RequireAuth from './auth/RequireAuth';
 import LoginPage from './pages/LoginPage';
 import UpdatePasswordPage from './pages/UpdatePasswordPage';
+import ActivatePage from './pages/ActivatePage';
 import PublicFormPage from './pages/PublicFormPage';
 import HubPage from './pages/HubPage';
 import ProgressPage from './pages/ProgressPage';
@@ -38,6 +39,7 @@ export default function App() {
       <Routes>
         <Route path="/login" element={<LoginPage />} />
         <Route path="/actualizar-clave" element={<UpdatePasswordPage />} />
+        <Route path="/activar" element={<ActivatePage />} />
         <Route path="/f/:slug" element={<PublicFormPage />} />
         <Route
           element={
