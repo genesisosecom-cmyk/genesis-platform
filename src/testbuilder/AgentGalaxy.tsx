@@ -1,55 +1,58 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { animate, fitCanvas, glowSprite, proj, reducedMotion, rot, seeded, type V3 } from '../brand/canvas';
+import { animate, fitCanvas, proj, reducedMotion, rot, seeded, type V3 } from '../brand/canvas';
 import { AGENT, PATH, type AgentId } from './agents';
 import type { StepStatus } from './api';
 
 const TAU = Math.PI * 2;
 const ARMS = 3;
-const armAngle = (arm: number, r: number) => (arm / ARMS) * TAU + r * 2.2;
 const pad = (n: number) => String(n).padStart(2, '0');
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
-const ZMIN = 0.75, ZMAX = 7;
-const YAW = 0.35, PITCH = 0.85;
+const ZMIN = 0.75, ZMAX = 5;
+const YAW = 0.3, PITCH = 0.62;
 
 type Cam = { lx: number; lz: number; zoom: number };
 type Hit = { id: AgentId; x: number; y: number; r: number };
 export type StarState = { status: StepStatus; waiting?: string };
+export type ConfigItem = { label: string; done: boolean };
 
-/** Dónde vive cada agente en la galaxia: el camino sobre un brazo, Configuración cerca del núcleo. */
+/** Nombre corto de cada estrella en la galaxia. */
+const SHORT: Partial<Record<AgentId, string>> = { buscador: 'Buscador', cotizacion: 'Costo del producto', creativos: 'Creativos · Fábrica' };
+
+// Colores del brillo: hecho (verde), en curso (naranja) y por hacer (tenue).
+const OR = ['rgba(255,226,190,1)', 'rgba(255,150,70,.9)', 'rgba(240,100,31,.25)'];
+const GR = ['rgba(225,255,235,1)', 'rgba(127,220,170,.85)', 'rgba(127,220,170,.2)'];
+const DIM = ['rgba(255,240,225,.9)', 'rgba(255,190,140,.5)', 'rgba(240,120,50,.12)'];
+
+/** Dónde vive cada agente: el camino da una vuelta alrededor del núcleo (Genesis AI). */
 function layout() {
   const pos = new Map<AgentId, V3>();
   const N = PATH.length;
   PATH.forEach((a, i) => {
-    const r = 0.42 + (i / (N - 1)) * 1.75;
-    const ang = armAngle(0, r);
+    const r = 0.42 + (i / (N - 1)) * 0.78;
+    const ang = -1.25 + i * 0.47;
     pos.set(a.id, { x: Math.sin(ang) * r, y: 0, z: -Math.cos(ang) * r });
   });
-  const ca = armAngle(1.5, 0.5);
-  pos.set('configuracion', { x: Math.sin(ca) * 0.5, y: 0, z: -Math.cos(ca) * 0.5 });
   pos.set('genesis', { x: 0, y: 0, z: 0 });
   return pos;
 }
 
-/** La vista de toda la galaxia: centrada en el camino. */
-function home(pos: Map<AgentId, V3>): Cam {
-  const ps = [...pos.values()];
-  const xs = ps.map((p) => p.x), zs = ps.map((p) => p.z);
-  return { lx: (Math.min(...xs) + Math.max(...xs)) / 2, lz: (Math.min(...zs) + Math.max(...zs)) / 2, zoom: 1 };
-}
+const home = (): Cam => ({ lx: 0, lz: 0, zoom: 1 });
 
 /**
- * Los agentes del Test Builder como una galaxia: Genesis AI en el núcleo, el camino de los 13 pasos
- * sobre un brazo de la espiral y Configuración al costado. Se mueve arrastrando, con la rueda o
- * pellizcando, y con los botones de zoom.
+ * Los agentes del Test Builder como una galaxia: Genesis AI en el núcleo y los 13 pasos en una
+ * vuelta de la espiral, cada uno con su nombre. Configuración queda arriba a la izquierda, con sus
+ * tutoriales. Se mueve arrastrando, con la rueda o pellizcando, y con los botones de zoom.
  */
 export default function AgentGalaxy({
   states,
   selected,
   onSelect,
+  config,
 }: {
   states: Partial<Record<AgentId, StarState>>;
   selected: AgentId | null;
   onSelect: (id: AgentId) => void;
+  config: ConfigItem[];
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const pos = useMemo(layout, []);
@@ -62,7 +65,7 @@ export default function AgentGalaxy({
   const hoverRef = useRef<AgentId | null>(null);
   hoverRef.current = hover?.id ?? null;
   const cam = useRef<{ cur: Cam; to: Cam }>(null as never);
-  if (!cam.current) cam.current = { cur: home(pos), to: home(pos) };
+  if (!cam.current) cam.current = { cur: home(), to: home() };
   const scaleRef = useRef(1);
   // Con movimiento reducido el lienzo no se anima: se vuelve a dibujar a mano después de cada cambio.
   const paintRef = useRef<((t: number) => void) | null>(null);
@@ -74,34 +77,17 @@ export default function AgentGalaxy({
     const rnd = seeded('genesis-test-builder');
     const gauss = () => (rnd() + rnd() + rnd() - 1.5) / 1.5;
     const out: (V3 & { c: number; s: number; ph: number })[] = [];
-    for (let i = 0; i < 2200; i++) {
-      const arm = i % ARMS, r = 0.1 + Math.pow(rnd(), 0.75) * 2.4;
-      const a = armAngle(arm, r) + gauss() * (0.4 / (r + 0.4));
-      const rr = r + gauss() * 0.08;
-      out.push({ x: Math.sin(a) * rr, y: gauss() * 0.06, z: -Math.cos(a) * rr, c: r, s: 0.5 + rnd() * 1.3, ph: rnd() * TAU });
-    }
-    for (let i = 0; i < 500; i++) {
-      const a = rnd() * TAU, r = Math.abs(gauss()) * 0.3;
-      out.push({ x: Math.sin(a) * r, y: gauss() * 0.07, z: -Math.cos(a) * r, c: r * 0.5, s: 0.5 + rnd() * 1.2, ph: rnd() * TAU });
+    for (let i = 0; i < 3400; i++) {
+      const arm = i % ARMS, r = 0.12 + Math.pow(rnd(), 0.75) * 1.25;
+      const a = (arm / ARMS) * TAU + r * 2.6 + gauss() * (0.4 / (r + 0.4));
+      out.push({ x: Math.sin(a) * r, y: gauss() * 0.04, z: -Math.cos(a) * r, c: r, s: 0.6 + rnd() * 1.3, ph: rnd() * TAU });
     }
     return out;
   }, []);
 
-  // Al elegir un agente, la cámara va hasta él.
-  useEffect(() => {
-    if (!selected) return;
-    const p = pos.get(selected);
-    if (!p) return;
-    const c = cam.current;
-    c.to = { lx: p.x, lz: p.z, zoom: Math.max(c.to.zoom, selected === 'genesis' ? 1.4 : 2.6) };
-    if (reducedMotion()) c.cur = { ...c.to };
-    kick();
-  }, [selected, pos]);
-
   // Dibujo
   useEffect(() => {
     const cv = ref.current!;
-    const sp = glowSprite();
     const paint = (t: number) => {
       const c = cam.current;
       const k = reducedMotion() ? 1 : 0.12;
@@ -110,33 +96,36 @@ export default function AgentGalaxy({
       const { ctx, w, h } = fitCanvas(cv);
       if (!w || !h) return;
       ctx.clearRect(0, 0, w, h);
-      const base = Math.min(w, h * 1.6) * 0.24;
+      const base = Math.min(w * 0.42, h * 0.62);
       scaleRef.current = base * zoom;
-      const cx = w / 2, cy = h * 0.45;
+      const cx = w / 2, cy = h / 2;
       const P = (p: V3) => {
         const r = rot({ x: (p.x - lx) * zoom, y: p.y * zoom, z: (p.z - lz) * zoom }, YAW, PITCH);
-        return r.z < -3 ? null : proj(r, cx, cy, base, 3.6);
+        return r.z < -3 ? null : proj(r, cx, cy, base, 4.5);
+      };
+      const glow = (x: number, y: number, R: number, a: number, col: string[]) => {
+        const g = ctx.createRadialGradient(x, y, 0, x, y, R);
+        g.addColorStop(0, col[0]); g.addColorStop(0.22, col[1]); g.addColorStop(0.55, col[2]); g.addColorStop(1, 'rgba(240,100,31,0)');
+        ctx.globalAlpha = a;
+        ctx.fillStyle = g;
+        ctx.fillRect(x - R, y - R, 2 * R, 2 * R);
       };
 
-      // Núcleo y estrellas
+      // Núcleo y brazos
       ctx.globalCompositeOperation = 'lighter';
       const core = P({ x: 0, y: 0, z: 0 });
-      if (core) {
-        const s = base * 0.85 * core.s * Math.min(zoom, 3);
-        ctx.globalAlpha = 0.5;
-        ctx.drawImage(sp, core.x - s, core.y - s, s * 2, s * 2);
-      }
+      if (core) glow(core.x, core.y, base * 0.9 * zoom, 0.45, OR);
       for (const st of stars) {
         const q = P(st);
         if (!q || q.x < -10 || q.x > w + 10 || q.y < -10 || q.y > h + 10) continue;
-        const tw = 0.65 + 0.35 * Math.sin(t * 0.0015 + st.ph);
-        ctx.globalAlpha = Math.min(1, (0.22 + 0.7 * Math.max(0, 1 - st.c / 2.7)) * tw * Math.min(1.2, q.s));
-        ctx.fillStyle = st.c < 0.35 ? '#fff1de' : st.c < 1.1 ? '#ffb27a' : '#ff7a2e';
-        const s = st.s * Math.min(2.6, q.s * Math.sqrt(zoom));
+        const tw = 0.7 + 0.3 * Math.sin(t * 0.0015 + st.ph);
+        ctx.globalAlpha = (0.2 + 0.7 * Math.max(0, 1 - st.c / 1.4)) * tw;
+        ctx.fillStyle = st.c < 0.3 ? '#fff1de' : st.c < 0.8 ? '#ffb27a' : '#ff7a2e';
+        const s = st.s * Math.min(2.2, Math.sqrt(zoom));
         ctx.fillRect(q.x, q.y, s, s);
       }
 
-      // Camino entre pasos
+      // El camino entre los pasos
       ctx.globalCompositeOperation = 'source-over';
       ctx.globalAlpha = 1;
       ctx.lineWidth = 1;
@@ -149,85 +138,76 @@ export default function AgentGalaxy({
         i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y);
       });
       ctx.stroke();
-      // Vueltas del Analista: a Creativos (iterar) y a Tienda (la página)
-      ctx.strokeStyle = 'rgba(255,170,110,0.18)';
-      for (const to of ['creativos', 'tienda'] as AgentId[]) {
-        const a = P(pos.get('analista')!), b = P(pos.get(to)!);
-        if (!a || !b) continue;
-        const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
-        const dx = b.x - a.x, dy = b.y - a.y;
-        ctx.beginPath();
-        ctx.moveTo(a.x, a.y);
-        ctx.quadraticCurveTo(mx - dy * 0.35, my + dx * 0.35, b.x, b.y);
-        ctx.stroke();
-      }
       ctx.setLineDash([]);
 
-      // Estrellas de los agentes
+      // Las estrellas de los agentes, con su nombre arriba
       const H: Hit[] = [];
-      const fs = w < 520 ? 10 : 11;
-      const showAll = zoom > 1.15 || w > 720;
-      const draw = (id: AgentId, label: string, num: string | null) => {
-        const q = P(pos.get(id)!);
-        if (!q || q.x < -40 || q.x > w + 40 || q.y < -40 || q.y > h + 40) return;
-        const st = statesRef.current[id]?.status ?? 'sin_empezar';
-        const sel = selRef.current === id, hov = hoverRef.current === id;
-        const core = id === 'genesis';
-        const r = (core ? 15 : id === 'configuracion' ? 8 : 9) * clamp(q.s * Math.sqrt(zoom) * 0.8, 0.75, 1.9);
+      const fs = w < 520 ? 11 : 12;
+      PATH.forEach((a, i) => {
+        const q = P(pos.get(a.id)!);
+        if (!q || q.x < -60 || q.x > w + 60 || q.y < -60 || q.y > h + 60) return;
+        const st = statesRef.current[a.id]?.status ?? 'sin_empezar';
+        const sel = selRef.current === a.id, hov = hoverRef.current === a.id;
+        const done = st === 'listo', busy = st === 'trabajando' || st === 'esperando';
         const pulse = st === 'trabajando' ? 0.5 + 0.5 * Math.sin(t * 0.006) : 0;
-        // Brillo
+        const z = clamp(Math.sqrt(zoom), 1, 1.6);
         ctx.globalCompositeOperation = 'lighter';
-        ctx.globalAlpha = st === 'sin_empezar' && !sel ? 0.35 : 0.75 + pulse * 0.25;
-        const g = r * (sel || hov ? 4.2 : 3.2);
-        ctx.drawImage(sp, q.x - g, q.y - g, g * 2, g * 2);
+        glow(q.x, q.y, (sel ? 38 : done ? 18 : busy ? 22 : hov ? 19 : 15) * z, busy ? 0.8 + pulse * 0.2 : 1, done ? GR : sel || busy ? OR : DIM);
         ctx.globalCompositeOperation = 'source-over';
         ctx.globalAlpha = 1;
-        // Cuerpo
-        ctx.beginPath();
-        ctx.arc(q.x, q.y, r, 0, TAU);
-        ctx.fillStyle = st === 'listo' ? '#ffe2c4' : st === 'sin_empezar' ? 'rgba(30,20,14,0.85)' : '#ff6a1a';
-        ctx.fill();
-        ctx.lineWidth = sel ? 2.4 : 1.4;
-        ctx.strokeStyle = st === 'esperando' ? '#ffd27a' : st === 'sin_empezar' ? 'rgba(255,170,110,0.55)' : '#ffb27a';
-        ctx.stroke();
+        if (sel) {
+          ctx.strokeStyle = 'rgba(255,106,26,.9)';
+          ctx.lineWidth = 2;
+          ctx.shadowColor = 'rgba(255,106,26,.9)';
+          ctx.shadowBlur = 14;
+          ctx.beginPath();
+          ctx.arc(q.x, q.y, 20 * z, 0, TAU);
+          ctx.stroke();
+          ctx.shadowBlur = 0;
+        }
+        if (done) {
+          ctx.strokeStyle = 'rgba(127,220,170,.8)';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.arc(q.x, q.y, 11 * z, 0, TAU);
+          ctx.stroke();
+        }
         if (st === 'esperando') {
+          ctx.strokeStyle = 'rgba(255,210,122,.8)';
           ctx.setLineDash([2, 3]);
           ctx.beginPath();
-          ctx.arc(q.x, q.y, r + 5, t * 0.001, t * 0.001 + TAU);
+          ctx.arc(q.x, q.y, 14 * z, t * 0.001, t * 0.001 + TAU);
           ctx.stroke();
           ctx.setLineDash([]);
         }
-        if (sel) {
-          ctx.strokeStyle = 'rgba(255,226,196,0.9)';
-          ctx.lineWidth = 1;
-          ctx.beginPath();
-          ctx.arc(q.x, q.y, r + 9, 0, TAU);
-          ctx.stroke();
-        }
-        // Número o marca
-        if (num) {
-          ctx.font = `600 ${Math.round(clamp(r * 0.95, 8, 13))}px Geist, "DM Sans", system-ui, sans-serif`;
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillStyle = st === 'listo' ? '#3a1c08' : st === 'sin_empezar' ? '#ffb27a' : '#1a0d05';
-          ctx.fillText(st === 'listo' ? '✓' : num, q.x, q.y + 0.5);
-        }
-        // Nombre
-        if (showAll || sel || hov || core) {
-          ctx.font = `500 ${fs}px Geist, "DM Sans", system-ui, sans-serif`;
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'top';
-          ctx.fillStyle = sel || hov ? '#fff1de' : st === 'sin_empezar' ? 'rgba(255,241,222,0.62)' : 'rgba(255,241,222,0.88)';
-          ctx.shadowColor = 'rgba(0,0,0,0.8)';
-          ctx.shadowBlur = 6;
-          ctx.fillText(label, q.x, q.y + r + 7);
-          ctx.shadowBlur = 0;
-        }
-        H.push({ id, x: q.x, y: q.y, r: Math.max(r + 8, 18) });
-      };
-      draw('genesis', 'Genesis AI', null);
-      draw('configuracion', 'Configuración', '⚙');
-      PATH.forEach((a, i) => draw(a.id, a.name, pad(i + 1)));
+        // Nombre en una pastilla
+        const label = `${pad(i + 1)}  ${SHORT[a.id] ?? a.name}`;
+        ctx.font = `500 ${fs}px Geist, "DM Sans", system-ui, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'alphabetic';
+        const ty = q.y - (sel ? 30 : 20) * z;
+        const tw = ctx.measureText(label).width + 18;
+        ctx.fillStyle = 'rgba(14,10,8,.72)';
+        ctx.strokeStyle = sel ? 'rgba(255,106,26,.8)' : hov ? 'rgba(255,170,110,.45)' : 'rgba(255,255,255,.12)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.roundRect(q.x - tw / 2, ty - 15, tw, 22, 11);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = sel ? '#ff8a45' : done ? '#7fdcaa' : '#f3ece6';
+        ctx.fillText(label, q.x, ty);
+        H.push({ id: a.id, x: q.x, y: q.y, r: 22 * z });
+        H.push({ id: a.id, x: q.x, y: ty - 4, r: Math.max(14, tw / 2) });
+      });
+      // Genesis AI en el núcleo
+      if (core) {
+        ctx.font = `500 11px Geist, "DM Sans", system-ui, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = selRef.current === 'genesis' || hoverRef.current === 'genesis' ? '#fff1de' : 'rgba(255,226,190,.85)';
+        ctx.fillText('Genesis AI', core.x, core.y + 4);
+        H.push({ id: 'genesis', x: core.x, y: core.y, r: 34 });
+      }
       hits.current = H;
     };
     paintRef.current = paint;
@@ -341,30 +321,43 @@ export default function AgentGalaxy({
     kick();
   };
   const recenter = () => {
-    cam.current.to = home(pos);
+    cam.current.to = home();
     if (reducedMotion()) cam.current.cur = { ...cam.current.to };
     kick();
   };
   const hoverAgent = hover ? AGENT[hover.id] : null;
   const hoverState = hover ? states[hover.id] : undefined;
+  const cfgSel = selected === 'configuracion';
 
   return (
     <div className="tbg">
-      <canvas ref={ref} className="tbg__canvas" role="img" aria-label="Galaxia de agentes del Test Builder. Elegí un agente en la lista de abajo o tocando su estrella." />
-      {hover && hoverAgent && (
+      <canvas ref={ref} className="tbg__canvas" role="img" aria-label="Galaxia de agentes del Test Builder. Elegí un agente tocando su estrella o en la lista de abajo." />
+      <button type="button" className={`tbg__cfg${cfgSel ? ' is-sel' : ''}`} onClick={() => onSelect('configuracion')} aria-label="Configuración: tutoriales">
+        <span className="tbg__cfgstar" aria-hidden="true" />
+        <span className="tbg__cfgcard">
+          <span className="tbg__cfgtitle">⚙ Configuración · tutoriales</span>
+          {config.map((c) => (
+            <span key={c.label} className={`tbg__cfgrow${c.done ? ' is-ok' : ''}`}><i>{c.done ? '✓' : '○'}</i>{c.label}</span>
+          ))}
+        </span>
+      </button>
+      {hover && hoverAgent && hover.id !== 'genesis' && (
         <div className="tbg__tip" style={{ left: hover.x, top: hover.y }}>
           <strong>{hoverAgent.name}</strong>
           <span>{hoverState?.status === 'esperando' && hoverState.waiting ? `Te espera: ${hoverState.waiting}` : hoverAgent.tagline}</span>
         </div>
       )}
       <div className="tbg__controls">
-        <button type="button" onClick={() => zoomBy(1.35)} aria-label="Acercar">+</button>
-        <button type="button" onClick={() => zoomBy(1 / 1.35)} aria-label="Alejar">−</button>
-        <button type="button" onClick={recenter} aria-label="Ver toda la galaxia" title="Ver toda la galaxia">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="3" /><path d="M12 2v4M12 18v4M2 12h4M18 12h4" /></svg>
-        </button>
+        <button type="button" onClick={() => zoomBy(1.3)} aria-label="Acercar">+</button>
+        <button type="button" onClick={() => zoomBy(1 / 1.3)} aria-label="Alejar">−</button>
+        <button type="button" onClick={recenter} aria-label="Ver toda la galaxia" title="Ver toda la galaxia" className="tbg__fit">⤢</button>
       </div>
-      <p className="tbg__hint">Arrastrá para moverte · rueda o pellizco para el zoom · tocá una estrella</p>
+      <p className="tbg__hint">Arrastrá para moverte · rueda para hacer zoom</p>
+      <p className="tbg__legend" aria-hidden="true">
+        <span><i className="is-ok" />Hecho</span>
+        <span><i className="is-on" />En curso</span>
+        <span><i />Por hacer</span>
+      </p>
     </div>
   );
 }

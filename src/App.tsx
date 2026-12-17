@@ -44,6 +44,8 @@ export default function App() {
         <Route path="/actualizar-clave" element={<UpdatePasswordPage />} />
         <Route path="/activar" element={<ActivatePage />} />
         <Route path="/f/:slug" element={<PublicFormPage />} />
+        {/* Solo en la rama de prueba: el diseño del Test Builder con datos de ejemplo, sin iniciar sesión. */}
+        <Route path="/demo/test-builder" element={<main className="page"><TestBuilderPage demo /></main>} />
         <Route
           element={
             <RequireAuth area="campus">

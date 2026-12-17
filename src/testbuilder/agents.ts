@@ -439,3 +439,11 @@ export function systemFor(id: AgentId) {
   const a = AGENT[id];
   return `${COMMON_RULES}\n\n## Tu paso: ${a.name}\n${a.instructions.trim()}\n\nTus documentos base (leelos con conocimiento_leer): ${a.base.join(', ') || 'ninguno'}.\nLo que entregás: ${a.delivers}\nLo que hace el alumno: ${a.yours.join('; ')}.${a.gate ? `\nPara pasar al siguiente: ${a.gate}.` : ''}${a.pending ? `\nTodavía no disponible: ${a.pending}` : ''}`;
 }
+
+const MASC: AgentId[] = ['buscador', 'validador', 'investigador', 'estratega', 'lanzador', 'analista'];
+/** "al Validador", "a Genesis AI", "al agente de Oferta": para hablarle a un agente en un texto. */
+export function toAgent(id: AgentId) {
+  const name = AGENT[id].name;
+  if (id === 'genesis') return `a ${name}`;
+  return MASC.includes(id) ? `al ${name.split(' de ')[0]}` : `al agente de ${name}`;
+}

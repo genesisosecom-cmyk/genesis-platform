@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
 import AgentChat from '../testbuilder/AgentChat';
 import { useAnyChatBusy } from '../testbuilder/useAgentChat';
-import AgentGalaxy, { type StarState } from '../testbuilder/AgentGalaxy';
-import { AGENT, PATH, type AgentId, type ConnectionId } from '../testbuilder/agents';
+import AgentGalaxy, { type ConfigItem, type StarState } from '../testbuilder/AgentGalaxy';
+import { AGENT, PATH, toAgent, type AgentId, type ConnectionId } from '../testbuilder/agents';
 import { createTest, listConnections, listSteps, listTests, type StepStatus, type TbConnection, type TbStep, type TbTest } from '../testbuilder/api';
 import ConfigTutorials from '../testbuilder/ConfigTutorials';
 import { desktop } from '../testbuilder/desktop';
@@ -20,15 +19,57 @@ const pad = (n: number) => String(n).padStart(2, '0');
 
 type Tab = 'chat' | 'entrega' | 'paso' | 'tutoriales' | 'tracker' | 'fabrica';
 
-export default function TestBuilderPage() {
-  const [tests, setTests] = useState<TbTest[] | null>(null);
-  const [testId, setTestId] = useState<string | null>(() => localStorage.getItem(TEST_KEY));
-  const [steps, setSteps] = useState<TbStep[]>([]);
-  const [conns, setConns] = useState<TbConnection[]>([]);
-  const [sel, setSel] = useState<AgentId | null>(null);
+/** El título de cada agente en su panel: la pregunta que te ayuda a responder. */
+const QUESTION: Record<AgentId, string> = {
+  genesis: '¿Qué querés saber del método?',
+  configuracion: '¿Qué falta conectar?',
+  buscador: '¿Qué producto conviene testear?',
+  validador: '¿Este producto se puede testear?',
+  investigador: '¿Qué le duele a tu cliente y cómo se lo decís?',
+  cotizacion: '¿Cuánto te cuesta el producto puesto acá?',
+  fiscal: '¿Cómo vas a facturar?',
+  oferta: '¿Qué oferta te deja ganar desde el primer test?',
+  marca: '¿Cómo se llama y cómo se ve tu marca?',
+  tienda: '¿Tu tienda está lista para vender?',
+  meta: '¿Tu cuenta de Meta está lista para lanzar?',
+  estratega: '¿Qué conceptos vas a testear?',
+  creativos: '¿Qué anuncios hacemos para cada concepto?',
+  lanzador: '¿Está todo listo para subir a Meta?',
+  analista: '¿Qué apagás, qué escalás y qué iterás hoy?',
+};
+
+/** El nombre corto de cada tutorial en el cuadro de Configuración de la galaxia. */
+const CFG_LABEL: Record<string, string> = {
+  claude: 'Claude en la app',
+  'meta-estructura': 'Business Manager y páginas',
+  'meta-token': 'Token de Meta (app en tu BM)',
+  'meta-pixel': 'Píxel y dominio',
+  shopify: 'Shopify',
+  fabrica: 'Fábrica Genesis',
+  marca: 'Marca e Instagram',
+  fiscal: 'Monotributo',
+};
+
+// Solo para ver el diseño sin iniciar sesión (ruta /demo/test-builder de la rama de prueba).
+const DEMO_TEST: TbTest = { id: 'demo', user_id: 'demo', name: 'Test de prueba', product: 'Canela en cápsulas', niche: '', current_step: 'validador', archived: false, created_at: '', updated_at: '' };
+const DEMO_STEPS: TbStep[] = [
+  { test_id: 'demo', step: 'buscador', status: 'listo', waiting_for: '', summary: '', output: {}, session_id: null, updated_at: '' },
+  { test_id: 'demo', step: 'validador', status: 'trabajando', waiting_for: '', summary: '', output: {}, session_id: null, updated_at: '' },
+];
+const DEMO_CONNS: TbConnection[] = [
+  { provider: 'shopify', status: 'conectado', detail: { parts: { tienda: true } }, verified_at: null },
+  { provider: 'claude', status: 'conectado', detail: { parts: { app: true } }, verified_at: null },
+];
+
+export default function TestBuilderPage({ demo = false }: { demo?: boolean }) {
+  const [tests, setTests] = useState<TbTest[] | null>(demo ? [DEMO_TEST] : null);
+  const [testId, setTestId] = useState<string | null>(() => (demo ? 'demo' : localStorage.getItem(TEST_KEY)));
+  const [steps, setSteps] = useState<TbStep[]>(demo ? DEMO_STEPS : []);
+  const [conns, setConns] = useState<TbConnection[]>(demo ? DEMO_CONNS : []);
+  const [sel, setSel] = useState<AgentId | null>(demo ? 'validador' : null);
   // Los chats abiertos quedan montados (ocultos) para que una respuesta en curso no se pierda al cambiar de estrella o de pestaña.
-  const [visited, setVisited] = useState<AgentId[]>([]);
-  const [lastSel, setLastSel] = useState<AgentId | null>(null);
+  const [visited, setVisited] = useState<AgentId[]>(demo ? ['validador'] : []);
+  const [lastSel, setLastSel] = useState<AgentId | null>(demo ? 'validador' : null);
   const [tab, setTab] = useState<Tab>('chat');
   const [error, setError] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
@@ -54,8 +95,8 @@ export default function TestBuilderPage() {
     listSteps(testId).then(setSteps).catch(() => {});
   }, [testId]);
 
-  useEffect(() => { void loadTests(); loadConns(); }, [loadTests, loadConns]);
-  useEffect(() => { loadSteps(); if (testId) localStorage.setItem(TEST_KEY, testId); }, [loadSteps, testId]);
+  useEffect(() => { if (!demo) { void loadTests(); loadConns(); } }, [demo, loadTests, loadConns]);
+  useEffect(() => { if (demo) return; loadSteps(); if (testId) localStorage.setItem(TEST_KEY, testId); }, [demo, loadSteps, testId]);
 
   const test = tests?.find((t) => t.id === testId) ?? null;
   const stepOf = (id: AgentId) => steps.find((s) => s.step === id);
@@ -71,6 +112,18 @@ export default function TestBuilderPage() {
 
   const next = PATH.find((a) => stepOf(a.id)?.status !== 'listo');
   const doneCount = PATH.filter((a) => stepOf(a.id)?.status === 'listo').length;
+  // En qué paso vas: el primero sin terminar (o el último si terminaste todos).
+  const at = next ? PATH.indexOf(next) + 1 : PATH.length;
+  const config: ConfigItem[] = TUTORIALS.map((t) => ({ label: CFG_LABEL[t.id] ?? t.title, done: partDone(conns.find((c) => c.provider === t.provider)?.detail, t.part) }));
+
+  // Al entrar, el panel abre en el paso en que vas (como en el diseño: la galaxia y el chat juntos).
+  useEffect(() => {
+    if (demo || lastSel || !tests) return;
+    const id = (next ?? PATH[0]).id;
+    setSel(id);
+    setLastSel(id);
+    setVisited((v) => (v.includes(id) ? v : [...v, id]));
+  }, [demo, tests, steps]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const select = (id: AgentId) => {
     setSel(id);
@@ -108,26 +161,30 @@ export default function TestBuilderPage() {
 
   return (
     <div className="tb2 fade-in">
-      <Link to="/" className="tb__back">← Volver al campus</Link>
-
       <header className="tb2__head">
         <div>
-          <h1 className="tb__title">Test Builder</h1>
-          <p className="tb__lead">Cada paso del Fast Roadmap es un agente que trabaja con tu Claude y con el método de Genesis. Te lleva desde buscar el producto hasta tu primer test en Meta. Vos aprobás y hacés lo que necesita tu mano.</p>
+          <span className="tb2__kicker">Test Builder · {PATH.length} agentes</span>
+          <h1 className="tb2__title">Tu test, paso a paso</h1>
+          <p className="tb2__lead">Cada estrella es un agente que hace un paso del método con vos. Tocá una para abrir su chat.</p>
         </div>
-        {tests && tests.length > 0 && (
-          <div className="tb2__picker">
-            <label className="muted" htmlFor="tb-test">Test</label>
-            <select id="tb-test" className="field" value={testId ?? ''} onChange={(e) => setTestId(e.target.value)} disabled={chatBusy} title={chatBusy ? 'Esperá a que el agente termine de responder' : undefined}>
-              {tests.map((t) => <option key={t.id} value={t.id}>{t.name}{t.product ? ` · ${t.product}` : ''}</option>)}
-            </select>
-            <button type="button" className="btn btn--ghost btn--sm" onClick={() => setNewOpen((v) => !v)} disabled={chatBusy}>{newOpen ? 'Cancelar' : 'Nuevo test'}</button>
+        <div className="tb2__side">
+          <div className="tb2__prog" title={`${doneCount} de ${PATH.length} pasos listos`}>
+            <div className="tb2__bar"><span style={{ width: `${Math.max(4, (doneCount / PATH.length) * 100)}%` }} /></div>
+            {at} de {PATH.length}
           </div>
-        )}
+          {tests && tests.length > 0 && (
+            <div className="tb2__picker">
+              <select className="field" value={testId ?? ''} onChange={(e) => setTestId(e.target.value)} disabled={chatBusy} aria-label="Test" title={chatBusy ? 'Esperá a que el agente termine de responder' : undefined}>
+                {tests.map((t) => <option key={t.id} value={t.id}>{t.name}{t.product ? ` · ${t.product}` : ''}</option>)}
+              </select>
+              <button type="button" className="btn btn--ghost btn--sm" onClick={() => setNewOpen((v) => !v)} disabled={chatBusy}>{newOpen ? 'Cancelar' : 'Nuevo test'}</button>
+            </div>
+          )}
+        </div>
       </header>
 
       {error && <p className="ia__notice" role="status">{error}</p>}
-      {!desktop() && (
+      {!desktop() && !demo && (
         <p className="ia__notice">Los agentes trabajan con tu Claude desde la app de escritorio de Genesis. Acá podés ver tu avance y los tutoriales; para hablar con los agentes, abrí el campus desde la app.</p>
       )}
       {tests && tests.length === 0 && !error && (
@@ -138,18 +195,10 @@ export default function TestBuilderPage() {
       )}
       {newOpen && newForm}
 
-      {test && (
-        <p className="tb2__progress">
-          <strong>{doneCount} de {PATH.length}</strong> pasos listos.
-          {next && <> Seguís en <button type="button" className="link-btn" onClick={() => select(next.id)}>{next.name}</button>.</>}
-          {tutorialsDone < TUTORIALS.length && <> Configuración: {tutorialsDone} de {TUTORIALS.length}.</>}
-        </p>
-      )}
-
       <div className={`tb2__stage${sel ? ' has-panel' : ''}`}>
-        <AgentGalaxy states={states} selected={sel} onSelect={select} />
+        <AgentGalaxy states={states} selected={sel} onSelect={select} config={config} />
         {lastSel && (
-          <aside className="tb2__panel card" aria-label={AGENT[lastSel].name} hidden={!sel}>
+          <aside className="tb2__panel" aria-label={AGENT[lastSel].name} hidden={!sel}>
             <AgentPanel
               agent={lastSel}
               test={test}
@@ -160,6 +209,7 @@ export default function TestBuilderPage() {
               onClose={() => setSel(null)}
               onStepSaved={loadSteps}
               onConnChange={loadConns}
+              onGo={select}
               chats={visited.map((id) => {
                 const step = AGENT[id].order > 0;
                 return (
@@ -203,10 +253,10 @@ export default function TestBuilderPage() {
 }
 
 function AgentPanel({
-  agent, test, step, conns, tab, setTab, onClose, onConnChange, chats,
+  agent, test, step, conns, tab, setTab, onClose, onConnChange, onGo, chats,
 }: {
   agent: AgentId; test: TbTest | null; step?: TbStep; conns: TbConnection[]; tab: Tab; setTab: (t: Tab) => void;
-  onClose: () => void; onStepSaved: () => void; onConnChange: () => void; chats: React.ReactNode;
+  onClose: () => void; onStepSaved: () => void; onConnChange: () => void; onGo: (id: AgentId) => void; chats: React.ReactNode;
 }) {
   const a = AGENT[agent];
   const isStep = a.order > 0;
@@ -221,25 +271,31 @@ function AgentPanel({
     : isStep
       ? [{ id: 'chat', label: 'Chat' }, { id: 'entrega', label: 'Entrega' }, { id: 'paso', label: 'El paso' }]
       : [{ id: 'chat', label: 'Chat' }];
-  const connected = (c: ConnectionId) => conns.find((x) => x.provider === c)?.status === 'conectado';
+  const conn = (c: ConnectionId) => conns.find((x) => x.provider === c)?.status;
+  const after = isStep ? PATH[PATH.findIndex((p) => p.id === agent) + 1] : undefined;
+  const label = isStep ? `Agente ${pad(a.order)} · ${a.name}` : a.name;
 
   return (
     <div className="tbp">
       <header className="tbp__head">
-        <div>
-          {isStep && <span className="tbp__num">Paso {pad(a.order)}</span>}
-          <h2 className="tbp__title">{a.name}</h2>
-          <p className="muted tbp__tag">{a.tagline}</p>
+        <span className={`tbp__star${agent === 'configuracion' ? ' is-cfg' : st === 'listo' ? ' is-ok' : ''}`} aria-hidden="true" />
+        <div className="tbp__titles">
+          <span className="tbp__num">{label}</span>
+          <h2 className="tbp__title">{QUESTION[agent]}</h2>
+          <p className="tbp__tag">{isStep ? 'Con el contexto de Genesis AI y las clases del método' : a.tagline}</p>
         </div>
         <button type="button" className="tbp__close" onClick={onClose} aria-label="Cerrar">×</button>
       </header>
-      {isStep && (
-        <p className={`tbp__status is-${st}`}>
-          {STATUS[st]}{st === 'esperando' && step?.waiting_for ? `: ${step.waiting_for}` : ''}
-          {step?.summary ? <span className="muted"> · {step.summary}</span> : null}
-        </p>
+      {(isStep || a.needs.length > 0) && (
+        <div className="tbp__chips">
+          {isStep && <span className={`tbp__chip is-${st}`}>{STATUS[st]}{st === 'esperando' && step?.waiting_for ? `: ${step.waiting_for}` : ''}</span>}
+          {a.needs.map((n) => {
+            const s = conn(n);
+            return <span key={n} className={`tbp__chip${s === 'conectado' ? ' is-ok' : s === 'error' ? ' is-err' : ''}`}>{CONN[n]} {s === 'conectado' ? 'conectado' : s === 'error' ? 'con error' : 'sin configurar'}</span>;
+          })}
+        </div>
       )}
-      {isStep && !test && <p className="ia__notice">Creá o elegí un test para trabajar con este agente.</p>}
+      {isStep && !test && <p className="ia__notice tbp__pad">Creá o elegí un test para trabajar con este agente.</p>}
       {tabs.length > 1 && (
         <div className="tbp__tabs" role="tablist">
           {tabs.map((t) => (
@@ -248,6 +304,15 @@ function AgentPanel({
         </div>
       )}
       <div className="tbp__body">
+        {tab === 'chat' && isStep && (step?.summary || after) && (
+          <div className="tbp__actions">
+            {step?.summary && <div className="tbp__card"><b>Lo último</b><p>{step.summary}</p></div>}
+            <div className="tbp__btns">
+              {after && <button type="button" className={st === 'listo' ? 'is-p' : ''} onClick={() => onGo(after.id)}>Pasar {toAgent(after.id)}</button>}
+              <button type="button" onClick={() => setTab(entrega ? 'entrega' : 'paso')}>{entrega ? 'Ver la entrega' : 'Ver el paso'}</button>
+            </div>
+          </div>
+        )}
         {chats}
         {tab === 'tutoriales' && <ConfigTutorials connections={conns} onChange={onConnChange} />}
         {tab === 'fabrica' && (agent === 'creativos' || agent === 'lanzador') && <FabricaView modo={agent} />}
@@ -255,18 +320,12 @@ function AgentPanel({
         {tab === 'entrega' && (entrega ? <div className="tbp__doc"><Markdown text={entrega} /></div> : <p className="muted">Todavía no hay entrega. Cuando {a.name} guarde su trabajo, aparece acá.</p>)}
         {tab === 'paso' && (
           <div className="tbp__info">
+            <h3>Qué hace</h3>
+            <p>{a.tagline}</p>
             <h3>Lo que entrega</h3>
             <p>{a.delivers}</p>
             {a.yours.length > 0 && (<><h3>Lo que hacés vos</h3><ul>{a.yours.map((y) => <li key={y}>{y}</li>)}</ul></>)}
             {a.gate && (<><h3>Para pasar al siguiente</h3><p>{a.gate}</p></>)}
-            {a.needs.length > 0 && (
-              <>
-                <h3>Necesita</h3>
-                <ul className="tbp__needs">
-                  {a.needs.map((n) => <li key={n} className={connected(n) ? 'is-ok' : ''}>{connected(n) ? '✓' : '○'} {CONN[n]}</li>)}
-                </ul>
-              </>
-            )}
             {a.pending && (<><h3>Todavía no</h3><p className="muted">{a.pending}</p></>)}
           </div>
         )}
