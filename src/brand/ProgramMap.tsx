@@ -37,6 +37,7 @@ export default function ProgramMap({
   const box = useRef<HTMLDivElement>(null);
   // Cuánto sube el lienzo por encima de la caja de la galaxia, para no cortarse debajo de las pills.
   const [bleed, setBleed] = useState(0);
+  const [boxH, setBoxH] = useState(0);
   const bleedRef = useRef(0);
   bleedRef.current = bleed;
   const navigate = useNavigate();
@@ -94,7 +95,10 @@ export default function ProgramMap({
   useEffect(() => {
     const top = bleedFrom?.current, el = box.current;
     if (!top || !el) return;
-    const measure = () => setBleed(Math.max(0, Math.min(460, Math.round(el.getBoundingClientRect().top - top.getBoundingClientRect().top))));
+    const measure = () => {
+      setBleed(Math.max(0, Math.min(460, Math.round(el.getBoundingClientRect().top - top.getBoundingClientRect().top))));
+      setBoxH(el.clientHeight);
+    };
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(top);
@@ -287,7 +291,7 @@ export default function ProgramMap({
     <div
       ref={box}
       className="galaxy"
-      style={{ '--bleed': `${bleed}px` } as React.CSSProperties}
+      style={bleed ? ({ '--bleed': `${bleed}px`, '--gx-box': `${boxH}px` } as React.CSSProperties) : undefined}
       tabIndex={0}
       aria-label="Galaxia del programa. Usá las flechas para recorrer los módulos."
       onKeyDown={(e) => {
