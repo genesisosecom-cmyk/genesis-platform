@@ -1,8 +1,8 @@
 // Meta del alumno, leído con su token desde la app de escritorio (el token no pasa por acá).
 // Trae el estado de la cuenta y los números por anuncio y por día para el tracker.
-import { listSteps, upsertTrackerDays, upsertTrackerSet } from './api';
+import { listSteps, listTrackerSets, upsertTrackerDays, upsertTrackerSet, type TbTest } from './api';
 import { desktopMeta } from './desktop';
-import { parseName } from './tracker';
+import { mergeDayRows, parseName } from './tracker';
 
 type Action = { action_type: string; value: string };
 type Paged<T> = { data?: T[]; paging?: { cursors?: { after?: string }; next?: string } };
@@ -81,7 +81,8 @@ type InsightRow = {
  * Trae de Meta los conjuntos con nombre de Genesis (CJ01 | P1A1O1 | fecha) y sus números por anuncio y por día,
  * y los guarda en el tracker. Montos en dólares: si la cuenta factura en otra moneda, se pasan con el dólar de la Oferta.
  */
-export async function syncMetaToTracker(testId: string, days = 30) {
+export async function syncMetaToTracker(test: TbTest, days = 30) {
+  const testId = test.id;
   const act = await account();
   const acc = (await meta().get(act, { fields: 'currency' })) as { currency?: string };
   const currency = acc.currency ?? 'USD';
@@ -106,26 +107,42 @@ export async function syncMetaToTracker(testId: string, days = 30) {
   ]);
 
   const adActive = new Map(ads.map((a) => [a.id, a.effective_status === 'ACTIVE']));
-  let skipped = 0;
-  const seenSets = new Set<string>();
-  for (const s of adsets) {
+  // Qué conjuntos son de este test: los que ya están en su tracker, o los que arrancaron
+  // después de crear el test. Así dos tests en la misma cuenta no se mezclan.
+  const known = new Set((await listTrackerSets(testId)).map((x) => x.code));
+  const createdOn = test.created_at.slice(0, 10);
+  const startOf = (a: (typeof adsets)[number]) => (a.start_time ?? a.created_time ?? '').slice(0, 10);
+  // Un conjunto por código: si hay dos con el mismo nombre, gana el prendido y después el más nuevo.
+  const chosen = new Map<string, (typeof adsets)[number]>();
+  for (const a of adsets) {
+    const code = parseName(a.name).set;
+    if (!code) continue;
+    if (!known.has(code) && !(startOf(a) && startOf(a) >= createdOn)) continue;
+    if (!rows.some((r) => r.adset_id === a.id) && a.effective_status !== 'ACTIVE') continue;
+    const prev = chosen.get(code);
+    const better = !prev
+      || (a.effective_status === 'ACTIVE' && prev.effective_status !== 'ACTIVE')
+      || (a.effective_status === prev.effective_status && startOf(a) > startOf(prev));
+    if (better) chosen.set(code, a);
+  }
+  for (const [code, s] of chosen) {
     const p = parseName(s.name);
-    if (!p.set) continue;
-    if (!rows.some((r) => r.adset_id === s.id) && s.effective_status !== 'ACTIVE') continue;
-    seenSets.add(p.set);
     const budget = s.daily_budget ? (Number(s.daily_budget) / 100) * rate : null;
     await upsertTrackerSet(testId, {
-      code: p.set, name: s.name.slice(0, 200), ...(p.concept ? { concept: p.concept } : {}),
-      active: s.effective_status === 'ACTIVE', launched_on: (s.start_time ?? s.created_time ?? '').slice(0, 10) || null,
+      code, name: s.name.slice(0, 200), ...(p.concept ? { concept: p.concept } : {}),
+      active: s.effective_status === 'ACTIVE', ...(startOf(s) ? { launched_on: startOf(s) } : {}),
       daily_budget_usd: budget == null ? null : Math.round(budget * 100) / 100,
     });
   }
-  const out = [];
+  const chosenIds = new Set([...chosen.values()].map((a) => a.id));
+  let skipped = 0, duplicated = 0;
+  const raw = [];
   for (const r of rows) {
     const set = parseName(r.adset_name).set;
-    if (!set || !seenSets.has(set)) { skipped++; continue; }
+    if (!set || !chosen.has(set)) { skipped++; continue; }
+    if (!chosenIds.has(r.adset_id)) { duplicated++; continue; }
     const ad = parseName(r.ad_name).ad ?? `ID${r.ad_id.slice(-6)}`;
-    out.push({
+    raw.push({
       set_code: set, ad_code: ad, ad_name: r.ad_name.slice(0, 200), day: r.date_start,
       spend_usd: Math.round(Number(r.spend) * rate * 100) / 100, sales: pick(r.actions, 'purchase'),
       revenue: Math.round(pick(r.action_values, 'purchase') * rate * 100) / 100, impressions: Number(r.impressions) || 0,
@@ -134,6 +151,7 @@ export async function syncMetaToTracker(testId: string, days = 30) {
       carts: pick(r.actions, 'cart'), checkouts: pick(r.actions, 'checkout'), ad_active: adActive.get(r.ad_id) ?? null,
     });
   }
+  const out = mergeDayRows(raw);
   for (let i = 0; i < out.length; i += 300) await upsertTrackerDays(testId, out.slice(i, i + 300));
-  return { conjuntos: seenSets.size, filas: out.length, sin_nombre_genesis: skipped, moneda: currency, desde: ymd(since), hasta: ymd(until) };
+  return { conjuntos: chosen.size, filas: out.length, sin_nombre_genesis: skipped, conjuntos_con_nombre_repetido: duplicated, moneda: currency, desde: ymd(since), hasta: ymd(until) };
 }

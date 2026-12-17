@@ -6,7 +6,7 @@ import { supabase } from '../lib/supabase';
 import { AGENT, type AgentId } from './agents';
 import { breakEvenUsd, getCost, kbRead, kbSearch, listApprovals, listConnections, listSteps, listTrackerDays, listTrackerSets, saveStep, upsertTrackerDays, upsertTrackerSet, type StepStatus, type TbTest } from './api';
 import { metaOverview, syncMetaToTracker } from './meta';
-import { judgeAll, KPI, kpiFlags, parseName, VERDICT, type Metrics } from './tracker';
+import { judgeAll, KPI, kpiFlags, mergeDayRows, parseName, VERDICT, type Metrics } from './tracker';
 import { calcularOferta } from './calc';
 
 export type ActionCtx = { agent: AgentId; test: TbTest | null; onStepSaved?: () => void };
@@ -175,15 +175,16 @@ const TRACKER: Action[] = [
       if (!be) return { aviso: 'Falta el CPA de equilibrio en dólares: lo guarda la Oferta (datos.cpa_equilibrio_usd). Sin eso no se puede dar veredicto.' };
       const d = [7, 14, 30, 60].includes(Number(a.dias)) ? Number(a.dias) : null;
       const from = d ? new Date(Date.now() - (d - 1) * 86_400_000).toISOString().slice(0, 10) : undefined;
-      const [sets, rows] = await Promise.all([listTrackerSets(test.id), listTrackerDays(test.id, from)]);
+      const [sets, rows] = await Promise.all([listTrackerSets(test.id), listTrackerDays(test.id)]);
       if (!sets.length) return { cpa_equilibrio_usd: be, aviso: 'Todavía no hay conjuntos en el tracker.' };
-      const { results, summary } = judgeAll(sets, rows, be, today());
+      // El veredicto se decide con toda la vida de cada conjunto; la ventana solo recorta los números que se muestran.
+      const { results, summary } = judgeAll(sets, rows, be, today(), from);
       return {
         cpa_equilibrio_usd: be, ventana: d ? `últimos ${d} días` : 'todo', resumen: summary,
         conjuntos: results.map((r) => ({
           codigo: r.set.code, concepto: r.set.concept || undefined, prendido: r.set.active, dia: r.day,
           veredicto: VERDICT[r.verdict].label, motivo: r.reason, confirmado_por_el_alumno: r.set.confirmed ?? undefined,
-          alertas: r.alerts.length ? r.alerts : undefined, numeros: brief(r.metrics), ultima_semana: { gasto_usd: usd(r.last7.spend), ventas: r.last7.sales, cpa_usd: usd(r.last7.cpa) },
+          alertas: r.alerts.length ? r.alerts : undefined, numeros_de_la_ventana: brief(r.metrics), numeros_totales: d ? brief(r.total) : undefined, ultima_semana: { gasto_usd: usd(r.last7.spend), ventas: r.last7.sales, cpa_usd: usd(r.last7.cpa) },
           anuncios: r.ads.map((x) => ({ codigo: x.code, nombre: x.name, ganador_de_anuncio: x.winner || undefined, que_iterar: x.hint ?? undefined, ...brief(x.metrics) })),
         })),
       };
@@ -231,9 +232,10 @@ const TRACKER: Action[] = [
           checkouts: Math.round(n(f.pagos_iniciados)), ad_active: typeof f.anuncio_prendido === 'boolean' ? f.anuncio_prendido : null,
         });
       }
-      await upsertTrackerDays(test.id, rows);
+      const merged = mergeDayRows(rows);
+      await upsertTrackerDays(test.id, merged);
       ctx.onStepSaved?.();
-      return { ok: true, filas: rows.length };
+      return { ok: true, filas: merged.length, sumadas: rows.length - merged.length || undefined };
     },
   },
 ];
@@ -251,9 +253,9 @@ const META: Action[] = [
     description: 'Trae de Meta los números por anuncio y por día de los conjuntos con nombre de Genesis (CJ01 | P1A1O1 | fecha) y los guarda en el tracker, en dólares. Args: { dias?: 1 a 90, por defecto 30 }. Solo lectura en Meta.',
     async run(a, ctx) {
       const test = needTest(ctx);
-      const r = await syncMetaToTracker(test.id, Number(a.dias) || 30);
+      const r = await syncMetaToTracker(test, Number(a.dias) || 30);
       ctx.onStepSaved?.();
-      return { ok: true, ...r, aviso: r.sin_nombre_genesis ? `${r.sin_nombre_genesis} filas eran de conjuntos sin el nombre de Genesis y no se cargaron.` : undefined };
+      return { ok: true, ...r, aviso: [r.sin_nombre_genesis ? `${r.sin_nombre_genesis} filas eran de conjuntos sin el nombre de Genesis o de antes de este test, y no se cargaron.` : '', r.conjuntos_con_nombre_repetido ? `${r.conjuntos_con_nombre_repetido} filas eran de otro conjunto con el mismo código: hay dos conjuntos con el mismo nombre en la cuenta.` : ''].filter(Boolean).join(' ') || undefined };
     },
   },
 ];

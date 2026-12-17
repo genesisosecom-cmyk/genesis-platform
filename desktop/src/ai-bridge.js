@@ -67,7 +67,7 @@ function normalize(req) {
     ? req.actions
         .filter((a) => a && /^[a-z0-9_.-]{1,60}$/i.test(a.name) && typeof a.description === 'string')
         .slice(0, 40)
-        .map((a) => ({ name: a.name, description: a.description.slice(0, 500) }))
+        .map((a) => ({ name: a.name, description: a.description.slice(0, 1000) }))
     : [];
   return {
     agent,

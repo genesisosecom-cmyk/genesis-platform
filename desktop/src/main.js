@@ -192,12 +192,15 @@ function registerIpc() {
     const send = (payload) => {
       if (!sender.isDestroyed()) sender.send('genesis:ia:event', payload);
     };
-    ai.run({
-      requestId,
-      request,
-      env: store.claudeEnv(),
-      workspace: path.join(app.getPath('userData'), 'ia'),
-      send,
+    // Arranca después de devolver el id, así la ventana ya sabe qué eventos son de este pedido.
+    setImmediate(() => {
+      ai.run({
+        requestId,
+        request,
+        env: store.claudeEnv(),
+        workspace: path.join(app.getPath('userData'), 'ia'),
+        send,
+      });
     });
     return { requestId };
   });

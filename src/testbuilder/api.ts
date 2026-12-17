@@ -14,7 +14,7 @@ export type TbStep = {
   output: Record<string, unknown>; session_id: string | null; updated_at: string;
 };
 export type TbMessage = { id: number; test_id: string | null; agent: string; role: 'user' | 'assistant'; content: string; created_at: string };
-export type TbCost = { test_id: string; unit_cost: number; currency: 'ARS' | 'USD'; units_note: string; notes: string; set_at: string };
+export type TbCost = { test_id: string; unit_cost: number; currency: 'ARS' | 'USD'; units_note: string; set_at: string };
 export type TbConnection = { provider: ConnectionId; status: 'pendiente' | 'conectado' | 'error'; detail: Record<string, unknown>; verified_at: string | null };
 export type KbHit = { slug: string; kind: string; title: string; snippet: string; rank: number };
 export type KbDoc = { slug: string; kind: string; title: string; body: string };
@@ -47,7 +47,7 @@ export async function saveStep(testId: string, step: AgentId, fields: Partial<Pi
 }
 
 export async function getCost(testId: string): Promise<TbCost | null> {
-  return unwrap(await supabase.from('tb_costs').select('*').eq('test_id', testId).maybeSingle());
+  return unwrap(await supabase.from('tb_costs').select('test_id,unit_cost,currency,units_note,set_at').eq('test_id', testId).maybeSingle());
 }
 
 export async function listMessages(testId: string | null, agent: AgentId, limit = 200): Promise<TbMessage[]> {
@@ -79,7 +79,7 @@ export async function kbSearch(q: string, agent: AgentId | null, n = 6): Promise
 export async function kbRead(slug: string): Promise<KbDoc | null> {
   const one = unwrap(await supabase.from('kb_docs').select('slug,kind,title,body').eq('slug', slug).maybeSingle()) as KbDoc | null;
   if (one) return one;
-  const parts = unwrap(await supabase.from('kb_docs').select('slug,kind,title,body').like('slug', `${slug.replace(/[%_]/g, '')}.p%`).order('slug')) as KbDoc[];
+  const parts = unwrap(await supabase.from('kb_docs').select('slug,kind,title,body').like('slug', `${slug.replace(/[\\%_]/g, (c) => `\\${c}`)}.p%`).order('slug')) as KbDoc[];
   if (!parts.length) return null;
   parts.sort((a, b) => Number(a.slug.split('.p').pop()) - Number(b.slug.split('.p').pop()));
   return { slug, kind: parts[0].kind, title: parts[0].title.replace(/ \(parte \d+ de \d+\)$/, ''), body: parts.map((p) => p.body).join('\n\n') };
@@ -97,6 +97,7 @@ export type AdminTestRow = TbTest & {
   owner: { full_name: string | null; email: string | null } | null;
   steps: Pick<TbStep, 'step' | 'status' | 'summary' | 'waiting_for' | 'output' | 'updated_at'>[];
   cost: TbCost | null;
+  costNotes: string;
   approvals: TbApproval[];
 };
 
@@ -105,12 +106,14 @@ export async function adminListTests(): Promise<AdminTestRow[]> {
   if (!tests.length) return [];
   const ids = tests.map((t) => t.id);
   const owners = [...new Set(tests.map((t) => t.user_id))];
-  const [steps, costs, approvals, profiles] = await Promise.all([
+  const [steps, costs, approvals, profiles, notes] = await Promise.all([
     supabase.from('tb_steps').select('test_id,step,status,summary,waiting_for,output,updated_at').in('test_id', ids).in('step', ['validador', 'cotizacion', 'investigador', 'buscador']),
-    supabase.from('tb_costs').select('*').in('test_id', ids),
+    supabase.from('tb_costs').select('test_id,unit_cost,currency,units_note,set_at').in('test_id', ids),
     supabase.from('tb_approvals').select('test_id,step,note,approved_at').in('test_id', ids),
     supabase.from('profiles').select('id,full_name,email').in('id', owners),
+    supabase.from('tb_cost_notes').select('test_id,notes').in('test_id', ids),
   ]);
+  const nt = (unwrap(notes) ?? []) as { test_id: string; notes: string }[];
   const st = (unwrap(steps) ?? []) as (TbStep & { test_id: string })[];
   const co = (unwrap(costs) ?? []) as TbCost[];
   const ap = (unwrap(approvals) ?? []) as TbApproval[];
@@ -120,13 +123,16 @@ export async function adminListTests(): Promise<AdminTestRow[]> {
     owner: pr.find((p) => p.id === t.user_id) ?? null,
     steps: st.filter((x) => x.test_id === t.id),
     cost: co.find((c) => c.test_id === t.id) ?? null,
+    costNotes: nt.find((x) => x.test_id === t.id)?.notes ?? '',
     approvals: ap.filter((a) => a.test_id === t.id),
   }));
 }
 
 export async function adminSetCost(testId: string, fields: { unit_cost: number; currency: 'ARS' | 'USD'; units_note: string; notes: string }) {
   const by = await me();
-  unwrap(await supabase.from('tb_costs').upsert({ test_id: testId, ...fields, set_by: by, set_at: new Date().toISOString() }, { onConflict: 'test_id' }));
+  const { notes, ...cost } = fields;
+  unwrap(await supabase.from('tb_costs').upsert({ test_id: testId, ...cost, set_by: by, set_at: new Date().toISOString() }, { onConflict: 'test_id' }));
+  unwrap(await supabase.from('tb_cost_notes').upsert({ test_id: testId, notes }, { onConflict: 'test_id' }));
   // El paso de Cotización queda listo para el alumno.
   unwrap(await supabase.from('tb_steps').upsert({ test_id: testId, step: 'cotizacion', status: 'listo', waiting_for: '', summary: 'Costo por unidad cargado por el equipo Genesis.' }, { onConflict: 'test_id,step' }));
 }
@@ -138,6 +144,8 @@ export async function adminApprove(testId: string, step: AgentId, note: string) 
 
 export async function adminRevoke(testId: string, step: AgentId) {
   unwrap(await supabase.from('tb_approvals').delete().eq('test_id', testId).eq('step', step));
+  // El paso vuelve a esperar el visto bueno.
+  unwrap(await supabase.from('tb_steps').update({ status: 'esperando', waiting_for: 'El visto bueno de Manu y José en el canal privado' }).eq('test_id', testId).eq('step', step));
 }
 
 // ---------- Cerebro de Genesis (kb_docs), lo carga el equipo ----------
@@ -175,7 +183,12 @@ export async function kbUpload(docs: KbUpload[], onProgress: (done: number) => v
     onProgress(Math.min(docs.length, i + BATCH));
   }
   const keep = new Set(docs.map((d) => d.slug));
-  const existing = (unwrap(await supabase.from('kb_docs').select('slug')) ?? []) as { slug: string }[];
+  const existing: { slug: string }[] = [];
+  for (let from = 0; ; from += 1000) {
+    const page = (unwrap(await supabase.from('kb_docs').select('slug').order('slug').range(from, from + 999)) ?? []) as { slug: string }[];
+    existing.push(...page);
+    if (page.length < 1000) break;
+  }
   const stale = existing.map((e) => e.slug).filter((s) => !keep.has(s));
   for (let i = 0; i < stale.length; i += 100) unwrap(await supabase.from('kb_docs').delete().in('slug', stale.slice(i, i + 100)));
   return { uploaded: docs.length, removed: stale.length };

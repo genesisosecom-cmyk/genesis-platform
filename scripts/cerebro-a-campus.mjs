@@ -264,8 +264,14 @@ if (mode === '--json') {
     if (!r.ok) throw new Error(`Supabase respondió ${r.status}: ${(await r.text()).slice(0, 300)}`);
   }
   // Lo que ya no está en el cerebro se borra
-  const r = await fetch(`${url}/rest/v1/kb_docs?select=slug`, { headers });
-  const stale = (await r.json()).map((d) => d.slug).filter((s) => !slugs.has(s));
+  const existing = [];
+  for (let from = 0; ; from += 1000) {
+    const r = await fetch(`${url}/rest/v1/kb_docs?select=slug&order=slug`, { headers: { ...headers, Range: `${from}-${from + 999}` } });
+    const page = await r.json();
+    existing.push(...page.map((d) => d.slug));
+    if (page.length < 1000) break;
+  }
+  const stale = existing.filter((s) => !slugs.has(s));
   for (let i = 0; i < stale.length; i += 100) {
     const inList = stale.slice(i, i + 100).map((s) => `"${s}"`).join(',');
     await fetch(`${url}/rest/v1/kb_docs?slug=in.(${encodeURIComponent(inList)})`, { method: 'DELETE', headers });

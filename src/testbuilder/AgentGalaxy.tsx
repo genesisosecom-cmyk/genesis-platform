@@ -64,6 +64,9 @@ export default function AgentGalaxy({
   const cam = useRef<{ cur: Cam; to: Cam }>(null as never);
   if (!cam.current) cam.current = { cur: home(pos), to: home(pos) };
   const scaleRef = useRef(1);
+  // Con movimiento reducido el lienzo no se anima: se vuelve a dibujar a mano después de cada cambio.
+  const paintRef = useRef<((t: number) => void) | null>(null);
+  const kick = () => { if (reducedMotion() && paintRef.current) requestAnimationFrame((t) => paintRef.current?.(t)); };
   const onSelectRef = useRef(onSelect);
   onSelectRef.current = onSelect;
 
@@ -92,13 +95,14 @@ export default function AgentGalaxy({
     const c = cam.current;
     c.to = { lx: p.x, lz: p.z, zoom: Math.max(c.to.zoom, selected === 'genesis' ? 1.4 : 2.6) };
     if (reducedMotion()) c.cur = { ...c.to };
+    kick();
   }, [selected, pos]);
 
   // Dibujo
   useEffect(() => {
     const cv = ref.current!;
     const sp = glowSprite();
-    return animate(cv, (t) => {
+    const paint = (t: number) => {
       const c = cam.current;
       const k = reducedMotion() ? 1 : 0.12;
       c.cur = { lx: c.cur.lx + (c.to.lx - c.cur.lx) * k, lz: c.cur.lz + (c.to.lz - c.cur.lz) * k, zoom: c.cur.zoom * Math.pow(c.to.zoom / c.cur.zoom, k) };
@@ -225,8 +229,13 @@ export default function AgentGalaxy({
       draw('configuracion', 'Configuración', '⚙');
       PATH.forEach((a, i) => draw(a.id, a.name, pad(i + 1)));
       hits.current = H;
-    });
+    };
+    paintRef.current = paint;
+    return animate(cv, paint);
   }, [pos, stars]);
+
+  // Cambió el estado de las estrellas o la selección: con movimiento reducido, se redibuja.
+  useEffect(() => { kick(); }, [states, selected, hover]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Interacción: arrastrar, rueda, pellizco y toque
   useEffect(() => {
@@ -282,10 +291,13 @@ export default function AgentGalaxy({
         const [a, b] = [...pts.values()];
         const d = Math.hypot(a.x - b.x, a.y - b.y);
         if (pinch0 > 0) cam.current.to.zoom = clamp(zoom0 * (d / pinch0), ZMIN, ZMAX);
+        if (reducedMotion()) cam.current.cur = { ...cam.current.to };
+        kick();
         moved += 10;
         return;
       }
       pan(p.x - prev.x, p.y - prev.y);
+      kick();
       moved += Math.abs(p.x - prev.x) + Math.abs(p.y - prev.y);
       pts.set(e.pointerId, p);
       cv.style.cursor = 'grabbing';
@@ -304,6 +316,8 @@ export default function AgentGalaxy({
       e.preventDefault();
       const c = cam.current.to;
       c.zoom = clamp(c.zoom * Math.exp(-e.deltaY * 0.0015), ZMIN, ZMAX);
+      if (reducedMotion()) cam.current.cur = { ...c };
+      kick();
     };
     const leave = () => setHover(null);
     cv.addEventListener('pointerdown', down);
@@ -321,8 +335,16 @@ export default function AgentGalaxy({
       cv.removeEventListener('wheel', wheel);
     };
   }, []);
-  const zoomBy = (f: number) => { cam.current.to.zoom = clamp(cam.current.to.zoom * f, ZMIN, ZMAX); };
-  const recenter = () => { cam.current.to = home(pos); };
+  const zoomBy = (f: number) => {
+    cam.current.to.zoom = clamp(cam.current.to.zoom * f, ZMIN, ZMAX);
+    if (reducedMotion()) cam.current.cur = { ...cam.current.to };
+    kick();
+  };
+  const recenter = () => {
+    cam.current.to = home(pos);
+    if (reducedMotion()) cam.current.cur = { ...cam.current.to };
+    kick();
+  };
   const hoverAgent = hover ? AGENT[hover.id] : null;
   const hoverState = hover ? states[hover.id] : undefined;
 

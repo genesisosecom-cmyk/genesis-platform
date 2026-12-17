@@ -88,15 +88,20 @@ const READ_PATHS = [
   /^\d{5,25}\/(insights|stats)$/,
 ];
 
+const READ_PARAMS = new Set(['fields', 'level', 'time_increment', 'time_range', 'limit', 'after', 'date_preset', 'filtering', 'breakdowns', 'action_attribution_windows']);
+
 /** Lectura a la Graph API con el token del alumno. */
 export async function get(p, params) {
   const pathname = String(p || '').replace(/^\/+/, '');
   if (!READ_PATHS.some((re) => re.test(pathname))) throw new Error(`Ruta de Meta no permitida: ${pathname}`);
   const tok = token();
   if (!tok) throw new Error('Meta no está conectado en esta compu. Seguí el tutorial de Configuración.');
+  // Solo parámetros de lectura conocidos: nada de "method" (que convertiría el GET en escritura)
+  // ni campos que devuelvan tokens de páginas o de la app.
   const safe = {};
   for (const [k, v] of Object.entries(params ?? {})) {
-    if (!/^[a-z_]{1,40}$/.test(k) || k === 'access_token') continue;
+    if (!READ_PARAMS.has(k)) continue;
+    if (k === 'fields' && /token|secret|access/i.test(String(v))) throw new Error('Ese campo de Meta no se puede leer desde el campus.');
     safe[k] = v;
   }
   return call(pathname, safe, tok);

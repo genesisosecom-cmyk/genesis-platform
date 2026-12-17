@@ -5,6 +5,7 @@ import { AGENT, systemFor, type AgentId } from './agents';
 import { actionsFor, runAction } from './actions';
 import { addMessage, listMessages, listSteps, saveStep, type TbMessage, type TbTest } from './api';
 import { desktop, type IaEvent } from './desktop';
+import { supabase } from '../lib/supabase';
 
 export type ChatLine = { id: string | number; role: 'user' | 'assistant'; content: string; streaming?: boolean };
 
@@ -29,7 +30,12 @@ const TOOL_LABEL: Record<string, string> = {
   WebFetch: 'Leyendo una página',
 };
 
-const sessionKey = (agent: AgentId, testId: string | null) => `genesis-tb-session:${agent}:${testId ?? 'general'}`;
+// La sesión de Claude vive en la compu del alumno: se guarda por compu y por usuario, no en la base.
+const sessionKey = (userId: string, agent: AgentId, testId: string | null) => `genesis-tb-session:${userId}:${agent}:${testId ?? 'general'}`;
+
+async function currentUserId() {
+  return (await supabase.auth.getSession()).data.session?.user.id ?? 'anon';
+}
 
 export function useAgentChat(agent: AgentId, test: TbTest | null, opts: { onStepSaved?: () => void; context?: Record<string, unknown> } = {}) {
   const [lines, setLines] = useState<ChatLine[]>([]);
@@ -38,6 +44,7 @@ export function useAgentChat(agent: AgentId, test: TbTest | null, opts: { onStep
   const [activity, setActivity] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const reqId = useRef<string | null>(null);
+  const busyRef = useRef(false);
   const optsRef = useRef(opts);
   optsRef.current = opts;
   const testId = test?.id ?? null;
@@ -58,20 +65,19 @@ export function useAgentChat(agent: AgentId, test: TbTest | null, opts: { onStep
   const send = useCallback(async (text: string) => {
     const prompt = text.trim();
     const ia = desktop();
-    if (!prompt || busy) return;
+    if (!prompt || busyRef.current) return;
     if (!ia) { setError('Los agentes corren con tu Claude en la app de escritorio de Genesis. Abrí el campus desde la app.'); return; }
     if (isStep && !test) { setError('Primero creá o elegí un test.'); return; }
+    busyRef.current = true;
     setError(null);
     setBusy(true);
     setActivity('Pensando');
     const threadTest = agent === 'genesis' ? null : testId;
+    const key = sessionKey(await currentUserId(), agent, threadTest);
     const userMsg = await addMessage(threadTest, agent, 'user', prompt).catch(() => null);
     setLines((l) => [...l, { id: userMsg?.id ?? `u${Date.now()}`, role: 'user', content: prompt }, { id: 'live', role: 'assistant', content: '', streaming: true }]);
 
-    // Sesión de Claude para seguir la conversación
-    let sessionId: string | undefined;
-    if (isStep && test) sessionId = (await listSteps(test.id).catch(() => [])).find((s) => s.step === agent)?.session_id ?? undefined;
-    else sessionId = localStorage.getItem(sessionKey(agent, threadTest)) ?? undefined;
+    let sessionId: string | undefined = localStorage.getItem(key) ?? undefined;
     if (isStep && test) {
       const st = (await listSteps(test.id).catch(() => [])).find((s) => s.step === agent);
       if (!st || st.status === 'sin_empezar') await saveStep(test.id, agent, { status: 'trabajando' }).catch(() => {});
@@ -80,17 +86,18 @@ export function useAgentChat(agent: AgentId, test: TbTest | null, opts: { onStep
     const ctx = { agent, test, onStepSaved: () => optsRef.current.onStepSaved?.() };
     let acc = '';
     let finished = false;
+    const early: IaEvent[] = [];
     const finish = async (ok: boolean, newSession?: string, errMsg?: string) => {
       if (finished) return;
       finished = true;
       off();
       reqId.current = null;
+      busyRef.current = false;
       setBusy(false);
       setActivity(null);
-      if (newSession) {
-        if (isStep && test) await saveStep(test.id, agent, { session_id: newSession }).catch(() => {});
-        else localStorage.setItem(sessionKey(agent, threadTest), newSession);
-      }
+      // Una sesión que falló no se reanuda: el próximo mensaje arranca una nueva.
+      if (ok && newSession) localStorage.setItem(key, newSession);
+      else if (!ok) localStorage.removeItem(key);
       const content = acc.trim() || (ok ? '' : errMsg ?? 'No se pudo completar el pedido.');
       if (content) {
         const saved = ok ? await addMessage(threadTest, agent, 'assistant', content).catch(() => null) : null;
@@ -100,8 +107,7 @@ export function useAgentChat(agent: AgentId, test: TbTest | null, opts: { onStep
       optsRef.current.onStepSaved?.();
     };
 
-    const off = ia.onEvent((e: IaEvent) => {
-      if (!reqId.current || e.requestId !== reqId.current) return;
+    const handle = (e: IaEvent) => {
       if (e.type === 'text') {
         if (e.subagent) return;
         acc += e.text;
@@ -122,6 +128,12 @@ export function useAgentChat(agent: AgentId, test: TbTest | null, opts: { onStep
       } else if (e.type === 'done') {
         void finish(e.ok, e.sessionId ?? sessionId, e.ok ? undefined : e.reason === 'cancelado' ? 'Cancelaste el pedido.' : 'El agente no pudo terminar. Probá de nuevo.');
       }
+    };
+
+    // Los eventos que llegan antes de saber el id del pedido se guardan y se procesan después.
+    const off = ia.onEvent((e: IaEvent) => {
+      if (!reqId.current) { early.push(e); return; }
+      if (e.requestId === reqId.current) handle(e);
     });
 
     try {
@@ -135,10 +147,11 @@ export function useAgentChat(agent: AgentId, test: TbTest | null, opts: { onStep
         actions: actionsFor(agent).map((a) => ({ name: a.name, description: a.description })),
       });
       reqId.current = requestId;
+      for (const e of early.splice(0)) if (e.requestId === requestId) handle(e);
     } catch (e) {
       void finish(false, undefined, e instanceof Error ? e.message : 'No se pudo hablar con la app de escritorio.');
     }
-  }, [agent, busy, isStep, test, testId]);
+  }, [agent, isStep, test, testId]);
 
   const cancel = useCallback(() => {
     if (reqId.current) desktop()?.cancel(reqId.current);

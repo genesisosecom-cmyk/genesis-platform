@@ -170,3 +170,5 @@
 .tbm__row .field { flex: 1; min-width: 180px; }
 .tbm__ok { margin: 0; font-size: 13px; }
 .tbk__sync { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12px; }
+.tbp__chatwrap { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.tbp__chatwrap[hidden], .tb2__panel[hidden] { display: none; }

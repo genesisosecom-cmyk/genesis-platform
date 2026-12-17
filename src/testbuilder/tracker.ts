@@ -96,23 +96,36 @@ export function iterateHint(m: Metrics): string | null {
 const dayDiff = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 86_400_000);
 
 export type SetResult = {
-  set: SetRow; metrics: Metrics; last7: Metrics; day: number; verdict: Verdict; reason: string;
+  set: SetRow;
+  /** Números de la ventana elegida (solo para mostrar). */
+  metrics: Metrics;
+  /** Números de toda la vida del conjunto (con estos se decide). */
+  total: Metrics;
+  last7: Metrics; day: number; verdict: Verdict; reason: string;
   alerts: string[]; ads: { code: string; name: string; metrics: Metrics; winner: boolean; hint: string | null }[];
 };
 
+/** Filas que cuentan para el conjunto: las de cada anuncio y, en los días sin anuncios, la del conjunto. */
+function setBase(rows: DayRow[], code: string) {
+  const setRows = rows.filter((r) => r.set_code === code);
+  const adDays = new Set(setRows.filter((r) => r.ad_code).map((r) => r.day));
+  return setRows.filter((r) => (r.ad_code ? true : !adDays.has(r.day)));
+}
+
 /**
  * Veredicto de un conjunto con las reglas del modelo nuevo (nombre con el concepto, CJ01 | P1A1O1 | fecha).
- * be = CPA de equilibrio en dólares.
+ * be = CPA de equilibrio en dólares. Decide siempre con toda la vida del conjunto; `from` solo
+ * recorta lo que se muestra.
  */
-export function judgeSet(set: SetRow, rows: DayRow[], be: number, today: string): SetResult {
-  const setRows = rows.filter((r) => r.set_code === set.code);
-  // Si hay filas por anuncio, el total del conjunto sale de ellas; si no, de la fila del conjunto.
-  const adRows = setRows.filter((r) => r.ad_code);
-  const base = adRows.length ? adRows : setRows.filter((r) => !r.ad_code);
+export function judgeSet(set: SetRow, rows: DayRow[], be: number, today: string, from?: string): SetResult {
+  const base = setBase(rows, set.code);
+  const adRows = base.filter((r) => r.ad_code);
+  const shown = from ? base.filter((r) => r.day >= from) : base;
   const m = metrics(base);
   const days = [...new Set(base.map((r) => r.day))].sort();
   const start = set.launched_on ?? days[0] ?? today;
-  const day = Math.max(1, dayDiff(start, (days.at(-1) ?? today) > today ? today : days.at(-1) ?? today) + 1);
+  const lastDay = days.at(-1) ?? today;
+  const day = Math.max(1, dayDiff(start, lastDay > today ? today : lastDay) + 1);
   const weekFrom = new Date(Date.parse(today) - 6 * 86_400_000).toISOString().slice(0, 10);
   const last7 = metrics(base.filter((r) => r.day >= weekFrom));
   const cpa = m.cpa;
@@ -140,31 +153,34 @@ export function judgeSet(set: SetRow, rows: DayRow[], be: number, today: string)
     verdict = 'ganador'; reason = 'Ganador, pero la última semana viene arriba del equilibrio: se mantiene sin escalar.';
   }
 
-  // Anuncios
+  // Anuncios (con la ventana elegida)
   const byAd = new Map<string, DayRow[]>();
-  for (const r of adRows) byAd.set(r.ad_code, [...(byAd.get(r.ad_code) ?? []), r]);
+  for (const r of shown.filter((x) => x.ad_code)) byAd.set(r.ad_code, [...(byAd.get(r.ad_code) ?? []), r]);
   const ads = [...byAd.entries()].map(([code, rs]) => {
     const am = metrics(rs);
     return { code, name: rs.find((r) => r.ad_name)?.ad_name ?? code, metrics: am, winner: am.spend >= 200 && am.cpa != null && am.cpa <= be, hint: iterateHint(am) };
   }).sort((a, b) => b.metrics.spend - a.metrics.spend);
 
   if (m.frequency != null && m.frequency > KPI.frequency.max) alerts.push(`Frecuencia ${m.frequency.toFixed(1)}: arriba de 2,5.`);
-  const top = ads[0];
-  if (top && m.spend > 0 && top.metrics.spend / m.spend > 0.8 && !okCpa && m.spend >= be) {
-    alerts.push(`${top.code} se lleva el ${Math.round((top.metrics.spend / m.spend) * 100)} % del gasto con el conjunto en pérdida: apagar ese anuncio.`);
+  // El 80 % se mira con toda la vida del conjunto
+  const life = new Map<string, number>();
+  for (const r of adRows) life.set(r.ad_code, (life.get(r.ad_code) ?? 0) + (Number(r.spend_usd) || 0));
+  const top = [...life.entries()].sort((a, b) => b[1] - a[1])[0];
+  if (top && m.spend > 0 && top[1] / m.spend > 0.8 && !okCpa && m.spend >= be) {
+    alerts.push(`${top[0]} se lleva el ${Math.round((top[1] / m.spend) * 100)} % del gasto con el conjunto en pérdida: apagar ese anuncio.`);
   }
   if (set.active && adRows.length) {
     const lastDay = [...new Set(adRows.map((r) => r.day))].sort().at(-1);
     const on = new Set(adRows.filter((r) => r.day === lastDay && r.ad_active !== false).map((r) => r.ad_code));
     if (on.size < 6) alerts.push(`Tiene ${on.size} anuncios prendidos: el framework pide 6 por conjunto.`);
   }
-  return { set, metrics: m, last7, day, verdict, reason, alerts, ads };
+  return { set, metrics: from ? metrics(shown) : m, total: m, last7, day, verdict, reason, alerts, ads };
 }
 
 const ORDER: Verdict[] = ['escalar', 'apagar', 'ganador', 'aprendiendo', 'sin_datos', 'ganador_apagado', 'perdedor', 'inconcluso'];
 
-export function judgeAll(sets: SetRow[], rows: DayRow[], be: number, today: string) {
-  const results = sets.map((s) => judgeSet(s, rows, be, today))
+export function judgeAll(sets: SetRow[], rows: DayRow[], be: number, today: string, from?: string) {
+  const results = sets.map((s) => judgeSet(s, rows, be, today, from))
     .sort((a, b) => Number(b.set.active) - Number(a.set.active) || ORDER.indexOf(a.verdict) - ORDER.indexOf(b.verdict) || b.metrics.spend - a.metrics.spend);
   const total = results.reduce((a, r) => a + r.metrics.spend, 0);
   const lost = results.filter((r) => ['apagar', 'perdedor'].includes(r.verdict) || r.set.confirmed === 'no_ganador').reduce((a, r) => a + r.metrics.spend, 0);
@@ -191,4 +207,20 @@ export function parseName(name: string) {
   const ad = parts.find((p) => /^AD\d+$/i.test(p))?.toUpperCase() ?? null;
   const concept = name.match(/P\d+A\d+O\d+/i)?.[0].toUpperCase() ?? null;
   return { set, ad, concept, stage: ad ? parts[2] ?? null : null, format: ad ? parts[3] ?? null : null };
+}
+
+/** Junta filas repetidas (mismo conjunto, anuncio y día) sumando sus números, para no pisar ni fallar al guardar. */
+export function mergeDayRows<T extends Omit<DayRow, 'ad_name' | 'ad_active'> & { ad_name?: string; ad_active?: boolean | null }>(rows: T[]): T[] {
+  const NUM = ['spend_usd', 'sales', 'revenue', 'impressions', 'reach', 'link_clicks', 'views_3s', 'thruplays', 'visits', 'carts', 'checkouts'] as const;
+  const out = new Map<string, T>();
+  for (const r of rows) {
+    const k = `${r.set_code}|${r.ad_code}|${r.day}`;
+    const prev = out.get(k);
+    if (!prev) { out.set(k, { ...r }); continue; }
+    const next = { ...prev } as Record<string, unknown>;
+    for (const f of NUM) next[f] = Math.round(((Number(prev[f]) || 0) + (Number(r[f]) || 0)) * 100) / 100;
+    if (r.ad_active === true) next.ad_active = true;
+    out.set(k, next as T);
+  }
+  return [...out.values()];
 }

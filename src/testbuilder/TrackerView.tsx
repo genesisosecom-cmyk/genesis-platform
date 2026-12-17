@@ -21,8 +21,9 @@ export default function TrackerView({ test, refreshKey }: { test: TbTest; refres
   const load = useCallback(async () => {
     try {
       const from = win ? new Date(Date.now() - (win - 1) * 86_400_000).toISOString().slice(0, 10) : undefined;
-      const [be, sets, rows] = await Promise.all([breakEvenUsd(test.id), listTrackerSets(test.id), listTrackerDays(test.id, from)]);
-      setData({ be, res: be && sets.length ? judgeAll(sets, rows, be, new Date().toISOString().slice(0, 10)) : null });
+      // Se traen todos los días: el veredicto se decide con la vida entera del conjunto y la ventana solo recorta lo que se ve.
+      const [be, sets, rows] = await Promise.all([breakEvenUsd(test.id), listTrackerSets(test.id), listTrackerDays(test.id)]);
+      setData({ be, res: be && sets.length ? judgeAll(sets, rows, be, new Date().toISOString().slice(0, 10), from) : null });
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -34,8 +35,8 @@ export default function TrackerView({ test, refreshKey }: { test: TbTest; refres
   const pull = async () => {
     setSync({ busy: true, msg: '' });
     try {
-      const r = await syncMetaToTracker(test.id, win || 30);
-      setSync({ busy: false, msg: `Traje ${r.filas} filas de ${r.conjuntos} conjuntos${r.sin_nombre_genesis ? `. ${r.sin_nombre_genesis} filas eran de conjuntos sin el nombre de Genesis` : ''}.` });
+      const r = await syncMetaToTracker(test, win || 30);
+      setSync({ busy: false, msg: `Traje ${r.filas} filas de ${r.conjuntos} conjuntos${r.sin_nombre_genesis ? `. ${r.sin_nombre_genesis} filas eran de conjuntos sin el nombre de Genesis o de antes de este test` : ''}${r.conjuntos_con_nombre_repetido ? `. Hay dos conjuntos con el mismo código en la cuenta` : ''}.` });
       void load();
     } catch (e) {
       setSync({ busy: false, msg: e instanceof Error ? e.message : String(e) });
@@ -64,7 +65,7 @@ export default function TrackerView({ test, refreshKey }: { test: TbTest; refres
     <div className="tbk">
       <div className="tbk__top">
         <span>Equilibrio <strong>{usd(data.be)}</strong></span>
-        <span>Gasto <strong>{usd(summary.gasto_total_usd)}</strong></span>
+        <span>Gasto en la ventana <strong>{usd(summary.gasto_total_usd)}</strong></span>
         <span>Prendidos <strong>{summary.prendidos}</strong></span>
         {summary.tasa_de_acierto != null && <span>Acierto <strong>{summary.tasa_de_acierto} %</strong></span>}
       </div>

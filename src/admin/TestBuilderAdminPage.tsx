@@ -6,6 +6,13 @@ import { Field, Modal, Pill, State } from './ui';
 import '../testbuilder/testbuilder.css';
 
 const STATUS: Record<string, string> = { sin_empezar: 'Sin empezar', trabajando: 'Trabajando', esperando: 'Esperando', listo: 'Listo' };
+/** "7.000", "7000", "12.5", "7.000,50" y "12,5" → número. Con coma, los puntos son de miles; sin coma, un punto con 3 cifras atrás también. */
+function parseAmount(v: string) {
+  const t = v.trim().replace(/[^\d.,]/g, '');
+  if (t.includes(',')) return Number(t.replace(/\./g, '').replace(',', '.'));
+  if (/^\d{1,3}(\.\d{3})+$/.test(t)) return Number(t.replace(/\./g, ''));
+  return Number(t);
+}
 const money = (n: number, cur: string) => `${cur === 'USD' ? 'USD' : '$'} ${n.toLocaleString('es-AR', { maximumFractionDigits: 2 })}`;
 
 /**
@@ -94,13 +101,13 @@ function CostModal({ row, onClose, onSaved }: { row: AdminTestRow; onClose: () =
   const [unit, setUnit] = useState(row.cost ? String(row.cost.unit_cost) : '');
   const [currency, setCurrency] = useState<'ARS' | 'USD'>(row.cost?.currency ?? 'ARS');
   const [unitsNote, setUnitsNote] = useState(row.cost?.units_note ?? '');
-  const [notes, setNotes] = useState(row.cost?.notes ?? '');
+  const [notes, setNotes] = useState(row.costNotes);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    const n = Number(unit.replace(/\./g, '').replace(',', '.'));
+    const n = parseAmount(unit);
     if (!Number.isFinite(n) || n <= 0) return setError('Poné el costo por unidad, mayor que cero.');
     setSaving(true);
     try {

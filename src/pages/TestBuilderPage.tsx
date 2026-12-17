@@ -24,6 +24,9 @@ export default function TestBuilderPage() {
   const [steps, setSteps] = useState<TbStep[]>([]);
   const [conns, setConns] = useState<TbConnection[]>([]);
   const [sel, setSel] = useState<AgentId | null>(null);
+  // Los chats abiertos quedan montados (ocultos) para que una respuesta en curso no se pierda al cambiar de estrella o de pestaña.
+  const [visited, setVisited] = useState<AgentId[]>([]);
+  const [lastSel, setLastSel] = useState<AgentId | null>(null);
   const [tab, setTab] = useState<Tab>('chat');
   const [error, setError] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
@@ -68,6 +71,8 @@ export default function TestBuilderPage() {
 
   const select = (id: AgentId) => {
     setSel(id);
+    setLastSel(id);
+    setVisited((v) => (v.includes(id) ? v : [...v, id]));
     setTab(id === 'configuracion' ? 'tutoriales' : 'chat');
   };
 
@@ -140,19 +145,26 @@ export default function TestBuilderPage() {
 
       <div className={`tb2__stage${sel ? ' has-panel' : ''}`}>
         <AgentGalaxy states={states} selected={sel} onSelect={select} />
-        {sel && (
-          <aside className="tb2__panel card" aria-label={AGENT[sel].name}>
+        {lastSel && (
+          <aside className="tb2__panel card" aria-label={AGENT[lastSel].name} hidden={!sel}>
             <AgentPanel
-              key={sel}
-              agent={sel}
+              agent={lastSel}
               test={test}
-              step={stepOf(sel)}
+              step={stepOf(lastSel)}
               conns={conns}
               tab={tab}
               setTab={setTab}
               onClose={() => setSel(null)}
               onStepSaved={loadSteps}
               onConnChange={loadConns}
+              chats={visited.map((id) => {
+                const step = AGENT[id].order > 0;
+                return (
+                  <div key={`${id}:${step ? test?.id ?? 'sin-test' : 'general'}`} className="tbp__chatwrap" hidden={!(id === lastSel && tab === 'chat')}>
+                    <AgentChat agent={id} test={step ? test : null} onStepSaved={loadSteps} />
+                  </div>
+                );
+              })}
             />
           </aside>
         )}
@@ -188,10 +200,10 @@ export default function TestBuilderPage() {
 }
 
 function AgentPanel({
-  agent, test, step, conns, tab, setTab, onClose, onStepSaved, onConnChange,
+  agent, test, step, conns, tab, setTab, onClose, onConnChange, chats,
 }: {
   agent: AgentId; test: TbTest | null; step?: TbStep; conns: TbConnection[]; tab: Tab; setTab: (t: Tab) => void;
-  onClose: () => void; onStepSaved: () => void; onConnChange: () => void;
+  onClose: () => void; onStepSaved: () => void; onConnChange: () => void; chats: React.ReactNode;
 }) {
   const a = AGENT[agent];
   const isStep = a.order > 0;
@@ -231,7 +243,7 @@ function AgentPanel({
         </div>
       )}
       <div className="tbp__body">
-        {tab === 'chat' && <AgentChat agent={agent} test={isStep ? test : null} onStepSaved={onStepSaved} />}
+        {chats}
         {tab === 'tutoriales' && <ConfigTutorials connections={conns} onChange={onConnChange} />}
         {tab === 'tracker' && (test ? <TrackerView test={test} refreshKey={step?.updated_at} /> : <p className="muted">Elegí un test para ver su tracker.</p>)}
         {tab === 'entrega' && (entrega ? <div className="tbp__doc"><Markdown text={entrega} /></div> : <p className="muted">Todavía no hay entrega. Cuando {a.name} guarde su trabajo, aparece acá.</p>)}
