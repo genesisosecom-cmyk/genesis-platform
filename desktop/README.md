@@ -1,0 +1,55 @@
+# Genesis Campus de escritorio (versión de testeo)
+
+App en Electron que abre el campus web y le da una IA que corre con la cuenta de Claude del propio usuario. Es solo para testeo propio: para dársela a alumnos con su cuenta de Claude hace falta la confirmación por escrito de Anthropic (ver "Antes de darla a alumnos").
+
+## Qué hace
+
+- **Ventana del campus:** carga `https://genesis-platform-pi.vercel.app` (se cambia con `GENESIS_CAMPUS_URL`). Mismo login y mismos datos de Supabase que la web.
+- **Sin admin:** `/admin`, `/sdr`, `/closer`, `/sops` y los formularios `/f/...` se abren en el navegador y la app vuelve al inicio.
+- **IA en segundo plano:** corre el Claude Code oficial con el Agent SDK, sin ventana ni terminal visible (el SDK lo lanza con `windowsHide`). No tiene acceso a archivos ni a la terminal: solo `WebSearch`, `WebFetch` y la herramienta `campus`, que le pide cosas a la ventana del campus.
+- **Cuenta del usuario:** usa la sesión que el usuario inició en Claude Code, o su propia API key (guardada cifrada con `safeStorage`). La app nunca lee ni guarda la sesión de Claude; para saber si hay sesión corre `claude auth status --json`.
+
+## Probarla en Windows
+
+1. Instalá Node 22 o más nuevo y Claude Code (instalador oficial de Anthropic).
+2. Abrí una terminal, corré `claude`, escribí `/login` y entrá con tu cuenta Pro, Max o Ultra. Es una sola vez.
+3. En esta carpeta: `npm install` y después `npm start`.
+4. Para armar el instalador sin firmar: `npm run dist:win` (queda en `release/`). Desde Linux, sin wine: `npm run dist:win:dir` y después `makensis build/installer.nsi`.
+
+El instalador no trae Claude Code adentro: usa el que instalaste con el instalador oficial.
+
+En la app, el menú **IA → Conectar la IA…** muestra si está conectada y deja elegir entre tu cuenta de Claude Code o una API key.
+
+## Cómo la usa el campus
+
+Adentro de la app existe `window.genesisDesktop` (en el navegador no). Los tipos están en `types/genesis-desktop.d.ts`.
+
+```ts
+const ia = window.genesisDesktop?.ia;
+if (ia) {
+  const off = ia.onEvent((e) => {
+    if (e.type === 'text') appendToChat(e.text);
+    if (e.type === 'action') ia.respondAction(e.callId, runCampusAction(e.action, e.args));
+    if (e.type === 'done') off();
+  });
+  await ia.run({
+    agent: 'chat', // o 'test-builder'
+    prompt: mensajeDelAlumno,
+    context: { alumno, claseActual, tienda },
+    actions: [{ name: 'buscar_anuncios', description: 'Busca anuncios de referencia por palabra clave' }],
+    // Para el test builder: un subagente por fase.
+    agents: { 'fase-1': { description: '…', prompt: '…', tools: ['WebSearch'] } },
+  });
+}
+```
+
+- `actions` son las cosas que Claude puede pedirle al campus (leer la tienda de Shopify, buscar anuncios con la conexión de GitHub, guardar un resultado). Las corre el campus con la sesión del alumno, así Claude no toca credenciales de Supabase ni de Shopify.
+- `sessionId` (del evento `session` o `done`) sigue una conversación.
+- Las instrucciones de los agentes `chat` y `test-builder` están en `src/agents.js`, para completar con el cerebro de Genesis y las fases del testeo.
+
+## Antes de darla a alumnos
+
+- Genesis acepta los Commercial Terms de Anthropic y no modifica el binario de Claude Code.
+- Confirmar por escrito con ventas de Anthropic que los agentes de la app pueden correr con la cuenta de Claude del alumno. La doc de Claude Code pide API key para productos hechos con el Agent SDK.
+- Si no lo aprueban, la misma app funciona con la API key de cada alumno (ya está en **Conectar la IA**).
+- Firmar la app (Apple Developer en Mac, certificado en Windows) y sumar auto-update.

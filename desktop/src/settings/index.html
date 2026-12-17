@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com" />
+    <title>Conectar la IA</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500&display=swap" />
+    <link rel="stylesheet" href="settings.css" />
+  </head>
+  <body>
+    <div class="ambient" aria-hidden="true">
+      <div class="ambient__blob ambient__blob--a"></div>
+      <div class="ambient__blob ambient__blob--b"></div>
+      <div class="ambient__shadow"></div>
+    </div>
+
+    <header class="titlebar">
+      <span class="brand">Genesis</span>
+    </header>
+
+    <main class="page">
+      <div class="head">
+        <p class="eyebrow">Inteligencia artificial</p>
+        <h1>Conectá tu IA</h1>
+        <p class="lead">El chat y el test builder del campus usan tu propia cuenta de Claude. Genesis nunca ve tu sesión ni tu key.</p>
+      </div>
+
+      <div class="status" id="status">
+        <span class="status__dot"></span>
+        <span id="status-text">Revisando…</span>
+      </div>
+
+      <section class="option glass" id="card-cuenta">
+        <div class="option__head">
+          <h2>Mi cuenta de Claude Code</h2>
+          <span class="chip">En uso</span>
+        </div>
+        <p>Usa la sesión que iniciaste en Claude Code con tu plan Pro, Max o Ultra. Para iniciarla, abrí Claude Code, escribí <code>/login</code> y seguí los pasos en el navegador.</p>
+        <div class="actions">
+          <button class="btn btn--primary" id="use-cuenta">Usar mi cuenta</button>
+          <button class="btn btn--ghost" id="login">Iniciar sesión en Claude Code</button>
+          <button class="btn btn--ghost" id="refresh">Revisar de nuevo</button>
+        </div>
+      </section>
+
+      <section class="option glass" id="card-key">
+        <div class="option__head">
+          <h2>Mi API key de Anthropic</h2>
+          <span class="chip">En uso</span>
+        </div>
+        <p>Pagás por uso desde tu cuenta de Claude Console. La key queda cifrada en esta compu.</p>
+        <input class="field" id="key" type="password" placeholder="sk-ant-…" autocomplete="off" spellcheck="false" />
+        <div class="actions">
+          <button class="btn btn--primary" id="save-key">Guardar y usar la key</button>
+          <button class="btn btn--ghost" id="clear-key">Borrar la key</button>
+        </div>
+      </section>
+
+      <p class="error" id="error" role="alert"></p>
+      <p class="note">Versión de testeo. Para dársela a alumnos con su cuenta de Claude hace falta la confirmación de Anthropic.</p>
+    </main>
+    <script src="settings.js"></script>
+  </body>
+</html>

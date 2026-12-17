@@ -1,0 +1,254 @@
+// Proceso principal de la app de escritorio del campus Genesis.
+import { app, BrowserWindow, ipcMain, Menu, shell } from 'electron';
+import { randomUUID } from 'node:crypto';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import * as ai from './ai-bridge.js';
+import { authStatus, openLoginTerminal } from './claude.js';
+import { CAMPUS_ORIGIN, CAMPUS_URL, isBlockedPath, isWebOnlyPath } from './config.js';
+import * as store from './settings-store.js';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const preload = path.join(here, 'preload.cjs');
+let campusWindow = null;
+let settingsWindow = null;
+
+const secure = {
+  preload,
+  contextIsolation: true,
+  sandbox: true,
+  nodeIntegration: false,
+  webSecurity: true,
+};
+
+function isCampus(url) {
+  try {
+    return new URL(url).origin === CAMPUS_ORIGIN;
+  } catch {
+    return false;
+  }
+}
+
+function isSettings(url) {
+  return url.startsWith('file:') && url.includes('/settings/');
+}
+
+/** Lo que no es del alumno se abre en el navegador y la app vuelve al inicio. */
+function guardCampusUrl(win, url) {
+  if (!isCampus(url)) return;
+  const { pathname } = new URL(url);
+  if (isBlockedPath(pathname) || isWebOnlyPath(pathname)) {
+    shell.openExternal(url);
+    win.loadURL(CAMPUS_URL);
+  }
+}
+
+const isMac = process.platform === 'darwin';
+const icon = path.join(here, 'assets', isMac ? 'icon.png' : 'icon.ico');
+const BG = '#090705';
+// Barra de título propia: en Windows los botones de minimizar, maximizar y
+// cerrar quedan arriba a la derecha sobre el fondo del campus; en Mac, los
+// semáforos arriba a la izquierda.
+const TITLE_BAR = 36;
+const frame = isMac
+  ? { titleBarStyle: 'hiddenInset' }
+  : { titleBarStyle: 'hidden', titleBarOverlay: { color: 'rgba(0, 0, 0, 0)', symbolColor: '#f3ece6', height: TITLE_BAR } };
+
+/** Lo que se le agrega al campus adentro de la app. */
+const CAMPUS_CSS = `
+.topbar { -webkit-app-region: drag; }
+.topbar a, .topbar button, .topbar input, .topbar select, .topbar .avatar { -webkit-app-region: no-drag; }
+${isMac ? '.topbar { padding-left: calc(clamp(16px, 4vw, 48px) + 72px) !important; }' : '.topbar { padding-right: calc(clamp(16px, 4vw, 48px) + 144px) !important; }'}
+/* Sin topbar (login, cambio de clave): una franja arriba para mover la ventana. */
+html:not(:has(.topbar)) body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; height: ${TITLE_BAR}px; -webkit-app-region: drag; z-index: 2147483000; }
+/* El dashboard de admin y los SOPs del equipo no van en la app. */
+.topbar__nav a[href="/admin"], .topbar__nav a[href="/sops"] { display: none !important; }
+.gd-ia-btn { position: relative; }
+.gd-ia-btn .gd-dot { position: absolute; top: 6px; right: 6px; width: 7px; height: 7px; border-radius: 50%; background: var(--muted, #a8a09a); }
+.gd-ia-btn.is-on { color: var(--text, #f3ece6); }
+.gd-ia-btn.is-on .gd-dot { background: var(--good, #7fdcaa); }
+`;
+
+/** Atajos que antes daba el menú. */
+function shortcuts(win) {
+  win.webContents.on('before-input-event', (event, input) => {
+    if (input.type !== 'keyDown') return;
+    const mod = isMac ? input.meta : input.control;
+    if (input.key === 'F5' || (mod && input.key.toLowerCase() === 'r')) {
+      event.preventDefault();
+      win.webContents.reload();
+    } else if (mod && input.shift && input.key.toLowerCase() === 'i') {
+      event.preventDefault();
+      win.webContents.toggleDevTools();
+    }
+  });
+}
+
+function createCampusWindow() {
+  const win = new BrowserWindow({
+    width: 1360,
+    height: 880,
+    minWidth: 960,
+    minHeight: 640,
+    title: 'Genesis',
+    icon,
+    backgroundColor: BG,
+    ...frame,
+    webPreferences: secure,
+  });
+  win.webContents.on('dom-ready', () => {
+    if (isCampus(win.webContents.getURL())) win.webContents.insertCSS(CAMPUS_CSS);
+  });
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (url.startsWith('https://') || url.startsWith('mailto:')) shell.openExternal(url);
+    return { action: 'deny' };
+  });
+  win.webContents.on('will-navigate', (event, url) => {
+    if (!isCampus(url)) {
+      event.preventDefault();
+      if (url.startsWith('https://') || url.startsWith('mailto:')) shell.openExternal(url);
+    }
+  });
+  // El campus es una SPA: los cambios de ruta no disparan will-navigate.
+  win.webContents.on('did-navigate', (_e, url) => guardCampusUrl(win, url));
+  win.webContents.on('did-navigate-in-page', (_e, url) => guardCampusUrl(win, url));
+  shortcuts(win);
+  win.loadURL(CAMPUS_URL);
+  return win;
+}
+
+/** Le avisa al campus que cambió la conexión de la IA. */
+function notifyIaChanged() {
+  if (campusWindow && !campusWindow.isDestroyed()) campusWindow.webContents.send('genesis:ia:changed');
+}
+
+function openSettings() {
+  if (settingsWindow && !settingsWindow.isDestroyed()) return settingsWindow.focus();
+  settingsWindow = new BrowserWindow({
+    width: 520,
+    height: 740,
+    resizable: false,
+    minimizable: false,
+    maximizable: false,
+    title: 'Conectar la IA',
+    icon,
+    parent: campusWindow ?? undefined,
+    modal: !isMac,
+    backgroundColor: BG,
+    ...(isMac ? { titleBarStyle: 'hiddenInset' } : { titleBarStyle: 'hidden', titleBarOverlay: { color: 'rgba(0, 0, 0, 0)', symbolColor: '#f3ece6', height: TITLE_BAR } }),
+    webPreferences: secure,
+  });
+  settingsWindow.on('closed', notifyIaChanged);
+  settingsWindow.loadFile(path.join(here, 'settings', 'index.html'));
+}
+
+function buildMenu() {
+  // En Windows sin barra de menú (IA, Edit, View, Window). En Mac el menú va
+  // en la barra del sistema y hace falta para copiar y pegar.
+  if (!isMac) return Menu.setApplicationMenu(null);
+  Menu.setApplicationMenu(
+    Menu.buildFromTemplate([
+      { role: 'appMenu' },
+      { role: 'editMenu' },
+      { label: 'IA', submenu: [{ label: 'Conectar la IA…', click: openSettings }] },
+      { role: 'windowMenu' },
+    ]),
+  );
+}
+
+async function iaStatus() {
+  const mode = store.getMode();
+  const status = await authStatus(store.claudeEnv());
+  return {
+    mode,
+    hasApiKey: store.hasApiKey(),
+    installed: status.installed,
+    claudeSource: status.source,
+    // Con API key la sesión de Claude Code no hace falta.
+    connected: mode === 'apiKey' ? store.hasApiKey() && status.installed : status.loggedIn,
+    authMethod: status.authMethod,
+  };
+}
+
+/** Solo el campus y la ventana de ajustes pueden hablar con la app. */
+function fromCampus(event) {
+  return isCampus(event.senderFrame?.url ?? '');
+}
+function fromSettings(event) {
+  return isSettings(event.senderFrame?.url ?? '');
+}
+
+function registerIpc() {
+  ipcMain.handle('genesis:ia:status', (event) => {
+    if (!fromCampus(event) && !fromSettings(event)) throw new Error('No permitido');
+    return iaStatus();
+  });
+
+  ipcMain.handle('genesis:ia:run', (event, request) => {
+    if (!fromCampus(event)) throw new Error('No permitido');
+    const requestId = randomUUID();
+    const sender = event.sender;
+    const send = (payload) => {
+      if (!sender.isDestroyed()) sender.send('genesis:ia:event', payload);
+    };
+    ai.run({
+      requestId,
+      request,
+      env: store.claudeEnv(),
+      workspace: path.join(app.getPath('userData'), 'ia'),
+      send,
+    });
+    return { requestId };
+  });
+
+  ipcMain.on('genesis:ia:cancel', (event, requestId) => {
+    if (fromCampus(event)) ai.cancel(requestId);
+  });
+
+  ipcMain.on('genesis:ia:action-result', (event, callId, result) => {
+    if (fromCampus(event)) ai.resolveAction(callId, result);
+  });
+
+  ipcMain.handle('genesis:ia:open-settings', (event) => {
+    if (fromCampus(event)) openSettings();
+  });
+
+  // Ajustes de la IA (solo desde la ventana local de ajustes).
+  ipcMain.handle('genesis:settings:set-mode', (event, mode) => {
+    if (!fromSettings(event)) throw new Error('No permitido');
+    store.setMode(mode);
+    notifyIaChanged();
+    return iaStatus();
+  });
+  ipcMain.handle('genesis:settings:save-key', (event, key) => {
+    if (!fromSettings(event)) throw new Error('No permitido');
+    store.saveApiKey(key);
+    notifyIaChanged();
+    return iaStatus();
+  });
+  ipcMain.handle('genesis:settings:clear-key', (event) => {
+    if (!fromSettings(event)) throw new Error('No permitido');
+    store.clearApiKey();
+    notifyIaChanged();
+    return iaStatus();
+  });
+  ipcMain.handle('genesis:settings:login', (event) => {
+    if (!fromSettings(event)) throw new Error('No permitido');
+    return openLoginTerminal();
+  });
+}
+
+if (process.platform === 'win32') app.setAppUserModelId('com.genesis.campus.desktop');
+
+app.whenReady().then(() => {
+  registerIpc();
+  buildMenu();
+  campusWindow = createCampusWindow();
+  app.on('activate', () => {
+    if (BrowserWindow.getAllWindows().length === 0) campusWindow = createCampusWindow();
+  });
+});
+
+app.on('window-all-closed', () => {
+  if (process.platform !== 'darwin') app.quit();
+});
