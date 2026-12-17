@@ -1,88 +1,254 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import AgentChat from '../testbuilder/AgentChat';
+import AgentGalaxy, { type StarState } from '../testbuilder/AgentGalaxy';
+import { AGENT, PATH, type AgentId, type ConnectionId } from '../testbuilder/agents';
+import { createTest, listConnections, listSteps, listTests, type StepStatus, type TbConnection, type TbStep, type TbTest } from '../testbuilder/api';
+import ConfigTutorials from '../testbuilder/ConfigTutorials';
+import { desktop } from '../testbuilder/desktop';
+import Markdown from '../testbuilder/Markdown';
+import { TUTORIALS, partDone } from '../testbuilder/tutorials';
+import '../testbuilder/testbuilder.css';
 
-type Mode = 'auto' | 'review' | 'manual';
-type Stage = { n: number; name: string; mode: Mode; ai: string; you: string[]; out: string; gate?: string };
+const TEST_KEY = 'genesis-tb-test';
+const STATUS: Record<StepStatus, string> = { sin_empezar: 'Sin empezar', trabajando: 'Trabajando', esperando: 'Te espera', listo: 'Listo' };
+const CONN: Record<ConnectionId, string> = { claude: 'Claude', meta: 'Meta', shopify: 'Shopify', fabrica: 'Fábrica', marca: 'Marca', fiscal: 'Fiscal' };
+const pad = (n: number) => String(n).padStart(2, '0');
 
-// Etapas del Fast Roadmap. La IA trabaja con el método de cada clase; lo que necesita una persona queda como checklist.
-const STAGES: Stage[] = [
-  { n: 1, name: 'Búsqueda de producto', mode: 'auto', ai: 'Busca entre los anuncios que están escalando, en Amazon y en Mercado Libre, y te trae de 8 a 10 candidatos con un top 3 y la hipótesis de cada uno.', you: ['Elegir qué candidatos pasan a validación'], out: 'Lista de candidatos y top 3' },
-  { n: 2, name: 'Validación', mode: 'review', ai: 'Pasa cada candidato por el Documento de validación: filtros eliminatorios, puntaje, sofisticación del mercado y competencia en Argentina.', you: ['Mirar la biblioteca de anuncios de Meta filtrada por Argentina', 'Pedir el visto bueno del equipo de Genesis'], out: 'Documento de validación con GO o NO-GO', gate: 'GO y visto bueno del equipo' },
-  { n: 3, name: 'Documento fundacional', mode: 'auto', ai: 'Junta frases reales de clientes de reseñas, comentarios y transcripciones de anuncios, y arma avatares, deseos, creencias, el mecanismo y los ángulos con su fuerza.', you: ['Pegar comentarios de redes si la IA no llega a leerlos'], out: 'Documento fundacional', gate: '75 frases reales de clientes o más' },
-  { n: 4, name: 'Setup fiscal', mode: 'manual', ai: 'Te explica qué categoría de monotributo te toca y qué vas a necesitar después.', you: ['Darte de alta en el monotributo', 'Hablar con un contador'], out: 'CUIT', gate: 'Tener el CUIT' },
-  { n: 5, name: 'Marca', mode: 'review', ai: 'Audita la competencia, te propone 10 nombres, la estrategia y 3 territorios visuales, y arma el logo, la paleta y el Brand Board.', you: ['Chequear el nombre en el INPI', 'Registrar el dominio y el Instagram', 'Elegir el territorio y el logo'], out: 'Brand Board, logos y archivo de marca', gate: 'Nombre libre en el INPI' },
-  { n: 6, name: 'Oferta', mode: 'review', ai: 'Arma los packs con descuento escalonado y calcula el CPA de equilibrio con tus costos.', you: ['Pasar el costo del producto, el envío y las comisiones', 'Definir el precio final'], out: 'Tabla de packs y CPA de equilibrio' },
-  { n: 7, name: 'Tienda, fotos y píxel', mode: 'review', ai: 'Configura Shopify, genera la galería de fotos del producto y arma la tienda con el kit Genesis, tomando la estructura de una marca que ya escala.', you: ['Crear la cuenta de Shopify y conectar Mercado Pago', 'Sacarle una foto real al producto', 'Aprobar los textos y publicar', 'Hacer una compra de prueba en iPhone y en Android', 'Conectar el píxel'], out: 'Tienda publicada', gate: 'Compra de prueba que llega al píxel' },
-  { n: 8, name: 'Estrategia de lanzamiento', mode: 'review', ai: 'Arma los conceptos (persona, ángulo y oferta) con los ángulos más fuertes del fundacional, de 4 a 6 anuncios por concepto, el presupuesto y los nombres de cada conjunto.', you: ['Aprobar el plan'], out: 'Plan de test y tracker cargado' },
-  { n: 9, name: 'Creativos', mode: 'review', ai: 'Hace los estáticos, los native ads, los textos de cada anuncio y los guiones para el editor, en distintos estadios de conciencia.', you: ['Aprobar los textos', 'Elegir las mejores imágenes', 'Pasarle los guiones al editor'], out: 'Los anuncios de cada concepto, con su nombre listo para el tracker' },
-  { n: 10, name: 'Páginas y calentamiento', mode: 'manual', ai: 'Te da los nombres y las biografías de las páginas, la lista de palabras para ocultar y el calendario de calentamiento.', you: ['Crear las páginas en el Business Manager', 'Correr la campaña de interacción de USD 5 por día', 'Cargar tu tarjeta en la cuenta publicitaria'], out: 'Cuenta caliente', gate: '50 anuncios aprobados' },
-  { n: 11, name: 'Campaña de lanzamiento', mode: 'manual', ai: 'Te deja el checklist, los nombres, los parámetros de URL y revisa los textos y la página contra las palabras que Meta frena.', you: ['Cargar y publicar la campaña'], out: 'Test corriendo', gate: '4 días sin tocar nada' },
-  { n: 12, name: 'Métricas, optimizar y escalar', mode: 'auto', ai: 'Lee cada conjunto con los KPIs del mercado argentino, marca los ganadores (USD 200 gastados y rentables) y propone qué iterar. Lo que no funciona vuelve a Creativos.', you: ['Pasarle los datos o las capturas', 'Apagar o escalar en el administrador'], out: 'Veredicto por conjunto y próximos anuncios' },
-];
-const MODES: Record<Mode, { l: string; d: string }> = {
-  auto: { l: 'La hace la IA', d: 'Corre sola con tus datos' },
-  review: { l: 'IA + tu aprobación', d: 'La IA propone, vos elegís' },
-  manual: { l: 'La hacés vos', d: 'La IA te guía paso a paso' },
-};
+type Tab = 'chat' | 'entrega' | 'paso' | 'tutoriales';
 
 export default function TestBuilderPage() {
-  const [open, setOpen] = useState<number | null>(1);
+  const [tests, setTests] = useState<TbTest[] | null>(null);
+  const [testId, setTestId] = useState<string | null>(() => localStorage.getItem(TEST_KEY));
+  const [steps, setSteps] = useState<TbStep[]>([]);
+  const [conns, setConns] = useState<TbConnection[]>([]);
+  const [sel, setSel] = useState<AgentId | null>(null);
+  const [tab, setTab] = useState<Tab>('chat');
+  const [error, setError] = useState<string | null>(null);
+  const [creating, setCreating] = useState(false);
+  const [form, setForm] = useState({ name: '', product: '' });
+  const [newOpen, setNewOpen] = useState(false);
+
   useEffect(() => { window.scrollTo(0, 0); }, []);
-  const count = (m: Mode) => STAGES.filter((s) => s.mode === m).length;
+
+  const loadTests = useCallback(async () => {
+    try {
+      const list = await listTests();
+      setTests(list);
+      setTestId((cur) => (cur && list.some((t) => t.id === cur) ? cur : list[0]?.id ?? null));
+    } catch (e) {
+      setTests([]);
+      setError(e instanceof Error ? e.message : 'No pude cargar tus tests.');
+    }
+  }, []);
+  const loadConns = useCallback(() => { listConnections().then(setConns).catch(() => {}); }, []);
+  const loadSteps = useCallback(() => {
+    if (!testId) { setSteps([]); return; }
+    listSteps(testId).then(setSteps).catch(() => {});
+  }, [testId]);
+
+  useEffect(() => { void loadTests(); loadConns(); }, [loadTests, loadConns]);
+  useEffect(() => { loadSteps(); if (testId) localStorage.setItem(TEST_KEY, testId); }, [loadSteps, testId]);
+
+  const test = tests?.find((t) => t.id === testId) ?? null;
+  const stepOf = (id: AgentId) => steps.find((s) => s.step === id);
+  const tutorialsDone = TUTORIALS.filter((t) => partDone(conns.find((c) => c.provider === t.provider)?.detail, t.part)).length;
+
+  const states = useMemo(() => {
+    const out: Partial<Record<AgentId, StarState>> = {};
+    for (const s of steps) out[s.step as AgentId] = { status: s.status, waiting: s.waiting_for };
+    out.genesis = { status: 'trabajando' };
+    out.configuracion = { status: tutorialsDone === TUTORIALS.length ? 'listo' : tutorialsDone ? 'esperando' : 'sin_empezar' };
+    return out;
+  }, [steps, tutorialsDone]);
+
+  const next = PATH.find((a) => stepOf(a.id)?.status !== 'listo');
+  const doneCount = PATH.filter((a) => stepOf(a.id)?.status === 'listo').length;
+
+  const select = (id: AgentId) => {
+    setSel(id);
+    setTab(id === 'configuracion' ? 'tutoriales' : 'chat');
+  };
+
+  const create = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!form.name.trim()) return;
+    setCreating(true);
+    setError(null);
+    try {
+      const t = await createTest({ name: form.name.trim(), product: form.product.trim() });
+      setForm({ name: '', product: '' });
+      setNewOpen(false);
+      setTests((l) => [t, ...(l ?? [])]);
+      setTestId(t.id);
+      select('buscador');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No pude crear el test.');
+    } finally {
+      setCreating(false);
+    }
+  };
+
+  const newForm = (
+    <form className="tb2__new card" onSubmit={create}>
+      <input className="field" value={form.name} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} placeholder="Nombre del test (por ejemplo, Test de enero)" aria-label="Nombre del test" maxLength={80} required />
+      <input className="field" value={form.product} onChange={(e) => setForm((f) => ({ ...f, product: e.target.value }))} placeholder="Producto o nicho, si ya lo tenés (opcional)" aria-label="Producto o nicho" maxLength={160} />
+      <button type="submit" className="btn btn--primary" disabled={creating || !form.name.trim()}>{creating ? 'Creando…' : 'Crear test'}</button>
+    </form>
+  );
 
   return (
-    <div className="tb fade-in">
+    <div className="tb2 fade-in">
       <Link to="/" className="tb__back">← Volver al campus</Link>
 
-      <header className="tb__hero">
-        <span className="badge badge--soon">Próximamente</span>
-        <h1 className="tb__title">Test Builder</h1>
-        <p className="tb__lead">Cargás tu producto y la IA arma el camino completo hasta tu primer test en Meta, etapa por etapa, con el método del Fast Roadmap. Vos aprobás y hacés lo que necesita tu mano: las cuentas, la plata y el producto real.</p>
-        <div className="tb__start card">
-          <input className="field" placeholder="Contanos tu producto o el nicho que querés probar" disabled aria-label="Tu producto" />
-          <button type="button" className="btn btn--primary" disabled>Empezar</button>
+      <header className="tb2__head">
+        <div>
+          <h1 className="tb__title">Test Builder</h1>
+          <p className="tb__lead">Cada paso del Fast Roadmap es un agente que trabaja con tu Claude y con el método de Genesis. Te lleva desde buscar el producto hasta tu primer test en Meta. Vos aprobás y hacés lo que necesita tu mano.</p>
         </div>
+        {tests && tests.length > 0 && (
+          <div className="tb2__picker">
+            <label className="muted" htmlFor="tb-test">Test</label>
+            <select id="tb-test" className="field" value={testId ?? ''} onChange={(e) => setTestId(e.target.value)}>
+              {tests.map((t) => <option key={t.id} value={t.id}>{t.name}{t.product ? ` · ${t.product}` : ''}</option>)}
+            </select>
+            <button type="button" className="btn btn--ghost btn--sm" onClick={() => setNewOpen((v) => !v)}>{newOpen ? 'Cancelar' : 'Nuevo test'}</button>
+          </div>
+        )}
       </header>
 
-      <div className="tb__modes">
-        {(Object.keys(MODES) as Mode[]).map((m) => (
-          <div key={m} className={`tb__mode tb__mode--${m}`}>
-            <strong>{count(m)}</strong>
-            <span>{MODES[m].l}<small>{MODES[m].d}</small></span>
-          </div>
-        ))}
+      {error && <p className="ia__notice" role="status">{error}</p>}
+      {!desktop() && (
+        <p className="ia__notice">Los agentes trabajan con tu Claude desde la app de escritorio de Genesis. Acá podés ver tu avance y los tutoriales; para hablar con los agentes, abrí el campus desde la app.</p>
+      )}
+      {tests && tests.length === 0 && !error && (
+        <div className="tb2__start">
+          <p>Arrancá tu primer test. Después lo vas armando paso a paso con cada agente.</p>
+          {newForm}
+        </div>
+      )}
+      {newOpen && newForm}
+
+      {test && (
+        <p className="tb2__progress">
+          <strong>{doneCount} de {PATH.length}</strong> pasos listos.
+          {next && <> Seguís en <button type="button" className="link-btn" onClick={() => select(next.id)}>{next.name}</button>.</>}
+          {tutorialsDone < TUTORIALS.length && <> Configuración: {tutorialsDone} de {TUTORIALS.length}.</>}
+        </p>
+      )}
+
+      <div className={`tb2__stage${sel ? ' has-panel' : ''}`}>
+        <AgentGalaxy states={states} selected={sel} onSelect={select} />
+        {sel && (
+          <aside className="tb2__panel card" aria-label={AGENT[sel].name}>
+            <AgentPanel
+              key={sel}
+              agent={sel}
+              test={test}
+              step={stepOf(sel)}
+              conns={conns}
+              tab={tab}
+              setTab={setTab}
+              onClose={() => setSel(null)}
+              onStepSaved={loadSteps}
+              onConnChange={loadConns}
+            />
+          </aside>
+        )}
       </div>
 
-      <ol className="tb__stages">
-        {STAGES.map((s) => {
-          const isOpen = open === s.n;
-          return (
-            <li key={s.n} className={`tb__stage tb__stage--${s.mode}${isOpen ? ' is-open' : ''}`}>
-              <button type="button" className="tb__stage-head" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : s.n)}>
-                <span className="tb__n">{String(s.n).padStart(2, '0')}</span>
-                <span className="tb__name">{s.name}</span>
-                <span className={`tb__tag tb__tag--${s.mode}`}>{MODES[s.mode].l}</span>
-                <svg className="tb__chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
-              </button>
-              {isOpen && (
-                <div className="tb__body">
-                  <div className="tb__col">
-                    <span className="tb__kicker">La IA</span>
-                    <p>{s.ai}</p>
-                    <span className="tb__kicker">Te entrega</span>
-                    <p>{s.out}</p>
-                  </div>
-                  <div className="tb__col">
-                    <span className="tb__kicker">Vos</span>
-                    <ul className="tb__check">{s.you.map((y) => <li key={y}>{y}</li>)}</ul>
-                    {s.gate && <><span className="tb__kicker">Para pasar a la siguiente</span><p className="tb__gate">{s.gate}</p></>}
-                  </div>
-                </div>
-              )}
-            </li>
-          );
-        })}
-      </ol>
+      <section className="tb2__path" aria-label="El camino">
+        <h2 className="tb2__h2">El camino</h2>
+        <ol>
+          {PATH.map((a, i) => {
+            const s = stepOf(a.id);
+            const st = s?.status ?? 'sin_empezar';
+            return (
+              <li key={a.id}>
+                <button type="button" className={`tb2__row is-${st}${sel === a.id ? ' is-sel' : ''}`} onClick={() => select(a.id)}>
+                  <span className="tb2__num">{st === 'listo' ? '✓' : pad(i + 1)}</span>
+                  <span className="tb2__name">{a.name}<small>{st === 'esperando' && s?.waiting_for ? `Te espera: ${s.waiting_for}` : a.tagline}</small></span>
+                  <span className={`tb2__chip is-${st}`}>{STATUS[st]}</span>
+                </button>
+              </li>
+            );
+          })}
+          <li>
+            <button type="button" className={`tb2__row${sel === 'configuracion' ? ' is-sel' : ''}`} onClick={() => select('configuracion')}>
+              <span className="tb2__num">⚙</span>
+              <span className="tb2__name">Configuración<small>{AGENT.configuracion.tagline}</small></span>
+              <span className="tb2__chip">{tutorialsDone} de {TUTORIALS.length}</span>
+            </button>
+          </li>
+        </ol>
+      </section>
+    </div>
+  );
+}
+
+function AgentPanel({
+  agent, test, step, conns, tab, setTab, onClose, onStepSaved, onConnChange,
+}: {
+  agent: AgentId; test: TbTest | null; step?: TbStep; conns: TbConnection[]; tab: Tab; setTab: (t: Tab) => void;
+  onClose: () => void; onStepSaved: () => void; onConnChange: () => void;
+}) {
+  const a = AGENT[agent];
+  const isStep = a.order > 0;
+  const st = step?.status ?? 'sin_empezar';
+  const entrega = typeof step?.output?.entrega === 'string' ? (step.output.entrega as string) : '';
+  const tabs: { id: Tab; label: string }[] = agent === 'configuracion'
+    ? [{ id: 'tutoriales', label: 'Tutoriales' }, { id: 'chat', label: 'Ayuda' }]
+    : isStep
+      ? [{ id: 'chat', label: 'Chat' }, { id: 'entrega', label: 'Entrega' }, { id: 'paso', label: 'El paso' }]
+      : [{ id: 'chat', label: 'Chat' }];
+  const connected = (c: ConnectionId) => conns.find((x) => x.provider === c)?.status === 'conectado';
+
+  return (
+    <div className="tbp">
+      <header className="tbp__head">
+        <div>
+          {isStep && <span className="tbp__num">Paso {pad(a.order)}</span>}
+          <h2 className="tbp__title">{a.name}</h2>
+          <p className="muted tbp__tag">{a.tagline}</p>
+        </div>
+        <button type="button" className="tbp__close" onClick={onClose} aria-label="Cerrar">×</button>
+      </header>
+      {isStep && (
+        <p className={`tbp__status is-${st}`}>
+          {STATUS[st]}{st === 'esperando' && step?.waiting_for ? `: ${step.waiting_for}` : ''}
+          {step?.summary ? <span className="muted"> · {step.summary}</span> : null}
+        </p>
+      )}
+      {isStep && !test && <p className="ia__notice">Creá o elegí un test para trabajar con este agente.</p>}
+      {tabs.length > 1 && (
+        <div className="tbp__tabs" role="tablist">
+          {tabs.map((t) => (
+            <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} className={tab === t.id ? 'is-on' : ''} onClick={() => setTab(t.id)}>{t.label}</button>
+          ))}
+        </div>
+      )}
+      <div className="tbp__body">
+        {tab === 'chat' && <AgentChat agent={agent} test={isStep ? test : null} onStepSaved={onStepSaved} />}
+        {tab === 'tutoriales' && <ConfigTutorials connections={conns} onChange={onConnChange} />}
+        {tab === 'entrega' && (entrega ? <div className="tbp__doc"><Markdown text={entrega} /></div> : <p className="muted">Todavía no hay entrega. Cuando {a.name} guarde su trabajo, aparece acá.</p>)}
+        {tab === 'paso' && (
+          <div className="tbp__info">
+            <h3>Lo que entrega</h3>
+            <p>{a.delivers}</p>
+            {a.yours.length > 0 && (<><h3>Lo que hacés vos</h3><ul>{a.yours.map((y) => <li key={y}>{y}</li>)}</ul></>)}
+            {a.gate && (<><h3>Para pasar al siguiente</h3><p>{a.gate}</p></>)}
+            {a.needs.length > 0 && (
+              <>
+                <h3>Necesita</h3>
+                <ul className="tbp__needs">
+                  {a.needs.map((n) => <li key={n} className={connected(n) ? 'is-ok' : ''}>{connected(n) ? '✓' : '○'} {CONN[n]}</li>)}
+                </ul>
+              </>
+            )}
+            {a.pending && (<><h3>Todavía no</h3><p className="muted">{a.pending}</p></>)}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

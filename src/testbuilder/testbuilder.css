@@ -25,3 +25,106 @@
 @media (max-width: 640px) {
   .ia__msg { max-width: 96%; }
 }
+
+/* Página del Test Builder */
+.tb2 { max-width: 1280px; margin: 0 auto; padding: 8px 0 60px; display: flex; flex-direction: column; gap: 16px; }
+.tb2 .tb__back { margin-bottom: 0; }
+.tb2__head { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; flex-wrap: wrap; }
+.tb2__head .tb__title { margin: 0 0 10px; }
+.tb2__head .tb__lead { margin: 0; }
+.tb2__picker { display: flex; align-items: center; gap: 8px; }
+.tb2__picker select { min-width: 220px; }
+.tb2__start { display: flex; flex-direction: column; gap: 10px; }
+.tb2__start p { margin: 0; color: var(--muted); }
+.tb2__new { display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; padding: 14px; }
+.tb2__progress { margin: 0; color: var(--muted); font-size: 14px; }
+.tb2__progress strong { color: var(--text); }
+
+.tb2__stage { position: relative; display: grid; grid-template-columns: 1fr; gap: 16px; }
+.tb2__stage.has-panel { grid-template-columns: minmax(0, 1fr) minmax(360px, 440px); }
+.tb2__panel { padding: 18px; max-height: min(78vh, 760px); display: flex; flex-direction: column; overflow: hidden; }
+
+/* Galaxia */
+.tbg { position: relative; height: min(72vh, 680px); min-height: 420px; border-radius: 20px; overflow: hidden; background: radial-gradient(ellipse at 50% 45%, rgba(255, 106, 26, 0.08), transparent 65%); border: 1px solid rgba(255, 255, 255, 0.06); }
+.tbg__canvas { width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+.tbg__controls { position: absolute; right: 14px; bottom: 14px; display: flex; flex-direction: column; gap: 6px; }
+.tbg__controls button { width: 34px; height: 34px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.12); background: rgba(20, 14, 10, 0.7); color: var(--text); font-size: 18px; line-height: 1; cursor: pointer; display: grid; place-items: center; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.tbg__controls button:hover { border-color: var(--accent-line); color: var(--accent); }
+.tbg__hint { position: absolute; left: 16px; bottom: 12px; margin: 0; font-size: 12px; color: var(--muted); pointer-events: none; }
+.tbg__tip { position: absolute; transform: translate(-50%, calc(-100% - 22px)); max-width: 260px; padding: 8px 12px; border-radius: 12px; background: rgba(20, 14, 10, 0.88); border: 1px solid rgba(255, 255, 255, 0.1); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); pointer-events: none; display: flex; flex-direction: column; gap: 2px; font-size: 12px; z-index: 2; }
+.tbg__tip strong { font-size: 13px; }
+.tbg__tip span { color: var(--muted); }
+
+/* Panel del agente */
+.tbp { display: flex; flex-direction: column; gap: 12px; min-height: 0; flex: 1; }
+.tbp__head { display: flex; justify-content: space-between; gap: 12px; }
+.tbp__num { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #ffb27a; }
+.tbp__title { margin: 2px 0 4px; font-size: 22px; letter-spacing: -0.01em; }
+.tbp__tag { margin: 0; font-size: 13px; }
+.tbp__close { background: none; border: 0; color: var(--muted); font-size: 24px; line-height: 1; cursor: pointer; padding: 0 4px; align-self: flex-start; }
+.tbp__close:hover { color: var(--text); }
+.tbp__status { margin: 0; font-size: 13px; padding: 8px 12px; border-radius: 10px; background: rgba(255, 255, 255, 0.04); }
+.tbp__status.is-esperando { background: rgba(255, 210, 122, 0.1); color: #ffd27a; }
+.tbp__status.is-listo { background: rgba(255, 226, 196, 0.08); }
+.tbp__tabs { display: flex; gap: 4px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
+.tbp__tabs button { background: none; border: 0; border-bottom: 2px solid transparent; color: var(--muted); font: inherit; font-size: 13px; padding: 8px 10px; cursor: pointer; margin-bottom: -1px; }
+.tbp__tabs button.is-on { color: var(--text); border-bottom-color: var(--accent); }
+.tbp__body { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; }
+.tbp__doc { font-size: 14px; }
+.tbp__info h3 { margin: 14px 0 6px; font-size: 13px; color: #ffb27a; font-weight: 500; }
+.tbp__info h3:first-child { margin-top: 2px; }
+.tbp__info p, .tbp__info ul { margin: 0; font-size: 14px; line-height: 1.5; }
+.tbp__info ul { padding-left: 18px; display: grid; gap: 4px; }
+.tbp__needs { list-style: none; padding-left: 0 !important; }
+.tbp__needs li { color: var(--muted); }
+.tbp__needs li.is-ok { color: var(--text); }
+
+/* Chat dentro del panel */
+.tbc { display: flex; flex-direction: column; gap: 10px; flex: 1; min-height: 0; }
+.tbc__log { flex: 1; min-height: 160px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding-right: 4px; }
+.tbc__empty { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.tbc__empty p { margin: 0; font-size: 13px; }
+.tbc__empty .ia__bubble { max-width: 100%; }
+.tbc__activity { margin: 0; }
+
+/* Tutoriales de Configuración */
+.tbt { display: flex; flex-direction: column; gap: 10px; }
+.tbt__count { margin: 0; font-size: 13px; color: var(--muted); }
+.tbt__count strong { color: var(--text); }
+.tbt__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.tbt__item { border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 12px; background: rgba(255, 255, 255, 0.02); }
+.tbt__item.is-open { border-color: rgba(255, 106, 26, 0.3); }
+.tbt__head { width: 100%; display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: none; border: 0; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.tbt__mark { width: 20px; height: 20px; flex: none; border-radius: 50%; border: 1px solid rgba(255, 170, 110, 0.5); display: grid; place-items: center; font-size: 11px; }
+.tbt__item.is-done .tbt__mark { background: #ffe2c4; color: #3a1c08; border-color: #ffe2c4; }
+.tbt__title { flex: 1; display: flex; flex-direction: column; font-size: 14px; }
+.tbt__title small { color: var(--muted); font-size: 12px; }
+.tbt__chev { color: var(--muted); }
+.tbt__body { padding: 0 12px 12px 42px; display: flex; flex-direction: column; gap: 10px; font-size: 13.5px; }
+.tbt__body > p { margin: 0; }
+.tbt__steps { margin: 0; padding-left: 18px; display: grid; gap: 6px; line-height: 1.45; }
+.tbt__pending { margin: 0; font-size: 12.5px; color: #ffd27a; }
+.tbt__actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.tbt__msg { margin: 0; font-size: 12.5px; color: var(--muted); }
+
+/* El camino, como lista */
+.tb2__h2 { margin: 8px 0 10px; font-size: 18px; }
+.tb2__path ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 8px; }
+.tb2__row { width: 100%; display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.07); background: rgba(255, 255, 255, 0.02); color: var(--text); font: inherit; text-align: left; cursor: pointer; transition: border-color 0.2s, background 0.2s; }
+.tb2__row:hover, .tb2__row.is-sel { border-color: var(--accent-line); background: rgba(255, 106, 26, 0.06); }
+.tb2__num { width: 28px; height: 28px; flex: none; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 600; border: 1px solid rgba(255, 170, 110, 0.5); color: #ffb27a; }
+.tb2__row.is-trabajando .tb2__num, .tb2__row.is-esperando .tb2__num { background: var(--accent); color: #1a0d05; border-color: var(--accent); }
+.tb2__row.is-listo .tb2__num { background: #ffe2c4; color: #3a1c08; border-color: #ffe2c4; }
+.tb2__name { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: 14px; }
+.tb2__name small { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tb2__chip { flex: none; font-size: 11px; padding: 3px 8px; border-radius: 999px; background: rgba(255, 255, 255, 0.05); color: var(--muted); }
+.tb2__chip.is-trabajando { color: #ffb27a; background: rgba(255, 106, 26, 0.12); }
+.tb2__chip.is-esperando { color: #ffd27a; background: rgba(255, 210, 122, 0.12); }
+.tb2__chip.is-listo { color: #ffe2c4; background: rgba(255, 226, 196, 0.1); }
+
+@media (max-width: 960px) {
+  .tb2__stage.has-panel { grid-template-columns: 1fr; }
+  .tb2__panel { max-height: none; min-height: 480px; }
+  .tbg { height: 58vh; min-height: 360px; }
+  .tb2__new { grid-template-columns: 1fr; }
+}
