@@ -71,7 +71,7 @@ export const TUTORIALS: Tutorial[] = [
     provider: 'meta',
     part: 'token',
     title: 'Meta: token del usuario del sistema',
-    why: 'Con este token el Analista trae tus números de Meta al tracker y los agentes leen tu cuenta, tus píxeles y tus páginas. Queda guardado cifrado en tu compu, no en el campus, y lo podés revocar cuando quieras desde tu Business Manager.',
+    why: 'Con este token el Analista trae tus números de Meta al tracker y los agentes leen tu cuenta, tus píxeles y tus páginas. Queda guardado cifrado en el campus: ni vos ni los agentes lo vuelven a ver, sirve desde la web y desde la app, y lo podés revocar cuando quieras desde tu Business Manager.',
     usedBy: 'Analista, Meta y Lanzador',
     steps: [
       'En tu Business Manager, creá una app propia de tipo empresa. Es solo tuya y se usa con tus propias cuentas.',

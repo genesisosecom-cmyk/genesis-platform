@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { breakEvenUsd, confirmTrackerSet, listTrackerDays, listTrackerSets, type TbTest } from './api';
-import { desktopMeta } from './desktop';
+import { metaClient } from './metaClient';
 import { syncMetaToTracker } from './meta';
 import { judgeAll, KPI, kpiFlags, VERDICT, type SetResult } from './tracker';
 
@@ -16,7 +16,7 @@ export default function TrackerView({ test, refreshKey }: { test: TbTest; refres
   const [sync, setSync] = useState<{ busy: boolean; msg: string }>({ busy: false, msg: '' });
   const [metaOn, setMetaOn] = useState(false);
 
-  useEffect(() => { desktopMeta()?.status().then((s) => setMetaOn(s.connected && Boolean(s.adAccount))).catch(() => {}); }, []);
+  useEffect(() => { metaClient().then((c) => c?.status()).then((s) => setMetaOn(Boolean(s?.connected && s.adAccount))).catch(() => {}); }, []);
 
   const load = useCallback(async () => {
     try {

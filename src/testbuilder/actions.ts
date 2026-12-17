@@ -257,7 +257,7 @@ const TRACKER: Action[] = [
 const META: Action[] = [
   {
     name: 'meta_estado',
-    description: 'La cuenta de Meta del alumno, leída con su token desde la app: si está conectada, la cuenta publicitaria (moneda, si está activa), los píxeles con su último evento y las páginas que puede promocionar. Sin argumentos. Solo lectura.',
+    description: 'La cuenta de Meta del alumno, leída con su token (guardado cifrado en el campus; vos nunca lo ves): si está conectada, la cuenta publicitaria (moneda, si está activa), los píxeles con su último evento y las páginas que puede promocionar. Sin argumentos. Solo lectura.',
     async run() {
       return metaOverview();
     },

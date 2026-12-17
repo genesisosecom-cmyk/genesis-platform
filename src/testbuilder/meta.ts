@@ -1,20 +1,21 @@
-// Meta del alumno, leído con su token desde la app de escritorio (el token no pasa por acá).
+// Meta del alumno, leído con su token (guardado cifrado en el campus, o en la app de escritorio si
+// la función del campus todavía no está publicada). El token nunca llega a esta página.
 // Trae el estado de la cuenta y los números por anuncio y por día para el tracker.
 import { listSteps, listTrackerSets, upsertTrackerDays, upsertTrackerSet, type TbTest } from './api';
-import { desktopMeta } from './desktop';
+import { metaClient, type MetaClient } from './metaClient';
 import { mergeDayRows, parseName } from './tracker';
 
 type Action = { action_type: string; value: string };
 type Paged<T> = { data?: T[]; paging?: { cursors?: { after?: string }; next?: string } };
 
-function meta() {
-  const m = desktopMeta();
-  if (!m) throw new Error('La conexión con Meta corre en la app de escritorio de Genesis. Abrí el campus desde la app.');
+async function client(): Promise<MetaClient> {
+  const m = await metaClient();
+  if (!m) throw new Error('Meta todavía no se puede conectar desde acá. Abrí el campus desde la app de escritorio de Genesis o avisale al equipo.');
   return m;
 }
 
 async function account() {
-  const st = await meta().status();
+  const st = await (await client()).status();
   if (!st.connected) throw new Error('Meta no está conectado. Está en Configuración, en el tutorial del token.');
   if (!st.adAccount) throw new Error('Falta elegir la cuenta publicitaria en Configuración.');
   return st.adAccount;
@@ -25,7 +26,7 @@ async function all<T>(path: string, params: Record<string, unknown>, max = 5000)
   const out: T[] = [];
   let after: string | undefined;
   for (let i = 0; i < 40 && out.length < max; i++) {
-    const r = (await meta().get(path, { ...params, ...(after ? { after } : {}) })) as Paged<T>;
+    const r = (await (await client()).get(path, { ...params, ...(after ? { after } : {}) })) as Paged<T>;
     out.push(...(r.data ?? []));
     after = r.paging?.next ? r.paging.cursors?.after : undefined;
     if (!after) break;
@@ -39,12 +40,12 @@ export async function metaAccounts() {
 
 /** Estado de la cuenta: nombre, moneda, si está activa, píxeles y páginas que puede promocionar. */
 export async function metaOverview() {
-  const st = await meta().status();
+  const st = await (await client()).status();
   if (!st.connected) return { conectado: false };
   if (!st.adAccount) return { conectado: true, usuario: st.user?.name, cuenta: null, aviso: 'Falta elegir la cuenta publicitaria.' };
   const act = st.adAccount;
   const [acc, pixels, pages] = await Promise.all([
-    meta().get(act, { fields: 'name,currency,account_status,disable_reason,spend_cap,amount_spent,timezone_name' }) as Promise<Record<string, unknown>>,
+    (await client()).get(act, { fields: 'name,currency,account_status,disable_reason,spend_cap,amount_spent,timezone_name' }) as Promise<Record<string, unknown>>,
     all<{ id: string; name: string; last_fired_time?: string }>(`${act}/adspixels`, { fields: 'id,name,last_fired_time', limit: 25 }, 50).catch(() => []),
     all<{ id: string; name: string }>(`${act}/promote_pages`, { fields: 'id,name', limit: 50 }, 100).catch(() => []),
   ]);
@@ -84,7 +85,7 @@ type InsightRow = {
 export async function syncMetaToTracker(test: TbTest, days = 30) {
   const testId = test.id;
   const act = await account();
-  const acc = (await meta().get(act, { fields: 'currency' })) as { currency?: string };
+  const acc = (await (await client()).get(act, { fields: 'currency' })) as { currency?: string };
   const currency = acc.currency ?? 'USD';
   let rate = 1;
   if (currency !== 'USD') {
