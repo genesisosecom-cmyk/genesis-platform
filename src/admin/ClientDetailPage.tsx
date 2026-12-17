@@ -1,3 +1,4 @@
+import { ACTIVITY_DAYS, activityText, activityTone, clientActivity, lastActivityByUser } from './activity';
 import { useLiveReload } from '../lib/realtime';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
@@ -125,6 +126,16 @@ export default function ClientDetailPage() {
                 <ClientOnboardingPanel client={c} profile={profile} row={onboarding} profiles={profiles} linkedIds={linkedIds} onChanged={reload} />
                 <section className="glass panel">
                   <h3 className="panel__title">Campus{summary ? ` · ${summary.overallPercent}%` : ''}</h3>
+                  {(() => {
+                    const a = clientActivity(c, profile ? lastActivityByUser([profile], progress) : new Map());
+                    return (
+                      <p className="detail-meta" title={`Verde: hasta ${ACTIVITY_DAYS.green} días sin entrar · amarillo: ${ACTIVITY_DAYS.green + 1} a ${ACTIVITY_DAYS.red - 1} · rojo: ${ACTIVITY_DAYS.red} o más`}>
+                        <span>Última actividad:</span>
+                        <Pill tone={activityTone(a.level)}>{activityText(a)}</Pill>
+                        {a.last && <span className="muted">{new Date(a.last).toLocaleString('es-AR', { dateStyle: 'medium', timeStyle: 'short' })}</span>}
+                      </p>
+                    );
+                  })()}
                   {!profile && <p className="muted">Sin usuario del campus vinculado. Dale acceso desde Onboarding o vinculá su usuario si ya tenía uno.</p>}
                   {profile && summary && (
                     <div className="list">

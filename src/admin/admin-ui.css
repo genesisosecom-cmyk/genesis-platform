@@ -242,6 +242,7 @@ body.admin-ui .kpi__value { font-size: 20px; line-height: 28px; }
 body.admin-ui .kpi__hint { font-size: 12px; line-height: 16px; }
 body.admin-ui .kpi--warn .kpi__value { color: var(--p-warning-text); }
 body.admin-ui .kpi--ok .kpi__value { color: var(--p-success-text); }
+body.admin-ui .kpi--bad .kpi__value { color: var(--p-critical-text); }
 body.admin-ui .kpis { gap: 12px; margin-bottom: 16px; }
 body.admin-ui .two-col { gap: 16px; margin-top: 16px; }
 body.admin-ui .two-col--top { margin-top: 0; }
@@ -420,6 +421,7 @@ body.admin-ui .badge {
 }
 body.admin-ui .pill--ok { color: var(--p-success-text); background: var(--p-success-surface); }
 body.admin-ui .pill--warn { color: var(--p-warning-text); background: var(--p-warning-surface); }
+body.admin-ui .pill--bad { color: var(--p-critical-text); background: var(--p-critical-surface); }
 body.admin-ui .pill--accent,
 body.admin-ui .badge { color: var(--p-accent-text); background: rgba(240, 100, 31, 0.16); }
 body.admin-ui .pill--muted,
@@ -746,3 +748,30 @@ body.admin-ui .gfunnel__steps li:nth-child(4) { animation-delay: 120ms; }
 body.admin-ui .gfunnel__steps li:nth-child(n + 5) { animation-delay: 160ms; }
 body.admin-ui .gfunnel__steps strong { font-size: 18px; line-height: 24px; font-weight: 650; font-variant-numeric: tabular-nums; }
 body.admin-ui .gfunnel__label { color: var(--p-text-2); }
+
+/* Aviso con número en la barra lateral (clientes inactivos en el campus). */
+body.admin-ui .rail__badge {
+  margin-left: auto;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  font-size: 11px;
+  line-height: 18px;
+  font-weight: 600;
+  text-align: center;
+  color: var(--p-critical-text);
+  background: var(--p-critical-surface);
+}
+/* Con el menú achicado, el número queda como un punto sobre el ícono. */
+body.admin-ui .admin:not(.admin--open) .rail__badge {
+  position: absolute;
+  top: 4px;
+  left: 24px;
+  min-width: 8px;
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  font-size: 0;
+  background: var(--p-critical-text);
+}
