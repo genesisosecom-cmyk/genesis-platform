@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as ai from './ai-bridge.js';
 import { authStatus, openLoginTerminal } from './claude.js';
-import { CAMPUS_ORIGIN, CAMPUS_START_URL, CAMPUS_URL, isBlockedPath, isWebOnlyPath } from './config.js';
+import { CAMPUS_ORIGIN, CAMPUS_START_URL, CAMPUS_URL, LOGIN_HOSTS, isBlockedPath, isWebOnlyPath } from './config.js';
 import * as store from './settings-store.js';
 import * as meta from './meta.js';
 import * as fabrica from './fabrica.js';
@@ -26,6 +26,16 @@ const secure = {
 function isCampus(url) {
   try {
     return new URL(url).origin === CAMPUS_ORIGIN;
+  } catch {
+    return false;
+  }
+}
+
+/** Versión de prueba: el inicio de sesión de Vercel para ver la vista previa (sin acceso a la app). */
+function isLogin(url) {
+  try {
+    const { protocol, hostname } = new URL(url);
+    return protocol === 'https:' && LOGIN_HOSTS.includes(hostname);
   } catch {
     return false;
   }
@@ -106,7 +116,7 @@ function createCampusWindow() {
     return { action: 'deny' };
   });
   win.webContents.on('will-navigate', (event, url) => {
-    if (!isCampus(url)) {
+    if (!isCampus(url) && !isLogin(url)) {
       event.preventDefault();
       if (url.startsWith('https://') || url.startsWith('mailto:')) shell.openExternal(url);
     }

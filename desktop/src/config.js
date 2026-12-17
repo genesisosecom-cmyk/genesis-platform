@@ -15,6 +15,10 @@ const prueba = (() => {
 
 export const CAMPUS_URL = process.env.GENESIS_CAMPUS_URL || prueba?.url || 'https://genesis-platform-pi.vercel.app';
 
+/** Solo en la versión de prueba: sitios de inicio de sesión de Vercel que se abren dentro de la
+ * ventana (si vence el link para compartir, el que prueba entra con su cuenta de Vercel ahí mismo). */
+export const LOGIN_HOSTS = Array.isArray(prueba?.login) ? prueba.login.map(String) : [];
+
 /** Primera página que abre la ventana (en la versión de prueba, el link para compartir). */
 export const CAMPUS_START_URL = process.env.GENESIS_CAMPUS_START_URL || prueba?.inicio || CAMPUS_URL;
 
