@@ -2,13 +2,13 @@ import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useAsync } from '../../lib/useAsync';
 import { useLiveReload } from '../../lib/realtime';
-import { fmtDateTime } from '../../lib/format';
+import { fmtDateTime, fmtMoney } from '../../lib/format';
 import { Kpi, Modal, Pill, State } from '../ui';
 import { fetchSalesReps } from '../../crm/api';
 import { StatusPill, WhatsAppButton } from '../../crm/components';
 import { SegmentBadge } from '../../crm/segment';
 import { AgendasCalendar, AppointmentDetail, type CalCloser } from './AgendasCalendar';
-import { AppointmentStatus, fetchAllAppointments, fetchLeadRowsFor, isCancelled, markStep, moveAppointment, MovedPill, setAppointmentCloser, STEPS, stepAt, stepBy, stepsDone, type GhlAppointment, type Step } from '../../crm/ghl';
+import { AppointmentStatus, callOutcome, fetchAllAppointments, fetchLeadRowsFor, isCancelled, markStep, moveAppointment, MovedPill, setAppointmentCloser, STEPS, stepAt, stepBy, stepsDone, type GhlAppointment, type Step } from '../../crm/ghl';
 
 async function load() {
   const [appts, reps] = await Promise.all([fetchAllAppointments(), fetchSalesReps()]);
@@ -27,7 +27,7 @@ const GRACE = 2 * 3_600_000;
  */
 export default function AgendasPage() {
   const { data, loading, error, reload } = useAsync(load, []);
-  useLiveReload(['ghl_appointments'], reload, { delayMs: 1500 });
+  useLiveReload(['ghl_appointments', 'sales_calls'], reload, { delayMs: 1500 });
   const [when, setWhen] = useState<When>('proximas');
   const [pending, setPending] = useState<Step | 'alguno' | null>(null);
   const [allCals, setAllCals] = useState(false);
@@ -53,7 +53,8 @@ export default function AgendasPage() {
   const [pendingMove, setPendingMove] = useState<{ a: GhlAppointment; start: Date } | null>(null);
 
   const now = Date.now();
-  const all = (data?.appts ?? []).map((a) => local[a.id] && local[a.id].updated_at >= a.updated_at ? local[a.id] : a);
+  // Lo que devuelven las acciones no trae el resultado de la llamada: se conserva el de la carga.
+  const all = (data?.appts ?? []).map((a) => local[a.id] && local[a.id].updated_at >= a.updated_at ? { ...local[a.id], sales_call: a.sales_call } : a);
   const isUpcoming = (a: GhlAppointment) => !a.start_at || Date.parse(a.start_at) >= now - GRACE;
   const base = all.filter((a) => (allCals || a.prioritario) && (cancelled || !isCancelled(a)));
   const upcoming = base.filter(isUpcoming);
@@ -77,6 +78,8 @@ export default function AgendasPage() {
     .filter((r) => r.closer_status === 'activo' || upcoming.some((a) => a.closer_id === r.id))
     .map((r) => ({ rep: r, count: upcoming.filter((a) => a.closer_id === r.id).length }));
   const sinCloser = upcoming.filter((a) => !a.closer_id).length;
+  // Citas que ya pasaron, con closer, y el closer todavía no cargó qué pasó.
+  const sinResultado = base.filter((a) => callOutcome(a, now)?.pending).length;
   // Closers con calendario propio: los activos de Equipo y los que tengan alguna cita asignada.
   const calClosers = (data?.reps ?? [])
     .filter((r) => r.closer_status === 'activo' || all.some((a) => a.closer_id === r.id))
@@ -155,6 +158,7 @@ export default function AgendasPage() {
             <Kpi key={rep.id} label={`Asignadas a ${rep.name}`} value={count} hint="Citas próximas" />
           ))}
           <Kpi label="Sin closer" value={sinCloser} tone={sinCloser ? 'warn' : 'ok'} hint="Citas próximas sin asignar" />
+          <Kpi label="Sin resultado" value={sinResultado} tone={sinResultado ? 'warn' : 'ok'} hint="Ya pasaron y el closer no cargó qué pasó" />
         </div>
 
         <div className="toolbar">
@@ -250,6 +254,15 @@ export default function AgendasPage() {
                           <option value="">Elegir closer…</option>
                           {closersFor(a.closer_id).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                         </select>
+                        {(() => {
+                          const o = callOutcome(a, now);
+                          return o && (
+                            <div className="agendas-outcome" title={a.sales_call?.result_note ?? undefined}>
+                              <Pill tone={o.tone}>{o.label}</Pill>
+                              {a.sales_call?.result === 'cerro' && a.sales_call.amount_total != null && <span className="cell-sub">{fmtMoney(Number(a.sales_call.amount_total), a.sales_call.currency)}</span>}
+                            </div>
+                          );
+                        })()}
                       </td>
                       <td>{r ? <StatusPill status={r.post_class_status} /> : <span className="muted">—</span>}</td>
                       {STEPS.map((s) => {

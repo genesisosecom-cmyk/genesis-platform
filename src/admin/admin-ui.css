@@ -791,3 +791,4 @@ body.admin-ui .wins__thumb-x,
 body.admin-ui .wins__thumb-dl { position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; border: none; border-radius: 50%; font-size: 12px; line-height: 22px; cursor: pointer; color: #fff; background: rgba(0, 0, 0, 0.6); }
 body.admin-ui .wins-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
 body.admin-ui .wins-card { display: flex; flex-direction: column; gap: 6px; padding: 14px; }
+body.admin-ui .agendas-outcome { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 4px; }
