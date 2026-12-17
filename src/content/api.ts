@@ -54,6 +54,20 @@ export interface LessonResourceRow {
 
 export const TOOLBOX_BUCKET = 'toolbox';
 
+/** Módulos que puede abrir la cuenta logueada; null = todos (alumno completo o equipo). */
+async function allowedModules(): Promise<Set<string> | null> {
+  const { data } = await supabase.auth.getSession();
+  const uid = data.session?.user.id;
+  if (!uid) return null;
+  const [me, access] = await Promise.all([
+    supabase.from('profiles').select('role, modules_restricted').eq('id', uid).maybeSingle(),
+    supabase.from('member_module_access').select('module_id').eq('user_id', uid),
+  ]);
+  const p = me.data as { role: string; modules_restricted: boolean } | null;
+  if (!p || p.role === 'superadmin' || !p.modules_restricted) return null;
+  return new Set(((access.data ?? []) as { module_id: string }[]).map((a) => a.module_id));
+}
+
 /** Módulos con sus lecciones ordenadas (lo que RLS deje ver: publicados, o todo si es admin). */
 export async function fetchModules(): Promise<Module[]> {
   const [mods, lessons, resources, sections] = await Promise.all([
@@ -62,6 +76,7 @@ export async function fetchModules(): Promise<Module[]> {
     supabase.from('lesson_resources').select('*').order('position').then((r) => unwrap(r) as LessonResourceRow[]),
     supabase.from('module_sections').select('*').order('position').then((r) => unwrap(r) as SectionRow[]),
   ]);
+  const allowed = await allowedModules();
   return mods.map((m, i) => {
     const modSections = sections.filter((s) => s.module_id === m.id);
     // Orden de lectura: lecciones sin sección, después cada sección en su orden.
@@ -76,6 +91,7 @@ export async function fetchModules(): Promise<Module[]> {
       title: m.title,
       subtitle: m.subtitle ?? '',
       published: m.published,
+      locked: allowed ? !allowed.has(m.id) : false,
       sections: modSections.map((s) => ({ id: s.id, title: s.title })),
       lessons: modLessons
         .map((l) => ({

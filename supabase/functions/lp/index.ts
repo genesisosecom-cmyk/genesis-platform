@@ -129,6 +129,23 @@ async function grantModules(profile: { id: string; modules_restricted: boolean }
   const { error } = await db.from('member_module_access').upsert(rows, { onConflict: 'user_id,module_id', ignoreDuplicates: true });
   if (error) console.error('grant', error.message);
 }
+/**
+ * Plan y estado de una cuenta restringida según sus compras de Whop que siguen activas:
+ * alguna del plan completo → 'pro'; alguna otra → 'base'. Si la cuenta la creó la compra y no le queda
+ * ninguna activa, se desactiva. A un alumno completo (sin restricción) no se le toca nada.
+ */
+async function syncPlan(profileId: string) {
+  const { data: p } = await db.from('profiles').select('modules_restricted, role').eq('id', profileId).maybeSingle();
+  if (!p || !p.modules_restricted || p.role === 'superadmin') return;
+  const { data: rows } = await db.from('whop_access').select('plan, status, created_user').eq('profile_id', profileId);
+  const live = (rows ?? []).filter((r) => r.status !== 'baja');
+  const createdByWhop = (rows ?? []).some((r) => r.created_user);
+  const plan = live.some((r) => r.plan === 'pro') ? 'pro' : live.length || createdByWhop ? 'base' : null;
+  const update: Record<string, unknown> = { plan };
+  if (createdByWhop) update.active = live.length > 0;
+  const { error } = await db.from('profiles').update(update).eq('id', profileId);
+  if (error) console.error('syncPlan', error.message);
+}
 
 async function activarEstado(url: URL) {
   const c = clean(url.searchParams.get('c'), 80);
@@ -163,6 +180,7 @@ async function activar(req: Request) {
   if (existing) {
     await grantModules(existing);
     await db.from('whop_access').update({ status: 'activado', email, profile_id: existing.id, activated_at: now }).eq('claim', c);
+    await syncPlan(existing.id);
     return json({ ok: true, existing: true, email });
   }
   if (password.length < 8) return json({ error: 'La contraseña tiene que tener al menos 8 caracteres' }, 400);
@@ -174,9 +192,10 @@ async function activar(req: Request) {
     return json({ error: 'No pudimos crear tu cuenta. Escribinos y te la activamos.' }, 500);
   }
   const id = data.user.id;
-  await db.from('profiles').update({ full_name: fullName, role: 'member', active: true, modules_restricted: true, must_change_password: false }).eq('id', id);
+  await db.from('profiles').update({ full_name: fullName, role: 'member', active: true, modules_restricted: true, must_change_password: false, plan: row.plan === 'pro' ? 'pro' : 'base' }).eq('id', id);
   await grantModules({ id, modules_restricted: true });
   await db.from('whop_access').update({ status: 'activado', email, profile_id: id, created_user: true, activated_at: now }).eq('claim', c);
+  await syncPlan(id);
   return json({ ok: true, email });
 }
 
@@ -243,7 +262,7 @@ async function pago(e: Record<string, unknown>) {
     if (prev) {
       const status = prev.status === 'baja' ? (prev.profile_id ? 'activado' : 'pagado') : prev.status;
       await db.from('whop_access').update({ paid_at: now, status }).eq('claim', prev.claim);
-      if (prev.status === 'baja' && prev.profile_id && prev.created_user) await db.from('profiles').update({ active: true }).eq('id', prev.profile_id);
+      if (prev.profile_id) await syncPlan(prev.profile_id);
       return json({ ok: true });
     }
   }
@@ -262,6 +281,7 @@ async function pago(e: Record<string, unknown>) {
   }
   const { error: accErr } = await db.from('whop_access').upsert(row, { onConflict: 'claim', ignoreDuplicates: true });
   if (accErr) console.error('whop_access', accErr.message);
+  if (existing) await syncPlan(existing.id);
   return json({ ok: true });
 }
 
@@ -274,13 +294,10 @@ async function membresia(e: Record<string, unknown>) {
   const on = ACTIVE.has(status);
   const { data: rows } = await db.from('whop_access').select('claim, status, profile_id, created_user').eq('membership_id', id);
   for (const r of rows ?? []) {
-    if (!on && r.status !== 'baja') {
-      await db.from('whop_access').update({ status: 'baja' }).eq('claim', r.claim);
-      if (r.profile_id && r.created_user) await db.from('profiles').update({ active: false }).eq('id', r.profile_id);
-    } else if (on && r.status === 'baja') {
-      await db.from('whop_access').update({ status: r.profile_id ? 'activado' : 'pagado' }).eq('claim', r.claim);
-      if (r.profile_id && r.created_user) await db.from('profiles').update({ active: true }).eq('id', r.profile_id);
-    }
+    if (!on && r.status !== 'baja') await db.from('whop_access').update({ status: 'baja' }).eq('claim', r.claim);
+    else if (on && r.status === 'baja') await db.from('whop_access').update({ status: r.profile_id ? 'activado' : 'pagado' }).eq('claim', r.claim);
+    else continue;
+    if (r.profile_id) await syncPlan(r.profile_id);
   }
   return json({ ok: true });
 }

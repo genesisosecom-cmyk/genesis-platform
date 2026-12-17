@@ -8,6 +8,8 @@ import { useProgress } from '../progress/ProgressContext';
 import VideoPlayer from '../components/VideoPlayer';
 import ProgressBar from '../components/ProgressBar';
 import { ArrowLeft, ArrowRight, Check } from '../components/Icons';
+import { LockedPanel } from '../access/Locked';
+import { PROGRAM_URL } from '../access/plan';
 
 /** Lecciones agrupadas por sección (las sin sección primero), con su número dentro del módulo. */
 function groupBySection(module: Module) {
@@ -33,6 +35,19 @@ export default function ModuleDetailPage() {
   }, [module?.id, lesson?.id]);
 
   if (loading) return <FullScreenMessage loading />;
+  if (module?.locked) {
+    return (
+      <div className="fade-in">
+        <Link to="/modulos" className="back"><ArrowLeft width={16} height={16} /> Todos los módulos</Link>
+        <LockedPanel
+          title={module.title}
+          text="Este módulo es parte del programa con acompañamiento del equipo. Tu plan incluye Día cero y el Fast Roadmap."
+          cta="Conocer el programa"
+          href={PROGRAM_URL}
+        />
+      </div>
+    );
+  }
   if (!module || !lesson) return <Navigate to="/modulos" replace />;
 
   const prev = module.lessons[lessonIndex - 1];

@@ -11,6 +11,8 @@ export interface Profile {
   temp_password_expires_at: string | null;
   /** Si es true, ve solo los módulos de member_module_access. */
   modules_restricted: boolean;
+  /** Plan del low ticket ('base' = USD 49, 'pro' = USD 78). null = alumno completo o equipo, sin bloqueos por plan. */
+  plan?: 'base' | 'pro' | null;
   created_at: string;
 }
 
