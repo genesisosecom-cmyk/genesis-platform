@@ -80,12 +80,12 @@ const COMMON: Action[] = [
   },
   {
     name: 'conocimiento_buscar',
-    description: 'Busca en el cerebro de Genesis (clases, skills, SOPs, fichas y reglas). Args: { q: palabras clave en español }. Devuelve los documentos que mejor responden con un fragmento.',
+    description: 'Busca en el cerebro de Genesis (clases, skills, SOPs, fichas, reglas y llamadas grupales con fecha). Args: { q: palabras clave en español }. Devuelve los documentos que mejor responden con un fragmento.',
     async run(a, ctx) {
       const q = s(a.q, 300);
       if (!q) throw new Error('Falta q.');
       const hits = await kbSearch(q, ctx.agent === 'genesis' ? null : ctx.agent, 6);
-      return hits.length ? hits.map((h) => ({ slug: h.slug, tipo: h.kind, titulo: h.title, fragmento: h.snippet.replace(/<\/?b>/g, '') })) : { aviso: 'No encontré nada con esas palabras. Probá con otras.' };
+      return hits.length ? hits.map((h) => ({ slug: h.slug, tipo: h.kind, titulo: h.title, ...(h.doc_date ? { fecha: h.doc_date } : {}), fragmento: h.snippet.replace(/<\/?b>/g, '') })) : { aviso: 'No encontré nada con esas palabras. Probá con otras.' };
     },
   },
   {
@@ -95,7 +95,7 @@ const COMMON: Action[] = [
       const doc = await kbRead(s(a.slug, 160));
       if (!doc) return { aviso: 'Ese documento no está en el cerebro.' };
       const cut = doc.body.length > MAX_TEXT;
-      return { slug: doc.slug, titulo: doc.title, tipo: doc.kind, texto: cut ? `${doc.body.slice(0, MAX_TEXT)}\n[…recortado]` : doc.body };
+      return { slug: doc.slug, titulo: doc.title, tipo: doc.kind, ...(doc.doc_date ? { fecha: doc.doc_date } : {}), texto: cut ? `${doc.body.slice(0, MAX_TEXT)}\n[…recortado]` : doc.body };
     },
   },
   {
@@ -147,6 +147,18 @@ const SPECIFIC: Action[] = [
     async run() {
       const { data, error } = await supabase.functions.invoke('shopify', { body: { action: 'status' } });
       if (error) return { ok: false, error: 'No se pudo consultar la conexión con Shopify.' };
+      return data;
+    },
+  },
+  {
+    name: 'shopify_armar',
+    description: 'Arma la tienda Shopify del alumno. Args: { op, input }. Operaciones: theme_list {}; theme_duplicate { theme_id, name? } (copia sin publicar del tema); theme_files_read { theme_id, files: ["templates/product.json"] }; theme_files_write { theme_id, files: [{ filename, content }] } (nunca en el tema publicado); product_set { product: ProductSetInput de Shopify (title, descriptionHtml, productOptions, variants con price, files con originalSource) } (lo nuevo queda en borrador); page_upsert { id?, title, body (HTML), handle? }; policy_update { type: REFUND_POLICY | PRIVACY_POLICY | TERMS_OF_SERVICE | SHIPPING_POLICY | CONTACT_INFORMATION, body }. Publicar el tema y activar productos lo hace el alumno.',
+    async run(a) {
+      const op = s(a.op, 40);
+      if (!op) throw new Error('Falta op.');
+      const input = a.input && typeof a.input === 'object' && !Array.isArray(a.input) ? a.input : {};
+      const { data, error } = await supabase.functions.invoke('shopify', { body: { action: 'build', op, input } });
+      if (error) return { ok: false, error: 'No se pudo hablar con Shopify desde el campus. Probá de nuevo en un rato.' };
       return data;
     },
   },

@@ -263,10 +263,11 @@ if (mode === '--json') {
     const r = await fetch(`${url}/rest/v1/kb_docs?on_conflict=slug`, { method: 'POST', headers, body: JSON.stringify(batch) });
     if (!r.ok) throw new Error(`Supabase respondió ${r.status}: ${(await r.text()).slice(0, 300)}`);
   }
-  // Lo que ya no está en el cerebro se borra
+  // Lo que ya no está en el cerebro se borra (las llamadas de Fathom no: esas las maneja la base)
   const existing = [];
   for (let from = 0; ; from += 1000) {
-    const r = await fetch(`${url}/rest/v1/kb_docs?select=slug&order=slug`, { headers: { ...headers, Range: `${from}-${from + 999}` } });
+    const r = await fetch(`${url}/rest/v1/kb_docs?select=slug&kind=neq.llamada&order=slug`, { headers: { ...headers, Range: `${from}-${from + 999}` } });
+    if (!r.ok) throw new Error(`Supabase respondió ${r.status} al listar`);
     const page = await r.json();
     existing.push(...page.map((d) => d.slug));
     if (page.length < 1000) break;
@@ -274,7 +275,8 @@ if (mode === '--json') {
   const stale = existing.filter((s) => !slugs.has(s));
   for (let i = 0; i < stale.length; i += 100) {
     const inList = stale.slice(i, i + 100).map((s) => `"${s}"`).join(',');
-    await fetch(`${url}/rest/v1/kb_docs?slug=in.(${encodeURIComponent(inList)})`, { method: 'DELETE', headers });
+    const d = await fetch(`${url}/rest/v1/kb_docs?kind=neq.llamada&slug=in.(${encodeURIComponent(inList)})`, { method: 'DELETE', headers });
+    if (!d.ok) throw new Error(`Supabase respondió ${d.status} al borrar`);
   }
   console.log(`Subidos ${docs.length}; borrados ${stale.length} que ya no estaban.`);
 }

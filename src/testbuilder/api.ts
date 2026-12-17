@@ -16,8 +16,8 @@ export type TbStep = {
 export type TbMessage = { id: number; test_id: string | null; agent: string; role: 'user' | 'assistant'; content: string; created_at: string };
 export type TbCost = { test_id: string; unit_cost: number; currency: 'ARS' | 'USD'; units_note: string; set_at: string };
 export type TbConnection = { provider: ConnectionId; status: 'pendiente' | 'conectado' | 'error'; detail: Record<string, unknown>; verified_at: string | null };
-export type KbHit = { slug: string; kind: string; title: string; snippet: string; rank: number };
-export type KbDoc = { slug: string; kind: string; title: string; body: string };
+export type KbHit = { slug: string; kind: string; title: string; snippet: string; rank: number; doc_date: string | null };
+export type KbDoc = { slug: string; kind: string; title: string; body: string; doc_date?: string | null };
 
 /** El usuario logueado. Las consultas filtran por él: un superadmin ve todo por RLS y acá solo queremos lo suyo. */
 async function me() {
@@ -77,7 +77,7 @@ export async function kbSearch(q: string, agent: AgentId | null, n = 6): Promise
 
 /** Un documento entero; si está partido, junta sus partes. */
 export async function kbRead(slug: string): Promise<KbDoc | null> {
-  const one = unwrap(await supabase.from('kb_docs').select('slug,kind,title,body').eq('slug', slug).maybeSingle()) as KbDoc | null;
+  const one = unwrap(await supabase.from('kb_docs').select('slug,kind,title,body,doc_date').eq('slug', slug).maybeSingle()) as KbDoc | null;
   if (one) return one;
   const parts = unwrap(await supabase.from('kb_docs').select('slug,kind,title,body').like('slug', `${slug.replace(/[\\%_]/g, (c) => `\\${c}`)}.p%`).order('slug')) as KbDoc[];
   if (!parts.length) return null;
@@ -177,7 +177,7 @@ export function parseKbFile(text: string): KbUpload[] {
   });
 }
 
-/** Sube el cerebro en tandas y borra los documentos que ya no están en el archivo. */
+/** Sube el cerebro en tandas y borra los documentos que ya no están en el archivo (las llamadas no se tocan). */
 export async function kbUpload(docs: KbUpload[], onProgress: (done: number) => void) {
   const BATCH = 40;
   for (let i = 0; i < docs.length; i += BATCH) {
@@ -187,13 +187,51 @@ export async function kbUpload(docs: KbUpload[], onProgress: (done: number) => v
   const keep = new Set(docs.map((d) => d.slug));
   const existing: { slug: string }[] = [];
   for (let from = 0; ; from += 1000) {
-    const page = (unwrap(await supabase.from('kb_docs').select('slug').order('slug').range(from, from + 999)) ?? []) as { slug: string }[];
+    const page = (unwrap(await supabase.from('kb_docs').select('slug').neq('kind', 'llamada').order('slug').range(from, from + 999)) ?? []) as { slug: string }[];
     existing.push(...page);
     if (page.length < 1000) break;
   }
   const stale = existing.map((e) => e.slug).filter((s) => !keep.has(s));
-  for (let i = 0; i < stale.length; i += 100) unwrap(await supabase.from('kb_docs').delete().in('slug', stale.slice(i, i + 100)));
+  for (let i = 0; i < stale.length; i += 100) unwrap(await supabase.from('kb_docs').delete().neq('kind', 'llamada').in('slug', stale.slice(i, i + 100)));
   return { uploaded: docs.length, removed: stale.length };
+}
+
+// ---------- Llamadas grupales (Fathom) en el cerebro ----------
+
+export type CallRow = { id: string; title: string | null; at: string | null; minutes: number | null; recorded_by: string | null; included: boolean | null; label: string; in_brain: boolean };
+export type CallSettings = { call_title_contains: string; last_calls_sync_at: string | null; last_calls_sync_count: number | null };
+
+/** Las llamadas de Fathom (solo el equipo las ve) con si están elegidas para el cerebro. */
+export async function adminListCalls(): Promise<CallRow[]> {
+  type F = { id: string; title: string | null; recording_start_time: string | null; duration_sec: number | null; recorded_by_name: string | null };
+  const calls = (unwrap(await supabase.from('fathom_calls').select('id,title,recording_start_time,duration_sec,recorded_by_name').order('recording_start_time', { ascending: false, nullsFirst: false }).limit(300)) ?? []) as F[];
+  const sources = (unwrap(await supabase.from('kb_call_sources').select('fathom_call_id,included,label')) ?? []) as { fathom_call_id: string; included: boolean; label: string }[];
+  const docs = (unwrap(await supabase.from('kb_docs').select('slug').eq('kind', 'llamada')) ?? []) as { slug: string }[];
+  const bySrc = new Map(sources.map((x) => [x.fathom_call_id, x]));
+  const inBrain = new Set(docs.map((d) => d.slug.slice(-8)));
+  return calls.map((c) => ({
+    id: c.id, title: c.title, at: c.recording_start_time, minutes: c.duration_sec == null ? null : Math.round(c.duration_sec / 60), recorded_by: c.recorded_by_name,
+    included: bySrc.get(c.id)?.included ?? null, label: bySrc.get(c.id)?.label ?? '', in_brain: inBrain.has(c.id.slice(0, 8)),
+  }));
+}
+
+export async function adminCallSettings(): Promise<CallSettings> {
+  return (unwrap(await supabase.from('kb_sync_settings').select('call_title_contains,last_calls_sync_at,last_calls_sync_count').eq('id', 1).maybeSingle()) ?? { call_title_contains: '', last_calls_sync_at: null, last_calls_sync_count: null }) as CallSettings;
+}
+
+/** included null = vuelve a la regla del título. */
+export async function adminSetCall(id: string, included: boolean | null, label = '') {
+  if (included === null) unwrap(await supabase.from('kb_call_sources').delete().eq('fathom_call_id', id));
+  else unwrap(await supabase.from('kb_call_sources').upsert({ fathom_call_id: id, included, label: label.slice(0, 120), added_by: await me() }, { onConflict: 'fathom_call_id' }));
+}
+
+export async function adminSetCallRule(text: string) {
+  unwrap(await supabase.from('kb_sync_settings').update({ call_title_contains: text.trim().slice(0, 80) }).eq('id', 1));
+}
+
+/** Pasa ya las llamadas elegidas al cerebro (sola corre cada hora). */
+export async function adminSyncCalls(): Promise<number> {
+  return Number(unwrap(await supabase.rpc('kb_sync_calls')));
 }
 
 // ---------- Tracker ----------

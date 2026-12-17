@@ -1,6 +1,6 @@
 import { useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { useAsync } from '../lib/useAsync';
-import { adminApprove, adminListTests, adminRevoke, adminSetCost, kbStats, kbUpload, parseKbFile, type AdminTestRow } from '../testbuilder/api';
+import { adminApprove, adminCallSettings, adminListCalls, adminListTests, adminRevoke, adminSetCall, adminSetCallRule, adminSetCost, adminSyncCalls, kbStats, kbUpload, parseKbFile, type AdminTestRow, type CallRow } from '../testbuilder/api';
 import Markdown from '../testbuilder/Markdown';
 import { Field, Modal, Pill, State } from './ui';
 import '../testbuilder/testbuilder.css';
@@ -38,6 +38,7 @@ export default function TestBuilderAdminPage() {
   return (
     <>
       <BrainLoader />
+      <CallsLoader />
       <div className="toolbar">
         <p className="muted">Los tests de los alumnos. Acá das el visto bueno de cada validación y cargás el costo por unidad cuando llega la cotización. {pendingGo > 0 && <strong>{pendingGo} esperan visto bueno.</strong>} {pendingCost > 0 && <strong>{pendingCost} esperan cotización.</strong>}</p>
       </div>
@@ -214,13 +215,94 @@ function BrainLoader() {
       <div>
         <strong>Cerebro de Genesis</strong>
         <p className="muted">
-          {error ? `No pude leer la base: ${error}` : data ? `${data.count} documentos${data.updated_at ? ` · actualizado el ${new Date(data.updated_at).toLocaleDateString('es-AR')}` : ''}. Es lo que leen Genesis AI y los agentes.` : 'Cargando…'}
+          {error ? `No pude leer la base: ${error}` : data ? `${data.count} documentos${data.updated_at ? ` · actualizado el ${new Date(data.updated_at).toLocaleDateString('es-AR')}` : ''}. Es lo que leen Genesis AI y los agentes. Con la sincronización del repo activada se actualiza solo; este botón es el respaldo.` : 'Cargando…'}
         </p>
         {state.busy && <p className="muted">Cargando {state.done} de {state.total}…</p>}
         {state.msg && <p className="muted" role="status">{state.msg}</p>}
       </div>
       <input ref={input} type="file" accept="application/json,.json" hidden onChange={pick} />
       <button type="button" className="btn btn--ghost btn--sm" onClick={() => input.current?.click()} disabled={state.busy}>{data?.count ? 'Actualizar el cerebro' : 'Cargar el cerebro'}</button>
+    </div>
+  );
+}
+
+/**
+ * Las llamadas grupales de Manu con los alumnos (Fathom) que entran al cerebro.
+ * Entran solas las que tienen cierto texto en el título, o las que el equipo marca una por una.
+ * Cada hora se pasan solas; el botón las pasa ya.
+ */
+function CallsLoader() {
+  const calls = useAsync(adminListCalls, []);
+  const settings = useAsync(adminCallSettings, []);
+  const [open, setOpen] = useState(false);
+  const [rule, setRule] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  const rows = calls.data ?? [];
+  const cfg = settings.data;
+  const ruleText = rule ?? cfg?.call_title_contains ?? '';
+  const matchesRule = (c: CallRow) => !!cfg?.call_title_contains.trim() && (c.title ?? '').toLowerCase().includes(cfg.call_title_contains.trim().toLowerCase());
+  const chosen = (c: CallRow) => c.included ?? matchesRule(c);
+  const inBrain = rows.filter((c) => c.in_brain).length;
+
+  const act = async (fn: () => Promise<unknown>, done?: string) => {
+    setBusy(true); setMsg('');
+    try { await fn(); if (done) setMsg(done); calls.reload(); settings.reload(); } catch (e) { setMsg(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); }
+  };
+  const sync = () => act(async () => { const n = await adminSyncCalls(); setMsg(`Listo: ${n} llamadas en el cerebro.`); });
+  const saveRule = (e: FormEvent) => { e.preventDefault(); act(() => adminSetCallRule(ruleText), 'Regla guardada. Tocá Pasar ahora o esperá a la próxima hora.').then(() => setRule(null)); };
+
+  return (
+    <div className="glass tba-brain tba-calls">
+      <div className="tba-calls__head">
+        <div>
+          <strong>Llamadas grupales en el cerebro</strong>
+          <p className="muted">
+            {calls.error || settings.error ? `No pude leer las llamadas: ${calls.error || settings.error}` : cfg
+              ? `${inBrain} llamadas en el cerebro${cfg.last_calls_sync_at ? ` · última pasada el ${new Date(cfg.last_calls_sync_at).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' })}` : ''}. Se pasan solas cada hora; los nombres de los alumnos quedan como "Alumno".`
+              : 'Cargando…'}
+          </p>
+          {msg && <p className="muted" role="status">{msg}</p>}
+        </div>
+        <div className="tba-calls__actions">
+          <button type="button" className="btn btn--ghost btn--sm" onClick={() => setOpen((o) => !o)}>{open ? 'Cerrar' : 'Elegir llamadas'}</button>
+          <button type="button" className="btn btn--ghost btn--sm" onClick={sync} disabled={busy}>Pasar ahora</button>
+        </div>
+      </div>
+      {open && (
+        <div className="tba-calls__body">
+          <form className="tba-calls__rule" onSubmit={saveRule}>
+            <Field label="Entran solas las llamadas cuyo título contiene">
+              <input value={ruleText} maxLength={80} placeholder="Ej.: Llamada grupal (vacío = ninguna sola)" onChange={(e) => setRule(e.target.value)} />
+            </Field>
+            <button type="submit" className="btn btn--ghost btn--sm" disabled={busy || rule === null}>Guardar regla</button>
+          </form>
+          <State loading={calls.loading} error={calls.error} empty={!rows.length} emptyState={{ title: 'No hay llamadas', text: 'Cuando Fathom grabe llamadas, aparecen acá.' }}>
+            <ul className="tba-calls__list">
+              {rows.map((c) => (
+                <li key={c.id} className={chosen(c) ? 'is-on' : ''}>
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={chosen(c)}
+                      disabled={busy}
+                      onChange={(e) => act(() => adminSetCall(c.id, e.target.checked === matchesRule(c) ? null : e.target.checked))}
+                    />
+                    <span>
+                      <span className="cell-main">{c.title || 'Sin título'}</span>
+                      <span className="cell-sub">
+                        {c.at ? new Date(c.at).toLocaleDateString('es-AR') : 'Sin fecha'}{c.minutes != null ? ` · ${c.minutes} min` : ''}{c.recorded_by ? ` · grabó ${c.recorded_by}` : ''}
+                        {c.included === null && matchesRule(c) ? ' · entra por la regla' : ''}{c.in_brain ? ' · en el cerebro' : ''}
+                      </span>
+                    </span>
+                  </label>
+                </li>
+              ))}
+            </ul>
+          </State>
+          <p className="muted tba-calls__note">Marcá solo las llamadas grupales con alumnos: las privadas o de negocio no entran. Los cambios llegan al cerebro con Pasar ahora o en la próxima hora.</p>
+        </div>
+      )}
     </div>
   );
 }

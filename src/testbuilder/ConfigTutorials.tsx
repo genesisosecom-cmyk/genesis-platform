@@ -42,10 +42,16 @@ export default function ConfigTutorials({ connections, onChange }: { connections
       } else if (t.verify === 'shopify') {
         const { data, error } = await supabase.functions.invoke('shopify', { body: { action: 'status' } });
         if (error) throw new Error('No se pudo consultar la conexión con Shopify.');
-        const d = data as { conectada?: boolean; tienda?: { dominio?: string } } | null;
+        const d = data as { conectada?: boolean; tienda?: { dominio?: string }; faltan_permisos_armado?: string[] } | null;
         const ok = Boolean(d?.conectada);
-        await mark(t, ok, ok ? { tienda: d?.tienda?.dominio ?? null } : {});
-        setMsg((m) => ({ ...m, [t.id]: ok ? 'Listo, tu tienda está conectada.' : 'Todavía no está conectada. Seguí los pasos en Mi tienda.' }));
+        const faltan = d?.faltan_permisos_armado ?? [];
+        await mark(t, ok, ok ? { tienda: d?.tienda?.dominio ?? null, faltan_permisos_armado: faltan } : {});
+        setMsg((m) => ({
+          ...m,
+          [t.id]: !ok ? 'Todavía no está conectada. Seguí los pasos en Mi tienda.'
+            : faltan.length ? `Tu tienda está conectada, pero para que el agente la arme le faltan estos permisos a la app: ${faltan.join(', ')}.`
+            : 'Listo, tu tienda está conectada y lista para que el agente la arme.',
+        }));
       } else {
         await mark(t, !done(t));
       }

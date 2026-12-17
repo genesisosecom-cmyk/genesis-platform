@@ -1,0 +1,30 @@
+# Va en el repo Cerebro Génesis como .github/workflows/cerebro-al-campus.yml.
+# Cada vez que se sube algo a main, pasa el cerebro al campus (tabla kb_docs).
+# Las llamadas de Fathom no se tocan: esas las maneja la base sola.
+name: Cerebro al campus
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: cerebro-al-campus
+  cancel-in-progress: true
+
+jobs:
+  subir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Revisar qué se sube
+        run: node .github/scripts/cerebro-a-campus.mjs . --dry
+      - name: Subir al campus
+        env:
+          SUPABASE_URL: ${{ secrets.CAMPUS_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.CAMPUS_SUPABASE_SERVICE_ROLE_KEY }}
+        run: node .github/scripts/cerebro-a-campus.mjs . --push

@@ -109,6 +109,7 @@ export const TUTORIALS: Tutorial[] = [
     usedBy: 'Tienda y Analista',
     steps: [
       'Entrá a Mi tienda en el campus y seguí los pasos de conexión: creás una app en tu Shopify con los permisos que te indica y pegás las credenciales ahí.',
+      'Los permisos tienen que incluir los de armado (write_products, read_themes, write_themes, write_online_store_pages y write_legal_policies): con esos el agente de Tienda arma la tienda por vos, en una copia del tema y con los productos en borrador. Si ya la tenías conectada solo con lectura, agregalos en la versión de la app en el Dev Dashboard y publicá la versión.',
       'Volvé a esta pantalla y tocá Verificar.',
     ],
     verify: 'shopify',

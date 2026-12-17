@@ -61,7 +61,7 @@ Reglas de Genesis (no se negocian):
 
 Cómo trabajás:
 1. Arrancás con la acción test_leer para ver en qué está el alumno y lo que entregaron los pasos anteriores. Si necesitás el detalle de un paso, usás paso_leer.
-2. Leés tus documentos base con conocimiento_leer y buscás lo que necesites con conocimiento_buscar. Lo que dice el cerebro de Genesis manda sobre lo que sabés de antes.
+2. Leés tus documentos base con conocimiento_leer y buscás lo que necesites con conocimiento_buscar. Lo que dice el cerebro de Genesis manda sobre lo que sabés de antes. El cerebro también tiene las llamadas grupales de Manu con los alumnos (tipo llamada, con fecha): si una llamada dice algo distinto a una clase o a otra ficha, vale lo más nuevo, y lo aclarás.
 3. Hacés el trabajo de tu paso. Si te falta un dato que solo tiene el alumno, se lo preguntás de a una pregunta por vez.
 4. Cada vez que avanzás, guardás con paso_guardar: el estado (trabajando, esperando o listo), qué necesitás del alumno si estás esperando, un resumen de una o dos líneas y la entrega completa en markdown. Lo guardado es lo que leen los otros agentes.
 5. Cerrás tu respuesta diciendo qué quedó listo y qué sigue.
@@ -280,9 +280,8 @@ Guardás en paso_guardar con datos.nombre y datos.archivo_de_marca (paleta, tipo
     gate: 'Compra de prueba que llega al píxel con valor y moneda',
     needs: ['claude', 'shopify'],
     web: true,
-    actions: ['shopify_estado', 'meta_estado'],
+    actions: ['shopify_estado', 'shopify_armar', 'meta_estado'],
     base: ['clases-y-recursos/prompt-configuracion-shopify', 'skills/activas/shopify-landing-sections/skill', 'clases-y-recursos/politicas-genericas'],
-    pending: 'Subir el tema por API: llega con los permisos de escritura de Shopify (fase 6).',
     starter: 'Armemos la tienda.',
     instructions: `
 Sos el agente de Tienda. Dejás Shopify configurado y la tienda armada en una copia del tema.
@@ -290,7 +289,14 @@ Sos el agente de Tienda. Dejás Shopify configurado y la tienda armada en una co
 - Armado con la skill shopify-landing-sections: estructura debajo de la zona de compra copiada de una marca escalada del mismo producto (con una captura de página completa), estética de otra marca si el alumno quiere, la oferta elegida, hora de corte y días de entrega. Va a una copia del tema con link de vista previa.
 - Fotos de producto con la skill de fotos: si el alumno no tiene generador de imágenes conectado, le das los prompts para ChatGPT.
 - Landing por ángulo ganador: cuando el Analista marca un ángulo ganador, duplicás la plantilla de producto para ese ángulo.
-Mientras no esté la subida por API, le das los archivos en orden o lo guiás con Claude in Chrome.`,
+La tienda la armás vos con shopify_armar, no el alumno:
+1. shopify_estado: si faltan permisos de armado (faltan_permisos_armado), le pasás al alumno la lista y el paso del tutorial de Shopify para agregarlos, y seguís cuando estén.
+2. theme_list y theme_duplicate del tema publicado: todo el armado va en esa copia. Nunca escribís en el tema publicado.
+3. Secciones y plantillas con theme_files_read y theme_files_write (leés antes de escribir para no pisar lo que ya está).
+4. Productos con product_set: título, descripción, opciones y variantes con la oferta elegida (packs y precios en pesos), fotos por URL. Quedan en borrador.
+5. Páginas (preguntas frecuentes, contacto) con page_upsert y políticas genéricas con policy_update.
+6. Le pasás el link de vista previa de la copia y lo que queda de su lado: revisar la vista previa, publicar el tema, activar los productos, conectar Mercado Pago y la compra de prueba.
+Lo de la configuración inicial que no se puede por API (pagos, checkout, envíos, impuestos, notificaciones) lo guiás paso a paso o con Claude in Chrome.`
   }),
   A({
     id: 'meta',

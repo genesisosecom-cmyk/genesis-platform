@@ -18,7 +18,12 @@
 //   { action: 'connect', shop, client_id, client_secret }  → conecta la tienda del que llama
 //   { action: 'disconnect', user_id? }                     → borra la conexión y lo guardado
 //   { action: 'dashboard', user_id?, refresh? }            → datos; puede volver { pending: true }
-// user_id (ver la tienda de otro) solo para superadmin.
+//   { action: 'build', op, input, user_id? }               → arma la tienda (ver BUILD_OPS)
+// user_id (ver o armar la tienda de otro) solo para superadmin.
+//
+// Armado: el agente de Tienda arma la tienda del alumno con permisos de escritura. Nunca toca lo
+// que ve el público: el tema se trabaja en una copia sin publicar, los productos se crean en
+// borrador y publicar el tema, activar productos y sacar la contraseña quedan para el alumno.
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2.45.4';
 import { addDays, dayIn, summarize, WINDOW_DAYS, type Dashboard } from './summary.ts';
 
@@ -29,6 +34,9 @@ const POLL_MAX_MS = 20000;
 const OP_STALE_MINUTES = 15;
 const LOW_STOCK = 5;
 export const REQUIRED_SCOPES = ['read_orders', 'read_products'];
+/** Para que el sistema arme la tienda. No se piden al conectar: sin ellos el dashboard sigue andando. */
+export const BUILD_SCOPES = ['write_products', 'read_themes', 'write_themes', 'write_online_store_pages', 'write_legal_policies'];
+const MAX_BUILD_BYTES = 1_500_000;
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -209,6 +217,7 @@ function publicConn(c: Conn | null) {
   const missing = REQUIRED_SCOPES.filter((s) => !c.scopes.includes(s));
   return {
     conectada: true,
+    faltan_permisos_armado: BUILD_SCOPES.filter((s) => !c.scopes.includes(s)),
     tienda: { dominio: c.shop_domain, nombre: c.shop_name, moneda: c.currency, zona: c.timezone },
     estado: c.status,
     error: c.last_error,
@@ -409,6 +418,123 @@ async function dashboard(db: SupabaseClient, c: Conn, refresh: boolean): Promise
   });
 }
 
+// ---------- Armado de la tienda ----------
+
+type Obj = Record<string, unknown>;
+const isObj = (v: unknown): v is Obj => !!v && typeof v === 'object' && !Array.isArray(v);
+const gid = (kind: string, v: unknown) => {
+  const t = String(v ?? '').trim();
+  if (new RegExp(`^gid://shopify/${kind}/\\d+$`).test(t)) return t;
+  if (/^\d+$/.test(t)) return `gid://shopify/${kind}/${t}`;
+  throw new ShopifyError(`Falta un ${kind} válido.`);
+};
+const userErrors = (r: { userErrors?: { field?: string[]; message: string }[] } | null | undefined) => {
+  const e = r?.userErrors ?? [];
+  if (e.length) throw new ShopifyError(`Shopify no lo aceptó: ${e.map((x) => (x.field?.length ? `${x.field.join('.')}: ` : '') + x.message).join(' · ')}`);
+};
+const POLICY_TYPES = ['REFUND_POLICY', 'PRIVACY_POLICY', 'TERMS_OF_SERVICE', 'SHIPPING_POLICY', 'CONTACT_INFORMATION'];
+// Solo archivos de tema de texto, dentro de las carpetas de un tema.
+const THEME_FILE = /^(sections|snippets|templates|templates\/customers|layout|config|locales|assets|blocks)\/[A-Za-z0-9._-]{1,120}$/;
+
+/** Un tema que se puede tocar: nunca el publicado. */
+async function editableTheme(shop: string, token: string, id: string) {
+  const r = await gql<{ theme: { id: string; name: string; role: string } | null }>(shop, token, `query($id: ID!) { theme(id: $id) { id name role } }`, { id });
+  if (!r.theme) throw new ShopifyError('No encontré ese tema en la tienda.');
+  if (r.theme.role === 'MAIN') throw new ShopifyError('Ese es el tema publicado: el armado se hace en una copia. Duplicalo primero con theme_duplicate.');
+  return r.theme;
+}
+const preview = (shop: string, themeId: string) => `https://${shop}/?preview_theme_id=${themeId.split('/').pop()}`;
+
+const BUILD_OPS: Record<string, (shop: string, token: string, input: Obj) => Promise<unknown>> = {
+  async theme_list(shop, token) {
+    const r = await gql<{ themes: { nodes: { id: string; name: string; role: string; updatedAt: string }[] } }>(shop, token, `{ themes(first: 20) { nodes { id name role updatedAt } } }`);
+    return { temas: r.themes.nodes.map((t) => ({ ...t, publicado: t.role === 'MAIN', vista_previa: preview(shop, t.id) })) };
+  },
+  async theme_duplicate(shop, token, input) {
+    const id = gid('OnlineStoreTheme', input.theme_id);
+    const name = String(input.name ?? '').trim().slice(0, 50) || 'Genesis – copia de trabajo';
+    const r = await gql<{ themeDuplicate: { newTheme: { id: string; name: string; role: string } | null; userErrors: { field?: string[]; message: string }[] } }>(
+      shop, token, `mutation($id: ID!, $name: String) { themeDuplicate(id: $id, name: $name) { newTheme { id name role } userErrors { field message } } }`, { id, name });
+    userErrors(r.themeDuplicate);
+    const t = r.themeDuplicate.newTheme!;
+    return { tema: t, vista_previa: preview(shop, t.id) };
+  },
+  async theme_files_read(shop, token, input) {
+    const id = gid('OnlineStoreTheme', input.theme_id);
+    const names = (Array.isArray(input.files) ? input.files : []).map(String).filter((f) => THEME_FILE.test(f)).slice(0, 10);
+    if (!names.length) throw new ShopifyError('Pasá files con rutas de tema, por ejemplo templates/product.json.');
+    const r = await gql<{ theme: { files: { nodes: { filename: string; body: { content?: string } }[] } } | null }>(shop, token,
+      `query($id: ID!, $f: [String!]) { theme(id: $id) { files(filenames: $f, first: 10) { nodes { filename body { ... on OnlineStoreThemeFileBodyText { content } } } } } }`, { id, f: names });
+    if (!r.theme) throw new ShopifyError('No encontré ese tema en la tienda.');
+    return { archivos: r.theme.files.nodes.map((f) => ({ archivo: f.filename, contenido: f.body?.content ?? null })) };
+  },
+  async theme_files_write(shop, token, input) {
+    const theme = await editableTheme(shop, token, gid('OnlineStoreTheme', input.theme_id));
+    const files = (Array.isArray(input.files) ? input.files : []).slice(0, 20).map((f) => {
+      if (!isObj(f) || !THEME_FILE.test(String(f.filename)) || typeof f.content !== 'string') throw new ShopifyError('Cada archivo lleva filename (ruta del tema) y content (texto).');
+      return { filename: String(f.filename), body: { type: 'TEXT', value: f.content } };
+    });
+    if (!files.length) throw new ShopifyError('No hay archivos para subir.');
+    const r = await gql<{ themeFilesUpsert: { upsertedThemeFiles: { filename: string }[] | null; userErrors: { field?: string[]; message: string }[] } }>(shop, token,
+      `mutation($id: ID!, $files: [OnlineStoreThemeFilesUpsertFileInput!]!) { themeFilesUpsert(themeId: $id, files: $files) { upsertedThemeFiles { filename } userErrors { field message } } }`, { id: theme.id, files });
+    userErrors(r.themeFilesUpsert);
+    return { tema: theme.name, subidos: (r.themeFilesUpsert.upsertedThemeFiles ?? []).map((f) => f.filename), vista_previa: preview(shop, theme.id) };
+  },
+  async product_set(shop, token, input) {
+    const product = isObj(input.product) ? { ...input.product } : null;
+    if (!product || typeof product.title !== 'string') throw new ShopifyError('Falta product con al menos title.');
+    // Lo nuevo queda en borrador; activarlo lo decide el alumno. En una edición no se toca el estado.
+    delete product.status;
+    if (product.id) product.id = gid('Product', product.id);
+    else product.status = 'DRAFT';
+    const r = await gql<{ productSet: { product: { id: string; title: string; status: string; handle: string } | null; userErrors: { field?: string[]; message: string }[] } }>(shop, token,
+      `mutation($input: ProductSetInput!) { productSet(synchronous: true, input: $input) { product { id title status handle } userErrors { field message } } }`, { input: product });
+    userErrors(r.productSet);
+    return { producto: r.productSet.product };
+  },
+  async page_upsert(shop, token, input) {
+    const page: Obj = {};
+    if (typeof input.title === 'string') page.title = input.title.slice(0, 255);
+    if (typeof input.body === 'string') page.body = input.body;
+    if (typeof input.handle === 'string') page.handle = input.handle.slice(0, 255);
+    if (input.id) {
+      const r = await gql<{ pageUpdate: { page: { id: string; title: string; handle: string } | null; userErrors: { field?: string[]; message: string }[] } }>(shop, token,
+        `mutation($id: ID!, $page: PageUpdateInput!) { pageUpdate(id: $id, page: $page) { page { id title handle } userErrors { field message } } }`, { id: gid('Page', input.id), page });
+      userErrors(r.pageUpdate);
+      return { pagina: r.pageUpdate.page };
+    }
+    if (!page.title) throw new ShopifyError('Una página nueva lleva title.');
+    const r = await gql<{ pageCreate: { page: { id: string; title: string; handle: string } | null; userErrors: { field?: string[]; message: string }[] } }>(shop, token,
+      `mutation($page: PageCreateInput!) { pageCreate(page: $page) { page { id title handle } userErrors { field message } } }`, { page: { ...page, isPublished: true } });
+    userErrors(r.pageCreate);
+    return { pagina: r.pageCreate.page };
+  },
+  async policy_update(shop, token, input) {
+    const type = String(input.type ?? '');
+    if (!POLICY_TYPES.includes(type) || typeof input.body !== 'string') throw new ShopifyError(`Pasá type (${POLICY_TYPES.join(', ')}) y body.`);
+    const r = await gql<{ shopPolicyUpdate: { shopPolicy: { type: string; url: string } | null; userErrors: { field?: string[]; message: string }[] } }>(shop, token,
+      `mutation($p: ShopPolicyInput!) { shopPolicyUpdate(shopPolicy: $p) { shopPolicy { type url } userErrors { field message } } }`, { p: { type, body: input.body } });
+    userErrors(r.shopPolicyUpdate);
+    return { politica: r.shopPolicyUpdate.shopPolicy };
+  },
+};
+
+async function build(db: SupabaseClient, c: Conn, op: unknown, input: unknown) {
+  const run = BUILD_OPS[String(op)];
+  if (!run) throw new ShopifyError(`Operación desconocida. Las que hay: ${Object.keys(BUILD_OPS).join(', ')}.`);
+  if (!isObj(input ?? {})) throw new ShopifyError('input tiene que ser un objeto.');
+  if (JSON.stringify(input ?? {}).length > MAX_BUILD_BYTES) throw new ShopifyError('Es demasiado para una sola vez: mandalo en partes.');
+  // Si faltan permisos con un token guardado, se pide uno nuevo: trae los permisos que el alumno haya agregado.
+  if (BUILD_SCOPES.some((s) => !c.scopes.includes(s))) { c.access_token_enc = null; c.token_expires_at = null; }
+  return withToken(db, c, async (token) => {
+    const missing = BUILD_SCOPES.filter((s) => !c.scopes.includes(s));
+    if (missing.length) {
+      throw new ShopifyError(`Para armar la tienda, la app de Shopify necesita estos permisos: ${missing.join(', ')}. Agregalos en la versión de la app en el Dev Dashboard, publicá la versión y probá de nuevo.`);
+    }
+    return run(c.shop_domain, token, (input ?? {}) as Obj);
+  });
+}
+
 // ---------- Handler ----------
 
 Deno.serve(async (req) => {
@@ -454,6 +580,12 @@ Deno.serve(async (req) => {
         const fresh = await loadConn(db, userId);
         if (r.pending) return json({ ok: true, ...publicConn(fresh), pending: true, dashboard: c.dashboard, actualizado: c.dashboard_at });
         return json({ ok: true, ...publicConn(fresh), pending: false, dashboard: r.dashboard, actualizado: r.at });
+      }
+      case 'build': {
+        const c = await loadConn(db, userId);
+        if (!c) return json({ ok: false, error: 'Primero conectá la tienda en Mi tienda.', conectada: false });
+        const result = await build(db, c, body.op, body.input);
+        return json({ ok: true, op: body.op, ...(result as Obj) });
       }
       default:
         return json({ error: 'Acción desconocida' }, 400);
