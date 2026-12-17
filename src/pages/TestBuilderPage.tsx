@@ -101,7 +101,7 @@ export default function TestBuilderPage() {
     <form className="tb2__new card" onSubmit={create}>
       <input className="field" value={form.name} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} placeholder="Nombre del test (por ejemplo, Test de enero)" aria-label="Nombre del test" maxLength={80} required />
       <input className="field" value={form.product} onChange={(e) => setForm((f) => ({ ...f, product: e.target.value }))} placeholder="Producto o nicho, si ya lo tenés (opcional)" aria-label="Producto o nicho" maxLength={160} />
-      <button type="submit" className="btn btn--primary" disabled={creating || !form.name.trim()}>{creating ? 'Creando…' : 'Crear test'}</button>
+      <button type="submit" className="btn btn--primary" disabled={creating || !form.name.trim() || chatBusy}>{creating ? 'Creando…' : 'Crear test'}</button>
     </form>
   );
 

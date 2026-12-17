@@ -153,6 +153,11 @@ export async function run({ requestId, request, env, workspace, send }) {
         });
       }
     }
+    // El iterador terminó sin resultado (por ejemplo, un cancelado que corta limpio): igual se avisa que terminó.
+    if (!finished) {
+      finished = true;
+      send({ requestId, type: 'done', ok: false, reason: abort.signal.aborted ? 'cancelado' : 'sin_resultado', sessionId });
+    }
   } catch (err) {
     // Después de un resultado con error el SDK también corta el iterador: ya avisamos.
     if (finished) return;

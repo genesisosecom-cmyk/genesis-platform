@@ -116,22 +116,25 @@ export async function syncMetaToTracker(test: TbTest, days = 30) {
   const startOf = (a: (typeof adsets)[number]) => (a.start_time ?? a.created_time ?? '').slice(0, 10);
   const startMs = (a: (typeof adsets)[number]) => Date.parse(a.start_time ?? a.created_time ?? '') || 0;
   const chosen = new Map<string, (typeof adsets)[number]>();
+  const near = (a: (typeof adsets)[number], day: string | null | undefined) => Boolean(day) && Math.abs(startMs(a) - Date.parse(`${day}T12:00:00Z`)) <= 1.5 * DAY;
   for (const a of adsets) {
     const code = parseName(a.name).set;
     if (!code) continue;
     const known = knownSets.get(code);
-    if (known) {
-      if (known.meta_adset_id ? known.meta_adset_id !== a.id : known.launched_on ? startOf(a) !== known.launched_on : false) continue;
+    if (known?.meta_adset_id) {
+      if (known.meta_adset_id !== a.id) continue;
     } else {
-      // Margen de un día por la diferencia de zona horaria entre la base y la cuenta de Meta.
+      // Sin id todavía: entra lo que arrancó desde que se creó el test (un día de margen por la zona horaria).
       if (!createdMs || startMs(a) < createdMs - DAY) continue;
-      if (!rows.some((r) => r.adset_id === a.id) && a.effective_status !== 'ACTIVE') continue;
+      if (!known && !rows.some((r) => r.adset_id === a.id) && a.effective_status !== 'ACTIVE') continue;
     }
-    // Si quedan dos con el mismo código, gana el prendido y después el más nuevo.
+    // Si quedan dos con el mismo código, gana el que coincide con la fecha anotada, después el prendido y después el más nuevo.
     const prev = chosen.get(code);
     const better = !prev
-      || (a.effective_status === 'ACTIVE' && prev.effective_status !== 'ACTIVE')
-      || (a.effective_status === prev.effective_status && startMs(a) > startMs(prev));
+      || (near(a, known?.launched_on) && !near(prev, known?.launched_on))
+      || (near(a, known?.launched_on) === near(prev, known?.launched_on)
+        && ((a.effective_status === 'ACTIVE' && prev.effective_status !== 'ACTIVE')
+          || (a.effective_status === prev.effective_status && startMs(a) > startMs(prev))));
     if (better) chosen.set(code, a);
   }
   for (const [code, s] of chosen) {

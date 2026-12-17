@@ -94,7 +94,7 @@ export function useAgentChat(agent: AgentId, test: TbTest | null, opts: { onStep
     setBusy(true);
     setActivity('Pensando');
     const threadTest = agent === 'genesis' ? null : testId;
-    const key = sessionKey(await currentUserId(), agent, threadTest);
+    const key = sessionKey(await currentUserId().catch(() => 'anon'), agent, threadTest);
     const userMsg = await addMessage(threadTest, agent, 'user', prompt).catch(() => null);
     setLines((l) => [...l, { id: userMsg?.id ?? `u${Date.now()}`, role: 'user', content: prompt }, { id: 'live', role: 'assistant', content: '', streaming: true }]);
 

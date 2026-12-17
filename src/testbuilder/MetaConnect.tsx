@@ -34,11 +34,17 @@ export default function MetaConnect({ onVerified }: { onVerified: (detail: Recor
     setMsg(`Token guardado. Meta lo reconoce como ${next.user?.name ?? 'tu usuario del sistema'}.`);
   });
   const pick = (id: string) => run(async () => {
-    await m.get(id, { fields: 'name' }); // comprueba que el token sigue sirviendo para esa cuenta
+    // Comprueba que el token sigue sirviendo para esa cuenta y toma de ahí el nombre y la moneda.
+    let acc: { name?: string; currency?: string };
+    try {
+      acc = (await m.get(id, { fields: 'name,currency' })) as { name?: string; currency?: string };
+    } catch (e) {
+      await onVerified(null);
+      throw e;
+    }
     const next = await m.setAdAccount(id);
     setSt(next);
-    const acc = accounts?.find((a) => a.id === id);
-    await onVerified({ cuenta: id, cuenta_nombre: acc?.name ?? null, moneda: acc?.currency ?? null, usuario: next.user?.name ?? null });
+    await onVerified({ cuenta: id, cuenta_nombre: acc.name ?? null, moneda: acc.currency ?? null, usuario: next.user?.name ?? null });
     setMsg('Listo: Meta conectado con esa cuenta publicitaria.');
   });
   const clear = () => run(async () => {
