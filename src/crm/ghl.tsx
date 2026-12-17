@@ -158,41 +158,121 @@ export function useNow(ms = 30_000) {
   return now;
 }
 
-/** Los checks de la rutina de una cita. `compact`: solo la etiqueta corta (para la tabla). */
-export function RoutineChecks({ a, now, busy, canEdit, onToggle, compact }: {
+const fmtShort = new Intl.DateTimeFormat('es-AR', { weekday: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+const fmtAt = (ms: number) => fmtShort.format(new Date(ms));
+
+/** Una línea de estado para la etapa. */
+export function stateText(s: RoutineStep, now = Date.now()) {
+  switch (s.state) {
+    case 'hecho': return `Hecho${s.at ? ` ${fmtAt(Date.parse(s.at))}` : ''}${s.by ? ` · ${s.by}` : ''}`;
+    case 'vencida': return `Atrasada · venció ${relTime(s.due, now)}`;
+    case 'ya': return 'Hacer ya · agendó después del límite';
+    case 'ahora': return `Vence ${relTime(s.due, now)} · ${fmtAt(s.due)}`;
+    default: return `Desde ${fmtAt(s.due - (s.def.opens - s.def.before))} · hasta ${fmtAt(s.due)}`;
+  }
+}
+
+/** Peor estado de la cita (para el color del calendario): atrasada > hacer ya > para hacer > al día. */
+export function routineTone(steps: RoutineStep[]): 'vencida' | 'ya' | 'ahora' | 'ok' | null {
+  if (!steps.length) return null;
+  if (steps.some((s) => s.state === 'vencida')) return 'vencida';
+  if (steps.some((s) => s.state === 'ya')) return 'ya';
+  if (steps.some((s) => s.state === 'ahora')) return 'ahora';
+  return 'ok';
+}
+
+interface RoutineProps {
   a: GhlAppointment;
   now: number;
   busy?: string | null;
   canEdit: boolean;
   onToggle: (a: GhlAppointment, s: Step) => void;
-  compact?: boolean;
-}) {
+}
+
+/** Tira de 7 puntos, uno por etapa: el color dice el estado; clic marca o desmarca. */
+export function RoutineTrack({ a, now, busy, canEdit, onToggle }: RoutineProps) {
   const steps = routine(a, now);
-  if (!steps.length) return <span className="muted">—</span>;
+  if (!steps.length) return null;
+  const done = steps.filter((s) => s.state === 'hecho').length;
   return (
-    <div className={`routine${compact ? ' routine--compact' : ''}`}>
+    <div className="rtrack">
       {steps.map((s) => (
-        <label key={s.def.key} className={`routine__step is-${s.state}`} title={stepTitle(s, now)}>
-          <input type="checkbox" checked={s.state === 'hecho'} disabled={!canEdit || busy === `${a.id}:${s.def.key}`} onChange={() => onToggle(a, s.def.key)} aria-label={s.def.long} />
-          <span className="routine__label">{compact ? s.def.label : s.def.long}</span>
-          {!compact && s.state !== 'hecho' && s.state !== 'espera' && (
-            <span className="routine__when">{s.state === 'ya' ? 'Hacer ya' : s.state === 'vencida' ? `Atrasada · ${relTime(s.due, now)}` : `Límite ${relTime(s.due, now)}`}</span>
-          )}
-          {!compact && s.state === 'espera' && <span className="routine__when">Desde {fmtDateTime(new Date(s.due - (s.def.opens - s.def.before)).toISOString())}</span>}
-          {!compact && s.state === 'hecho' && s.by && <span className="routine__when">{s.by}</span>}
-        </label>
+        <button
+          key={s.def.key}
+          type="button"
+          className={`rtrack__dot is-${s.state}`}
+          title={`${s.def.long} · ${stateText(s, now)}${canEdit ? ` · clic para ${s.state === 'hecho' ? 'desmarcar' : 'marcar'}` : ''}`}
+          aria-label={s.def.long}
+          aria-pressed={s.state === 'hecho'}
+          disabled={!canEdit || busy === `${a.id}:${s.def.key}`}
+          onClick={() => onToggle(a, s.def.key)}
+        >
+          {s.state === 'hecho' ? '✓' : ''}
+        </button>
       ))}
+      <span className="rtrack__count">{done}/{steps.length}</span>
     </div>
   );
 }
 
-/** Aviso de lo próximo para hacer en la cita. */
-export function NextStepPill({ a, now }: { a: GhlAppointment; now: number }) {
-  const n = nextStep(routine(a, now));
-  if (!n) return null;
-  const tone = n.state === 'vencida' ? 'bad' : n.state === 'ya' ? 'warn' : 'accent';
-  const txt = n.state === 'vencida' ? `Atrasada: ${n.def.long}` : n.state === 'ya' ? `Hacer ya: ${n.def.long}` : `${n.def.long} · límite ${relTime(n.due, now)}`;
-  return <span title={stepTitle(n, now)}><Pill tone={tone}>{txt}</Pill></span>;
+/** Lo próximo para hacer en la cita, con botón para marcarlo. */
+export function NextAction({ a, now, busy, canEdit, onToggle }: RoutineProps) {
+  const steps = routine(a, now);
+  if (!steps.length) return null;
+  const n = nextStep(steps);
+  if (!n) {
+    const wait = steps.find((s) => s.state === 'espera');
+    return (
+      <div className="rnext is-ok">
+        <span className="rnext__txt">{wait ? <>Al día · próximo: <b>{wait.def.long}</b></> : <b>Rutina completa</b>}</span>
+        {wait && <span className="rnext__when">desde {fmtAt(wait.due - (wait.def.opens - wait.def.before))}</span>}
+      </div>
+    );
+  }
+  const pending = steps.filter((s) => s.state === 'vencida' || s.state === 'ya' || s.state === 'ahora').length;
+  const head = n.state === 'vencida' ? 'Atrasada' : n.state === 'ya' ? 'Hacer ya' : 'Para hacer';
+  return (
+    <div className={`rnext is-${n.state}`}>
+      <span className="rnext__txt"><span className="rnext__tag">{head}</span> <b>{n.def.long}</b>{pending > 1 ? <span className="rnext__more"> +{pending - 1}</span> : null}</span>
+      <span className="rnext__when">{n.state === 'vencida' ? `venció ${relTime(n.due, now)}` : n.state === 'ya' ? 'agendó tarde' : `vence ${relTime(n.due, now)}`}</span>
+      {canEdit && (
+        <button type="button" className="rnext__btn" disabled={busy === `${a.id}:${n.def.key}`} onClick={() => onToggle(a, n.def.key)}>✓ Hecho</button>
+      )}
+    </div>
+  );
+}
+
+const GROUPS: { title: string; keys: Step[] }[] = [
+  { title: 'Hasta 24 h antes', keys: ['grupo', 'vsl', 'confirmado'] },
+  { title: 'El día de la llamada', keys: ['dia', 'seg2', 'seg1', 'listo'] },
+];
+const HINT: Record<Step, string> = {
+  grupo: '24 h antes', vsl: '24 h antes', confirmado: '24 h antes',
+  dia: '4 h antes', seg2: '2 h antes', seg1: '1 h antes', listo: '20 min antes',
+};
+
+/** La rutina completa de una cita: cada etapa con su hora límite, agrupadas por día. */
+export function RoutineChecks({ a, now, busy, canEdit, onToggle }: RoutineProps) {
+  const steps = routine(a, now);
+  if (!steps.length) return <p className="muted">Sin rutina: la cita está cancelada o no tiene horario.</p>;
+  return (
+    <div className="rlist">
+      {GROUPS.map((g) => (
+        <section key={g.title} className="rlist__group">
+          <h4 className="rlist__title">{g.title}</h4>
+          {steps.filter((s) => g.keys.includes(s.def.key)).map((s) => (
+            <label key={s.def.key} className={`rstep is-${s.state}`}>
+              <input type="checkbox" className="rstep__box" checked={s.state === 'hecho'} disabled={!canEdit || busy === `${a.id}:${s.def.key}`} onChange={() => onToggle(a, s.def.key)} />
+              <span className="rstep__body">
+                <span className="rstep__label">{s.def.long}<span className="rstep__hint"> · {HINT[s.def.key]}</span></span>
+                <span className="rstep__state">{stateText(s, now)}</span>
+              </span>
+            </label>
+          ))}
+        </section>
+      ))}
+    </div>
+  );
 }
 
 export const markStep = async (id: string, step: Step, done: boolean) =>

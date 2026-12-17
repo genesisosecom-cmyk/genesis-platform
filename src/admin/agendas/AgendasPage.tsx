@@ -8,7 +8,7 @@ import { fetchSalesReps } from '../../crm/api';
 import { StatusPill, WhatsAppButton } from '../../crm/components';
 import { SegmentBadge } from '../../crm/segment';
 import { AgendasCalendar, AppointmentDetail, type CalCloser } from './AgendasCalendar';
-import { AppointmentStatus, callOutcome, countStates, fetchAllAppointments, fetchLeadRowsFor, isCancelled, markStep, moveAppointment, MovedPill, NextStepPill, routine, RoutineChecks, setAppointmentCloser, STEPS, stepAt, useNow, type GhlAppointment, type Step } from '../../crm/ghl';
+import { AppointmentStatus, callOutcome, countStates, fetchAllAppointments, fetchLeadRowsFor, isCancelled, markStep, moveAppointment, MovedPill, NextAction, routine, RoutineTrack, setAppointmentCloser, STEPS, stepAt, useNow, type GhlAppointment, type Step } from '../../crm/ghl';
 
 async function load() {
   const [appts, reps] = await Promise.all([fetchAllAppointments(), fetchSalesReps()]);
@@ -275,8 +275,11 @@ export default function AgendasPage() {
                       </td>
                       <td>{r ? <StatusPill status={r.post_class_status} /> : <span className="muted">—</span>}</td>
                       <td className="agendas-table__routine">
-                        <NextStepPill a={a} now={now} />
-                        <RoutineChecks a={a} now={now} busy={busy} canEdit onToggle={toggle} compact />
+                        <NextAction a={a} now={now} busy={busy} canEdit onToggle={toggle} />
+                        <div className="agendas-routine__foot">
+                          <RoutineTrack a={a} now={now} busy={busy} canEdit onToggle={toggle} />
+                          <button type="button" className="link link--btn agendas-routine__open" onClick={() => setOpenId(a.id)}>Ver rutina</button>
+                        </div>
                       </td>
                     </tr>
                   );
@@ -284,7 +287,7 @@ export default function AgendasPage() {
               </tbody>
             </table>
           </div>
-          <p className="muted" style={{ marginTop: 10 }}>Rutina de cada llamada: grupo, VSL y confirmación hasta 24 h antes; confirmación del día 4 h antes; seguimientos 2 h y 1 h antes; listo 20 min antes. Pasá el mouse por un check para ver la hora límite o quién lo marcó. Cada cambio queda en el historial del lead.</p>
+          <p className="muted" style={{ marginTop: 10 }}>Rutina de cada llamada: grupo, VSL y confirmación hasta 24 h antes; confirmación del día 4 h antes; seguimientos 2 h y 1 h antes; listo 20 min antes. Cada punto es una etapa (verde hecha, azul para hacer, amarillo hacer ya, rojo atrasada, gris todavía no): pasá el mouse para ver la hora límite y hacé clic para marcarla. Cada cambio queda en el historial del lead.</p>
         </State>}
 
         {openAppt && (

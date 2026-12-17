@@ -28,10 +28,18 @@ import { CALL_TIPS } from './tips';
 import { useLaunchPicker } from '../admin/leads/LeadsPage';
 import { FunnelSwitcher, useFunnels } from '../funnels/FunnelContext';
 import type { Launch } from '../lib/types';
-import { countStates, fetchCloserAppointments, markStep, NextStepPill, routine, RoutineChecks, useNow, type GhlAppointment, type Step } from './ghl';
+import { countStates, fetchCloserAppointments, markStep, NextAction, routine, RoutineChecks, RoutineTrack, useNow, type GhlAppointment, type Step } from './ghl';
 
 /** Las citas de GHL se muestran en la rutina hasta 3 horas después de empezar. */
 const ROUTINE_GRACE = 3 * 3_600_000;
+/** «en 3 h» / «empezó hace 20 min». */
+function relTimeShort(iso: string | null, now: number) {
+  if (!iso) return '';
+  const m = Math.round((Date.parse(iso) - now) / 60_000);
+  const abs = Math.abs(m);
+  const t = abs < 60 ? `${abs} min` : abs < 48 * 60 ? `${Math.round(abs / 60)} h` : `${Math.round(abs / 1440)} días`;
+  return m >= 0 ? `en ${t}` : `empezó hace ${t}`;
+}
 
 type Tab = 'rutina' | 'calendario' | 'seguimientos' | 'revisar' | 'resumen' | 'metricas';
 
@@ -234,14 +242,24 @@ function CloserRoutine({ appts, now, me, isAdmin, showCloser, reps, onOpenCall, 
           {sorted.map((a) => (
             <li key={a.id} className="routine-card glass">
               <div className="routine-card__head">
-                <strong>{a.start_at ? fmtDateTime(a.start_at) : 'Sin fecha'}</strong>
-                <span className="routine-card__lead">{a.full_name || a.email || 'Sin nombre'}</span>
-                {showCloser && <span className="muted">{reps.find((r) => r.id === a.closer_id)?.name ?? ''}</span>}
-                <WhatsAppButton phone={a.phone?.replace(/\D/g, '') ?? null} small />
-                {a.sales_call_id && <button type="button" className="btn btn--ghost btn--sm" onClick={() => onOpenCall(a.sales_call_id!)}>Ver call</button>}
-                <NextStepPill a={a} now={now} />
+                <div className="routine-card__when">
+                  <strong>{a.start_at ? fmtDateTime(a.start_at) : 'Sin fecha'}</strong>
+                  <span className="muted">{relTimeShort(a.start_at, now)}</span>
+                </div>
+                <div className="routine-card__who">
+                  <span className="routine-card__lead">{a.full_name || a.email || 'Sin nombre'}</span>
+                  {showCloser && <span className="muted">{reps.find((r) => r.id === a.closer_id)?.name ?? ''}</span>}
+                </div>
+                <div className="routine-card__actions">
+                  <WhatsAppButton phone={a.phone?.replace(/\D/g, '') ?? null} small />
+                  {a.sales_call_id && <button type="button" className="btn btn--ghost btn--sm" onClick={() => onOpenCall(a.sales_call_id!)}>Ver call</button>}
+                </div>
               </div>
-              <RoutineChecks a={a} now={now} busy={busy} canEdit={isAdmin || a.closer_id === me} onToggle={toggle} />
+              <NextAction a={a} now={now} busy={busy} canEdit={isAdmin || a.closer_id === me} onToggle={toggle} />
+              <details className="routine-card__more">
+                <summary><RoutineTrack a={a} now={now} busy={busy} canEdit={isAdmin || a.closer_id === me} onToggle={toggle} /><span className="link">Ver todas las etapas</span></summary>
+                <RoutineChecks a={a} now={now} busy={busy} canEdit={isAdmin || a.closer_id === me} onToggle={toggle} />
+              </details>
             </li>
           ))}
         </ul>
