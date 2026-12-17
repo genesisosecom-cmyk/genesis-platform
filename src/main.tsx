@@ -1,3 +1,4 @@
+// Entrada del CAMPUS (alumnos). La del admin es src/admin-main.tsx.
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
@@ -5,7 +6,6 @@ import App from './App';
 import { AuthProvider } from './auth/AuthContext';
 import { ProgressProvider } from './progress/ProgressContext';
 import { ContentProvider } from './content/ContentContext';
-import { FunnelProvider } from './funnels/FunnelContext';
 import './styles.css';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
@@ -14,9 +14,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
       <AuthProvider>
         <ContentProvider>
           <ProgressProvider>
-            <FunnelProvider>
-              <App />
-            </FunnelProvider>
+            <App />
           </ProgressProvider>
         </ContentProvider>
       </AuthProvider>

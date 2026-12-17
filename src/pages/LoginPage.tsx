@@ -5,7 +5,7 @@ import { ArrowRight } from '../components/Icons';
 import { REQUEST_ACCESS_URL } from '../config';
 import { isSupabaseConfigured } from '../lib/supabase';
 
-export default function LoginPage() {
+export default function LoginPage({ title = 'Entrá al campus' }: { title?: string }) {
   const { session, loading: authLoading, login, sendPasswordReset } = useAuth();
   const location = useLocation();
   const [mode, setMode] = useState<'login' | 'reset'>('login');
@@ -54,7 +54,7 @@ export default function LoginPage() {
       <form className="login__card fade-in" onSubmit={onSubmit} noValidate>
         <span className="login__brand">Genesis</span>
         <header className="login__head">
-          <h1 className="login__title">{isLogin ? 'Entrá al campus' : 'Recuperá tu contraseña'}</h1>
+          <h1 className="login__title">{isLogin ? title : 'Recuperá tu contraseña'}</h1>
           <p className="login__sub">
             {isLogin ? 'Con el email y la contraseña que te pasó el equipo.' : 'Te mandamos un link para que elijas una nueva.'}
           </p>

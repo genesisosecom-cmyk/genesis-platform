@@ -3,9 +3,12 @@ import { flushSync } from 'react-dom';
 import { Link, NavLink, useLocation, useNavigate, useOutlet } from 'react-router-dom';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { useAuth } from '../auth/AuthContext';
+import { CAMPUS_URL } from '../config';
 import { LeadSoundToggle } from '../components/NewLeadSound';
 import { FunnelMenu, useFunnels } from '../funnels/FunnelContext';
 import type { Funnel } from '../lib/types';
+import { fetchClients } from './api';
+import { clientActivity, fetchActivityInputs, needsAttention } from './activity';
 import {
   Bars,
   Book,
@@ -31,10 +34,12 @@ import {
   Target,
   Team,
   Trend,
+  Trophy,
   User,
   UserCheck,
   Wallet,
   Wrench,
+  Chat,
 } from '../components/Icons';
 // Orden: primero el modo claro del CSS viejo (generado), después el estilo del panel, que manda.
 import './admin-light-legacy.css';
@@ -48,6 +53,8 @@ interface Item {
   end?: boolean;
   /** Tipos de funnel en los que se ve (con «Todos» se ve siempre). Sin esto, siempre. */
   kinds?: Funnel['kind'][];
+  /** Aviso con número al lado del ítem (por ahora, clientes inactivos en el campus). */
+  badge?: 'inactivos';
 }
 
 /** Secciones de la barra lateral, agrupadas como en el diseño. */
@@ -71,6 +78,8 @@ const GROUPS: { title: string; items: Item[] }[] = [
       { to: '/admin/asistencia', label: 'Asistencia', icon: UserCheck, kinds: ['webinar'] },
       // Banco de llamadas: grabaciones de Fathom.
       { to: '/admin/llamadas', label: 'Llamadas', icon: Play },
+      // Análisis con IA de las llamadas: objeciones, frases y desempeño de cada closer.
+      { to: '/admin/objeciones', label: 'Banco de objeciones', icon: Chat },
       // Métricas de landing, VSL, tests y ads: son del webinar.
       { to: '/admin/metricas', label: 'Métricas', icon: Bars, kinds: ['webinar'] },
       { to: '/admin/reportes-ventas', label: 'Reportes de ventas', icon: Chart },
@@ -83,6 +92,8 @@ const GROUPS: { title: string; items: Item[] }[] = [
     items: [
       // Registro de contenido del funnel (no confundir con el contenido del campus).
       { to: '/admin/piezas', label: 'Contenido', icon: Layers, kinds: ['evergreen', 'otro'] },
+      // Wins y casos de éxito de los clientes, con capturas para marketing.
+      { to: '/admin/testimonios', label: 'Wins y casos', icon: Trophy },
     ],
   },
   {
@@ -112,11 +123,27 @@ const GROUPS: { title: string; items: Item[] }[] = [
   {
     title: 'Finanzas',
     items: [
-      { to: '/admin/clientes', label: 'Clientes y pagos', icon: Wallet },
+      { to: '/admin/clientes', label: 'Clientes y pagos', icon: Wallet, badge: 'inactivos' },
       { to: '/admin/finanzas', label: 'Finanzas', icon: Coins },
     ],
   },
 ];
+
+/** Clientes activos que no entran al campus hace 10 días o más (o nunca entraron). Se refresca cada 10 min. */
+function useInactiveClients() {
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    let alive = true;
+    const run = () =>
+      Promise.all([fetchClients(), fetchActivityInputs()])
+        .then(([clients, byUser]) => { if (alive) setN(clients.filter((c) => needsAttention(c, clientActivity(c, byUser))).length); })
+        .catch(() => undefined);
+    run();
+    const t = window.setInterval(run, 10 * 60 * 1000);
+    return () => { alive = false; window.clearInterval(t); };
+  }, []);
+  return n;
+}
 
 const STORAGE_KEY = 'admin-rail-open';
 const THEME_KEY = 'admin-theme';
@@ -213,6 +240,7 @@ export default function AdminLayout() {
     setMenu(false);
   }, [pathname]);
 
+  const inactive = useInactiveClients();
   const initial = (profile?.full_name || profile?.email || '?').charAt(0).toUpperCase();
   const expanded = open || mobileOpen;
 
@@ -236,13 +264,16 @@ export default function AdminLayout() {
             <div key={g.title} className="rail__group">
               <span className="rail__group-title">{g.title}</span>
               {g.items.map((i) => (
-                <NavLink key={i.to} to={i.to} end={i.end} className="rail__item" title={expanded ? undefined : i.label}>
+                <NavLink key={i.to} to={i.badge === 'inactivos' && inactive ? `${i.to}?campus=atencion` : i.to} end={i.end} className="rail__item" title={expanded ? undefined : i.label}>
                   {({ isActive }) => (
                     <>
                       {/* Fondo de la sección activa: se desliza de un ítem al otro. */}
                       {isActive && <motion.span layoutId="rail-active" className="rail__active" transition={{ type: 'spring', stiffness: 520, damping: 40 }} />}
                       <i.icon width={18} height={18} />
                       <span className="rail__label">{i.label}</span>
+                      {i.badge === 'inactivos' && inactive > 0 && (
+                        <span className="rail__badge" title={`${inactive} cliente${inactive === 1 ? '' : 's'} sin entrar al campus hace 10 días o más`} aria-label={`${inactive} clientes inactivos`}>{inactive}</span>
+                      )}
                     </>
                   )}
                 </NavLink>
@@ -252,10 +283,12 @@ export default function AdminLayout() {
         </nav>
 
         <div className="rail__bottom">
-          <Link to="/" className="rail__item" title={expanded ? undefined : 'Ir al campus'}>
-            <Grid width={18} height={18} />
-            <span className="rail__label">Ir al campus</span>
-          </Link>
+          {CAMPUS_URL && (
+            <a href={CAMPUS_URL} className="rail__item" title={expanded ? undefined : 'Ir al campus'}>
+              <Grid width={18} height={18} />
+              <span className="rail__label">Ir al campus</span>
+            </a>
+          )}
           <div className="rail__me">
             <button type="button" className="rail__item rail__avatar-btn" onClick={() => setMenu((m) => !m)} aria-haspopup="menu" aria-expanded={menu} title={profile?.email}>
               <span className="rail__avatar">{initial}</span>

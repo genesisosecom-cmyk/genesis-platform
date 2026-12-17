@@ -242,6 +242,7 @@ body.admin-ui .kpi__value { font-size: 20px; line-height: 28px; }
 body.admin-ui .kpi__hint { font-size: 12px; line-height: 16px; }
 body.admin-ui .kpi--warn .kpi__value { color: var(--p-warning-text); }
 body.admin-ui .kpi--ok .kpi__value { color: var(--p-success-text); }
+body.admin-ui .kpi--bad .kpi__value { color: var(--p-critical-text); }
 body.admin-ui .kpis { gap: 12px; margin-bottom: 16px; }
 body.admin-ui .two-col { gap: 16px; margin-top: 16px; }
 body.admin-ui .two-col--top { margin-top: 0; }
@@ -420,6 +421,7 @@ body.admin-ui .badge {
 }
 body.admin-ui .pill--ok { color: var(--p-success-text); background: var(--p-success-surface); }
 body.admin-ui .pill--warn { color: var(--p-warning-text); background: var(--p-warning-surface); }
+body.admin-ui .pill--bad { color: var(--p-critical-text); background: var(--p-critical-surface); }
 body.admin-ui .pill--accent,
 body.admin-ui .badge { color: var(--p-accent-text); background: rgba(240, 100, 31, 0.16); }
 body.admin-ui .pill--muted,
@@ -746,3 +748,67 @@ body.admin-ui .gfunnel__steps li:nth-child(4) { animation-delay: 120ms; }
 body.admin-ui .gfunnel__steps li:nth-child(n + 5) { animation-delay: 160ms; }
 body.admin-ui .gfunnel__steps strong { font-size: 18px; line-height: 24px; font-weight: 650; font-variant-numeric: tabular-nums; }
 body.admin-ui .gfunnel__label { color: var(--p-text-2); }
+
+/* Aviso con número en la barra lateral (clientes inactivos en el campus). */
+body.admin-ui .rail__badge {
+  margin-left: auto;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  font-size: 11px;
+  line-height: 18px;
+  font-weight: 600;
+  text-align: center;
+  color: var(--p-critical-text);
+  background: var(--p-critical-surface);
+}
+/* Con el menú achicado, el número queda como un punto sobre el ícono. */
+body.admin-ui .admin:not(.admin--open) .rail__badge {
+  position: absolute;
+  top: 4px;
+  left: 24px;
+  min-width: 8px;
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  font-size: 0;
+  background: var(--p-critical-text);
+}
+
+/* Wins y casos de éxito */
+body.admin-ui .wins .detail-meta { flex-wrap: wrap; gap: 8px 14px; margin-bottom: 8px; }
+body.admin-ui .wins__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+body.admin-ui .wins__item { padding: 10px 12px; border-radius: 10px; background: var(--p-fill-2); }
+body.admin-ui .wins__head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+body.admin-ui .wins__actions { margin-left: auto; display: flex; gap: 4px; }
+body.admin-ui .wins__desc { margin: 6px 0 0; white-space: pre-wrap; color: var(--p-text-2); }
+body.admin-ui .wins__thumbs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+body.admin-ui .wins__thumb { position: relative; display: grid; place-items: center; width: 96px; height: 96px; border-radius: 8px; overflow: hidden; background: var(--p-fill-2); }
+body.admin-ui .wins__thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+body.admin-ui .wins__thumb a { display: block; width: 100%; height: 100%; }
+body.admin-ui .wins__thumb-x,
+body.admin-ui .wins__thumb-dl { position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; border: none; border-radius: 50%; font-size: 12px; line-height: 22px; cursor: pointer; color: #fff; background: rgba(0, 0, 0, 0.6); }
+body.admin-ui .wins-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+body.admin-ui .wins-card { display: flex; flex-direction: column; gap: 6px; padding: 14px; }
+body.admin-ui .agendas-outcome { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 4px; }
+
+/* ---------- Banco de objeciones ---------- */
+.analisis-week { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; justify-content: space-between; }
+.analisis-week__pick { display: grid; gap: 4px; min-width: 280px; }
+.analisis-week__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.analisis-cards { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+.analisis-card { display: grid; gap: 6px; align-content: start; }
+.analisis-cards > .analisis-card:not(.panel) { padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; }
+.analisis-card p { margin: 0; }
+.analisis-card__head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+.analisis-card__head .panel__title { margin: 0; }
+.analisis-sub { font-size: 13px; font-weight: 600; margin: 10px 0 4px; }
+.analisis-list { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+.analisis-quotes { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.analisis-quotes > li { border-left: 3px solid var(--line); padding-left: 10px; }
+.analisis-quotes--scroll { max-height: 480px; overflow: auto; }
+.analisis-row { cursor: pointer; }
+.fathom-conns__head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+.fathom-conns { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 10px; }
+.fathom-conns__row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--line); }
