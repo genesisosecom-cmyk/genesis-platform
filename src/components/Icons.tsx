@@ -128,3 +128,9 @@ export const Sun = (p: P) => (
 export const Moon = (p: P) => (
   <svg {...base} {...p}><path d="M20 14.5A8 8 0 119.5 4a6.5 6.5 0 0010.5 10.5z" /></svg>
 );
+export const Trophy = (p: P) => (
+  <svg {...base} {...p}><path d="M8 4h8v5a4 4 0 0 1-8 0V4zM8 6H5v1a3 3 0 0 0 3 3M16 6h3v1a3 3 0 0 1-3 3M12 13v4M8.5 20h7M10 17h4l.5 3h-5l.5-3z" /></svg>
+);
+export const Chat = (p: P) => (
+  <svg {...base} {...p}><path d="M4 5h16v11H9l-5 4V5z" /><path d="M8 9h8M8 12h5" /></svg>
+);

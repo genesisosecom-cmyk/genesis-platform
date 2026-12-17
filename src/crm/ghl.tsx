@@ -35,6 +35,34 @@ export interface GhlAppointment {
   ghl_start_at: string | null; ghl_end_at: string | null;
   /** Cuándo y quién la movió en el campus (null si tiene el horario de GHL). */
   moved_at: string | null; moved_by: string | null;
+  /** Llamada del CRM de esta cita (se crea sola al asignar closer): ahí el closer carga el resultado. */
+  sales_call_id: string | null;
+  sales_call?: CallOutcomeRow | null;
+}
+
+/** Lo que muestra Agendas del resultado que cargó el closer. */
+export interface CallOutcomeRow {
+  status: 'agendada' | 'realizada' | 'cancelada';
+  attendance: 'se_presento' | 'no_show' | 'cancelo' | null;
+  result: 'cerro' | 'no_cerro' | 'seguimiento' | null;
+  program: string | null;
+  amount_total: number | null;
+  currency: string;
+  result_note: string | null;
+}
+
+/** Resultado de la cita en una línea, con su tono. `null` si todavía no corresponde (sin closer o futura). */
+export function callOutcome(a: GhlAppointment, now = Date.now()): { label: string; tone: 'ok' | 'warn' | 'bad' | 'muted' | 'accent'; pending: boolean } | null {
+  if (!a.closer_id || isCancelled(a)) return null;
+  const c = a.sales_call;
+  const past = Boolean(a.start_at && Date.parse(a.start_at) < now);
+  if (c?.result === 'cerro') return { label: `Cerró${c.program ? ` · ${c.program}` : ''}`, tone: 'ok', pending: false };
+  if (c?.result === 'seguimiento') return { label: 'Seguimiento', tone: 'accent', pending: false };
+  if (c?.result === 'no_cerro') return { label: 'No cerró', tone: 'muted', pending: false };
+  if (c?.attendance === 'no_show') return { label: 'No se presentó', tone: 'bad', pending: false };
+  if (c?.attendance === 'cancelo') return { label: 'Canceló', tone: 'muted', pending: false };
+  if (!past) return null;
+  return { label: c?.attendance === 'se_presento' ? 'Se presentó · sin resultado' : 'Sin resultado', tone: 'warn', pending: true };
 }
 
 /** Pasos del módulo Agendas, en orden. */
@@ -69,16 +97,16 @@ export async function fetchLeadRowsFor(leadIds: string[]) {
   return out;
 }
 
-const COLS = 'id, appointment_id, calendar_id, calendar_name, prioritario, status, start_at, end_at, timezone, contact_id, full_name, email, phone, notes, lead_id, created_at, updated_at, triage_at, triage_by, chat_at, chat_by, grupo_at, grupo_by, confirmado_at, confirmado_by, closer_id, closer_set_at, closer_set_by, ghl_start_at, ghl_end_at, moved_at, moved_by';
+const COLS = 'id, appointment_id, calendar_id, calendar_name, prioritario, status, start_at, end_at, timezone, contact_id, full_name, email, phone, notes, lead_id, created_at, updated_at, triage_at, triage_by, chat_at, chat_by, grupo_at, grupo_by, confirmado_at, confirmado_by, closer_id, closer_set_at, closer_set_by, ghl_start_at, ghl_end_at, moved_at, moved_by, sales_call_id, sales_call:sales_calls(status, attendance, result, program, amount_total, currency, result_note)';
 
 export const fetchPriorityAppointments = async () =>
-  unwrap(await supabase.from('ghl_appointments').select(COLS).eq('prioritario', true).order('start_at', { ascending: true, nullsFirst: false })) as GhlAppointment[];
+  unwrap(await supabase.from('ghl_appointments').select(COLS).eq('prioritario', true).order('start_at', { ascending: true, nullsFirst: false })) as unknown as GhlAppointment[];
 
 export const fetchAllAppointments = async () =>
-  unwrap(await supabase.from('ghl_appointments').select(COLS).order('start_at', { ascending: true, nullsFirst: false })) as GhlAppointment[];
+  unwrap(await supabase.from('ghl_appointments').select(COLS).order('start_at', { ascending: true, nullsFirst: false })) as unknown as GhlAppointment[];
 
 export const fetchLeadAppointments = async (leadId: string) =>
-  unwrap(await supabase.from('ghl_appointments').select(COLS).eq('lead_id', leadId).order('start_at', { ascending: false })) as GhlAppointment[];
+  unwrap(await supabase.from('ghl_appointments').select(COLS).eq('lead_id', leadId).order('start_at', { ascending: false })) as unknown as GhlAppointment[];
 
 const STATUS: Record<string, { label: string; tone: 'ok' | 'warn' | 'muted' | 'accent' }> = {
   confirmed: { label: 'Confirmada', tone: 'accent' },

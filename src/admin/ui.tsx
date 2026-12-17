@@ -92,7 +92,7 @@ export function AnimatedValue({ value }: { value: ReactNode }) {
   );
 }
 
-export function Kpi({ label, value, hint, tone, spark }: { label: string; value: ReactNode; hint?: ReactNode; tone?: 'warn' | 'ok'; spark?: ReactNode }) {
+export function Kpi({ label, value, hint, tone, spark }: { label: string; value: ReactNode; hint?: ReactNode; tone?: 'warn' | 'ok' | 'bad'; spark?: ReactNode }) {
   return (
     <div className={`glass kpi${tone ? ` kpi--${tone}` : ''}`}>
       <span className="eyebrow">{label}</span>
@@ -104,7 +104,7 @@ export function Kpi({ label, value, hint, tone, spark }: { label: string; value:
   );
 }
 
-export function Pill({ tone, children }: { tone: 'ok' | 'warn' | 'muted' | 'accent'; children: ReactNode }) {
+export function Pill({ tone, children }: { tone: 'ok' | 'warn' | 'bad' | 'muted' | 'accent'; children: ReactNode }) {
   return <span className={`pill pill--${tone}`}>{children}</span>;
 }
 

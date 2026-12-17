@@ -30,6 +30,7 @@ import AgendasPage from './admin/agendas/AgendasPage';
 import AsistenciaPage from './admin/asistencia/AsistenciaPage';
 import CallsPage from './admin/calls/CallsPage';
 import CallDetailPage from './admin/calls/CallDetailPage';
+import ObjecionesPage from './admin/analisis/ObjecionesPage';
 import AdminLeadPage from './admin/leads/AdminLeadPage';
 import MetricsPage from './admin/leads/MetricsPage';
 import TeamPage from './admin/team/TeamPage';
@@ -38,6 +39,7 @@ import CrmConfigPage from './admin/sales/CrmConfigPage';
 import TasksPage from './admin/tasks/TasksPage';
 import ContentPiecesPage from './admin/funnel/ContentPiecesPage';
 import SalesReportsPage from './admin/funnel/SalesReportsPage';
+import TestimoniosPage from './admin/wins/TestimoniosPage';
 import SdrPage from './crm/SdrPage';
 import CloserPage from './crm/CloserPage';
 import FullScreenMessage from './components/FullScreenMessage';
@@ -119,6 +121,7 @@ export default function AdminApp() {
           <Route path="asistencia" element={<AsistenciaPage />} />
           <Route path="llamadas" element={<CallsPage />} />
           <Route path="llamadas/:callId" element={<CallDetailPage />} />
+          <Route path="objeciones" element={<ObjecionesPage />} />
           <Route path="leads/:leadLaunchId" element={<AdminLeadPage />} />
           <Route path="metricas" element={<MetricsPage />} />
           <Route path="equipo" element={<TeamPage />} />
@@ -127,6 +130,7 @@ export default function AdminApp() {
           <Route path="tareas" element={<TasksPage />} />
           <Route path="piezas" element={<ContentPiecesPage />} />
           <Route path="reportes-ventas" element={<SalesReportsPage />} />
+          <Route path="testimonios" element={<TestimoniosPage />} />
           <Route path="panel-sdr" element={<SdrPage />} />
           <Route path="panel-closer" element={<CloserPage />} />
         </Route>
