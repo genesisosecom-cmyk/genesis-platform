@@ -1816,6 +1816,81 @@ td.cell-clip .cell-main { display: block; overflow: hidden; text-overflow: ellip
 .step-check.is-done { border-color: rgba(22, 163, 74, 0.5); background: rgba(22, 163, 74, 0.12); }
 .step-check input { width: 16px; height: 16px; margin: 0; cursor: pointer; accent-color: #16a34a; }
 
+/* Rutina del closer: cada etapa con su color según la hora límite. */
+/* Rutina: una fila de puntos, uno por etapa. */
+.rtrack { --rt-ok: #22c55e; --rt-now: #60a5fa; --rt-ya: #f5b544; --rt-late: #f87171; display: inline-flex; align-items: center; gap: 5px; }
+.rtrack__dot { width: 16px; height: 16px; padding: 0; border-radius: 50%; border: 1.5px solid rgba(255, 255, 255, 0.22); background: transparent; color: #0b1a10; font-size: 10px; font-weight: 700; line-height: 1; display: inline-grid; place-items: center; cursor: pointer; transition: transform 0.12s, box-shadow 0.12s; }
+.rtrack__dot:hover:not(:disabled) { transform: scale(1.2); box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.08); }
+.rtrack__dot:disabled { cursor: default; }
+.rtrack__dot.is-hecho { background: var(--rt-ok); border-color: var(--rt-ok); }
+.rtrack__dot.is-ahora { border-color: var(--rt-now); background: rgba(96, 165, 250, 0.22); }
+.rtrack__dot.is-ya { border-color: var(--rt-ya); background: rgba(245, 181, 68, 0.28); }
+.rtrack__dot.is-vencida { border-color: var(--rt-late); background: rgba(248, 113, 113, 0.3); }
+.rtrack__count { margin-left: 4px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+/* Rutina: lo próximo que hay que hacer, en una línea. */
+.rnext { --rt-c: #60a5fa; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 7px 10px; border-left: 3px solid var(--rt-c); border-radius: 6px; background: color-mix(in srgb, var(--rt-c) 9%, transparent); font-size: 13px; line-height: 1.35; }
+.rnext.is-ya { --rt-c: #f5b544; }
+.rnext.is-vencida { --rt-c: #f87171; }
+.rnext.is-ok { --rt-c: #22c55e; background: transparent; color: var(--muted); }
+.rnext.is-ok b { color: var(--text); font-weight: 500; }
+.rnext__txt { min-width: 0; }
+.rnext__tag { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--rt-c); margin-right: 2px; }
+.rnext__txt b { font-weight: 600; }
+.rnext__more { color: var(--muted); font-size: 12px; }
+.rnext__when { font-size: 12px; color: var(--muted); }
+.rnext__btn { margin-left: auto; padding: 3px 10px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--rt-c) 55%, transparent); background: transparent; color: var(--text); font: inherit; font-size: 12px; cursor: pointer; white-space: nowrap; }
+.rnext__btn:hover:not(:disabled) { background: color-mix(in srgb, var(--rt-c) 22%, transparent); }
+.rnext__btn:disabled { opacity: 0.5; cursor: default; }
+
+/* Rutina completa: lista agrupada con checks grandes. */
+.rlist { display: grid; gap: 14px; }
+.rlist__title { margin: 0 0 4px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+.rlist__group { display: grid; }
+.rstep { --rt-c: transparent; display: flex; align-items: flex-start; gap: 10px; padding: 9px 10px; border-radius: 8px; border-left: 3px solid var(--rt-c); cursor: pointer; transition: background 0.12s; }
+.rstep + .rstep { margin-top: 2px; }
+.rstep:hover { background: rgba(255, 255, 255, 0.04); }
+.rstep__box { width: 18px; height: 18px; margin: 1px 0 0; flex: none; cursor: pointer; accent-color: #22c55e; }
+.rstep__box:disabled { cursor: default; }
+.rstep__body { display: grid; gap: 2px; min-width: 0; }
+.rstep__label { font-size: 14px; font-weight: 500; }
+.rstep__hint { font-weight: 400; color: var(--muted); font-size: 12.5px; }
+.rstep__state { font-size: 12.5px; color: var(--muted); }
+.rstep.is-hecho .rstep__label { color: var(--muted); }
+.rstep.is-hecho .rstep__state { color: #4ade80; }
+.rstep.is-espera { opacity: 0.6; }
+.rstep.is-ahora { --rt-c: #60a5fa; background: rgba(96, 165, 250, 0.07); }
+.rstep.is-ahora .rstep__state { color: #93c5fd; }
+.rstep.is-ya { --rt-c: #f5b544; background: rgba(245, 181, 68, 0.08); }
+.rstep.is-ya .rstep__state { color: #f5b544; }
+.rstep.is-vencida { --rt-c: #f87171; background: rgba(248, 113, 113, 0.08); }
+.rstep.is-vencida .rstep__state { color: #fca5a5; }
+
+/* Agendas (tabla): celda de rutina. */
+.agendas-table__routine { min-width: 300px; max-width: 380px; }
+.agendas-routine__foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px; }
+.agendas-routine__open { font-size: 12px; white-space: nowrap; }
+.agcal-detail__routine { display: grid; gap: 14px; margin: 4px 0 18px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+
+/* Panel del closer: tarjetas de rutina. */
+.routine-list { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 12px; }
+.routine-card { padding: 16px 18px; border-radius: 12px; display: grid; gap: 12px; }
+.routine-card__head { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px 16px; }
+.routine-card__when { display: grid; gap: 2px; min-width: 110px; font-variant-numeric: tabular-nums; }
+.routine-card__when b { font-size: 15px; }
+.routine-card__who { display: grid; gap: 2px; min-width: 0; flex: 1; }
+.routine-card__lead { font-weight: 600; font-size: 15px; }
+.routine-card__actions { display: flex; gap: 8px; align-items: center; margin-left: auto; }
+.routine-card__more > summary { display: flex; align-items: center; gap: 12px; cursor: pointer; list-style: none; }
+.routine-card__more > summary::-webkit-details-marker { display: none; }
+.routine-card__more[open] > summary { margin-bottom: 12px; }
+.routine-card__more[open] > summary .link { opacity: 0.7; }
+@media (max-width: 640px) {
+  .routine-card__actions { margin-left: 0; width: 100%; }
+  .rnext__btn { margin-left: 0; }
+  .agendas-table__routine { min-width: 260px; }
+}
+
 /* Agendas: vista de calendario (general y por closer). */
 .agcal { --agc: #8a8a8a; }
 .agcal__bar { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; margin-bottom: 12px; }
@@ -1879,6 +1954,19 @@ td.cell-clip .cell-main { display: block; overflow: hidden; text-overflow: ellip
 .agcal-detail__steps { display: grid; gap: 6px; }
 .agcal-detail__step { display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 13px; }
 .agcal__ev[draggable='true'] { cursor: grab; }
+/* Calendario: estado de la rutina en cada cita. */
+.agcal__rt-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 4px; vertical-align: 1px; background: #22c55e; }
+.agcal__rt-dot.is-ahora { background: #60a5fa; }
+.agcal__rt-dot.is-ya { background: #f5b544; }
+.agcal__rt-dot.is-vencida { background: #f87171; box-shadow: 0 0 0 2px rgba(248, 113, 113, 0.3); }
+.agcal__rt { display: flex; gap: 2px; width: 100%; margin-top: 3px; }
+.agcal__rt i { flex: 1; height: 3px; border-radius: 2px; background: rgba(255, 255, 255, 0.15); }
+.agcal__rt i.is-hecho { background: #22c55e; }
+.agcal__rt i.is-ahora { background: #60a5fa; }
+.agcal__rt i.is-ya { background: #f5b544; }
+.agcal__rt i.is-vencida { background: #f87171; }
+.agcal__legend-rt { color: var(--muted); }
+.agcal__legend-rt .agcal__rt-dot { margin-left: 6px; }
 .agcal__ev.is-dragging { opacity: 0.4; }
 .agcal__moved { font-weight: 700; }
 .agcal__ghost { position: absolute; left: 2px; right: 2px; z-index: 2; pointer-events: none; border: 2px dashed var(--agc); border-radius: 6px; background: color-mix(in srgb, var(--agc) 12%, transparent); font-size: 11.5px; font-weight: 600; padding: 2px 6px; color: var(--text); }

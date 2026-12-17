@@ -42,6 +42,8 @@ export interface Module {
   /** Secciones en orden. Las lecciones vienen ordenadas: primero las sin sección y después sección por sección. */
   sections: ModuleSection[];
   lessons: Lesson[];
+  /** true si la cuenta no tiene este módulo en su plan: se ve con candado y sin clases. */
+  locked?: boolean;
 }
 
 export interface Tool {

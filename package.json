@@ -5,7 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:admin": "vite --mode admin",
     "build": "tsc -b && vite build",
+    "build:admin": "tsc -b && vite build --mode admin",
+    "check:campus": "node scripts/check-campus-bundle.mjs dist",
     "preview": "vite preview"
   },
   "dependencies": {

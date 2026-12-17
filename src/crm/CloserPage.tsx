@@ -28,8 +28,20 @@ import { CALL_TIPS } from './tips';
 import { useLaunchPicker } from '../admin/leads/LeadsPage';
 import { FunnelSwitcher, useFunnels } from '../funnels/FunnelContext';
 import type { Launch } from '../lib/types';
+import { countStates, fetchCloserAppointments, markStep, NextAction, routine, RoutineChecks, RoutineTrack, useNow, type GhlAppointment, type Step } from './ghl';
 
-type Tab = 'calendario' | 'seguimientos' | 'revisar' | 'resumen' | 'metricas';
+/** Las citas de GHL se muestran en la rutina hasta 3 horas después de empezar. */
+const ROUTINE_GRACE = 3 * 3_600_000;
+/** «en 3 h» / «empezó hace 20 min». */
+function relTimeShort(iso: string | null, now: number) {
+  if (!iso) return '';
+  const m = Math.round((Date.parse(iso) - now) / 60_000);
+  const abs = Math.abs(m);
+  const t = abs < 60 ? `${abs} min` : abs < 48 * 60 ? `${Math.round(abs / 60)} h` : `${Math.round(abs / 1440)} días`;
+  return m >= 0 ? `en ${t}` : `empezó hace ${t}`;
+}
+
+type Tab = 'rutina' | 'calendario' | 'seguimientos' | 'revisar' | 'resumen' | 'metricas';
 
 async function load(launch: Launch | null) {
   const [calls, reps, settings, progress] = await Promise.all([
@@ -52,7 +64,11 @@ export default function CloserPage() {
   const { data, loading, error, reload } = useAsync(() => load(launch), [launch?.id]);
   useLiveReload(['sales_calls', 'payments', 'lead_launches', 'sales_reps'], reload, { delayMs: 1200 });
   const me = isCloser ? rep!.id : null;
-  const [tab, setTab] = useState<Tab>('calendario');
+  const [tab, setTab] = useState<Tab>('rutina');
+  const now = useNow();
+  // Citas de GHL asignadas (el closer solo puede leer las suyas): la rutina de cada llamada.
+  const appts = useAsync(() => fetchCloserAppointments(null, new Date(Date.now() - ROUTINE_GRACE).toISOString()), []);
+  useLiveReload(['ghl_appointments'], appts.reload, { delayMs: 1200 });
   const [scope, setScope] = useState<'mine' | 'team'>(me ? 'mine' : 'team');
   const [open, setOpen] = useState<string | null>(callId ?? null);
   const [manual, setManual] = useState(false);
@@ -69,6 +85,9 @@ export default function CloserPage() {
   const review = closerReview(calls.filter((c) => c.status !== 'cancelada'), dueBySale);
   const followups = calls.filter((c) => c.result === 'seguimiento').sort((a, b) => (a.closer_followup_at ?? '').localeCompare(b.closer_followup_at ?? ''));
   const current = data?.calls.find((c) => c.id === open) ?? null;
+  const myAppts = (appts.data ?? []).filter((a) => scope === 'team' || a.closer_id === me);
+  const routineStates = countStates(myAppts.map((a) => routine(a, now)));
+  const routineTodo = routineStates.ahora + routineStates.ya + routineStates.vencida;
   const close = () => {
     setOpen(null);
     if (callId) navigate('/closer', { replace: true });
@@ -90,6 +109,7 @@ export default function CloserPage() {
               {data.launch && <LaunchGoal launch={data.launch} progress={data.progress} />}
               <nav className="tabs">
                 {([
+                  ['rutina', `Rutina${routineTodo ? ` · ${routineTodo}` : ''}`],
                   ['calendario', 'Calendario'],
                   ['seguimientos', `Follow-ups · ${followups.length}`],
                   ['revisar', `Para revisar · ${review.length}`],
@@ -108,6 +128,12 @@ export default function CloserPage() {
                   <button className="btn btn--ghost" onClick={reload}>Actualizar</button>
                 </div>
               </div>
+
+              {tab === 'rutina' && (
+                <State loading={appts.loading} error={appts.error}>
+                  <CloserRoutine appts={myAppts} now={now} me={me} isAdmin={isAdmin} showCloser={scope === 'team'} reps={data.reps} onOpenCall={setOpen} onChanged={appts.reload} />
+                </State>
+              )}
 
               {tab === 'calendario' && <CallCalendar calls={calls} reps={data.reps} showCloser={scope === 'team'} onOpen={(c) => setOpen(c.id)} />}
 
@@ -157,6 +183,90 @@ export default function CloserPage() {
       )}
       {resourcesOpen && <ResourcesModal role="closer" onClose={() => setResourcesOpen(false)} />}
     </div>
+  );
+}
+
+/**
+ * Rutina del closer: sus próximas llamadas con cada etapa (grupo, VSL, confirmaciones, seguimientos
+ * y listo) y su hora límite. Arriba, lo que hay para hacer ahora y lo atrasado.
+ */
+function CloserRoutine({ appts, now, me, isAdmin, showCloser, reps, onOpenCall, onChanged }: {
+  appts: GhlAppointment[];
+  now: number;
+  me: string | null;
+  isAdmin: boolean;
+  showCloser: boolean;
+  reps: { id: string; name: string }[];
+  onOpenCall: (id: string) => void;
+  onChanged: () => void;
+}) {
+  const [busy, setBusy] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [local, setLocal] = useState<Record<string, GhlAppointment>>({});
+  const list = appts.map((a) => (local[a.id] && local[a.id].updated_at >= a.updated_at ? { ...local[a.id], sales_call: a.sales_call } : a));
+  const live = list.filter((a) => routine(a, now).length);
+  const st = countStates(live.map((a) => routine(a, now)));
+  // Primero las que tienen algo atrasado o para hacer ya; después, por horario.
+  const urgency = (a: GhlAppointment) => {
+    const r = routine(a, now);
+    return r.some((x) => x.state === 'vencida' || x.state === 'ya') ? 0 : r.some((x) => x.state === 'ahora') ? 1 : 2;
+  };
+  const sorted = [...live].sort((x, y) => urgency(x) - urgency(y) || (x.start_at ?? '').localeCompare(y.start_at ?? ''));
+
+  const toggle = async (a: GhlAppointment, s: Step) => {
+    setBusy(`${a.id}:${s}`);
+    setErr(null);
+    try {
+      const r = await markStep(a.id, s, !a[`${s}_at`]);
+      setLocal((m) => ({ ...m, [a.id]: r }));
+      onChanged();
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  return (
+    <>
+      <div className="kpis kpis--4">
+        <Kpi label="Próximas llamadas" value={live.length} hint="Asignadas a vos desde GHL" />
+        <Kpi label="Para hacer ahora" value={st.ahora + st.ya} tone={st.ahora + st.ya ? 'warn' : 'ok'} hint={st.ya ? `${st.ya} de agendas de último momento` : 'Etapas abiertas, todavía en hora'} />
+        <Kpi label="Atrasadas" value={st.vencida} tone={st.vencida ? 'bad' : 'ok'} hint="Pasaron su hora límite sin marcar" />
+        <Kpi label="Hechas" value={st.hecho} tone="ok" hint={`De ${st.hecho + st.espera + st.ahora + st.ya + st.vencida} etapas`} />
+      </div>
+      <p className="muted">Grupo creado, VSL enviado y llamada confirmada hasta 24 h antes · confirmación del día 4 h antes · seguimientos 2 h y 1 h antes · listo 20 min antes. Marcá cada etapa cuando la hagas.</p>
+      {err && <p className="state--error">{err}</p>}
+      {sorted.length ? (
+        <ul className="routine-list">
+          {sorted.map((a) => (
+            <li key={a.id} className="routine-card glass">
+              <div className="routine-card__head">
+                <div className="routine-card__when">
+                  <strong>{a.start_at ? fmtDateTime(a.start_at) : 'Sin fecha'}</strong>
+                  <span className="muted">{relTimeShort(a.start_at, now)}</span>
+                </div>
+                <div className="routine-card__who">
+                  <span className="routine-card__lead">{a.full_name || a.email || 'Sin nombre'}</span>
+                  {showCloser && <span className="muted">{reps.find((r) => r.id === a.closer_id)?.name ?? ''}</span>}
+                </div>
+                <div className="routine-card__actions">
+                  <WhatsAppButton phone={a.phone?.replace(/\D/g, '') ?? null} small />
+                  {a.sales_call_id && <button type="button" className="btn btn--ghost btn--sm" onClick={() => onOpenCall(a.sales_call_id!)}>Ver call</button>}
+                </div>
+              </div>
+              <NextAction a={a} now={now} busy={busy} canEdit={isAdmin || a.closer_id === me} onToggle={toggle} />
+              <details className="routine-card__more">
+                <summary><RoutineTrack a={a} now={now} busy={busy} canEdit={isAdmin || a.closer_id === me} onToggle={toggle} /><span className="link">Ver todas las etapas</span></summary>
+                <RoutineChecks a={a} now={now} busy={busy} canEdit={isAdmin || a.closer_id === me} onToggle={toggle} />
+              </details>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <div className="state muted">No tenés llamadas próximas asignadas.</div>
+      )}
+    </>
   );
 }
 

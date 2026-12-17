@@ -41,8 +41,27 @@ export interface FathomCall {
   updated_at: string;
 }
 
+/** Una cuenta de Fathom vinculada (una por closer). */
+export interface FathomConn {
+  id: string;
+  dueno_id: string | null;
+  dueno: string | null;
+  cuenta: string | null;
+  nombre: string | null;
+  key_final: string;
+  webhook: boolean;
+  vinculado_por: string | null;
+  vinculado_el: string;
+  ultima_sync: string | null;
+  estado: 'pendiente' | 'sincronizando' | 'ok' | 'error';
+  error: string | null;
+  traidas: number;
+  llamadas: number;
+}
+
 export interface FathomStatus {
   conectado: boolean;
+  conexiones?: FathomConn[];
   cuenta?: string | null;
   nombre?: string | null;
   key_final?: string;
@@ -101,9 +120,10 @@ async function call(body: Record<string, unknown>) {
   return data;
 }
 
-export const connectFathom = (apiKey: string) => call({ action: 'connect', api_key: apiKey });
-export const syncFathom = () => call({ action: 'sync' });
-export const disconnectFathom = () => call({ action: 'disconnect' });
+/** ownerId: el closer (sales_reps.id) dueño de la cuenta; reemplaza solo la cuenta de ese closer. */
+export const connectFathom = (apiKey: string, ownerId: string | null) => call({ action: 'connect', api_key: apiKey, owner_id: ownerId });
+export const syncFathom = (id: string) => call({ action: 'sync', id });
+export const disconnectFathom = (id: string) => call({ action: 'disconnect', id });
 
 export const fmtDuration = (s: number | null) => {
   if (!s) return '—';

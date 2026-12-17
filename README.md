@@ -2,6 +2,23 @@
 
 React + Vite + Supabase. Estética *ambient gradient* oscura con color principal `#f0641f`.
 
+## Dos apps: campus y admin
+
+El código es uno solo, pero se construyen y se publican **dos apps separadas** que usan la misma base de Supabase (mismos datos, se actualizan en vivo entre las dos):
+
+| App | Para quién | Entrada | Dev | Build | Sale en |
+| --- | --- | --- | --- | --- | --- |
+| **Campus** | alumnos (y formularios públicos `/f/…`) | `index.html` → `src/main.tsx` → `src/App.tsx` | `npm run dev` | `npm run build` | `dist/` |
+| **Admin** (web) | superadmin, SDRs y closers (admin, paneles de SDR y closer y SOPs) | `admin.html` → `src/admin-main.tsx` → `src/AdminApp.tsx` | `npm run dev:admin` (puerto 5174) | `npm run build:admin` | `dist-admin/` |
+
+- El campus no importa pantallas de `src/admin` ni de `src/crm` (solo componentes visuales como gráficos y `admin/ui`). Así el código del admin no viaja en lo que baja un alumno, y el campus puede pasar a ser app de escritorio sin llevarse el admin.
+- `npm run build && npm run check:campus` falla si el bundle del campus trae código del admin.
+- Los permisos siguen en el servidor: RLS en todas las tablas, funciones `crm_*` y la Edge Function `admin-users`, que valida el rol `superadmin`. Separar las apps no cambia eso.
+- Variables nuevas en las dos apps: `VITE_CAMPUS_URL` y `VITE_ADMIN_URL` (sin barra final), para los links entre apps. Un SDR o closer que entra al campus ve un botón a la app del equipo; un alumno que entra al admin ve un botón al campus.
+- **Deploy en Vercel:** dos proyectos apuntando a este repo. Campus: build `npm run build`, output `dist`. Admin: build `npm run build:admin`, output `dist-admin`, en su propio dominio o subdominio. Los dos usan este `vercel.json` (rewrite del SPA).
+- **Supabase Auth:** agregar la URL del admin y `https://ADMIN/actualizar-clave` en *URL Configuration → Redirect URLs*, para que la recuperación de contraseña funcione desde el admin.
+- Cuando el campus pase a escritorio, los formularios públicos `/f/…` y el rewrite `/api/public/…` necesitan seguir en una app web.
+
 ## Qué incluye
 
 **Campus (miembros)**
@@ -15,7 +32,7 @@ React + Vite + Supabase. Estética *ambient gradient* oscura con color principal
 - También se pueden armar formularios personalizados (texto corto, texto largo, opción única y escala).
 - No hace falta cuenta para responder.
 
-**Panel de superadmin** — `/admin` (solo usuarios con rol `superadmin`)
+**Panel de superadmin** — `/admin` en la app de admin (solo usuarios con rol `superadmin`)
 - **Leads, Métricas y Equipo:** leads de la landing por lanzamiento con filtros por SDR, closer y estado; métricas por versión, fuente, SDR y closer; y el equipo de ventas (ver abajo).
 - **Contenido:** crear, ordenar, publicar/ocultar y eliminar módulos y lecciones. Cada módulo se puede dividir en **secciones** (ej: "Búsqueda y validación de producto") con sus clases; en el campus la lista de clases se agrupa por sección. Cada lección lleva el link del video (YouTube no listado, Vimeo, Loom, Bunny o .mp4), duración, descripción y **recursos de la clase** (archivos descargables de hasta 50 MB o links, con título y descripción corta), con vista previa.
 - **Herramientas:** baúl de herramientas con archivos subidos (bucket privado `toolbox`, hasta 50 MB) o links externos; borrador/publicada y orden.

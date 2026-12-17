@@ -11,6 +11,8 @@ export interface Profile {
   temp_password_expires_at: string | null;
   /** Si es true, ve solo los módulos de member_module_access. */
   modules_restricted: boolean;
+  /** Plan del low ticket ('base' = USD 49, 'pro' = USD 78). null = alumno completo o equipo, sin bloqueos por plan. */
+  plan?: 'base' | 'pro' | null;
   created_at: string;
 }
 
@@ -117,6 +119,9 @@ export interface Client {
   /** Closer que cerró la venta y SDR que la agendó (null = ninguno). */
   closer_id: string | null;
   sdr_id: string | null;
+  /** Aceptó que usemos su caso en marketing / ya grabó el testimonio. */
+  marketing_consent: boolean;
+  testimonial_recorded: boolean;
   created_at: string;
 }
 

@@ -25,6 +25,9 @@ import { callState } from './model';
 import { CallPill } from './widgets';
 import { WhatsAppButton } from './components';
 import { WithTip } from '../components/InfoTip';
+
+/** Programas que se venden en las llamadas (Campus es la oferta de USD 800). */
+export const SALE_PROGRAMS = ['Genesis Lite', 'Genesis OS', 'Campus'] as const;
 import { CALL_TIPS as T } from './tips';
 
 const Label = ({ children, tip }: { children: string; tip: string }) => <span className="afield__label"><WithTip tip={tip}>{children}</WithTip></span>;
@@ -117,8 +120,8 @@ export default function CallCard({
     }
   };
 
-  // El carril sale del programa que se vendió (Lite es solo interno).
-  const saleReport = (): ReportInput => ({ ...report, lane: report.lane ?? (/lite/i.test(program) ? 'lite' : 'os') });
+  // El carril sale del programa que se vendió (Lite es solo interno; Campus no es un carril de OS ni de Lite).
+  const saleReport = (): ReportInput => ({ ...report, lane: report.lane ?? (/lite/i.test(program) ? 'lite' : /campus/i.test(program) ? 'ninguno' : 'os') });
 
   const saveSale = () =>
     run(async () => {
@@ -254,8 +257,8 @@ export default function CallCard({
 
       {mode === 'cerro' && (
         <div className="aform">
-          <Field label={<WithTip tip={T.program}>Programa</WithTip>}><input className="field" list="programs-crm" value={program} onChange={(e) => setProgram(e.target.value)} placeholder="Genesis OS, Genesis OG…" /></Field>
-          <datalist id="programs-crm">{['Genesis OS', 'Genesis OG', 'Genesis Lite'].map((p) => <option key={p} value={p} />)}</datalist>
+          <Field label={<WithTip tip={T.program}>Programa</WithTip>}><input className="field" list="programs-crm" value={program} onChange={(e) => setProgram(e.target.value)} placeholder="Genesis Lite, Genesis OS o Campus" /></Field>
+          <datalist id="programs-crm">{SALE_PROGRAMS.map((p) => <option key={p} value={p} />)}</datalist>
           <Field label={<WithTip tip={T.amount}>Monto de la venta</WithTip>}><input className="field" type="number" min="0" step="0.01" value={total} onChange={(e) => { setTotal(e.target.value); setQuotas(null); }} /></Field>
           <Field label={<WithTip tip={T.currency}>Moneda</WithTip>}><input className="field" value={currency} maxLength={3} onChange={(e) => setCurrency(e.target.value.toUpperCase())} /></Field>
           <div className="afield--full">

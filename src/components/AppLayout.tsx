@@ -1,9 +1,8 @@
 import { useEffect } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
-import { useTeamHome } from '../auth/RequireAuth';
+import { ADMIN_URL } from '../config';
 import { Logout } from './Icons';
-import { LeadSoundToggle } from './NewLeadSound';
 import GenesisOrb from '../brand/GenesisOrb';
 
 export const SECTIONS = [
@@ -13,9 +12,12 @@ export const SECTIONS = [
   { to: '/tienda', label: 'Mi tienda', short: 'Tienda' },
 ];
 
+/**
+ * Barra del campus (alumnos). El admin y los paneles de SDR y closer viven en otra app
+ * (ver `src/AdminApp.tsx`); acá solo queda un link afuera para los admins.
+ */
 export default function AppLayout() {
-  const { profile, isAdmin, isSdr, isCloser, isTeamOnly, logout } = useAuth();
-  const teamHome = useTeamHome();
+  const { profile, isAdmin, logout } = useAuth();
   const navigate = useNavigate();
 
   // Luz que sigue al mouse sobre las tarjetas con la clase "spot".
@@ -39,38 +41,21 @@ export default function AppLayout() {
   return (
     <div className="shell">
       <header className="topbar">
-        <Link to={isTeamOnly && teamHome ? teamHome : '/'} className="brand"><GenesisOrb size={30} /> <span className="brand__word">Campus</span></Link>
+        <Link to="/" className="brand"><GenesisOrb size={30} /> <span className="brand__word">Campus</span></Link>
         <nav className="topbar__nav">
-          {!isTeamOnly &&
-            SECTIONS.map((s) => (
-              <NavLink key={s.to} to={s.to} className="topbar__link">
-                <span className="topbar__long">{s.label}</span>
-                <span className="topbar__short">{s.short}</span>
-              </NavLink>
-            ))}
-          {isSdr && (
-            <NavLink to="/sdr" className="topbar__link">
-              Leads
+          {SECTIONS.map((s) => (
+            <NavLink key={s.to} to={s.to} className="topbar__link">
+              <span className="topbar__long">{s.label}</span>
+              <span className="topbar__short">{s.short}</span>
             </NavLink>
-          )}
-          {isCloser && (
-            <NavLink to="/closer" className="topbar__link">
-              Calls
-            </NavLink>
-          )}
-          {(isAdmin || isSdr || isCloser) && (
-            <NavLink to="/sops" className="topbar__link">
-              SOPs
-            </NavLink>
-          )}
-          {isAdmin && (
-            <NavLink to="/admin" className="topbar__link topbar__link--admin">
+          ))}
+          {isAdmin && ADMIN_URL && (
+            <a href={ADMIN_URL} className="topbar__link topbar__link--admin">
               Admin
-            </NavLink>
+            </a>
           )}
         </nav>
         <div className="topbar__user">
-          <LeadSoundToggle />
           <span className="avatar" title={profile?.email}>
             {(profile?.full_name || profile?.email || '?').charAt(0).toUpperCase()}
           </span>

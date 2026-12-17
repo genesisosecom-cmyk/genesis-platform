@@ -5,6 +5,7 @@ import { useLiveReload } from '../../lib/realtime';
 import { fmtDateTime } from '../../lib/format';
 import { Kpi, Pill, State } from '../ui';
 import { SegmentBadge } from '../../crm/segment';
+import { fetchSalesReps } from '../../crm/api';
 import { Check, Copy } from '../../components/Icons';
 import {
   callStart, connectFathom, disconnectFathom, externals, fetchCalls, fetchLeadsFor, fetchStatus, fmtDuration, summaryPreview, syncFathom,
@@ -33,10 +34,10 @@ export default function CallsPage() {
 
   // Mientras se sincroniza, el estado se vuelve a pedir cada 4 s.
   useEffect(() => {
-    if (status?.estado !== 'sincronizando') return;
+    if (!(status?.conexiones ?? []).some((c) => c.estado === 'sincronizando') && status?.estado !== 'sincronizando') return;
     const t = setInterval(reload, 4000);
     return () => clearInterval(t);
-  }, [status?.estado, reload]);
+  }, [status, reload]);
 
   const calls = data?.calls ?? [];
   const q = query.trim().toLowerCase();
@@ -160,10 +161,14 @@ function CopyLink({ url }: { url: string }) {
 }
 
 function Connection({ status, onChange }: { status: FathomStatus; onChange: () => void }) {
+  const { data: reps } = useAsync(fetchSalesReps, []);
+  const closers = (reps ?? []).filter((r) => r.closer_status && r.closer_status !== 'baja');
+  const conns = status.conexiones ?? [];
   const [key, setKey] = useState('');
+  const [owner, setOwner] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const [replacing, setReplacing] = useState(false);
+  const [adding, setAdding] = useState(false);
 
   const run = async (fn: () => Promise<unknown>) => {
     setBusy(true);
@@ -171,7 +176,7 @@ function Connection({ status, onChange }: { status: FathomStatus; onChange: () =
     try {
       await fn();
       setKey('');
-      setReplacing(false);
+      setAdding(false);
       onChange();
     } catch (e) {
       setErr((e as Error).message);
@@ -181,60 +186,73 @@ function Connection({ status, onChange }: { status: FathomStatus; onChange: () =
   };
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (key.trim()) run(() => connectFathom(key.trim()));
+    if (key.trim()) run(() => connectFathom(key.trim(), owner || null));
   };
+  const replaces = conns.find((c) => (c.dueno_id ?? '') === owner);
 
-  if (!status.conectado || replacing) {
-    return (
-      <section className="glass panel fathom-connect">
-        <h2 className="panel__title">{replacing ? 'Cambiar la API key de Fathom' : 'Vincular Fathom'}</h2>
-        <ol className="fathom-connect__steps">
-          <li>En Fathom, entrá a <a href="https://fathom.video/customize#api-access-header" target="_blank" rel="noreferrer">Settings → API Access</a>.</li>
-          <li>Tocá <strong>Generate API Key</strong>, ponele un nombre (por ejemplo «Plataforma Génesis») y copiala.</li>
-          <li>Pegala acá abajo. Se traen solas las llamadas del último mes y desde ahí cada llamada nueva llega al terminar.</li>
-        </ol>
-        <form className="fathom-connect__form" onSubmit={submit}>
-          <input className="field" type="password" autoComplete="off" placeholder="API key de Fathom" value={key} onChange={(e) => setKey(e.target.value)} />
-          <button className="btn btn--primary" disabled={busy || key.trim().length < 10}>{busy ? 'Vinculando…' : 'Vincular'}</button>
-          {replacing && <button type="button" className="btn btn--ghost" onClick={() => setReplacing(false)}>Cancelar</button>}
-        </form>
-        <p className="muted">La key queda guardada en el servidor, fuera del alcance del navegador, y no se vuelve a mostrar.</p>
-        {err && <p className="state--error">{err}</p>}
-      </section>
-    );
-  }
-
-  const syncing = status.estado === 'sincronizando';
   return (
-    <section className="glass panel fathom-status">
-      <div className="fathom-status__info">
-        <strong>Fathom vinculado</strong>
-        {status.cuenta && <span> · {status.nombre ? `${status.nombre} (${status.cuenta})` : status.cuenta}</span>}
-        <span className="muted"> · key …{status.key_final}</span>
-        <div className="muted">
-          {syncing
-            ? `Trayendo llamadas… ${status.traidas ?? 0} hasta ahora`
-            : status.estado === 'error'
-              ? null
-              : `Última sincronización: ${status.ultima_sync ? fmtDateTime(status.ultima_sync) : '—'}`}
-          {status.vinculado_por && ` · vinculó ${status.vinculado_por} el ${fmtDateTime(status.vinculado_el)}`}
-        </div>
-        {status.estado === 'error' && <p className="state--error">No se pudieron traer las llamadas: {status.error}</p>}
-        {!status.webhook && <p className="state--error">No se pudo crear el webhook en Fathom: las llamadas nuevas no van a llegar solas.</p>}
+    <section className="glass panel fathom-connect">
+      <div className="fathom-conns__head">
+        <h2 className="panel__title">Cuentas de Fathom</h2>
+        {conns.length > 0 && !adding && <button className="btn btn--ghost" onClick={() => setAdding(true)}>+ Vincular la cuenta de un closer</button>}
       </div>
-      <div className="fathom-status__actions">
-        <button className="btn btn--ghost" disabled={busy || syncing} onClick={() => run(syncFathom)} title="Vuelve a pedir las llamadas desde la última sincronización, por si alguna no llegó.">
-          {syncing ? 'Sincronizando…' : 'Sincronizar ahora'}
-        </button>
-        <button className="btn btn--ghost" disabled={busy} onClick={() => setReplacing(true)}>Cambiar key</button>
-        <button
-          className="btn btn--ghost"
-          disabled={busy}
-          onClick={() => window.confirm('¿Desvincular Fathom? Las llamadas que ya están en el banco quedan; las nuevas dejan de llegar.') && run(disconnectFathom)}
-        >
-          Desvincular
-        </button>
-      </div>
+      {conns.length > 0 && (
+        <ul className="fathom-conns">
+          {conns.map((c) => {
+            const syncing = c.estado === 'sincronizando';
+            return (
+              <li key={c.id} className="fathom-conns__row">
+                <div className="fathom-status__info">
+                  <strong>{c.dueno ?? 'Sin closer asignado'}</strong>
+                  {c.cuenta && <span> · {c.nombre ? `${c.nombre} (${c.cuenta})` : c.cuenta}</span>}
+                  <span className="muted"> · key …{c.key_final} · {c.llamadas} llamadas</span>
+                  <div className="muted">
+                    {syncing
+                      ? `Trayendo llamadas… ${c.traidas ?? 0} hasta ahora`
+                      : c.estado === 'error' ? null : `Última sincronización: ${c.ultima_sync ? fmtDateTime(c.ultima_sync) : '—'}`}
+                    {c.vinculado_por && ` · vinculó ${c.vinculado_por} el ${fmtDateTime(c.vinculado_el)}`}
+                  </div>
+                  {c.estado === 'error' && <p className="state--error">No se pudieron traer las llamadas: {c.error}</p>}
+                  {!c.webhook && <p className="state--error">No se pudo crear el webhook en Fathom: las llamadas nuevas de esta cuenta no van a llegar solas.</p>}
+                </div>
+                <div className="fathom-status__actions">
+                  <button className="btn btn--ghost" disabled={busy || syncing} onClick={() => run(() => syncFathom(c.id))} title="Vuelve a pedir las llamadas desde la última sincronización, por si alguna no llegó.">
+                    {syncing ? 'Sincronizando…' : 'Sincronizar'}
+                  </button>
+                  <button
+                    className="btn btn--ghost"
+                    disabled={busy}
+                    onClick={() => window.confirm(`¿Desvincular la cuenta de ${c.dueno ?? c.cuenta ?? 'Fathom'}? Las llamadas que ya están quedan; las nuevas de esta cuenta dejan de llegar.`) && run(() => disconnectFathom(c.id))}
+                  >
+                    Desvincular
+                  </button>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {(!conns.length || adding) && (
+        <>
+          <p className="muted">Cada closer vincula su propia cuenta, así llegan todas sus llamadas y el análisis sabe de quién es cada una.</p>
+          <ol className="fathom-connect__steps">
+            <li>El closer entra a Fathom, en <a href="https://fathom.video/customize#api-access-header" target="_blank" rel="noreferrer">Settings → API Access</a>.</li>
+            <li>Toca <strong>Generate API Key</strong>, le pone un nombre (por ejemplo «Plataforma Génesis») y la copia.</li>
+            <li>Elegí el closer y pegá la key. Se traen las llamadas del último mes y desde ahí cada llamada nueva llega al terminar.</li>
+          </ol>
+          <form className="fathom-connect__form" onSubmit={submit}>
+            <select className="field" value={owner} onChange={(e) => setOwner(e.target.value)} aria-label="Closer dueño de la cuenta">
+              <option value="">Sin closer (cuenta general)</option>
+              {closers.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+            </select>
+            <input className="field" type="password" autoComplete="off" placeholder="API key de Fathom" value={key} onChange={(e) => setKey(e.target.value)} />
+            <button className="btn btn--primary" disabled={busy || key.trim().length < 10}>{busy ? 'Vinculando…' : replaces ? 'Reemplazar' : 'Vincular'}</button>
+            {adding && <button type="button" className="btn btn--ghost" onClick={() => setAdding(false)}>Cancelar</button>}
+          </form>
+          {replaces && <p className="muted">Reemplaza la cuenta que ya tiene vinculada {replaces.dueno ?? 'la cuenta general'} ({replaces.cuenta ?? `key …${replaces.key_final}`}).</p>}
+          <p className="muted">La key queda guardada en el servidor, fuera del alcance del navegador, y no se vuelve a mostrar.</p>
+        </>
+      )}
       {err && <p className="state--error">{err}</p>}
     </section>
   );

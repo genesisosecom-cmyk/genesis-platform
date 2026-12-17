@@ -68,8 +68,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [userId, profileTick]);
 
+  // Última actividad: al entrar y cada vez que vuelve a la pestaña (como mucho una vez cada 30 min),
+  // así el semáforo de inactivos no queda viejo si alguien deja el campus abierto varios días.
   useEffect(() => {
-    if (userId) supabase.rpc('touch_last_seen').then(() => undefined);
+    if (!userId) return;
+    let lastTouch = 0;
+    const touch = () => {
+      if (document.visibilityState !== 'visible' || Date.now() - lastTouch < 30 * 60 * 1000) return;
+      lastTouch = Date.now();
+      supabase.rpc('touch_last_seen').then(() => undefined);
+    };
+    touch();
+    document.addEventListener('visibilitychange', touch);
+    return () => document.removeEventListener('visibilitychange', touch);
   }, [userId]);
 
   const refreshProfile = useCallback(() => setProfileTick((t) => t + 1), []);

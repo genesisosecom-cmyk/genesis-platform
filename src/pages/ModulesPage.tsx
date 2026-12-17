@@ -6,6 +6,7 @@ import ProgressBar from '../components/ProgressBar';
 import { Check } from '../components/Icons';
 import { useResume } from '../progress/useResume';
 import ModuleCover from '../brand/ModuleCover';
+import { LockIcon } from '../access/Locked';
 
 export default function ModulesPage() {
   const { moduleProgress } = useProgress();
@@ -22,6 +23,19 @@ export default function ModulesPage() {
       <div className="grid">
         {MODULES.map((m) => {
           const p = moduleProgress(m);
+          if (m.locked) {
+            return (
+              <Link key={m.id} to={`/modulos/${m.id}`} className="glass module-card is-locked" aria-label={`${m.title} (bloqueado)`}>
+                <div className="module-card__top">
+                  <span className="module-card__num">{String(m.number).padStart(2, '0')}</span>
+                  <span className="badge badge--locked"><LockIcon width={13} height={13} /> Bloqueado</span>
+                </div>
+                <h2 className="module-card__title">{m.title}</h2>
+                <p className="muted">{m.subtitle}</p>
+                <div className="module-card__meta"><span>Parte del programa con acompañamiento</span></div>
+              </Link>
+            );
+          }
           return (
             <Link key={m.id} to={`/modulos/${m.id}`} className={`glass spot module-card${m.id === current ? ' is-current' : ''}`}>
               <div className="module-card__media">
