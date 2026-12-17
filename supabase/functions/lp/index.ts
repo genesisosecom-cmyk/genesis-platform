@@ -25,8 +25,8 @@ const LANDINGS = new Set(['digital', 'producto', 'vsl']);
 const EVENTS = new Set(['visita', 'oferta', 'click']);
 const PLANS = new Set(['base', 'pro']);
 const UTM_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'fbclid'];
-// Módulos del low ticket: Día cero y Fast Roadmap.
-const LOW_TICKET_MODULES = ['0de6c54c-f0dc-4101-be8e-c1bc89b4861c', '4df41864-48a3-4b56-b893-fd28bff3a7d6'];
+// Módulos del low ticket: Fast Roadmap. Día cero es solo de la mentoría.
+const LOW_TICKET_MODULES = ['4df41864-48a3-4b56-b893-fd28bff3a7d6'];
 // Estados de la membresía de Whop que dan acceso.
 const ACTIVE = new Set(['active', 'trialing', 'past_due']);
 
