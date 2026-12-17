@@ -72,18 +72,30 @@ const GROUPS: { title: string; items: Item[] }[] = [
     items: [
       { to: '/admin/ventas', label: 'Ventas', icon: Trend },
       { to: '/admin/leads', label: 'Leads', icon: Target },
-      // Citas del calendario prioritario de GHL, con el checklist del equipo.
+      // Métricas de landing, VSL, tests y ads: son del webinar.
+      { to: '/admin/metricas', label: 'Métricas', icon: Bars, kinds: ['webinar'] },
+      { to: '/admin/reportes-ventas', label: 'Reportes de ventas', icon: Chart },
+    ],
+  },
+  {
+    title: 'Llamadas',
+    items: [
+      // Citas del calendario prioritario de GHL, con la rutina del closer.
       { to: '/admin/agendas', label: 'Agendas', icon: Calendar },
       // Quién vino a la clase (lista de Zoom) y quién no, cruzado con las agendas.
       { to: '/admin/asistencia', label: 'Asistencia', icon: UserCheck, kinds: ['webinar'] },
       // Banco de llamadas: grabaciones de Fathom.
-      { to: '/admin/llamadas', label: 'Llamadas', icon: Play },
+      { to: '/admin/llamadas', label: 'Grabaciones', icon: Play },
       // Análisis con IA de las llamadas: objeciones, frases y desempeño de cada closer.
       { to: '/admin/objeciones', label: 'Banco de objeciones', icon: Chat },
-      // Métricas de landing, VSL, tests y ads: son del webinar.
-      { to: '/admin/metricas', label: 'Métricas', icon: Bars, kinds: ['webinar'] },
-      { to: '/admin/reportes-ventas', label: 'Reportes de ventas', icon: Chart },
+    ],
+  },
+  {
+    title: 'Equipo comercial',
+    items: [
       { to: '/admin/equipo', label: 'Equipo', icon: Team },
+      { to: '/admin/panel-sdr', label: 'Panel SDR', icon: Headset },
+      { to: '/admin/panel-closer', label: 'Panel closer', icon: Phone },
       { to: '/admin/crm', label: 'Config. CRM', icon: Sliders },
     ],
   },
@@ -94,13 +106,6 @@ const GROUPS: { title: string; items: Item[] }[] = [
       { to: '/admin/piezas', label: 'Contenido', icon: Layers, kinds: ['evergreen', 'otro'] },
       // Wins y casos de éxito de los clientes, con capturas para marketing.
       { to: '/admin/testimonios', label: 'Wins y casos', icon: Trophy },
-    ],
-  },
-  {
-    title: 'Paneles',
-    items: [
-      { to: '/admin/panel-sdr', label: 'Panel SDR', icon: Headset },
-      { to: '/admin/panel-closer', label: 'Panel closer', icon: Phone },
     ],
   },
   {
