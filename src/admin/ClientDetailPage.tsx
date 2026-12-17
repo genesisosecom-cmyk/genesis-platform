@@ -1,3 +1,4 @@
+import WinsPanel from './wins/WinsPanel';
 import { ACTIVITY_DAYS, activityText, activityTone, clientActivity, lastActivityByUser } from './activity';
 import { useLiveReload } from '../lib/realtime';
 import { useEffect, useState, type FormEvent } from 'react';
@@ -151,6 +152,8 @@ export default function ClientDetailPage() {
                   )}
                 </section>
               </div>
+
+              <WinsPanel client={c} onClientChanged={reload} />
 
               {profile && (
                 <>

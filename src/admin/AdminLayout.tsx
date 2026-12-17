@@ -34,6 +34,7 @@ import {
   Target,
   Team,
   Trend,
+  Trophy,
   User,
   UserCheck,
   Wallet,
@@ -88,6 +89,8 @@ const GROUPS: { title: string; items: Item[] }[] = [
     items: [
       // Registro de contenido del funnel (no confundir con el contenido del campus).
       { to: '/admin/piezas', label: 'Contenido', icon: Layers, kinds: ['evergreen', 'otro'] },
+      // Wins y casos de éxito de los clientes, con capturas para marketing.
+      { to: '/admin/testimonios', label: 'Wins y casos', icon: Trophy },
     ],
   },
   {

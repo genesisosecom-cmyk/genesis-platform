@@ -117,6 +117,9 @@ export interface Client {
   /** Closer que cerró la venta y SDR que la agendó (null = ninguno). */
   closer_id: string | null;
   sdr_id: string | null;
+  /** Aceptó que usemos su caso en marketing / ya grabó el testimonio. */
+  marketing_consent: boolean;
+  testimonial_recorded: boolean;
   created_at: string;
 }
 

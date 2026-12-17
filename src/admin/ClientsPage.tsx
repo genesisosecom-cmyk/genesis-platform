@@ -8,13 +8,15 @@ import ProgressBar from '../components/ProgressBar';
 import ClientFormModal, { STATUS_LABELS } from './ClientForm';
 import { fmtDate, fmtMoney } from '../lib/format';
 import type { ClientStatus } from '../lib/types';
+import { WIN_STAGE_LABEL, fetchWins, stageOf } from './wins/api';
+import { stageTone } from './wins/WinsPanel';
 import { ACTIVITY_DAYS, activityText, activityTone, clientActivity, fetchActivityInputs, needsAttention, type ActivityLevel } from './activity';
 
-const load = () => Promise.all([fetchClients(), fetchPayments(), fetchActivityInputs()]);
+const load = () => Promise.all([fetchClients(), fetchPayments(), fetchActivityInputs(), fetchWins()]);
 
 export default function ClientsPage() {
   const { data, loading, error, reload } = useAsync(load, []);
-  useLiveReload(['clients', 'payments'], reload, { delayMs: 1500 });
+  useLiveReload(['clients', 'payments', 'client_wins'], reload, { delayMs: 1500 });
   const navigate = useNavigate();
   const [status, setStatus] = useState<ClientStatus | 'all' | 'overdue'>('all');
   // Semáforo del campus: ?campus=rojo abre la lista filtrada (lo usa el aviso del menú).
@@ -24,9 +26,9 @@ export default function ClientsPage() {
   const [query, setQuery] = useState('');
   const [creating, setCreating] = useState(false);
 
-  const [clients = [], payments = [], byUser = new Map<string, string | null>()] = data ?? [];
+  const [clients = [], payments = [], byUser = new Map<string, string | null>(), wins = []] = data ?? [];
   const now = Date.now();
-  const rows = clients.map((c) => ({ client: c, b: clientBalance(c, payments), a: clientActivity(c, byUser, now) }));
+  const rows = clients.map((c) => ({ client: c, b: clientBalance(c, payments), a: clientActivity(c, byUser, now), stage: stageOf(wins.filter((w) => w.client_id === c.id)) }));
   // El semáforo se cuenta sobre los clientes activos: los pausados o de baja no tienen por qué entrar.
   const activeRows = rows.filter((r) => r.client.status === 'activo');
   const countLevel = (l: ActivityLevel) => activeRows.filter((r) => r.a.level === l).length;
@@ -91,10 +93,10 @@ export default function ClientsPage() {
         <div className="glass table-wrap">
           <table className="table">
             <thead>
-              <tr><th>Cliente</th><th>Estado</th><th>Campus</th><th>Cuotas</th><th>Pagado</th><th>Próximo vencimiento</th><th>Deuda</th></tr>
+              <tr><th>Cliente</th><th>Estado</th><th>Campus</th><th>Resultados</th><th>Cuotas</th><th>Pagado</th><th>Próximo vencimiento</th><th>Deuda</th></tr>
             </thead>
             <tbody>
-              {filtered.map(({ client: c, b, a }) => (
+              {filtered.map(({ client: c, b, a, stage }) => (
                 <tr key={c.id} className="table__row" onClick={() => navigate(`/admin/clientes/${c.id}`)}>
                   <td>
                     <div className="cell-main">{c.full_name}</div>
@@ -104,6 +106,7 @@ export default function ClientsPage() {
                   <td title={a.last ? `Última actividad: ${new Date(a.last).toLocaleString('es-AR')}` : undefined}>
                     <Pill tone={c.status === 'activo' ? activityTone(a.level) : 'muted'}>{activityText(a)}</Pill>
                   </td>
+                  <td><Pill tone={stageTone(stage)}>{WIN_STAGE_LABEL[stage]}</Pill></td>
                   <td>{b.paidCount}/{c.installments_count}</td>
                   <td className="cell-progress">
                     <span>{fmtMoney(b.paid, c.currency)} <span className="muted">/ {fmtMoney(b.total, c.currency)}</span></span>
