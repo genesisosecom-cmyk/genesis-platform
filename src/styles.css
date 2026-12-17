@@ -1810,6 +1810,34 @@ td.cell-clip .cell-main { display: block; overflow: hidden; text-overflow: ellip
 .step-check.is-done { border-color: rgba(22, 163, 74, 0.5); background: rgba(22, 163, 74, 0.12); }
 .step-check input { width: 16px; height: 16px; margin: 0; cursor: pointer; accent-color: #16a34a; }
 
+/* Rutina del closer: cada etapa con su color según la hora límite. */
+.routine { display: grid; gap: 6px; }
+.routine--compact { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; min-width: 260px; }
+.routine__step { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; font-size: 13px; cursor: pointer; transition: background 0.15s, border-color 0.15s; }
+.routine--compact .routine__step { padding: 3px 7px; gap: 5px; font-size: 11.5px; border-radius: 6px; }
+.routine__step input { width: 15px; height: 15px; margin: 0; cursor: pointer; accent-color: #16a34a; }
+.routine__step input:disabled { cursor: default; }
+.routine__label { font-weight: 500; }
+.routine__when { margin-left: auto; font-size: 12px; color: var(--muted); }
+.routine__step.is-hecho { border-color: rgba(22, 163, 74, 0.45); background: rgba(22, 163, 74, 0.1); }
+.routine__step.is-espera { opacity: 0.6; }
+.routine__step.is-ahora { border-color: rgba(59, 130, 246, 0.55); background: rgba(59, 130, 246, 0.08); }
+.routine__step.is-ya { border-color: rgba(224, 169, 59, 0.7); background: rgba(224, 169, 59, 0.12); }
+.routine__step.is-ya .routine__when { color: #b7791f; }
+.routine__step.is-vencida { border-color: rgba(220, 38, 38, 0.6); background: rgba(220, 38, 38, 0.1); }
+.routine__step.is-vencida .routine__when { color: #dc2626; }
+.agendas-table__routine { min-width: 280px; }
+.agcal-detail__title { margin: 14px 0 8px; font-size: 14px; }
+.routine-list { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 12px; }
+.routine-card { padding: 14px 16px; border-radius: 12px; }
+.routine-card__head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }
+.routine-card__lead { font-weight: 600; }
+.routine-card__head > :last-child { margin-left: auto; }
+@media (max-width: 640px) {
+  .routine__when { margin-left: 0; width: 100%; }
+  .routine__step { flex-wrap: wrap; }
+}
+
 /* Agendas: vista de calendario (general y por closer). */
 .agcal { --agc: #8a8a8a; }
 .agcal__bar { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; margin-bottom: 12px; }

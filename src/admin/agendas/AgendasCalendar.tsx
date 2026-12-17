@@ -6,7 +6,7 @@ import type { SalesRep } from '../../lib/types';
 import type { LeadRow } from '../../crm/api';
 import { StatusPill, WhatsAppButton } from '../../crm/components';
 import { SegmentBadge } from '../../crm/segment';
-import { AppointmentStatus, isCancelled, MovedPill, STEPS, stepAt, stepBy, type GhlAppointment, type Step } from '../../crm/ghl';
+import { AppointmentStatus, isCancelled, MovedPill, RoutineChecks, useNow, type GhlAppointment, type Step } from '../../crm/ghl';
 
 /** Qué calendario se mira: todas las citas, las de un closer o las que no tienen closer. */
 export type CalCloser = 'todas' | 'sin' | string;
@@ -328,6 +328,7 @@ export function AppointmentDetail({ a, lead, closers, repName, busy, onToggle, o
   onMove: (a: GhlAppointment, start: Date) => void;
 }) {
   const r = lead;
+  const now = useNow();
   // Fecha y hora local para el campo «Mover a» (formato de <input type="datetime-local">).
   const toLocalInput = (iso: string | null) => {
     if (!iso) return '';
@@ -388,20 +389,8 @@ export function AppointmentDetail({ a, lead, closers, repName, busy, onToggle, o
         </dd>
         {a.notes && (<><dt>Notas</dt><dd>{a.notes}</dd></>)}
       </dl>
-      <div className="agcal-detail__steps">
-        {STEPS.map((s) => {
-          const at = stepAt(a, s.key);
-          const by = stepBy(a, s.key);
-          return (
-            <label key={s.key} className={`agcal-detail__step${at ? ' is-done' : ''}`} title={at ? `${fmtDateTime(at)}${by ? ` · ${by}` : ''}` : undefined}>
-              <span className={`step-check${at ? ' is-done' : ''}`}>
-                <input type="checkbox" checked={Boolean(at)} disabled={busy === `${a.id}:${s.key}`} onChange={() => onToggle(a, s.key)} aria-label={s.long} />
-              </span>
-              <span>{s.long}{at && <small className="muted"> · {fmtDateTime(at)}{by ? ` · ${by}` : ''}</small>}</span>
-            </label>
-          );
-        })}
-      </div>
+      <h3 className="agcal-detail__title">Rutina de la llamada</h3>
+      <RoutineChecks a={a} now={now} busy={busy} canEdit onToggle={onToggle} />
     </div>
   );
 }
