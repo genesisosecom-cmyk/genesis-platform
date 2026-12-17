@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import AgentChat from '../testbuilder/AgentChat';
+import { useAnyChatBusy } from '../testbuilder/useAgentChat';
 import AgentGalaxy, { type StarState } from '../testbuilder/AgentGalaxy';
 import { AGENT, PATH, type AgentId, type ConnectionId } from '../testbuilder/agents';
 import { createTest, listConnections, listSteps, listTests, type StepStatus, type TbConnection, type TbStep, type TbTest } from '../testbuilder/api';
@@ -32,6 +33,7 @@ export default function TestBuilderPage() {
   const [creating, setCreating] = useState(false);
   const [form, setForm] = useState({ name: '', product: '' });
   const [newOpen, setNewOpen] = useState(false);
+  const chatBusy = useAnyChatBusy();
 
   useEffect(() => { window.scrollTo(0, 0); }, []);
 
@@ -115,10 +117,10 @@ export default function TestBuilderPage() {
         {tests && tests.length > 0 && (
           <div className="tb2__picker">
             <label className="muted" htmlFor="tb-test">Test</label>
-            <select id="tb-test" className="field" value={testId ?? ''} onChange={(e) => setTestId(e.target.value)}>
+            <select id="tb-test" className="field" value={testId ?? ''} onChange={(e) => setTestId(e.target.value)} disabled={chatBusy} title={chatBusy ? 'Esperá a que el agente termine de responder' : undefined}>
               {tests.map((t) => <option key={t.id} value={t.id}>{t.name}{t.product ? ` · ${t.product}` : ''}</option>)}
             </select>
-            <button type="button" className="btn btn--ghost btn--sm" onClick={() => setNewOpen((v) => !v)}>{newOpen ? 'Cancelar' : 'Nuevo test'}</button>
+            <button type="button" className="btn btn--ghost btn--sm" onClick={() => setNewOpen((v) => !v)} disabled={chatBusy}>{newOpen ? 'Cancelar' : 'Nuevo test'}</button>
           </div>
         )}
       </header>
@@ -161,7 +163,7 @@ export default function TestBuilderPage() {
                 const step = AGENT[id].order > 0;
                 return (
                   <div key={`${id}:${step ? test?.id ?? 'sin-test' : 'general'}`} className="tbp__chatwrap" hidden={!(id === lastSel && tab === 'chat')}>
-                    <AgentChat agent={id} test={step ? test : null} onStepSaved={loadSteps} />
+                    <AgentChat agent={id} test={step ? test : null} onStepSaved={loadSteps} active={id === lastSel && tab === 'chat' && Boolean(sel)} />
                   </div>
                 );
               })}

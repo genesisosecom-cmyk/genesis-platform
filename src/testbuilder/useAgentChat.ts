@@ -33,6 +33,25 @@ const TOOL_LABEL: Record<string, string> = {
 // La sesión de Claude vive en la compu del alumno: se guarda por compu y por usuario, no en la base.
 const sessionKey = (userId: string, agent: AgentId, testId: string | null) => `genesis-tb-session:${userId}:${agent}:${testId ?? 'general'}`;
 
+// Qué chats están respondiendo ahora, para que la página no deje cambiar de test en el medio.
+const busyChats = new Set<string>();
+const busyListeners = new Set<() => void>();
+function setChatBusy(id: string, on: boolean) {
+  if (on) busyChats.add(id); else busyChats.delete(id);
+  for (const fn of busyListeners) fn();
+}
+/** True mientras algún agente está respondiendo. */
+export function useAnyChatBusy() {
+  const [busy, set] = useState(busyChats.size > 0);
+  useEffect(() => {
+    const fn = () => set(busyChats.size > 0);
+    busyListeners.add(fn);
+    fn();
+    return () => { busyListeners.delete(fn); };
+  }, []);
+  return busy;
+}
+
 async function currentUserId() {
   return (await supabase.auth.getSession()).data.session?.user.id ?? 'anon';
 }
@@ -69,6 +88,8 @@ export function useAgentChat(agent: AgentId, test: TbTest | null, opts: { onStep
     if (!ia) { setError('Los agentes corren con tu Claude en la app de escritorio de Genesis. Abrí el campus desde la app.'); return; }
     if (isStep && !test) { setError('Primero creá o elegí un test.'); return; }
     busyRef.current = true;
+    const chatId = `${agent}:${testId ?? 'general'}:${Date.now()}`;
+    setChatBusy(chatId, true);
     setError(null);
     setBusy(true);
     setActivity('Pensando');
@@ -86,6 +107,7 @@ export function useAgentChat(agent: AgentId, test: TbTest | null, opts: { onStep
     const ctx = { agent, test, onStepSaved: () => optsRef.current.onStepSaved?.() };
     let acc = '';
     let finished = false;
+    let gotAny = false;
     const early: IaEvent[] = [];
     const finish = async (ok: boolean, newSession?: string, errMsg?: string) => {
       if (finished) return;
@@ -95,9 +117,11 @@ export function useAgentChat(agent: AgentId, test: TbTest | null, opts: { onStep
       busyRef.current = false;
       setBusy(false);
       setActivity(null);
-      // Una sesión que falló no se reanuda: el próximo mensaje arranca una nueva.
-      if (ok && newSession) localStorage.setItem(key, newSession);
-      else if (!ok) localStorage.removeItem(key);
+      setChatBusy(chatId, false);
+      // Si la sesión llegó a responder, se guarda aunque el pedido termine mal (cancelado, límite, etc.).
+      // Si falló antes de arrancar (por ejemplo, una sesión de otra compu), el próximo mensaje empieza una nueva.
+      if (newSession && (ok || gotAny)) localStorage.setItem(key, newSession);
+      else if (!ok && !gotAny) localStorage.removeItem(key);
       const content = acc.trim() || (ok ? '' : errMsg ?? 'No se pudo completar el pedido.');
       if (content) {
         const saved = ok ? await addMessage(threadTest, agent, 'assistant', content).catch(() => null) : null;
@@ -108,6 +132,7 @@ export function useAgentChat(agent: AgentId, test: TbTest | null, opts: { onStep
     };
 
     const handle = (e: IaEvent) => {
+      if (e.type === 'session' || e.type === 'text' || e.type === 'tool' || e.type === 'action') gotAny = true;
       if (e.type === 'text') {
         if (e.subagent) return;
         acc += e.text;

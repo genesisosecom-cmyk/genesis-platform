@@ -71,7 +71,8 @@ const COMMON: Action[] = [
       const prev = (await listSteps(test.id)).find((x) => x.step === ctx.agent);
       const output = { ...(prev?.output ?? {}) } as Record<string, unknown>;
       if (typeof a.entrega === 'string') output.entrega = a.entrega.slice(0, 150_000);
-      if (a.datos && typeof a.datos === 'object') output.datos = a.datos;
+      // Los datos se suman a los anteriores: guardar de nuevo sin un dato no lo borra (por ejemplo, el CPA de equilibrio).
+      if (a.datos && typeof a.datos === 'object' && !Array.isArray(a.datos)) output.datos = { ...((prev?.output?.datos as Record<string, unknown>) ?? {}), ...(a.datos as Record<string, unknown>) };
       await saveStep(test.id, ctx.agent, { status: estado, waiting_for: estado === 'esperando' ? esperando : '', summary: s(a.resumen, 600), output });
       ctx.onStepSaved?.();
       return { ok: true, estado, aviso };

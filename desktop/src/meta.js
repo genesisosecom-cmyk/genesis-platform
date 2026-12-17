@@ -101,7 +101,7 @@ export async function get(p, params) {
   const safe = {};
   for (const [k, v] of Object.entries(params ?? {})) {
     if (!READ_PARAMS.has(k)) continue;
-    if (k === 'fields' && /token|secret|access/i.test(String(v))) throw new Error('Ese campo de Meta no se puede leer desde el campus.');
+    if (k === 'fields' && (typeof v !== 'string' || /token|secret|access/i.test(v))) throw new Error('Ese campo de Meta no se puede leer desde el campus.');
     safe[k] = v;
   }
   return call(pathname, safe, tok);

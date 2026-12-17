@@ -78,7 +78,7 @@ export default function ConfigTutorials({ connections, onChange }: { connections
                   <ol className="tbt__steps">{t.steps.map((s) => <li key={s}>{s}</li>)}</ol>
                   {t.pending && <p className="tbt__pending">{t.pending}</p>}
                   {t.id === 'meta-token' && (
-                    <MetaConnect onVerified={(detail) => { void mark(t, Boolean(detail), detail ? { meta: detail } : {}).catch(() => {}); }} />
+                    <MetaConnect onVerified={(detail) => mark(t, Boolean(detail), detail ? { meta: detail } : {})} />
                   )}
                   <div className="tbt__actions">
                     {t.link && <Link to={t.link.to} className="btn btn--ghost btn--sm">{t.link.label}</Link>}

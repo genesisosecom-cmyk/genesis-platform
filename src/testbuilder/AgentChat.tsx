@@ -6,7 +6,7 @@ import Markdown from './Markdown';
 import { useAgentChat } from './useAgentChat';
 
 /** El chat con un agente del Test Builder, dentro del panel de su estrella. */
-export default function AgentChat({ agent, test, onStepSaved }: { agent: AgentId; test: TbTest | null; onStepSaved?: () => void }) {
+export default function AgentChat({ agent, test, onStepSaved, active = true }: { agent: AgentId; test: TbTest | null; onStepSaved?: () => void; active?: boolean }) {
   const { profile } = useAuth();
   const chat = useAgentChat(agent, test, { onStepSaved, context: { nombre: profile?.full_name || undefined } });
   const [q, setQ] = useState('');
@@ -16,7 +16,7 @@ export default function AgentChat({ agent, test, onStepSaved }: { agent: AgentId
   useEffect(() => {
     const el = list.current;
     if (el) el.scrollTop = el.scrollHeight;
-  }, [chat.lines, chat.activity]);
+  }, [chat.lines, chat.activity, active]);
 
   const ask = (text: string) => {
     const t = text.trim();

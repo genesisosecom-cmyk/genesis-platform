@@ -107,32 +107,46 @@ export async function syncMetaToTracker(test: TbTest, days = 30) {
   ]);
 
   const adActive = new Map(ads.map((a) => [a.id, a.effective_status === 'ACTIVE']));
-  // Qué conjuntos son de este test: los que ya están en su tracker, o los que arrancaron
-  // después de crear el test. Así dos tests en la misma cuenta no se mezclan.
-  const known = new Set((await listTrackerSets(testId)).map((x) => x.code));
-  const createdOn = test.created_at.slice(0, 10);
+  // Qué conjuntos son de este test. Un código que el tracker ya conoce se empareja por el id del
+  // conjunto en Meta (o, si todavía no lo tiene, por la fecha de inicio). Un código nuevo entra si
+  // arrancó desde que se creó el test. Así dos tests en la misma cuenta no se mezclan.
+  const knownSets = new Map((await listTrackerSets(testId)).map((x) => [x.code, x]));
+  const createdMs = Date.parse(test.created_at ?? '') || 0;
+  const DAY = 86_400_000;
   const startOf = (a: (typeof adsets)[number]) => (a.start_time ?? a.created_time ?? '').slice(0, 10);
-  // Un conjunto por código: si hay dos con el mismo nombre, gana el prendido y después el más nuevo.
+  const startMs = (a: (typeof adsets)[number]) => Date.parse(a.start_time ?? a.created_time ?? '') || 0;
   const chosen = new Map<string, (typeof adsets)[number]>();
   for (const a of adsets) {
     const code = parseName(a.name).set;
     if (!code) continue;
-    if (!known.has(code) && !(startOf(a) && startOf(a) >= createdOn)) continue;
-    if (!rows.some((r) => r.adset_id === a.id) && a.effective_status !== 'ACTIVE') continue;
+    const known = knownSets.get(code);
+    if (known) {
+      if (known.meta_adset_id ? known.meta_adset_id !== a.id : known.launched_on ? startOf(a) !== known.launched_on : false) continue;
+    } else {
+      // Margen de un día por la diferencia de zona horaria entre la base y la cuenta de Meta.
+      if (!createdMs || startMs(a) < createdMs - DAY) continue;
+      if (!rows.some((r) => r.adset_id === a.id) && a.effective_status !== 'ACTIVE') continue;
+    }
+    // Si quedan dos con el mismo código, gana el prendido y después el más nuevo.
     const prev = chosen.get(code);
     const better = !prev
       || (a.effective_status === 'ACTIVE' && prev.effective_status !== 'ACTIVE')
-      || (a.effective_status === prev.effective_status && startOf(a) > startOf(prev));
+      || (a.effective_status === prev.effective_status && startMs(a) > startMs(prev));
     if (better) chosen.set(code, a);
   }
   for (const [code, s] of chosen) {
     const p = parseName(s.name);
     const budget = s.daily_budget ? (Number(s.daily_budget) / 100) * rate : null;
     await upsertTrackerSet(testId, {
-      code, name: s.name.slice(0, 200), ...(p.concept ? { concept: p.concept } : {}),
+      code, name: s.name.slice(0, 200), meta_adset_id: s.id, ...(p.concept ? { concept: p.concept } : {}),
       active: s.effective_status === 'ACTIVE', ...(startOf(s) ? { launched_on: startOf(s) } : {}),
       daily_budget_usd: budget == null ? null : Math.round(budget * 100) / 100,
     });
+  }
+  // Los que el tracker conoce y ya no aparecen prendidos en Meta quedan apagados.
+  const seenIds = new Set(adsets.map((a) => a.id));
+  for (const [code, k] of knownSets) {
+    if (!chosen.has(code) && k.active && k.meta_adset_id && !seenIds.has(k.meta_adset_id)) await upsertTrackerSet(testId, { code, active: false });
   }
   const chosenIds = new Set([...chosen.values()].map((a) => a.id));
   let skipped = 0, duplicated = 0;

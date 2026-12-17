@@ -6,7 +6,7 @@ import { metaAccounts } from './meta';
  * Pegar el token del usuario del sistema y elegir la cuenta publicitaria. El token va directo a la
  * app de escritorio, que lo guarda cifrado en la compu del alumno: no se guarda en el campus.
  */
-export default function MetaConnect({ onVerified }: { onVerified: (detail: Record<string, unknown> | null) => void }) {
+export default function MetaConnect({ onVerified }: { onVerified: (detail: Record<string, unknown> | null) => Promise<void> }) {
   const m = desktopMeta();
   const [st, setSt] = useState<MetaStatus | null>(null);
   const [token, setToken] = useState('');
@@ -34,17 +34,18 @@ export default function MetaConnect({ onVerified }: { onVerified: (detail: Recor
     setMsg(`Token guardado. Meta lo reconoce como ${next.user?.name ?? 'tu usuario del sistema'}.`);
   });
   const pick = (id: string) => run(async () => {
+    await m.get(id, { fields: 'name' }); // comprueba que el token sigue sirviendo para esa cuenta
     const next = await m.setAdAccount(id);
     setSt(next);
     const acc = accounts?.find((a) => a.id === id);
-    onVerified({ cuenta: id, cuenta_nombre: acc?.name ?? null, moneda: acc?.currency ?? null, usuario: next.user?.name ?? null });
+    await onVerified({ cuenta: id, cuenta_nombre: acc?.name ?? null, moneda: acc?.currency ?? null, usuario: next.user?.name ?? null });
     setMsg('Listo: Meta conectado con esa cuenta publicitaria.');
   });
   const clear = () => run(async () => {
     if (!window.confirm('¿Borrar el token de Meta de esta compu? Los agentes dejan de leer tu cuenta hasta que lo vuelvas a pegar.')) return;
     setSt(await m.clear());
     setAccounts(null);
-    onVerified(null);
+    await onVerified(null);
   });
 
   return (
@@ -65,6 +66,9 @@ export default function MetaConnect({ onVerified }: { onVerified: (detail: Recor
                 {accounts.map((a) => <option key={a.id} value={a.id}>{a.name} · {a.currency}{a.account_status !== 1 ? ' · no activa' : ''}</option>)}
               </select>
             </label>
+          )}
+          {st.adAccount && (
+            <button type="button" className="btn btn--ghost btn--sm" onClick={() => void pick(st.adAccount!)} disabled={busy}>Verificar la conexión</button>
           )}
           {accounts && !accounts.length && <p className="tbt__pending">El usuario del sistema no tiene ninguna cuenta publicitaria asignada. Asignásela en tu Business Manager.</p>}
           <button type="button" className="link-btn" onClick={() => void clear()} disabled={busy}>Borrar el token de esta compu</button>

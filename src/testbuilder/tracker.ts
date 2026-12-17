@@ -12,6 +12,7 @@ export type DayRow = {
 export type SetRow = {
   code: string; concept: string; name: string; launched_on: string | null; active: boolean;
   daily_budget_usd: number | null; confirmed: 'ganador' | 'no_ganador' | null; notes: string;
+  meta_adset_id?: string | null;
 };
 
 export type Verdict =

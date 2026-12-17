@@ -61,15 +61,9 @@ create table if not exists public.tb_costs (
   unit_cost numeric(14, 2) not null check (unit_cost > 0),
   currency text not null default 'ARS' check (currency in ('ARS', 'USD')),
   units_note text not null default '',
+  notes text not null default '',
   set_by uuid references auth.users (id) on delete set null,
   set_at timestamptz not null default now()
-);
-
--- Las notas internas de la cotización (laboratorio, mínimos, plazos) no las ve el alumno.
-create table if not exists public.tb_cost_notes (
-  test_id uuid primary key references public.tb_tests (id) on delete cascade,
-  notes text not null default '' check (char_length(notes) <= 4000),
-  updated_at timestamptz not null default now()
 );
 
 -- ---------- Vistos buenos del equipo (el GO de la validación) ----------
@@ -147,8 +141,6 @@ drop trigger if exists tb_tests_touch on public.tb_tests;
 create trigger tb_tests_touch before update on public.tb_tests for each row execute function public.tb_touch();
 drop trigger if exists tb_steps_touch on public.tb_steps;
 create trigger tb_steps_touch before update on public.tb_steps for each row execute function public.tb_touch();
-drop trigger if exists tb_cost_notes_touch on public.tb_cost_notes;
-create trigger tb_cost_notes_touch before update on public.tb_cost_notes for each row execute function public.tb_touch();
 drop trigger if exists tb_connections_touch on public.tb_connections;
 create trigger tb_connections_touch before update on public.tb_connections for each row execute function public.tb_touch();
 
@@ -157,7 +149,6 @@ alter table public.tb_tests enable row level security;
 alter table public.tb_steps enable row level security;
 alter table public.tb_messages enable row level security;
 alter table public.tb_costs enable row level security;
-alter table public.tb_cost_notes enable row level security;
 alter table public.tb_approvals enable row level security;
 alter table public.tb_connections enable row level security;
 alter table public.kb_docs enable row level security;
@@ -186,10 +177,6 @@ create policy "tb_costs: cargar el equipo" on public.tb_costs for all to authent
   using ((select private.is_superadmin()))
   with check ((select private.is_superadmin()));
 
-create policy "tb_cost_notes: solo el equipo" on public.tb_cost_notes for all to authenticated
-  using ((select private.is_superadmin()))
-  with check ((select private.is_superadmin()));
-
 -- El visto bueno lo ve el alumno y solo lo da el equipo (superadmin).
 create policy "tb_approvals: ver" on public.tb_approvals for select to authenticated
   using (exists (select 1 from public.tb_tests t where t.id = test_id
@@ -204,11 +191,3 @@ create policy "tb_connections: el dueño" on public.tb_connections for all to au
 
 -- La base de conocimiento la lee cualquier usuario del campus; se carga con la service role.
 create policy "kb_docs: leer" on public.kb_docs for select to authenticated using (true);
-
--- El equipo Genesis (superadmin) carga y actualiza el cerebro desde el admin del campus.
-create policy "kb_docs: cargar el equipo" on public.kb_docs for all to authenticated
-  using ((select private.is_superadmin()))
-  with check ((select private.is_superadmin()));
-
-drop trigger if exists kb_docs_touch on public.kb_docs;
-create trigger kb_docs_touch before update on public.kb_docs for each row execute function public.tb_touch();

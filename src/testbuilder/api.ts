@@ -140,6 +140,8 @@ export async function adminSetCost(testId: string, fields: { unit_cost: number; 
 export async function adminApprove(testId: string, step: AgentId, note: string) {
   const by = await me();
   unwrap(await supabase.from('tb_approvals').upsert({ test_id: testId, step, note: note.slice(0, 2000), approved_by: by, approved_at: new Date().toISOString() }, { onConflict: 'test_id,step' }));
+  // Con el visto bueno, el paso queda listo.
+  unwrap(await supabase.from('tb_steps').update({ status: 'listo', waiting_for: '' }).eq('test_id', testId).eq('step', step));
 }
 
 export async function adminRevoke(testId: string, step: AgentId) {
@@ -197,13 +199,21 @@ export async function kbUpload(docs: KbUpload[], onProgress: (done: number) => v
 // ---------- Tracker ----------
 
 export async function listTrackerSets(testId: string): Promise<SetRow[]> {
-  return (unwrap(await supabase.from('tb_tracker_sets').select('code,concept,name,launched_on,active,daily_budget_usd,confirmed,notes').eq('test_id', testId).order('code')) ?? []) as SetRow[];
+  return (unwrap(await supabase.from('tb_tracker_sets').select('code,concept,name,launched_on,active,daily_budget_usd,confirmed,notes,meta_adset_id').eq('test_id', testId).order('code')) ?? []) as SetRow[];
 }
 
 export async function listTrackerDays(testId: string, from?: string): Promise<DayRow[]> {
-  let q = supabase.from('tb_tracker_days').select('set_code,ad_code,ad_name,day,spend_usd,sales,revenue,impressions,reach,link_clicks,views_3s,thruplays,visits,carts,checkouts,ad_active').eq('test_id', testId).order('day').limit(5000);
-  if (from) q = q.gte('day', from);
-  return ((unwrap(await q) ?? []) as DayRow[]).map((r) => ({ ...r, spend_usd: Number(r.spend_usd), revenue: Number(r.revenue) }));
+  // Supabase corta cada pedido en 1000 filas: se lee por páginas para no perder los días nuevos.
+  const out: DayRow[] = [];
+  for (let i = 0; i < 100_000; i += 1000) {
+    let q = supabase.from('tb_tracker_days').select('set_code,ad_code,ad_name,day,spend_usd,sales,revenue,impressions,reach,link_clicks,views_3s,thruplays,visits,carts,checkouts,ad_active')
+      .eq('test_id', testId).order('day').order('set_code').order('ad_code').range(i, i + 999);
+    if (from) q = q.gte('day', from);
+    const page = (unwrap(await q) ?? []) as DayRow[];
+    out.push(...page);
+    if (page.length < 1000) break;
+  }
+  return out.map((r) => ({ ...r, spend_usd: Number(r.spend_usd), revenue: Number(r.revenue) }));
 }
 
 export async function upsertTrackerSet(testId: string, set: Partial<SetRow> & { code: string }) {
