@@ -1,0 +1,27 @@
+/* Test Builder y Genesis AI con la Claude del alumno. Archivo aparte para no pisar styles.css. */
+
+/* Markdown de las respuestas */
+.md h5, .md h6 { margin: 12px 0 4px; font-size: 14px; }
+.md p:last-child, .md ul:last-child, .md ol:last-child { margin-bottom: 0; }
+.md blockquote { margin: 0 0 10px; padding: 6px 12px; border-left: 2px solid rgba(255, 106, 26, 0.6); color: var(--muted); }
+.md code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.9em; padding: 1px 5px; border-radius: 5px; background: rgba(255, 255, 255, 0.07); }
+.md pre { margin: 0 0 10px; padding: 10px 12px; border-radius: 10px; background: rgba(0, 0, 0, 0.35); overflow-x: auto; }
+.md pre code { padding: 0; background: none; }
+.md a { color: #ffb27a; }
+.md__table { overflow-x: auto; margin: 0 0 10px; }
+.md__table table { border-collapse: collapse; font-size: 13px; min-width: 100%; }
+.md__table th, .md__table td { text-align: left; padding: 6px 10px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); vertical-align: top; }
+.md__table th { color: var(--muted); font-weight: 500; }
+
+/* Chat de Genesis AI */
+.ia__log { display: flex; flex-direction: column; gap: 10px; max-height: min(56vh, 560px); overflow-y: auto; padding-right: 4px; scroll-behavior: smooth; }
+.ia__msg { max-width: 88%; padding: 11px 15px; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+.ia__msg p { margin: 0; }
+.ia__msg--user { align-self: flex-end; border-radius: 16px 16px 4px 16px; background: rgba(255, 106, 26, 0.12); border: 1px solid rgba(255, 106, 26, 0.28); white-space: pre-wrap; }
+.ia__msg--assistant { align-self: flex-start; border-radius: 16px 16px 16px 4px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08); }
+.ia__msg-wait { color: #ffb27a; font-size: 13px; }
+.ia__notice { margin: 0; padding: 10px 14px; border-radius: 12px; font-size: 13px; color: var(--muted); background: rgba(255, 255, 255, 0.03); border: 1px dashed rgba(255, 255, 255, 0.12); }
+.ia__send:disabled { opacity: 0.45; cursor: default; }
+@media (max-width: 640px) {
+  .ia__msg { max-width: 96%; }
+}

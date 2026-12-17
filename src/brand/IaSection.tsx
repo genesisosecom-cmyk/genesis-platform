@@ -1,4 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
+import { useAuth } from '../auth/AuthContext';
+import Markdown from '../testbuilder/Markdown';
+import { useAgentChat } from '../testbuilder/useAgentChat';
+import '../testbuilder/testbuilder.css';
 import GenesisBrain from './GenesisBrain';
 import GenesisOrb from './GenesisOrb';
 
@@ -16,69 +20,89 @@ const FEATURES = [
   { title: 'Responde con el método', text: 'Cada respuesta sale de las más de 700 fichas del programa, las mismas de las clases.' },
 ];
 
-const THINK_MS = 4800;
-
-/** Genesis AI: el cerebro del método. Vista previa: al preguntar, el cerebro se enciende; todavía no responde. */
+/**
+ * Genesis AI: el cerebro del método. Responde con la Claude del alumno desde la app de escritorio,
+ * con el cerebro de Genesis como base (src/testbuilder, agente "genesis"). En el navegador, avisa
+ * que se usa desde la app.
+ */
 export default function IaSection() {
+  const { profile } = useAuth();
   const [q, setQ] = useState('');
-  const [asked, setAsked] = useState<string | null>(null);
-  const [phase, setPhase] = useState<'idle' | 'thinking' | 'done'>('idle');
   const stage = useRef<HTMLDivElement>(null);
-  const timer = useRef(0);
-  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const list = useRef<HTMLDivElement>(null);
+  const chat = useAgentChat('genesis', null, { context: { nombre: profile?.full_name || undefined } });
+  const lastQ = [...chat.lines].reverse().find((l) => l.role === 'user')?.content ?? null;
+  const thinking = chat.busy;
+
+  useEffect(() => {
+    const el = list.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [chat.lines, chat.activity]);
 
   const ask = (text: string) => {
     const t = text.trim();
-    if (!t || phase === 'thinking') return;
-    setAsked(t);
+    if (!t || chat.busy) return;
     setQ('');
-    setPhase('thinking');
+    void chat.send(t);
     const el = stage.current;
-    if (el) {
-      // Deja el cerebro entero a la vista, debajo de la barra de arriba
+    if (el && window.innerWidth <= 960) {
+      // En celular el cerebro queda arriba: se lo deja a la vista mientras piensa
       const bar = document.querySelector('header')?.getBoundingClientRect().bottom ?? 76;
       const top = el.getBoundingClientRect().top + window.scrollY - bar - 8;
       window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
     }
-    window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => setPhase('done'), THINK_MS);
   };
 
-  const thinking = phase === 'thinking';
   return (
-    <div className={`ia${thinking ? ' is-thinking' : ''}${asked ? ' has-live' : ''}`}>
+    <div className={`ia${thinking ? ' is-thinking' : ''}${lastQ ? ' has-live' : ''}`}>
       <div className="ia__stage" ref={stage}>
         <GenesisBrain className="ia__brain" active={thinking} />
         {TOPICS.map((t, i) => (
           <span key={t} className={`ia__chip${i === 4 || i === 5 ? ' ia__chip--low' : ''}`} style={{ ['--i' as string]: i }}>{t}</span>
         ))}
-        {asked && (
+        {thinking && lastQ && (
           <div className="ia__live" aria-live="polite">
-            <p className="ia__live-q">{asked}</p>
-            {thinking ? (
-              <p className="ia__live-status">Buscando en las fichas del método<span className="ia__dots" aria-hidden="true"><i /><i /><i /></span></p>
-            ) : (
-              <p className="ia__live-status is-done">Genesis AI abre muy pronto. Cuando esté, esta pregunta se responde con las fichas del método.</p>
-            )}
+            <p className="ia__live-q">{lastQ}</p>
+            <p className="ia__live-status">{chat.activity ?? 'Escribiendo'}<span className="ia__dots" aria-hidden="true"><i /><i /><i /></span></p>
           </div>
         )}
       </div>
       <header className="ia__hero">
-        <span className="ia__badge"><GenesisOrb size={18} /> Próximamente</span>
+        <span className="ia__badge"><GenesisOrb size={18} /> {chat.available ? 'Con tu Claude' : 'En la app de escritorio'}</span>
         <h2 className="ia__title">Genesis AI</h2>
         <p className="ia__lead">El cerebro del método, con más de 700 fichas. Preguntale como le preguntarías a tu mentor. Incluida para alumnos de Genesis Lite y Genesis OS.</p>
       </header>
       <section className="card ia__chat" aria-label="Preguntale a Genesis AI">
-        <ul className="ia__examples">
-          {EXAMPLES.map((e) => (
-            <li key={e}><button type="button" className="ia__bubble" onClick={() => ask(e)} disabled={thinking}>{e}</button></li>
-          ))}
-        </ul>
+        {chat.lines.length > 0 ? (
+          <div className="ia__log" ref={list} aria-live="polite">
+            {chat.lines.map((l) => (
+              <div key={l.id} className={`ia__msg ia__msg--${l.role}`}>
+                {l.role === 'user' ? <p>{l.content}</p> : l.content ? <Markdown text={l.content} /> : <p className="ia__msg-wait">{chat.activity ?? 'Pensando'}<span className="ia__dots" aria-hidden="true"><i /><i /><i /></span></p>}
+              </div>
+            ))}
+          </div>
+        ) : (
+          <ul className="ia__examples">
+            {EXAMPLES.map((e) => (
+              <li key={e}><button type="button" className="ia__bubble" onClick={() => ask(e)} disabled={thinking}>{e}</button></li>
+            ))}
+          </ul>
+        )}
+        {chat.error && <p className="ia__notice" role="status">{chat.error}</p>}
+        {!chat.available && !chat.error && (
+          <p className="ia__notice">Genesis AI responde con tu Claude desde la app de escritorio de Genesis. Abrí el campus desde la app para preguntarle.</p>
+        )}
         <form className="ia__input" onSubmit={(e) => { e.preventDefault(); ask(q); }}>
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Preguntale algo a Genesis AI" aria-label="Tu pregunta" maxLength={300} disabled={thinking} />
-          <button type="submit" className="ia__send" aria-label="Preguntar" disabled={thinking || !q.trim()}>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
-          </button>
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Preguntale algo a Genesis AI" aria-label="Tu pregunta" maxLength={4000} disabled={thinking} />
+          {thinking ? (
+            <button type="button" className="ia__send" aria-label="Frenar" onClick={chat.cancel}>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" /></svg>
+            </button>
+          ) : (
+            <button type="submit" className="ia__send" aria-label="Preguntar" disabled={!q.trim()}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+            </button>
+          )}
         </form>
       </section>
       <section className="ia__features">
