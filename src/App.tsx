@@ -29,6 +29,7 @@ import OnboardingDetailPage from './admin/onboarding/OnboardingDetailPage';
 import AgendaPage from './admin/AgendaPage';
 import ContentAdminPage from './admin/ContentAdminPage';
 import ToolsAdminPage from './admin/ToolsAdminPage';
+import TestBuilderAdminPage from './admin/TestBuilderAdminPage';
 import FinancePage from './admin/finance/FinancePage';
 import LeadsPage from './admin/leads/LeadsPage';
 import AgendasPage from './admin/agendas/AgendasPage';
@@ -119,6 +120,7 @@ export default function App() {
           <Route path="agenda" element={<AgendaPage />} />
           <Route path="contenido" element={<ContentAdminPage />} />
           <Route path="herramientas" element={<ToolsAdminPage />} />
+          <Route path="test-builder" element={<TestBuilderAdminPage />} />
           <Route path="clientes" element={<ClientsPage />} />
           <Route path="clientes/:clientId" element={<ClientDetailPage />} />
           <Route path="onboarding" element={<OnboardingAdminPage />} />

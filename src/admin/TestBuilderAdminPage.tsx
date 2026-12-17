@@ -1,0 +1,180 @@
+import { useState, type FormEvent } from 'react';
+import { useAsync } from '../lib/useAsync';
+import { adminApprove, adminListTests, adminRevoke, adminSetCost, type AdminTestRow } from '../testbuilder/api';
+import Markdown from '../testbuilder/Markdown';
+import { Field, Modal, Pill, State } from './ui';
+import '../testbuilder/testbuilder.css';
+
+const STATUS: Record<string, string> = { sin_empezar: 'Sin empezar', trabajando: 'Trabajando', esperando: 'Esperando', listo: 'Listo' };
+const money = (n: number, cur: string) => `${cur === 'USD' ? 'USD' : '$'} ${n.toLocaleString('es-AR', { maximumFractionDigits: 2 })}`;
+
+/**
+ * Test Builder para el equipo Genesis: el visto bueno de las validaciones (el GO de Manu y José)
+ * y la cotización del producto (el costo por unidad que después usa la Oferta).
+ */
+export default function TestBuilderAdminPage() {
+  const { data, loading, error, reload } = useAsync(adminListTests, []);
+  const [cost, setCost] = useState<AdminTestRow | null>(null);
+  const [view, setView] = useState<AdminTestRow | null>(null);
+  const [msg, setMsg] = useState('');
+  const rows = data ?? [];
+  const step = (r: AdminTestRow, id: string) => r.steps.find((s) => s.step === id);
+  const approved = (r: AdminTestRow) => r.approvals.some((a) => a.step === 'validador');
+  const pendingGo = rows.filter((r) => step(r, 'validador')?.status === 'esperando' && !approved(r)).length;
+  const pendingCost = rows.filter((r) => approved(r) && !r.cost).length;
+
+  const revoke = async (r: AdminTestRow) => {
+    if (!window.confirm(`¿Sacar el visto bueno de "${r.name}"? El Validador vuelve a quedar esperando.`)) return;
+    try { await adminRevoke(r.id, 'validador'); setMsg(''); reload(); } catch (e) { setMsg(e instanceof Error ? e.message : String(e)); }
+  };
+
+  return (
+    <>
+      <div className="toolbar">
+        <p className="muted">Los tests de los alumnos. Acá das el visto bueno de cada validación y cargás el costo por unidad cuando llega la cotización. {pendingGo > 0 && <strong>{pendingGo} esperan visto bueno.</strong>} {pendingCost > 0 && <strong>{pendingCost} esperan cotización.</strong>}</p>
+      </div>
+      {msg && <p className="login__error">{msg}</p>}
+      <State loading={loading} error={error} empty={!rows.length} emptyState={{ title: 'Todavía no hay tests', text: 'Cuando un alumno arranque un test en el Test Builder, aparece acá.' }}>
+        <div className="glass table-wrap">
+          <table className="table">
+            <thead>
+              <tr><th>Test</th><th>Alumno</th><th>Validación</th><th>Cotización</th><th /></tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => {
+                const v = step(r, 'validador');
+                const veredicto = (v?.output?.datos as { veredicto?: string } | undefined)?.veredicto;
+                return (
+                  <tr key={r.id}>
+                    <td>
+                      <div className="cell-main">{r.name}</div>
+                      <div className="cell-sub">{r.product || 'Sin producto todavía'}</div>
+                    </td>
+                    <td>
+                      <div className="cell-main">{r.owner?.full_name || '—'}</div>
+                      <div className="cell-sub">{r.owner?.email || ''}</div>
+                    </td>
+                    <td>
+                      {approved(r) ? <Pill tone="ok">Visto bueno</Pill> : v ? <Pill tone={v.status === 'esperando' ? 'warn' : 'muted'}>{STATUS[v.status]}</Pill> : <Pill tone="muted">Sin empezar</Pill>}
+                      {veredicto && <div className="cell-sub">{veredicto}</div>}
+                    </td>
+                    <td>
+                      {r.cost ? (
+                        <>
+                          <div className="cell-main">{money(Number(r.cost.unit_cost), r.cost.currency)}</div>
+                          <div className="cell-sub">{r.cost.units_note || 'por unidad'}</div>
+                        </>
+                      ) : <span className="muted">Sin cargar</span>}
+                    </td>
+                    <td className="cell-actions">
+                      {v?.output?.entrega ? <button className="btn btn--ghost btn--sm" onClick={() => setView(r)}>Ver validación</button> : null}
+                      {approved(r) ? (
+                        <button className="btn btn--ghost btn--sm" onClick={() => revoke(r)}>Sacar visto bueno</button>
+                      ) : v ? (
+                        <button className="btn btn--ghost btn--sm" onClick={() => setView(r)}>Dar visto bueno</button>
+                      ) : null}
+                      <button className="btn btn--ghost btn--sm" onClick={() => setCost(r)}>{r.cost ? 'Editar costo' : 'Cargar costo'}</button>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </State>
+
+      {cost && <CostModal row={cost} onClose={() => setCost(null)} onSaved={() => { setCost(null); reload(); }} />}
+      {view && <ValidationModal row={view} approved={approved(view)} onClose={() => setView(null)} onSaved={() => { setView(null); reload(); }} />}
+    </>
+  );
+}
+
+function CostModal({ row, onClose, onSaved }: { row: AdminTestRow; onClose: () => void; onSaved: () => void }) {
+  const [unit, setUnit] = useState(row.cost ? String(row.cost.unit_cost) : '');
+  const [currency, setCurrency] = useState<'ARS' | 'USD'>(row.cost?.currency ?? 'ARS');
+  const [unitsNote, setUnitsNote] = useState(row.cost?.units_note ?? '');
+  const [notes, setNotes] = useState(row.cost?.notes ?? '');
+  const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    const n = Number(unit.replace(/\./g, '').replace(',', '.'));
+    if (!Number.isFinite(n) || n <= 0) return setError('Poné el costo por unidad, mayor que cero.');
+    setSaving(true);
+    try {
+      await adminSetCost(row.id, { unit_cost: n, currency, units_note: unitsNote.trim(), notes: notes.trim() });
+      onSaved();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Modal title={`Cotización · ${row.name}`} onClose={onClose}>
+      <form className="aform" onSubmit={submit}>
+        <p className="muted afield--full">El alumno ve el costo por unidad y la Oferta lo usa para calcular el CPA de equilibrio. El proveedor y las notas internas no se le muestran.</p>
+        <Field label="Costo por unidad, con IVA">
+          <input className="field" inputMode="decimal" value={unit} onChange={(e) => setUnit(e.target.value)} placeholder="7000" autoFocus />
+        </Field>
+        <Field label="Moneda">
+          <select className="field" value={currency} onChange={(e) => setCurrency(e.target.value as 'ARS' | 'USD')}>
+            <option value="ARS">Pesos</option>
+            <option value="USD">Dólares</option>
+          </select>
+        </Field>
+        <Field label="Qué incluye la unidad (lo ve el alumno)" full>
+          <input className="field" value={unitsNote} onChange={(e) => setUnitsNote(e.target.value)} placeholder="Frasco de 60 cápsulas, con etiqueta" maxLength={200} />
+        </Field>
+        <Field label="Notas internas" full>
+          <textarea className="field" rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Laboratorio, mínimo de producción, plazos" maxLength={2000} />
+        </Field>
+        {error && <p className="login__error afield--full">{error}</p>}
+        <div className="aform__actions afield--full">
+          <button type="button" className="btn btn--ghost" onClick={onClose}>Cancelar</button>
+          <button type="submit" className="btn btn--primary" disabled={saving}>{saving ? 'Guardando…' : 'Guardar costo'}</button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+function ValidationModal({ row, approved, onClose, onSaved }: { row: AdminTestRow; approved: boolean; onClose: () => void; onSaved: () => void }) {
+  const v = row.steps.find((s) => s.step === 'validador');
+  const entrega = typeof v?.output?.entrega === 'string' ? (v.output.entrega as string) : '';
+  const [note, setNote] = useState('');
+  const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  const approve = async () => {
+    setSaving(true);
+    try {
+      await adminApprove(row.id, 'validador', note.trim());
+      onSaved();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Modal title={`Validación · ${row.name}`} onClose={onClose} wide>
+      <div className="aform">
+        {entrega ? <div className="md tbp__doc afield--full" style={{ maxHeight: '55vh', overflowY: 'auto' }}><Markdown text={entrega} /></div> : <p className="muted afield--full">El Validador todavía no guardó el documento.</p>}
+        {!approved && (
+          <>
+            <Field label="Nota para el alumno (opcional)" full>
+              <input className="field" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Ej.: GO, arrancá por el pack de 3" maxLength={500} />
+            </Field>
+            {error && <p className="login__error afield--full">{error}</p>}
+            <div className="aform__actions afield--full">
+              <button type="button" className="btn btn--ghost" onClick={onClose}>Cerrar</button>
+              <button type="button" className="btn btn--primary" onClick={approve} disabled={saving}>{saving ? 'Guardando…' : 'Dar visto bueno'}</button>
+            </div>
+          </>
+        )}
+      </div>
+    </Modal>
+  );
+}

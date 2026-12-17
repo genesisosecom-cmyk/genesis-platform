@@ -5,6 +5,7 @@
 -- tb_steps        el estado y lo que entregó cada agente en ese test
 -- tb_messages     el chat con cada agente (y con Genesis AI, sin test)
 -- tb_costs        el costo por unidad que carga el equipo Genesis (cotización)
+-- tb_approvals    los vistos buenos del equipo Genesis (por ejemplo, el GO del Validador)
 -- tb_connections  qué tiene conectado cada alumno (sin secretos: los tokens
 --                 viven cifrados en funciones aparte)
 -- kb_docs         la base de conocimiento: clases, skills, SOPs y reglas del
@@ -63,6 +64,16 @@ create table if not exists public.tb_costs (
   notes text not null default '',
   set_by uuid references auth.users (id) on delete set null,
   set_at timestamptz not null default now()
+);
+
+-- ---------- Vistos buenos del equipo (el GO de la validación) ----------
+create table if not exists public.tb_approvals (
+  test_id uuid not null references public.tb_tests (id) on delete cascade,
+  step text not null check (step ~ '^[a-z0-9-]{2,40}$'),
+  note text not null default '' check (char_length(note) <= 2000),
+  approved_by uuid references auth.users (id) on delete set null,
+  approved_at timestamptz not null default now(),
+  primary key (test_id, step)
 );
 
 -- ---------- Conexiones del alumno (estado, sin secretos) ----------
@@ -138,6 +149,7 @@ alter table public.tb_tests enable row level security;
 alter table public.tb_steps enable row level security;
 alter table public.tb_messages enable row level security;
 alter table public.tb_costs enable row level security;
+alter table public.tb_approvals enable row level security;
 alter table public.tb_connections enable row level security;
 alter table public.kb_docs enable row level security;
 
@@ -162,6 +174,14 @@ create policy "tb_costs: ver" on public.tb_costs for select to authenticated
   using (exists (select 1 from public.tb_tests t where t.id = test_id
                  and (t.user_id = (select auth.uid()) or (select private.is_superadmin()))));
 create policy "tb_costs: cargar el equipo" on public.tb_costs for all to authenticated
+  using ((select private.is_superadmin()))
+  with check ((select private.is_superadmin()));
+
+-- El visto bueno lo ve el alumno y solo lo da el equipo (superadmin).
+create policy "tb_approvals: ver" on public.tb_approvals for select to authenticated
+  using (exists (select 1 from public.tb_tests t where t.id = test_id
+                 and (t.user_id = (select auth.uid()) or (select private.is_superadmin()))));
+create policy "tb_approvals: dar el equipo" on public.tb_approvals for all to authenticated
   using ((select private.is_superadmin()))
   with check ((select private.is_superadmin()));
 

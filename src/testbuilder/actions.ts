@@ -4,7 +4,7 @@
 import { hookd } from '../ads/api';
 import { supabase } from '../lib/supabase';
 import { AGENT, type AgentId } from './agents';
-import { getCost, kbRead, kbSearch, listConnections, listSteps, saveStep, type StepStatus, type TbTest } from './api';
+import { getCost, kbRead, kbSearch, listApprovals, listConnections, listSteps, saveStep, type StepStatus, type TbTest } from './api';
 import { calcularOferta } from './calc';
 
 export type ActionCtx = { agent: AgentId; test: TbTest | null; onStepSaved?: () => void };
@@ -21,14 +21,15 @@ const needTest = (ctx: ActionCtx) => {
 const COMMON: Action[] = [
   {
     name: 'test_leer',
-    description: 'El test abierto: producto, en qué paso está, el estado y resumen de cada paso, y el costo por unidad si el equipo Genesis ya lo cargó. Sin argumentos.',
+    description: 'El test abierto: producto, en qué paso está, el estado y resumen de cada paso, el costo por unidad si el equipo Genesis ya lo cargó y los vistos buenos del equipo. Sin argumentos.',
     async run(_a, ctx) {
       if (!ctx.test) return { test: null, aviso: 'El alumno no tiene un test abierto.' };
-      const [steps, cost] = await Promise.all([listSteps(ctx.test.id), getCost(ctx.test.id)]);
+      const [steps, cost, approvals] = await Promise.all([listSteps(ctx.test.id), getCost(ctx.test.id), listApprovals(ctx.test.id)]);
       return {
         test: { nombre: ctx.test.name, producto: ctx.test.product, nicho: ctx.test.niche, paso_actual: ctx.test.current_step },
         pasos: steps.map((st) => ({ paso: st.step, agente: AGENT[st.step as AgentId]?.name ?? st.step, estado: st.status, esperando: st.waiting_for || undefined, resumen: st.summary || undefined, datos: st.output?.datos ?? undefined })),
         costo_por_unidad: cost ? { monto: Number(cost.unit_cost), moneda: cost.currency, nota: cost.units_note || undefined } : null,
+        vistos_buenos_del_equipo: approvals.map((a) => ({ paso: a.step, nota: a.note || undefined, fecha: a.approved_at })),
       };
     },
   },
@@ -51,14 +52,27 @@ const COMMON: Action[] = [
     async run(a, ctx) {
       const test = needTest(ctx);
       if (ctx.agent === 'genesis' || ctx.agent === 'configuracion') throw new Error('Este agente no tiene un paso para guardar.');
-      const estado = (['trabajando', 'esperando', 'listo'] as StepStatus[]).includes(a.estado as StepStatus) ? (a.estado as StepStatus) : 'trabajando';
+      let estado = (['trabajando', 'esperando', 'listo'] as StepStatus[]).includes(a.estado as StepStatus) ? (a.estado as StepStatus) : 'trabajando';
+      let aviso: string | undefined;
+      let esperando = s(a.esperando, 300);
+      // Puertas que dependen del equipo Genesis: el agente no puede darlas por cumplidas.
+      if (estado === 'listo' && ctx.agent === 'validador' && !(await listApprovals(test.id)).some((x) => x.step === 'validador')) {
+        estado = 'esperando';
+        esperando = 'El visto bueno de Manu y José en el canal privado';
+        aviso = 'Quedó en esperando: el paso se cierra cuando el equipo Genesis da el visto bueno en el campus.';
+      }
+      if (estado === 'listo' && ctx.agent === 'cotizacion' && !(await getCost(test.id))) {
+        estado = 'esperando';
+        esperando = 'La cotización del equipo Genesis';
+        aviso = 'Quedó en esperando: el equipo Genesis todavía no cargó el costo por unidad.';
+      }
       const prev = (await listSteps(test.id)).find((x) => x.step === ctx.agent);
       const output = { ...(prev?.output ?? {}) } as Record<string, unknown>;
       if (typeof a.entrega === 'string') output.entrega = a.entrega.slice(0, 150_000);
       if (a.datos && typeof a.datos === 'object') output.datos = a.datos;
-      await saveStep(test.id, ctx.agent, { status: estado, waiting_for: estado === 'esperando' ? s(a.esperando, 300) : '', summary: s(a.resumen, 600), output });
+      await saveStep(test.id, ctx.agent, { status: estado, waiting_for: estado === 'esperando' ? esperando : '', summary: s(a.resumen, 600), output });
       ctx.onStepSaved?.();
-      return { ok: true, estado };
+      return { ok: true, estado, aviso };
     },
   },
   {

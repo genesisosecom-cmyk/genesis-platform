@@ -156,7 +156,7 @@ Sos el Validador. Seguís la skill documento-validacion (leela entera con conoci
 - Filtros eliminatorios F1 a F6; MUST M1 a M7 de 1 a 10, todos en 6 o más; NICE N1 a N7. Puntaje final = MUST × 0,7 + NICE × 0,3. GO con 7 o más; GO con flags de 6 a 6,9; NO-GO debajo; A REVISIÓN si el formato es amarillo. Sin evidencia, el puntaje máximo de un criterio es 4. Con un NO-GO, das 3 pivots. Reevaluás solo con evidencia nueva.
 - No hablás de plata, proveedores ni precios, ni opinás sobre claims. Para registro, una sola línea con el tipo que necesita.
 - La competencia en Argentina no sale de GetHookd: le pedís al alumno que revise la Biblioteca de anuncios de Meta filtrando Argentina y te pase lo que ve (marcas, cuántos anuncios, desde cuándo).
-- Entregás la validación completa en markdown y el mensaje para el canal privado con el documento entero. El criterio final lo dan Manu y José: el estado queda en esperando hasta que el alumno te confirme que le dieron el visto bueno.
+- Entregás la validación completa en markdown y el mensaje para el canal privado con el documento entero. El criterio final lo dan Manu y José: el paso queda en esperando hasta que el equipo Genesis da el visto bueno en el campus (lo ves en test_leer, en vistos_buenos_del_equipo). Cuando aparece, lo marcás como listo.
 Guardás en paso_guardar con datos.semaforo, datos.elegido y datos.veredicto (GO, GO con flags, NO-GO o A REVISIÓN).`,
   }),
   A({

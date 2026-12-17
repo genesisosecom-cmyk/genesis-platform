@@ -18,8 +18,15 @@ export type TbConnection = { provider: ConnectionId; status: 'pendiente' | 'cone
 export type KbHit = { slug: string; kind: string; title: string; snippet: string; rank: number };
 export type KbDoc = { slug: string; kind: string; title: string; body: string };
 
+/** El usuario logueado. Las consultas filtran por él: un superadmin ve todo por RLS y acá solo queremos lo suyo. */
+async function me() {
+  const id = (await supabase.auth.getSession()).data.session?.user.id;
+  if (!id) throw new Error('Tu sesión se cerró. Volvé a entrar al campus.');
+  return id;
+}
+
 export async function listTests(): Promise<TbTest[]> {
-  return (unwrap(await supabase.from('tb_tests').select('*').eq('archived', false).order('created_at', { ascending: false })) ?? []) as TbTest[];
+  return (unwrap(await supabase.from('tb_tests').select('*').eq('user_id', await me()).eq('archived', false).order('created_at', { ascending: false })) ?? []) as TbTest[];
 }
 
 export async function createTest(fields: { name: string; product?: string; niche?: string }): Promise<TbTest> {
@@ -43,7 +50,7 @@ export async function getCost(testId: string): Promise<TbCost | null> {
 }
 
 export async function listMessages(testId: string | null, agent: AgentId, limit = 200): Promise<TbMessage[]> {
-  let q = supabase.from('tb_messages').select('id,test_id,agent,role,content,created_at').eq('agent', agent).order('created_at', { ascending: true }).limit(limit);
+  let q = supabase.from('tb_messages').select('id,test_id,agent,role,content,created_at').eq('user_id', await me()).eq('agent', agent).order('created_at', { ascending: true }).limit(limit);
   q = testId ? q.eq('test_id', testId) : q.is('test_id', null);
   return (unwrap(await q) ?? []) as TbMessage[];
 }
@@ -53,7 +60,7 @@ export async function addMessage(testId: string | null, agent: AgentId, role: 'u
 }
 
 export async function listConnections(): Promise<TbConnection[]> {
-  return (unwrap(await supabase.from('tb_connections').select('provider,status,detail,verified_at')) ?? []) as TbConnection[];
+  return (unwrap(await supabase.from('tb_connections').select('provider,status,detail,verified_at').eq('user_id', await me())) ?? []) as TbConnection[];
 }
 
 export async function setConnection(provider: ConnectionId, status: TbConnection['status'], detail: Record<string, unknown> = {}) {
@@ -75,4 +82,59 @@ export async function kbRead(slug: string): Promise<KbDoc | null> {
   if (!parts.length) return null;
   parts.sort((a, b) => Number(a.slug.split('.p').pop()) - Number(b.slug.split('.p').pop()));
   return { slug, kind: parts[0].kind, title: parts[0].title.replace(/ \(parte \d+ de \d+\)$/, ''), body: parts.map((p) => p.body).join('\n\n') };
+}
+
+export type TbApproval = { test_id: string; step: string; note: string; approved_at: string };
+
+export async function listApprovals(testId: string): Promise<TbApproval[]> {
+  return (unwrap(await supabase.from('tb_approvals').select('test_id,step,note,approved_at').eq('test_id', testId)) ?? []) as TbApproval[];
+}
+
+// ---------- Equipo Genesis (superadmin) ----------
+
+export type AdminTestRow = TbTest & {
+  owner: { full_name: string | null; email: string | null } | null;
+  steps: Pick<TbStep, 'step' | 'status' | 'summary' | 'waiting_for' | 'output' | 'updated_at'>[];
+  cost: TbCost | null;
+  approvals: TbApproval[];
+};
+
+export async function adminListTests(): Promise<AdminTestRow[]> {
+  const tests = (unwrap(await supabase.from('tb_tests').select('*').eq('archived', false).order('updated_at', { ascending: false }).limit(300)) ?? []) as TbTest[];
+  if (!tests.length) return [];
+  const ids = tests.map((t) => t.id);
+  const owners = [...new Set(tests.map((t) => t.user_id))];
+  const [steps, costs, approvals, profiles] = await Promise.all([
+    supabase.from('tb_steps').select('test_id,step,status,summary,waiting_for,output,updated_at').in('test_id', ids).in('step', ['validador', 'cotizacion', 'investigador', 'buscador']),
+    supabase.from('tb_costs').select('*').in('test_id', ids),
+    supabase.from('tb_approvals').select('test_id,step,note,approved_at').in('test_id', ids),
+    supabase.from('profiles').select('id,full_name,email').in('id', owners),
+  ]);
+  const st = (unwrap(steps) ?? []) as (TbStep & { test_id: string })[];
+  const co = (unwrap(costs) ?? []) as TbCost[];
+  const ap = (unwrap(approvals) ?? []) as TbApproval[];
+  const pr = (unwrap(profiles) ?? []) as { id: string; full_name: string | null; email: string | null }[];
+  return tests.map((t) => ({
+    ...t,
+    owner: pr.find((p) => p.id === t.user_id) ?? null,
+    steps: st.filter((x) => x.test_id === t.id),
+    cost: co.find((c) => c.test_id === t.id) ?? null,
+    approvals: ap.filter((a) => a.test_id === t.id),
+  }));
+}
+
+export async function adminSetCost(testId: string, fields: { unit_cost: number; currency: 'ARS' | 'USD'; units_note: string; notes: string }) {
+  const by = await me();
+  unwrap(await supabase.from('tb_costs').upsert({ test_id: testId, ...fields, set_by: by, set_at: new Date().toISOString() }, { onConflict: 'test_id' }));
+  // El paso de Cotización queda listo para el alumno.
+  unwrap(await supabase.from('tb_steps').upsert({ test_id: testId, step: 'cotizacion', status: 'listo', waiting_for: '', summary: 'Costo por unidad cargado por el equipo Genesis.' }, { onConflict: 'test_id,step' }));
+}
+
+export async function adminApprove(testId: string, step: AgentId, note: string) {
+  const by = await me();
+  unwrap(await supabase.from('tb_approvals').upsert({ test_id: testId, step, note: note.slice(0, 2000), approved_by: by, approved_at: new Date().toISOString() }, { onConflict: 'test_id,step' }));
+}
+
+export async function adminRevoke(testId: string, step: AgentId) {
+  unwrap(await supabase.from('tb_approvals').delete().eq('test_id', testId).eq('step', step));
 }
