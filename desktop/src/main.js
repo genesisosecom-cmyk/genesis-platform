@@ -7,6 +7,7 @@ import * as ai from './ai-bridge.js';
 import { authStatus, openLoginTerminal } from './claude.js';
 import { CAMPUS_ORIGIN, CAMPUS_URL, isBlockedPath, isWebOnlyPath } from './config.js';
 import * as store from './settings-store.js';
+import * as meta from './meta.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const preload = path.join(here, 'preload.cjs');
@@ -207,6 +208,28 @@ function registerIpc() {
 
   ipcMain.on('genesis:ia:action-result', (event, callId, result) => {
     if (fromCampus(event)) ai.resolveAction(callId, result);
+  });
+
+  // Meta del alumno: el token entra desde el campus y no vuelve a salir.
+  ipcMain.handle('genesis:meta:status', (event) => {
+    if (!fromCampus(event)) throw new Error('No permitido');
+    return meta.status();
+  });
+  ipcMain.handle('genesis:meta:save-token', (event, token) => {
+    if (!fromCampus(event)) throw new Error('No permitido');
+    return meta.saveToken(token);
+  });
+  ipcMain.handle('genesis:meta:clear', (event) => {
+    if (!fromCampus(event)) throw new Error('No permitido');
+    return meta.clearToken();
+  });
+  ipcMain.handle('genesis:meta:set-account', (event, id) => {
+    if (!fromCampus(event)) throw new Error('No permitido');
+    return meta.setAdAccount(id);
+  });
+  ipcMain.handle('genesis:meta:get', (event, p, params) => {
+    if (!fromCampus(event)) throw new Error('No permitido');
+    return meta.get(p, params);
   });
 
   ipcMain.handle('genesis:ia:open-settings', (event) => {

@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { breakEvenUsd, confirmTrackerSet, listTrackerDays, listTrackerSets, type TbTest } from './api';
+import { desktopMeta } from './desktop';
+import { syncMetaToTracker } from './meta';
 import { judgeAll, KPI, kpiFlags, VERDICT, type SetResult } from './tracker';
 
 const WINDOWS = [{ d: 7, l: '7 días' }, { d: 14, l: '14 días' }, { d: 30, l: '30 días' }, { d: 0, l: 'Todo' }];
@@ -11,6 +13,10 @@ export default function TrackerView({ test, refreshKey }: { test: TbTest; refres
   const [data, setData] = useState<{ be: number | null; res: ReturnType<typeof judgeAll> | null } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
+  const [sync, setSync] = useState<{ busy: boolean; msg: string }>({ busy: false, msg: '' });
+  const [metaOn, setMetaOn] = useState(false);
+
+  useEffect(() => { desktopMeta()?.status().then((s) => setMetaOn(s.connected && Boolean(s.adAccount))).catch(() => {}); }, []);
 
   const load = useCallback(async () => {
     try {
@@ -25,6 +31,24 @@ export default function TrackerView({ test, refreshKey }: { test: TbTest; refres
 
   useEffect(() => { void load(); }, [load, refreshKey]);
 
+  const pull = async () => {
+    setSync({ busy: true, msg: '' });
+    try {
+      const r = await syncMetaToTracker(test.id, win || 30);
+      setSync({ busy: false, msg: `Traje ${r.filas} filas de ${r.conjuntos} conjuntos${r.sin_nombre_genesis ? `. ${r.sin_nombre_genesis} filas eran de conjuntos sin el nombre de Genesis` : ''}.` });
+      void load();
+    } catch (e) {
+      setSync({ busy: false, msg: e instanceof Error ? e.message : String(e) });
+    }
+  };
+
+  const syncBar = metaOn ? (
+    <div className="tbk__sync">
+      <button type="button" className="btn btn--ghost btn--sm" onClick={() => void pull()} disabled={sync.busy}>{sync.busy ? 'Trayendo…' : 'Traer de Meta'}</button>
+      {sync.msg && <span className="muted">{sync.msg}</span>}
+    </div>
+  ) : null;
+
   const confirm = async (r: SetResult, v: 'ganador' | 'no_ganador') => {
     await confirmTrackerSet(test.id, r.set.code, r.set.confirmed === v ? null : v).catch((e) => setError(e.message));
     void load();
@@ -33,7 +57,7 @@ export default function TrackerView({ test, refreshKey }: { test: TbTest; refres
   if (error) return <p className="ia__notice">No pude leer el tracker: {error}</p>;
   if (!data) return <p className="muted">Cargando el tracker…</p>;
   if (!data.be) return <p className="muted">El tracker decide con tu CPA de equilibrio en dólares, que sale de la Oferta. Cuando la Oferta lo guarde, aparece acá.</p>;
-  if (!data.res) return <p className="muted">Todavía no hay conjuntos. Cuando cargues tu primer conjunto en Meta, pegale el reporte al Analista y lo anota.</p>;
+  if (!data.res) return <div className="tbk">{syncBar}<p className="muted">Todavía no hay conjuntos. {metaOn ? 'Tocá Traer de Meta cuando tengas conjuntos con el nombre de Genesis.' : 'Cuando cargues tu primer conjunto en Meta, pegale el reporte al Analista y lo anota.'}</p></div>;
   const { results, summary } = data.res;
 
   return (
@@ -44,6 +68,7 @@ export default function TrackerView({ test, refreshKey }: { test: TbTest; refres
         <span>Prendidos <strong>{summary.prendidos}</strong></span>
         {summary.tasa_de_acierto != null && <span>Acierto <strong>{summary.tasa_de_acierto} %</strong></span>}
       </div>
+      {syncBar}
       <div className="tbp__tabs tbk__win">
         {WINDOWS.map((w) => <button key={w.d} type="button" className={win === w.d ? 'is-on' : ''} onClick={() => setWin(w.d)}>{w.l}</button>)}
       </div>

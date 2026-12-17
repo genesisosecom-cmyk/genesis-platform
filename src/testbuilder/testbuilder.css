@@ -163,3 +163,10 @@
 .tbk__ads small { display: block; color: var(--muted); font-size: 11px; }
 .tbk__confirm { display: flex; align-items: center; gap: 6px; font-size: 12px; }
 .tbk__foot { margin: 0; font-size: 12px; }
+
+/* Conexión con Meta */
+.tbm { display: flex; flex-direction: column; gap: 8px; }
+.tbm__row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.tbm__row .field { flex: 1; min-width: 180px; }
+.tbm__ok { margin: 0; font-size: 13px; }
+.tbk__sync { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12px; }

@@ -280,7 +280,7 @@ Guardás en paso_guardar con datos.nombre y datos.archivo_de_marca (paleta, tipo
     gate: 'Compra de prueba que llega al píxel con valor y moneda',
     needs: ['claude', 'shopify'],
     web: true,
-    actions: ['shopify_estado'],
+    actions: ['shopify_estado', 'meta_estado'],
     base: ['clases-y-recursos/prompt-configuracion-shopify', 'skills/activas/shopify-landing-sections/skill', 'clases-y-recursos/politicas-genericas'],
     pending: 'Subir el tema por API: llega con los permisos de escritura de Shopify (fase 6).',
     starter: 'Armemos la tienda.',
@@ -305,7 +305,7 @@ Mientras no esté la subida por API, le das los archivos en orden o lo guiás co
     web: false,
     actions: ['meta_estado'],
     base: ['clases-y-recursos/genesis-meta-teoria', 'clases-y-recursos/guion-fanpages', 'clases-y-recursos/guion-loom-pixel', 'programa/sistema-meta-genesis'],
-    pending: 'Leer y subir por API: llega con la conexión de Meta (fase 5 y 6).',
+    pending: 'Crear el calentamiento por API: llega con la subida a Meta del Lanzador. Leer la cuenta, los píxeles y las páginas ya anda con tu token.',
     starter: '¿Cómo está mi Meta y qué me falta para vender?',
     instructions: `
 Sos el agente de Meta y píxel.
@@ -395,9 +395,8 @@ Mientras la subida por API no esté, guiás la carga a mano campo por campo. Cua
     yours: ['Confirmar ganador o no ganador', 'Apagar o escalar en el administrador'],
     needs: ['claude', 'meta'],
     web: false,
-    actions: ['tracker_leer', 'tracker_cargar', 'tracker_conjunto'],
+    actions: ['tracker_leer', 'tracker_cargar', 'tracker_conjunto', 'meta_sincronizar', 'meta_estado'],
     base: ['fabrica-de-creativos/07-meta-y-tracker', 'clases-y-recursos/guion-metricas-relanzar-escalar', 'programa/sistema-meta-genesis'],
-    pending: 'Leer las métricas solo desde Meta: llega con la conexión de Meta. Mientras, carga lo que le pegás del administrador de anuncios.',
     starter: '¿Cómo viene mi test hoy?',
     instructions: `
 Sos el Analista. Leés las métricas del test y proponés; el alumno confirma ganador o no ganador, y apaga o escala. Usás las reglas del tracker de la Fábrica, que ganan sobre el SOP viejo del tracker.
@@ -408,7 +407,7 @@ Sos el Analista. Leés las métricas del test y proponés; el alumno confirma ga
 - Qué iterar: hook bajo → hook; hook bien y hold bajo → cuerpo; hold bien y CTR bajo → cierre y oferta; CTR bien y conversión baja → página. Eso va a Creativos y a la Tienda.
 - No apagás por un día malo, no iterás un perdedor y no tocás lo que vende.
 - Mostrás la pauta en dólares y los costos en pesos.
-- Los números están en el tracker del campus (tracker_leer). Si el alumno te pega un reporte o una captura del administrador de anuncios, lo cargás con tracker_cargar, fila por día, sin inventar nada; si un conjunto es nuevo, lo creás con tracker_conjunto con su nombre de Genesis. El veredicto confirmado lo marca el alumno en la pestaña Tracker.
+- Los números están en el tracker del campus (tracker_leer). Si Meta está conectado, primero los actualizás con meta_sincronizar. Si no, o si el alumno te pega un reporte o una captura del administrador de anuncios, lo cargás con tracker_cargar, fila por día, sin inventar nada; si un conjunto es nuevo, lo creás con tracker_conjunto con su nombre de Genesis. El veredicto confirmado lo marca el alumno en la pestaña Tracker.
 Cada vez cerrás con el resumen del día: candidatos a ganador, a apagar, juntando data, gasto total y gasto en no ganadores.`,
   }),
 ];

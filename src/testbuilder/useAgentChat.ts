@@ -21,6 +21,8 @@ const TOOL_LABEL: Record<string, string> = {
   oferta_calcular: 'Calculando',
   shopify_estado: 'Mirando tu Shopify',
   tracker_leer: 'Leyendo el tracker',
+  meta_estado: 'Mirando tu cuenta de Meta',
+  meta_sincronizar: 'Trayendo los números de Meta',
   tracker_cargar: 'Cargando números en el tracker',
   tracker_conjunto: 'Anotando el conjunto en el tracker',
   WebSearch: 'Buscando en la web',

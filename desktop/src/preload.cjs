@@ -31,6 +31,16 @@ const ia = {
   openSettings: () => ipcRenderer.invoke('genesis:ia:open-settings'),
 };
 
+// Meta del alumno: el token se guarda cifrado en la compu y nunca vuelve a la web.
+const meta = {
+  status: () => ipcRenderer.invoke('genesis:meta:status'),
+  saveToken: (token) => ipcRenderer.invoke('genesis:meta:save-token', token),
+  clear: () => ipcRenderer.invoke('genesis:meta:clear'),
+  setAdAccount: (id) => ipcRenderer.invoke('genesis:meta:set-account', id),
+  /** Lectura a la Graph API (lista cerrada de rutas). */
+  get: (path, params) => ipcRenderer.invoke('genesis:meta:get', path, params),
+};
+
 const settings = {
   status: () => ipcRenderer.invoke('genesis:ia:status'),
   setMode: (mode) => ipcRenderer.invoke('genesis:settings:set-mode', mode),
@@ -41,7 +51,7 @@ const settings = {
 
 contextBridge.exposeInMainWorld(
   'genesisDesktop',
-  isSettingsPage ? { version: '0.1.0', settings } : { version: '0.1.0', ia },
+  isSettingsPage ? { version: '0.1.0', settings } : { version: '0.1.0', ia, meta },
 );
 
 // Botón de IA en la barra del campus, al lado del avatar. El campus es una

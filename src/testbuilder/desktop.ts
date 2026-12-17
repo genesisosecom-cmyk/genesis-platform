@@ -30,9 +30,22 @@ export type DesktopIa = {
   openSettings(): Promise<void>;
 };
 
-type GenesisDesktopWindow = { genesisDesktop?: { version: string; ia: DesktopIa } };
+export type MetaStatus = { connected: boolean; user: { id: string; name: string } | null; adAccount: string | null; version: string; savedAt: string | null };
+export type DesktopMeta = {
+  status(): Promise<MetaStatus>;
+  saveToken(token: string): Promise<MetaStatus>;
+  clear(): Promise<MetaStatus>;
+  setAdAccount(id: string): Promise<MetaStatus>;
+  get(path: string, params?: Record<string, unknown>): Promise<unknown>;
+};
+
+type GenesisDesktopWindow = { genesisDesktop?: { version: string; ia: DesktopIa; meta?: DesktopMeta } };
 
 export const desktop = (): DesktopIa | null =>
   typeof window !== 'undefined' ? (window as unknown as GenesisDesktopWindow).genesisDesktop?.ia ?? null : null;
 
 export const desktopVersion = () => (typeof window !== 'undefined' ? (window as unknown as GenesisDesktopWindow).genesisDesktop?.version ?? null : null);
+
+/** Meta del alumno en la app de escritorio (versiones viejas de la app no la tienen). */
+export const desktopMeta = (): DesktopMeta | null =>
+  typeof window !== 'undefined' ? (window as unknown as GenesisDesktopWindow).genesisDesktop?.meta ?? null : null;

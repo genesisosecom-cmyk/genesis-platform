@@ -63,7 +63,17 @@ export type GenesisDesktop = {
     onEvent(fn: (event: IaEvent) => void): () => void;
     openSettings(): Promise<void>;
   };
+  /** Meta del alumno: el token queda cifrado en la compu y nunca vuelve a la web. */
+  meta?: {
+    status(): Promise<MetaStatus>;
+    saveToken(token: string): Promise<MetaStatus>;
+    clear(): Promise<MetaStatus>;
+    setAdAccount(id: string): Promise<MetaStatus>;
+    get(path: string, params?: Record<string, unknown>): Promise<unknown>;
+  };
 };
+
+export type MetaStatus = { connected: boolean; user: { id: string; name: string } | null; adAccount: string | null; version: string; savedAt: string | null };
 
 declare global {
   interface Window {

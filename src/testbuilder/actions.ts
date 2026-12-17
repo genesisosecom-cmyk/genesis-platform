@@ -5,6 +5,7 @@ import { hookd } from '../ads/api';
 import { supabase } from '../lib/supabase';
 import { AGENT, type AgentId } from './agents';
 import { breakEvenUsd, getCost, kbRead, kbSearch, listApprovals, listConnections, listSteps, listTrackerDays, listTrackerSets, saveStep, upsertTrackerDays, upsertTrackerSet, type StepStatus, type TbTest } from './api';
+import { metaOverview, syncMetaToTracker } from './meta';
 import { judgeAll, KPI, kpiFlags, parseName, VERDICT, type Metrics } from './tracker';
 import { calcularOferta } from './calc';
 
@@ -237,7 +238,27 @@ const TRACKER: Action[] = [
   },
 ];
 
-const ALL = new Map([...COMMON, ...SPECIFIC, ...TRACKER].map((a) => [a.name, a]));
+const META: Action[] = [
+  {
+    name: 'meta_estado',
+    description: 'La cuenta de Meta del alumno, leída con su token desde la app: si está conectada, la cuenta publicitaria (moneda, si está activa), los píxeles con su último evento y las páginas que puede promocionar. Sin argumentos. Solo lectura.',
+    async run() {
+      return metaOverview();
+    },
+  },
+  {
+    name: 'meta_sincronizar',
+    description: 'Trae de Meta los números por anuncio y por día de los conjuntos con nombre de Genesis (CJ01 | P1A1O1 | fecha) y los guarda en el tracker, en dólares. Args: { dias?: 1 a 90, por defecto 30 }. Solo lectura en Meta.',
+    async run(a, ctx) {
+      const test = needTest(ctx);
+      const r = await syncMetaToTracker(test.id, Number(a.dias) || 30);
+      ctx.onStepSaved?.();
+      return { ok: true, ...r, aviso: r.sin_nombre_genesis ? `${r.sin_nombre_genesis} filas eran de conjuntos sin el nombre de Genesis y no se cargaron.` : undefined };
+    },
+  },
+];
+
+const ALL = new Map([...COMMON, ...SPECIFIC, ...TRACKER, ...META].map((a) => [a.name, a]));
 
 /** Las acciones que puede pedir un agente (las comunes más las suyas que ya existen). */
 export function actionsFor(agent: AgentId) {

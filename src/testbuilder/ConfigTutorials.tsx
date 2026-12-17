@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { setConnection, type TbConnection } from './api';
 import { desktop } from './desktop';
+import MetaConnect from './MetaConnect';
 import { partDone, TUTORIALS, type Tutorial } from './tutorials';
 
 /** Los tutoriales de Configuración, con el estado de cada uno y su botón para verificar. */
@@ -76,9 +77,12 @@ export default function ConfigTutorials({ connections, onChange }: { connections
                   <p className="muted">{t.why}</p>
                   <ol className="tbt__steps">{t.steps.map((s) => <li key={s}>{s}</li>)}</ol>
                   {t.pending && <p className="tbt__pending">{t.pending}</p>}
+                  {t.id === 'meta-token' && (
+                    <MetaConnect onVerified={(detail) => { void mark(t, Boolean(detail), detail ? { meta: detail } : {}).catch(() => {}); }} />
+                  )}
                   <div className="tbt__actions">
                     {t.link && <Link to={t.link.to} className="btn btn--ghost btn--sm">{t.link.label}</Link>}
-                    {!t.pending && (
+                    {!t.pending && t.id !== 'meta-token' && (
                       <button type="button" className={`btn btn--sm ${ok && t.verify === 'manual' ? 'btn--ghost' : 'btn--primary'}`} onClick={() => verify(t)} disabled={busy === t.id}>
                         {busy === t.id ? 'Verificando…' : t.verify === 'manual' ? (ok ? 'Marcar como pendiente' : 'Ya lo hice') : 'Verificar'}
                       </button>
