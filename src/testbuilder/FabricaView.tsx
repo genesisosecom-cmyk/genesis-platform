@@ -10,7 +10,7 @@ type Conjunto = {
   id: string; nombre?: string; estado?: string; angulo?: string; persona?: string; oferta?: string;
   anuncios?: Array<{ codigo?: string; nivel?: string; formato?: string; idea?: string }>;
   piezas?: Pieza[];
-  meta?: { estado?: string; error?: string | null; anunciosSubidos?: number; aMano?: string[] } | null;
+  meta?: { estado?: string; error?: string | null; anunciosSubidos?: number; aMano?: string[]; nombre?: string; presupuesto?: number; moneda?: string } | null;
 };
 type Creativo = {
   tipo: 'video' | 'estatico' | 'ugc'; video?: string; id?: string; codigo?: string | null; titulo?: string; etapa?: string;
@@ -20,7 +20,7 @@ type Creativo = {
 type Guion = { id: string; titulo?: string; formato?: string; nivel?: string; texto?: string; codigo?: string };
 
 const lista = <T,>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : []);
-const usd = (n?: number) => (typeof n === 'number' ? `USD ${n.toFixed(2)}` : 'sin monto');
+const usd = (n?: number) => (typeof n === 'number' ? `USD ${n.toFixed(2)}` : '');
 
 export default function FabricaView({ modo }: { modo: 'creativos' | 'lanzador' }) {
   const fab = desktopFabrica();
@@ -29,6 +29,7 @@ export default function FabricaView({ modo }: { modo: 'creativos' | 'lanzador' }
   const [conjuntos, setConjuntos] = useState<Conjunto[]>([]);
   const [creativos, setCreativos] = useState<Creativo[]>([]);
   const [guiones, setGuiones] = useState<Guion[]>([]);
+  const [aprobados, setAprobados] = useState<Guion[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState('');
   const [cambio, setCambio] = useState<Record<string, string>>({});
@@ -41,14 +42,16 @@ export default function FabricaView({ modo }: { modo: 'creativos' | 'lanzador' }
       const m = marca && s.marcas.includes(marca) ? marca : s.marcas[0] ?? '';
       if (m !== marca) setMarca(m);
       if (!s.instalada || !m) return;
-      const [cs, cr, gs] = await Promise.all([
+      const [cs, cr, gs, ga] = await Promise.all([
         fab.ver('ver_conjuntos', { marca: m }),
         modo === 'creativos' ? fab.ver('ver_creativos', { marca: m, estado: 'para_aprobar' }) : Promise.resolve([]),
         modo === 'creativos' ? fab.ver('ver_guiones', { marca: m, estado: 'propuesto' }) : Promise.resolve([]),
+        modo === 'creativos' ? fab.ver('ver_guiones', { marca: m, estado: 'aprobado' }) : Promise.resolve([]),
       ]);
       setConjuntos(lista<Conjunto>(cs));
       setCreativos(lista<Creativo>(cr));
       setGuiones(lista<Guion>(gs));
+      setAprobados(lista<Guion>(ga));
     } catch (e) {
       setMsg(e instanceof Error ? e.message : 'No se pudo leer la Fábrica.');
     }
@@ -56,7 +59,7 @@ export default function FabricaView({ modo }: { modo: 'creativos' | 'lanzador' }
 
   useEffect(() => {
     void cargar();
-    const t = setInterval(() => void cargar(), 15_000);
+    const t = setInterval(() => void cargar(), 20_000);
     return () => clearInterval(t);
   }, [cargar]);
 
@@ -69,7 +72,7 @@ export default function FabricaView({ modo }: { modo: 'creativos' | 'lanzador' }
     setMsg('');
     try {
       const r = (await fn()) as { cancelado?: boolean } | undefined;
-      setMsg(r && typeof r === 'object' && r.cancelado ? 'Cancelado.' : ok);
+      setMsg(r && typeof r === 'object' && r.cancelado ? 'Cancelado: no se hizo nada.' : ok);
       await cargar();
     } catch (e) {
       setMsg(e instanceof Error ? e.message : 'No se pudo.');
@@ -77,8 +80,9 @@ export default function FabricaView({ modo }: { modo: 'creativos' | 'lanzador' }
       setBusy(null);
     }
   };
-  const ok = (nombre: FabricaOk, args: Record<string, unknown>, okMsg: string, detalle?: string) =>
-    hacer(`${nombre}:${JSON.stringify(args)}`, () => fab.aprobar(nombre, args, detalle), okMsg);
+  // Lo que gasta o sube lo confirma el alumno en una ventana de la app, con lo que dice la Fábrica.
+  const ok = (nombre: FabricaOk, args: Record<string, unknown>, okMsg: string) =>
+    hacer(`${nombre}:${JSON.stringify(args)}`, () => fab.aprobar(nombre, args), okMsg);
   const ver = (archivo?: string | null) => archivo && hacer(`abrir:${archivo}`, () => fab.abrir(archivo), '');
   const ocupado = busy !== null;
 
@@ -118,6 +122,19 @@ export default function FabricaView({ modo }: { modo: 'creativos' | 'lanzador' }
         </section>
       )}
 
+      {modo === 'creativos' && aprobados.length > 0 && (
+        <section className="tbf__sec">
+          <h3>Guiones aprobados sin producir</h3>
+          <p className="muted">{aprobados.map((g) => g.codigo || g.titulo || g.id).join(' · ')}</p>
+          <div className="tbf__acts">
+            <button type="button" className="btn btn--primary btn--sm" disabled={ocupado || !st.prendida || !marca}
+              onClick={() => ok('producir', { marca, ids: aprobados.map((g) => g.id) }, 'Producción arrancada: cada video te va a pedir su presupuesto.')}>
+              Producir {aprobados.length}
+            </button>
+          </div>
+        </section>
+      )}
+
       {modo === 'creativos' && creativos.length > 0 && (
         <section className="tbf__sec">
           <h3>Esperan tu OK</h3>
@@ -131,8 +148,14 @@ export default function FabricaView({ modo }: { modo: 'creativos' | 'lanzador' }
                 <div className="tbf__acts">
                   {c.etapa === 'esperaPresupuesto' && c.video && (
                     <button type="button" className="btn btn--primary btn--sm" disabled={ocupado || !st.prendida}
-                      onClick={() => ok('aprobar_presupuesto', { video: c.video }, 'Presupuesto aprobado: se generan las imágenes y los clips.', `${c.codigo || c.video}: hasta ${usd(c.presupuesto?.usd)} en imágenes y clips, con tu saldo de ApiMart.`)}>
-                      Aprobar {usd(c.presupuesto?.usd)}
+                      onClick={() => ok('aprobar_presupuesto', { video: c.video }, 'Presupuesto aprobado: se generan las imágenes y los clips.')}>
+                      Aprobar presupuesto{usd(c.presupuesto?.usd) ? ` (${usd(c.presupuesto?.usd)})` : ''}
+                    </button>
+                  )}
+                  {c.etapa === 'esperaImagenes' && c.video?.includes('/') && (
+                    <button type="button" className="btn btn--primary btn--sm" disabled={ocupado || !st.prendida}
+                      onClick={() => { const [pedido, guion] = c.video!.split('/'); void ok('aprobar_imagenes', { pedido, guion }, 'Imágenes aprobadas: se animan los clips.'); }}>
+                      Aprobar imágenes
                     </button>
                   )}
                   {(c.etapa === 'paraAprobar' || (c.tipo === 'ugc' && c.etapa === 'revisar')) && c.video && (
@@ -166,10 +189,12 @@ export default function FabricaView({ modo }: { modo: 'creativos' | 'lanzador' }
         {conjuntos.map((c) => {
           const piezas = c.piezas ?? [];
           const listas = piezas.filter((p) => p.estado === 'listo' || p.estado === 'aprobado').length;
-          const subido = c.meta && (c.meta.anunciosSubidos ?? 0) > 0;
+          const subidos = c.meta?.anunciosSubidos ?? 0;
+          const subiendo = c.meta?.estado === 'subiendo';
+          const faltaSubir = listas > subidos;
           return (
             <article key={c.id} className="tbf__card">
-              <header><strong>{c.nombre || c.id}</strong> <span className="muted">{c.estado}</span></header>
+              <header><strong>{c.meta?.nombre || c.nombre || c.id}</strong> <span className="muted">{c.estado}</span></header>
               {c.oferta && <p className="muted">Oferta: {c.oferta}</p>}
               {piezas.length > 0 && (
                 <ul className="tbf__piezas">
@@ -178,7 +203,7 @@ export default function FabricaView({ modo }: { modo: 'creativos' | 'lanzador' }
               )}
               {c.meta && (
                 <p className={c.meta.error ? 'tbt__pending' : 'muted'}>
-                  Meta: {c.meta.error || `${c.meta.estado ?? 'subiendo'} · ${c.meta.anunciosSubidos ?? 0} anuncios en pausa`}
+                  Meta: {c.meta.error || `${c.meta.estado ?? 'subiendo'} · ${subidos} anuncios en pausa${typeof c.meta.presupuesto === 'number' ? ` · ${c.meta.presupuesto} ${c.meta.moneda ?? ''} por día al prenderlo` : ''}`}
                   {(c.meta.aMano?.length ?? 0) > 0 ? `. A mano: ${c.meta.aMano!.join('; ')}` : ''}
                 </p>
               )}
@@ -186,10 +211,10 @@ export default function FabricaView({ modo }: { modo: 'creativos' | 'lanzador' }
                 {modo === 'creativos' && c.estado === 'propuesta' && (
                   <button type="button" className="btn btn--primary btn--sm" disabled={ocupado || !st.prendida} onClick={() => ok('aprobar_conjunto', { id: c.id }, 'Conjunto aprobado: arrancan los guiones y los estáticos.')}>Aprobar conjunto</button>
                 )}
-                {c.estado !== 'propuesta' && !subido && listas > 0 && (
+                {c.estado !== 'propuesta' && !subiendo && faltaSubir && (
                   <button type="button" className="btn btn--primary btn--sm" disabled={ocupado || !st.prendida}
-                    onClick={() => ok('subir_a_meta', { conjunto: c.id, parcial: listas < piezas.length }, 'Subido a Meta en pausa. Revisalo en el administrador de anuncios y prendelo vos.', `${c.nombre || c.id}: ${listas} de ${piezas.length} anuncios, todo en pausa. No gasta hasta que lo prendas vos.`)}>
-                    Subir a Meta en pausa{listas < piezas.length ? ` (${listas} de ${piezas.length})` : ''}
+                    onClick={() => ok('subir_a_meta', { conjunto: c.id, parcial: listas < piezas.length }, 'Subido a Meta en pausa. Revisalo en el administrador de anuncios y prendelo vos.')}>
+                    {subidos ? `Subir lo que falta (${listas - subidos})` : `Subir a Meta en pausa${listas < piezas.length ? ` (${listas} de ${piezas.length})` : ''}`}
                   </button>
                 )}
               </div>

@@ -98,8 +98,10 @@ export async function run({ requestId, request, env, workspace, send }) {
   const fab = def.acceptsInstructions && r.fabrica ? fabrica.mcpParaClaude(r.fabrica) : null;
   const fabricaBlock = r.fabrica
     ? fab
-      ? '\n\nTenés la Fábrica Genesis de esta compu con las herramientas mcp__fabrica__*. Aprobar, gastar y subir a Meta en pausa lo hace el alumno con los botones de la pestaña Fábrica: vos le decís qué tocar.'
-      : '\n\nLa Fábrica Genesis no está instalada en esta compu: decile al alumno que la instale desde Configuración y mientras tanto trabajá sin ella.'
+      ? '\n\nTenés la Fábrica Genesis de esta compu con las herramientas mcp__fabrica__*. Aprobar, gastar, pedir cambios y subir a Meta en pausa lo hace el alumno con los botones de la pestaña Fábrica: vos le decís qué tocar.'
+      : r.fabrica === 'analista'
+        ? ''
+        : '\n\nLa Fábrica Genesis no está instalada en esta compu: decile al alumno que la instale desde Configuración y mientras tanto trabajá sin ella.'
     : '';
   const instructionsBlock = def.acceptsInstructions && r.instructions ? `\n\n${r.instructions}` : '';
   const contextBlock = r.context ? `\n\n<contexto_del_campus>\n${JSON.stringify(r.context).slice(0, 50_000)}\n</contexto_del_campus>` : '';
@@ -123,6 +125,7 @@ export async function run({ requestId, request, env, workspace, send }) {
         systemPrompt: def.system + instructionsBlock + fabricaBlock + contextBlock,
         tools,
         allowedTools: [...tools, CAMPUS_TOOL, ...(fab ? fab.tools : [])],
+        ...(fab ? { disallowedTools: fab.disallowed, strictMcpConfig: true } : {}),
         // Lo que no está permitido arriba se rechaza sin preguntar.
         permissionMode: 'dontAsk',
         mcpServers: { campus: campusServer(requestId, r.actions, send), ...(fab ? { fabrica: fab.server } : {}) },

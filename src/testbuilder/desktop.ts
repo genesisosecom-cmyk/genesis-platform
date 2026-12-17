@@ -55,7 +55,7 @@ export type FabricaStatus = {
   faltan: string[];
 };
 /** Lo que se aprueba con un botón del alumno (la app pide confirmación propia para lo que gasta o sube). */
-export type FabricaOk = 'aprobar_conjunto' | 'aprobar_guion' | 'descartar_guion' | 'producir' | 'aprobar_presupuesto' | 'aprobar_video' | 'pedir_cambio' | 'elegir_estatico' | 'subir_a_meta';
+export type FabricaOk = 'aprobar_imagenes' | 'aprobar_conjunto' | 'aprobar_guion' | 'descartar_guion' | 'producir' | 'aprobar_presupuesto' | 'aprobar_video' | 'pedir_cambio' | 'elegir_estatico' | 'subir_a_meta';
 export type DesktopFabrica = {
   status(): Promise<FabricaStatus>;
   elegirCarpeta(): Promise<FabricaStatus>;
@@ -64,8 +64,10 @@ export type DesktopFabrica = {
   ver(nombre: 'listar_marcas' | 'ver_conjuntos' | 'ver_creativos' | 'ver_guiones' | 'estado_fabrica' | 'ver_tracker', args?: { marca?: string; estado?: string }): Promise<unknown>;
   plantillas(): Promise<Record<string, string | null>>;
   abrir(archivo: string): Promise<{ ok: boolean }>;
-  guardarMarca(input: { id: string; marca: Record<string, unknown>; estrategia?: Record<string, unknown>; fundacional?: string }): Promise<{ ok: boolean; marca: string; archivos: string[] }>;
-  aprobar(nombre: FabricaOk, args: Record<string, unknown>, detalle?: string): Promise<unknown>;
+  /** La app muestra la cuenta, el link, el CPA y la cotización y el alumno confirma; si no, vuelve cancelado. */
+  guardarMarca(input: { id: string; marca: Record<string, unknown>; estrategia?: Record<string, unknown>; fundacional?: string }): Promise<{ ok: boolean; marca?: string; archivos?: string[]; cancelado?: boolean; aviso?: string }>;
+  /** La app arma la ventana de confirmación con lo que dice la Fábrica. */
+  aprobar(nombre: FabricaOk, args: Record<string, unknown>): Promise<unknown>;
 };
 
 type GenesisDesktopWindow = { genesisDesktop?: { version: string; ia: DesktopIa; meta?: DesktopMeta; fabrica?: DesktopFabrica } };

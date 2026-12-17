@@ -52,7 +52,7 @@ const fabrica = {
   plantillas: () => ipcRenderer.invoke('genesis:fabrica:plantillas'),
   abrir: (archivo) => ipcRenderer.invoke('genesis:fabrica:abrir', archivo),
   guardarMarca: (input) => ipcRenderer.invoke('genesis:fabrica:guardar-marca', input),
-  aprobar: (nombre, args, detalle) => ipcRenderer.invoke('genesis:fabrica:aprobar', nombre, args, detalle),
+  aprobar: (nombre, args) => ipcRenderer.invoke('genesis:fabrica:aprobar', nombre, args),
 };
 
 const settings = {

@@ -180,6 +180,20 @@ function fromSettings(event) {
   return isSettings(event.senderFrame?.url ?? '');
 }
 
+/** Ventana de la app para que el alumno confirme (no la puede contestar la web ni la IA). */
+async function confirmar(titulo, detalle) {
+  const r = await dialog.showMessageBox(campusWindow ?? undefined, {
+    type: 'question',
+    buttons: ['Sí, dale', 'Cancelar'],
+    defaultId: 1,
+    cancelId: 1,
+    title: 'Fábrica Genesis',
+    message: titulo,
+    detail: String(detalle || '').slice(0, 1500),
+  });
+  return r.response === 0;
+}
+
 function registerIpc() {
   ipcMain.handle('genesis:ia:status', (event) => {
     if (!fromCampus(event) && !fromSettings(event)) throw new Error('No permitido');
@@ -268,26 +282,25 @@ function registerIpc() {
     if (!fromCampus(event)) throw new Error('No permitido');
     return fabrica.plantillas();
   });
-  ipcMain.handle('genesis:fabrica:guardar-marca', (event, input) => {
+  // Cargar la marca: lo que define adónde van los anuncios y cuánto se gasta lo confirma el alumno en la app.
+  ipcMain.handle('genesis:fabrica:guardar-marca', async (event, input) => {
     if (!fromCampus(event)) throw new Error('No permitido');
-    return fabrica.guardarMarca(input);
-  });
-  // Lo que gasta plata o sube a Meta lo confirma el alumno en una ventana de la app, no solo en la web.
-  ipcMain.handle('genesis:fabrica:aprobar', async (event, nombre, args, detalle) => {
-    if (!fromCampus(event)) throw new Error('No permitido');
-    const confirmar = { aprobar_presupuesto: 'Aprobar el gasto de este video', producir: 'Arrancar la producción', subir_a_meta: 'Subir el conjunto a Meta en pausa' }[nombre];
-    if (confirmar) {
-      const r = await dialog.showMessageBox(campusWindow ?? undefined, {
-        type: 'question',
-        buttons: ['Sí, dale', 'Cancelar'],
-        defaultId: 1,
-        cancelId: 1,
-        title: 'Fábrica Genesis',
-        message: `${confirmar}?`,
-        detail: typeof detalle === 'string' ? detalle.slice(0, 600) : '',
-      });
-      if (r.response !== 0) return { ok: false, cancelado: true };
+    const plan = fabrica.planMarca(input);
+    if (plan.sensibles.length) {
+      const r = await confirmar(
+        plan.existe ? `Cambiar datos de la marca "${plan.id}" en la Fábrica?` : `Cargar la marca "${plan.id}" en la Fábrica?`,
+        plan.sensibles.map((x) => (x.antes == null ? `${x.campo}: ${x.despues}` : `${x.campo}: ${x.antes} → ${x.despues}`)).join('\n'),
+      );
+      if (!r) return { ok: false, cancelado: true, aviso: 'El alumno no confirmó los datos de la marca.' };
     }
+    return fabrica.aplicarMarca(plan);
+  });
+  // Lo que aprueba, gasta o sube a Meta en pausa: un botón del alumno en el campus y, además, una ventana de
+  // la app con lo que dice la Fábrica (no lo que manda la web).
+  ipcMain.handle('genesis:fabrica:aprobar', async (event, nombre, args) => {
+    if (!fromCampus(event)) throw new Error('No permitido');
+    const pregunta = await fabrica.detalleParaConfirmar(nombre, args);
+    if (pregunta && !(await confirmar(pregunta.titulo, pregunta.detalle))) return { ok: false, cancelado: true };
     return fabrica.aprobar(nombre, args);
   });
 

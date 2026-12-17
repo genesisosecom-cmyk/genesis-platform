@@ -206,7 +206,7 @@ export function parseName(name: string) {
   const parts = name.split('|').map((p) => p.trim());
   const set = parts.find((p) => /^CJ\d+$/i.test(p))?.toUpperCase() ?? null;
   const ad = parts.find((p) => /^AD\d+$/i.test(p))?.toUpperCase() ?? null;
-  const concept = name.match(/P\d+A\d+O\d+/i)?.[0].toUpperCase() ?? null;
+  const concept = name.match(/P\d+A\d+(?:O\d+)?/i)?.[0].toUpperCase() ?? null;
   return { set, ad, concept, stage: ad ? parts[2] ?? null : null, format: ad ? parts[3] ?? null : null };
 }
 

@@ -100,9 +100,10 @@ export type DesktopFabrica = {
   plantillas(): Promise<Record<string, string | null>>;
   /** Abre en la compu un video o una imagen de la Fábrica. */
   abrir(archivo: string): Promise<{ ok: boolean }>;
-  guardarMarca(input: { id: string; marca: Record<string, unknown>; estrategia?: Record<string, unknown>; fundacional?: string }): Promise<{ ok: boolean; marca: string; archivos: string[] }>;
-  /** El OK del alumno (botones): aprobar_conjunto, aprobar_guion, descartar_guion, producir, aprobar_presupuesto, aprobar_video, pedir_cambio, elegir_estatico, subir_a_meta. */
-  aprobar(nombre: string, args: Record<string, unknown>, detalle?: string): Promise<unknown>;
+  /** La app muestra la cuenta, el link, el CPA y la cotización y el alumno confirma; si no, vuelve cancelado. */
+  guardarMarca(input: { id: string; marca: Record<string, unknown>; estrategia?: Record<string, unknown>; fundacional?: string }): Promise<{ ok: boolean; marca?: string; archivos?: string[]; cancelado?: boolean; aviso?: string }>;
+  /** El OK del alumno (botones): aprobar_imagenes, aprobar_conjunto, aprobar_guion, descartar_guion, producir, aprobar_presupuesto, aprobar_video, pedir_cambio, elegir_estatico, subir_a_meta. Lo que gasta o sube pide confirmar en una ventana de la app. */
+  aprobar(nombre: string, args: Record<string, unknown>): Promise<unknown>;
 };
 
 export type MetaStatus = { connected: boolean; user: { id: string; name: string } | null; adAccount: string | null; version: string; savedAt: string | null };

@@ -15,14 +15,25 @@
 // electron por defecto (no { app }): así el chequeo de sintaxis (scripts/check.mjs) lo carga fuera de Electron.
 import electron from 'electron';
 import { execFile, spawn } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync, openSync } from 'node:fs';
+import { existsSync, mkdirSync, openSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
 const isWin = process.platform === 'win32';
-const PUERTO = 4747;
-const BASE = `http://127.0.0.1:${PUERTO}`;
+const MARCA_RESERVADA = /(^_)|(-(estrategia|fundacional))$/;
 const MARCA_ID = /^[a-z0-9-]{2,40}$/;
+
+/** El puerto del panel: el de fabrica/.env (PUERTO) o 4747. Es lo único que la app lee de ese archivo. */
+function base(dir) {
+  let puerto = 4747;
+  try {
+    const m = /^PUERTO=\s*(\d{2,5})\s*$/m.exec(readFileSync(path.join(dir, 'fabrica', '.env'), 'utf8'));
+    if (m) puerto = Number(m[1]);
+  } catch {
+    /* sin .env */
+  }
+  return `http://127.0.0.1:${puerto}`;
+}
 
 // ---------- dónde está ----------
 const ajustes = () => path.join(electron.app.getPath('userData'), 'fabrica.json');
@@ -66,13 +77,39 @@ function clave(dir) {
 }
 
 // ---------- Node para correr la Fábrica ----------
-function nodeDelSistema() {
+// Abierta desde el Finder o el menú Inicio, la app no hereda el PATH de la terminal: se buscan también los
+// lugares de los instaladores comunes (oficial, Homebrew, Volta, nvm, fnm).
+function carpetasNode() {
+  const home = os.homedir();
   const dirs = (process.env.PATH || '').split(path.delimiter).filter(Boolean);
-  if (isWin) dirs.push(path.join(process.env.ProgramFiles || 'C:\\Program Files', 'nodejs'));
-  else dirs.push('/usr/local/bin', '/opt/homebrew/bin', path.join(os.homedir(), '.volta', 'bin'));
-  for (const d of dirs) {
+  const hijos = (d, sub) => {
+    try {
+      return readdirSync(d).sort().reverse().map((v) => path.join(d, v, ...sub));
+    } catch {
+      return [];
+    }
+  };
+  if (isWin) {
+    dirs.push(path.join(process.env.ProgramFiles || 'C:\\Program Files', 'nodejs'));
+    if (process.env.LOCALAPPDATA) dirs.push(path.join(process.env.LOCALAPPDATA, 'Volta', 'bin'), path.join(process.env.LOCALAPPDATA, 'fnm_multishells'));
+    if (process.env.APPDATA) dirs.push(...hijos(path.join(process.env.APPDATA, 'nvm'), []));
+  } else {
+    dirs.push('/usr/local/bin', '/opt/homebrew/bin', path.join(home, '.volta', 'bin'), ...hijos(path.join(home, '.nvm', 'versions', 'node'), ['bin']), ...hijos(path.join(home, '.local', 'share', 'fnm', 'node-versions'), ['installation', 'bin']));
+  }
+  return dirs;
+}
+let nodeCache = null;
+function versionDe(f) {
+  return new Promise((resolve) => execFile(f, ['-v'], { timeout: 5000, windowsHide: true }, (err, out) => resolve(err ? null : String(out).trim())));
+}
+/** Un Node 22 o más nuevo (la Fábrica lo pide). */
+async function nodeDelSistema() {
+  if (nodeCache && existsSync(nodeCache)) return nodeCache;
+  for (const d of carpetasNode()) {
     const f = path.join(d, isWin ? 'node.exe' : 'node');
-    if (existsSync(f)) return f;
+    if (!existsSync(f)) continue;
+    const v = await versionDe(f);
+    if (v && Number(/^v(\d+)/.exec(v)?.[1]) >= 22) return (nodeCache = f);
   }
   return null;
 }
@@ -125,7 +162,7 @@ async function prendida(dir) {
   const t = clave(dir);
   if (!t) return false;
   try {
-    const r = await fetch(`${BASE}/api/marcas`, { headers: { 'x-fabrica-token': t }, signal: AbortSignal.timeout(2500) });
+    const r = await fetch(`${base(dir)}/api/marcas`, { headers: { 'x-fabrica-token': t }, signal: AbortSignal.timeout(2500) });
     return r.ok;
   } catch {
     return false;
@@ -139,7 +176,7 @@ export async function estado() {
   const cargadas = new Set([...nombresConValor(path.join(dir, 'motor', '.env')), ...nombresConValor(path.join(dir, 'fabrica', '.env'))]);
   const claves = Object.fromEntries(Object.keys(CLAVES).map((k) => [k, cargadas.has(k)]));
   const marcas = marcasEnDisco(dir);
-  const node = nodeDelSistema();
+  const node = await nodeDelSistema();
   const faltan = [
     ...(node ? [] : ['instalar Node 22 (la Fábrica lo necesita para producir)']),
     ...Object.entries(CLAVES).filter(([k]) => !claves[k]).map(([, v]) => `la clave de ${v.para}`),
@@ -165,21 +202,11 @@ export async function prender() {
   const dir = ruta();
   if (!dir) throw new Error('No encontré la Fábrica en esta compu.');
   if (await prendida(dir)) return estado();
-  const node = nodeDelSistema();
-  if (!node) throw new Error('Falta Node 22 en esta compu. Instalalo y volvé a probar.');
+  const node = await nodeDelSistema();
+  if (!node) throw new Error('Falta Node 22 o más nuevo en esta compu. Instalalo y volvé a probar.');
   const logs = path.join(electron.app.getPath('userData'), 'fabrica-logs');
   mkdirSync(logs, { recursive: true });
-  const out = openSync(path.join(logs, `fabrica-${new Date().toISOString().slice(0, 10)}.log`), 'a');
-  proceso = spawn(node, [path.join(dir, 'fabrica', 'fabrica.js')], {
-    cwd: path.join(dir, 'fabrica'),
-    // Sin la actualización sola: la app la prende y la apaga, y el alumno actualiza cuando quiere.
-    env: { ...process.env, FAB_ACTUALIZAR: process.env.FAB_ACTUALIZAR || 'no' },
-    stdio: ['ignore', out, out],
-    windowsHide: true,
-  });
-  proceso.on('exit', () => {
-    proceso = null;
-  });
+  arrancar(dir, node, logs);
   // Espera a que conteste (hasta 20 s).
   for (let i = 0; i < 40; i++) {
     await new Promise((r) => setTimeout(r, 500));
@@ -188,9 +215,37 @@ export async function prender() {
   return estado();
 }
 
+function arrancar(dir, node, logs) {
+  const out = openSync(path.join(logs, `fabrica-${new Date().toISOString().slice(0, 10)}.log`), 'a', 0o600);
+  const p = spawn(node, [path.join(dir, 'fabrica', 'fabrica.js')], {
+    cwd: path.join(dir, 'fabrica'),
+    env: {
+      ...process.env,
+      // El link con la clave del panel no va al log de la app.
+      FAB_MOSTRAR_LINK: 'no',
+      // Nada se sube solo a Meta mientras la maneja la app: subir en pausa es un botón del alumno.
+      FAB_META_AUTO: 'no',
+    },
+    stdio: ['ignore', out, out],
+    windowsHide: true,
+  });
+  proceso = p;
+  p.on('exit', (code) => {
+    if (proceso !== p) return;
+    proceso = null;
+    // 75 = la Fábrica se actualizó a una versión publicada y pide arrancar de nuevo (actualizar.js).
+    if (code === 75 && !apagando) setTimeout(() => arrancar(dir, node, logs), 1500);
+  });
+}
+let apagando = false;
+
 export async function apagar() {
+  apagando = true;
   if (proceso && proceso.exitCode === null) proceso.kill();
   proceso = null;
+  setTimeout(() => {
+    apagando = false;
+  }, 3000);
   await new Promise((r) => setTimeout(r, 800));
   return estado();
 }
@@ -205,21 +260,26 @@ export function alSalir() {
 const LECTURA = ['estado_fabrica', 'listar_marcas', 'ver_conjuntos', 'ver_guiones', 'ver_creativos', 'ver_tracker', 'ver_ganadores', 'leer_cerebro'];
 export const ROLES = {
   // Creativos propone y pide; el alumno aprueba con los botones.
-  creativos: [...LECTURA, 'proponer_conjunto', 'pedir_guiones', 'pedir_cambio'],
+  // pedir_cambio no: rehacer tomas gasta, así que es un botón.
+  creativos: [...LECTURA, 'proponer_conjunto', 'pedir_guiones'],
   // El Lanzador mira qué está listo y explica; subir en pausa es un botón del alumno.
   lanzador: LECTURA,
   analista: ['listar_marcas', 'ver_conjuntos', 'ver_tracker', 'ver_ganadores'],
 };
 
 /** Lo que solo hace un clic del alumno (aprueba, gasta o sube a Meta en pausa). */
+/** Herramientas que gastan, aprueban o suben: la IA nunca las tiene, aunque cambie una lista. */
+export const NUNCA_IA = ['aprobar_conjunto', 'aprobar_guion', 'descartar_guion', 'producir', 'aprobar_presupuesto', 'aprobar_video', 'pedir_cambio', 'elegir_estatico', 'subir_a_meta', 'aprobar_imagenes', 'rehacer_imagen', 'revisar_clips', 'juzgar_video', 'entregar_edicion', 'subir_al_banco', 'cambiar_revisor', 'cambiar_editor', 'dejar_encargo', 'cerrar_encargo'];
+
 const BOTONES = {
+  aprobar_imagenes: (a) => ({ pedido: texto(a.pedido, 80), guion: texto(a.guion, 40) }),
   aprobar_conjunto: (a) => ({ id: texto(a.id, 40) }),
   aprobar_guion: (a) => ({ id: texto(a.id, 60) }),
   descartar_guion: (a) => ({ id: texto(a.id, 60), motivo: texto(a.motivo, 500) }),
   producir: (a) => ({ marca: marca(a.marca), ...(Array.isArray(a.ids) ? { ids: a.ids.slice(0, 20).map((x) => texto(x, 60)) } : {}) }),
-  aprobar_presupuesto: (a) => ({ video: texto(a.video, 120) }),
+  aprobar_presupuesto: (a) => ({ video: videoId(a.video) }),
   aprobar_video: (a) => ({ video: texto(a.video, 120) }),
-  pedir_cambio: (a) => ({ video: texto(a.video, 120), texto: texto(a.texto, 800) }),
+  pedir_cambio: (a) => ({ video: videoId(a.video), texto: texto(a.texto, 800) }),
   elegir_estatico: (a) => ({ id: texto(a.id, 60), variante: Math.max(0, Math.min(20, Math.trunc(Number(a.variante) || 0))) }),
   subir_a_meta: (a) => ({ conjunto: texto(a.conjunto, 40), parcial: a.parcial === true }),
 };
@@ -229,8 +289,13 @@ function texto(v, max) {
   if (typeof v !== 'string' || !v.trim()) throw new Error('Falta un dato.');
   return v.trim().slice(0, max);
 }
+function videoId(v) {
+  const t = texto(v, 120);
+  if (!/^[\w.-]+(\/[\w.-]+)?$/.test(t)) throw new Error('Video inválido.');
+  return t;
+}
 function marca(v) {
-  if (typeof v !== 'string' || !MARCA_ID.test(v)) throw new Error('Marca inválida.');
+  if (typeof v !== 'string' || !MARCA_ID.test(v) || MARCA_RESERVADA.test(v)) throw new Error('Marca inválida.');
   return v;
 }
 
@@ -238,9 +303,12 @@ function marca(v) {
 export function mcpParaClaude(rol) {
   const dir = ruta();
   if (!dir || !ROLES[rol]) return null;
+  const cmd = mcpComando(dir);
   return {
-    server: { type: 'stdio', ...mcpComando(dir) },
+    // La Fábrica además no publica las otras herramientas (FAB_MCP_HERRAMIENTAS).
+    server: { type: 'stdio', ...cmd, env: { ...cmd.env, FAB_MCP_HERRAMIENTAS: ROLES[rol].join(',') } },
     tools: ROLES[rol].map((t) => `mcp__fabrica__${t}`),
+    disallowed: NUNCA_IA.map((t) => `mcp__fabrica__${t}`),
   };
 }
 
@@ -254,7 +322,10 @@ function llamarMcp(dir, nombre, args) {
       p.kill();
       reject(new Error('La Fábrica no contestó a tiempo.'));
     }, 60_000);
+    let listo = false;
     const fin = (fn, v) => {
+      if (listo) return;
+      listo = true;
       clearTimeout(timer);
       p.kill();
       fn(v);
@@ -285,11 +356,82 @@ function llamarMcp(dir, nombre, args) {
       }
     });
     p.on('error', (e) => fin(reject, e));
+    p.on('exit', () => {
+      clearTimeout(timer);
+      reject(new Error('La Fábrica cortó sin contestar.'));
+    });
     const enviar = (m) => p.stdin.write(`${JSON.stringify(m)}\n`);
     enviar({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'genesis-campus-desktop', version: '0.2.0' } } });
     enviar({ jsonrpc: '2.0', method: 'notifications/initialized' });
     enviar({ jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: nombre, arguments: args } });
   });
+}
+
+// ---------- lo que ve el alumno antes de confirmar (sale de la Fábrica, no de la web) ----------
+function marcaEnDisco(dir, m) {
+  try {
+    return JSON.parse(readFileSync(path.join(dir, 'cerebro', `${m}.json`), 'utf8'));
+  } catch {
+    return {};
+  }
+}
+async function buscar(dir, herramienta, extra, cumple) {
+  for (const m of marcasEnDisco(dir)) {
+    const lista = await llamarMcp(dir, herramienta, { marca: m, ...extra });
+    const x = Array.isArray(lista) ? lista.find(cumple) : null;
+    if (x) return { marca: m, x };
+  }
+  return null;
+}
+const plata = (n) => (typeof n === 'number' && Number.isFinite(n) ? `USD ${n.toFixed(2)}` : 'sin dato');
+
+/** Título y detalle de la ventana de confirmación, o null si esa acción no gasta ni sube. */
+export async function detalleParaConfirmar(nombre, args = {}) {
+  const dir = ruta();
+  if (!dir) throw new Error('No encontré la Fábrica en esta compu.');
+  if (!BOTONES[nombre]) throw new Error('Acción no permitida.');
+  const a = BOTONES[nombre](args ?? {});
+  const tope = (m) => plata(Number(marcaEnDisco(dir, m).politica?.tope ?? 7));
+  switch (nombre) {
+    case 'aprobar_presupuesto': {
+      const r = await buscar(dir, 'ver_creativos', { estado: 'para_aprobar' }, (c) => c.video === a.video && c.etapa === 'esperaPresupuesto');
+      if (!r) throw new Error('Ese video ya no está esperando presupuesto.');
+      return { titulo: 'Aprobar el gasto de este video?', detalle: `${r.x.codigo || a.video}: hasta ${plata(r.x.presupuesto?.usd)} en imágenes y clips, con tu saldo de ApiMart.` };
+    }
+    case 'aprobar_imagenes':
+      return { titulo: 'Aprobar las imágenes de las tomas?', detalle: `${a.pedido}/${a.guion}: se animan los clips con tu saldo de ApiMart, dentro del presupuesto que ya aprobaste.` };
+    case 'producir':
+      return { titulo: `Arrancar la producción de ${a.marca}?`, detalle: `Escribe las voces (ElevenLabs) y arma las tomas de ${a.ids?.length || 'todos los'} guiones aprobados. Cada video frena y te pide su presupuesto antes de los clips; las tomas a cámara usan hasta el tope de la marca (${tope(a.marca)} por video).` };
+    case 'aprobar_conjunto': {
+      const r = await buscar(dir, 'ver_conjuntos', {}, (c) => c.id === a.id);
+      if (!r) throw new Error('No encontré ese conjunto.');
+      const ads = r.x.anuncios ?? [];
+      const est = ads.filter((x) => /est[aá]tico|native/i.test(x.formato || '')).length;
+      return { titulo: `Aprobar el conjunto ${r.x.nombre || a.id}?`, detalle: `${ads.length} anuncios. Arrancan los guiones y ${est} estáticos o natives (3 variantes cada uno, con tu saldo de ApiMart). Los videos se producen solos y cada uno te pide su presupuesto antes de los clips (tope ${tope(r.marca)} por video).` };
+    }
+    case 'aprobar_video':
+      return { titulo: 'Aprobar este video?', detalle: `${a.video}: queda listo para subir. No se sube solo: subir a Meta en pausa es otro botón.` };
+    case 'pedir_cambio':
+      return { titulo: 'Pedir este cambio?', detalle: `${a.video}: la Fábrica puede rehacer la voz, las tomas o las imágenes, dentro del presupuesto que ya aprobaste para ese video.` };
+    case 'subir_a_meta': {
+      const r = await buscar(dir, 'ver_conjuntos', {}, (c) => c.id === a.conjunto);
+      if (!r) throw new Error('No encontré ese conjunto.');
+      const mm = marcaEnDisco(dir, r.marca);
+      const listas = (r.x.piezas ?? []).filter((p) => p.estado === 'listo').length;
+      return {
+        titulo: `Subir ${r.x.nombre || a.conjunto} a Meta en pausa?`,
+        detalle: [
+          `Cuenta: ${mm.meta?.cuenta || 'sin dato'}`,
+          `Destino: ${mm.meta?.link || 'sin dato'}`,
+          `Anuncios: ${listas || 'los que estén listos'}, en un conjunto nuevo, todo en pausa.`,
+          `Cuando lo prendas: 1 CPA de equilibrio por día (${plata(Number(mm.cpaEquilibrio))}${mm.cotizacion ? `, a ${mm.cotizacion} por dólar` : ''}).`,
+          'No gasta nada hasta que lo prendas vos en el administrador de anuncios.',
+        ].join('\n'),
+      };
+    }
+    default:
+      return null;
+  }
 }
 
 /** Lecturas para la pantalla del campus. */
@@ -323,32 +465,35 @@ function objeto(v, nombre) {
 function escribirConRespaldo(f, contenido) {
   if (existsSync(f)) renameSync(f, `${f}.${new Date().toISOString().replace(/[:.]/g, '-')}.bak`);
   writeFileSync(f, contenido, { mode: 0o600 });
+  // Se guardan los 5 respaldos más nuevos de cada archivo.
+  const dir = path.dirname(f);
+  const pref = `${path.basename(f)}.`;
+  const viejos = readdirSync(dir).filter((x) => x.startsWith(pref) && x.endsWith('.bak')).sort().reverse().slice(5);
+  for (const v of viejos) rmSync(path.join(dir, v), { force: true });
 }
 
 /**
- * Escribe cerebro/<id>.json, <id>-estrategia.json y <id>-fundacional.md con lo que armó el Test Builder.
- * Del archivo de marca que ya existe se conserva lo que el alumno cargó a mano en la Fábrica (voz,
- * estilo, recursos, meta): el Test Builder completa, no pisa. La estrategia se reemplaza (con respaldo).
+ * Arma lo que se va a escribir en cerebro/<id>.json, <id>-estrategia.json y <id>-fundacional.md con lo que
+ * armó el Test Builder, sin escribir nada todavía. Lo de producción que el alumno cargó a mano en la
+ * Fábrica (voz, estilo, recursos) se conserva. Lo que manda la plata o el destino de los anuncios (cuenta,
+ * píxel, link, CPA de equilibrio, cotización, tope) va en `sensibles`: la app lo muestra y el alumno
+ * confirma antes de escribir. La IA nunca prende la subida automática ni la rutina automática de rechazos.
  */
-export function guardarMarca(input) {
+export function planMarca(input) {
   const dir = ruta();
   if (!dir) throw new Error('No encontré la Fábrica en esta compu.');
   const id = marca(input?.id);
-  const nueva = objeto(input.marca, 'La marca');
+  const nueva = structuredClone(objeto(input.marca, 'La marca'));
   const estrategia = input.estrategia == null ? null : objeto(input.estrategia, 'La estrategia');
   const fundacional = typeof input.fundacional === 'string' ? input.fundacional.slice(0, 400_000) : null;
-  const cerebro = path.join(dir, 'cerebro');
-  mkdirSync(cerebro, { recursive: true });
-
-  const fMarca = path.join(cerebro, `${id}.json`);
+  const fMarca = path.join(dir, 'cerebro', `${id}.json`);
+  const existe = existsSync(fMarca);
   let actual = {};
   try {
     actual = JSON.parse(readFileSync(fMarca, 'utf8'));
   } catch {
     actual = {};
   }
-  // Lo de producción lo carga el alumno en la Fábrica y gana lo que ya está; lo del negocio (meta, política,
-  // CPA) lo manda el Test Builder y gana lo nuevo. En los dos casos se juntan los objetos, no se pisan enteros.
   const conservar = ['voz', 'estilo', 'recursos', 'correcciones', 'whisperPrompt', 'camara'];
   const esObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
   const combinado = { ...actual, ...nueva, marca: id };
@@ -357,10 +502,34 @@ export function guardarMarca(input) {
     combinado[k] = conservar.includes(k) ? { ...nueva[k], ...actual[k] } : { ...actual[k], ...nueva[k] };
   }
   for (const k of conservar) if (actual[k] != null && !esObj(actual[k])) combinado[k] = actual[k];
-  escribirConRespaldo(fMarca, `${JSON.stringify(combinado, null, 2)}\n`);
-  if (estrategia) escribirConRespaldo(path.join(cerebro, `${id}-estrategia.json`), `${JSON.stringify(estrategia, null, 2)}\n`);
-  if (fundacional) escribirConRespaldo(path.join(cerebro, `${id}-fundacional.md`), fundacional);
-  return { ok: true, marca: id, archivos: [`${id}.json`, ...(estrategia ? [`${id}-estrategia.json`] : []), ...(fundacional ? [`${id}-fundacional.md`] : [])] };
+  // Lo automático en Meta queda como estaba (o apagado): solo lo cambia el alumno en la Fábrica.
+  combinado.meta = { ...(esObj(combinado.meta) ? combinado.meta : {}) };
+  combinado.meta.subidaAuto = actual.meta?.subidaAuto === true;
+  combinado.meta.sopRechazos = actual.meta?.sopRechazos === 'auto' ? 'auto' : 'avisar';
+  const CAMPOS = [
+    ['Cuenta publicitaria', (m) => m.meta?.cuenta],
+    ['Píxel', (m) => m.meta?.pixel],
+    ['Link de los anuncios', (m) => m.meta?.link],
+    ['CPA de equilibrio (USD)', (m) => m.cpaEquilibrio],
+    ['Cotización (moneda de la cuenta por dólar)', (m) => m.cotizacion],
+    ['Tope por video (USD)', (m) => m.politica?.tope],
+  ];
+  const fmt = (v) => (v == null || v === '' ? 'sin dato' : String(v));
+  const sensibles = CAMPOS.filter(([, f]) => !existe || fmt(f(actual)) !== fmt(f(combinado))).map(([n, f]) => ({ campo: n, antes: existe ? fmt(f(actual)) : null, despues: fmt(f(combinado)) }));
+  return { id, existe, combinado, estrategia, fundacional, sensibles };
+}
+
+/** Escribe lo que armó planMarca (con respaldo de lo anterior). */
+export function aplicarMarca(plan) {
+  const dir = ruta();
+  if (!dir) throw new Error('No encontré la Fábrica en esta compu.');
+  const cerebro = path.join(dir, 'cerebro');
+  mkdirSync(cerebro, { recursive: true });
+  const { id } = plan;
+  escribirConRespaldo(path.join(cerebro, `${id}.json`), `${JSON.stringify(plan.combinado, null, 2)}\n`);
+  if (plan.estrategia) escribirConRespaldo(path.join(cerebro, `${id}-estrategia.json`), `${JSON.stringify(plan.estrategia, null, 2)}\n`);
+  if (plan.fundacional) escribirConRespaldo(path.join(cerebro, `${id}-fundacional.md`), plan.fundacional);
+  return { ok: true, marca: id, archivos: [`${id}.json`, ...(plan.estrategia ? [`${id}-estrategia.json`] : []), ...(plan.fundacional ? [`${id}-fundacional.md`] : [])] };
 }
 
 /** Las plantillas de la Fábrica, para que el agente arme los archivos con los campos correctos. */
