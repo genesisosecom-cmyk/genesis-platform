@@ -290,20 +290,13 @@ export default function TestBuilderPage({ demo = false }: { demo?: boolean }) {
   );
 }
 
-/** Debajo del chat: lo último que hizo el agente y los botones para seguir (como en el diseño). */
+/** Debajo del chat: los botones para seguir con el paso siguiente o ver lo que entregó el agente. */
 function StepActions({ agent, step, onGo, onShow }: { agent: AgentId; step?: TbStep; onGo: (id: AgentId) => void; onShow: (t: Tab) => void }) {
   const after = PATH[PATH.findIndex((p) => p.id === agent) + 1];
   const st = step?.status ?? 'sin_empezar';
   const entrega = typeof step?.output?.entrega === 'string' && step.output.entrega;
-  // El resumen va cerrado en dos renglones, así la conversación tiene lugar; se abre tocándolo.
-  const [open, setOpen] = useState(false);
   return (
     <div className="tbp__actions">
-      {step?.summary && (
-        <button type="button" className={`tbp__card tbp__card--sum${open ? ' is-open' : ''}`} onClick={() => setOpen((v) => !v)} aria-expanded={open}>
-          <b>Lo último</b><p>{step.summary}</p>
-        </button>
-      )}
       <div className="tbp__btns">
         {after && <button type="button" className={st === 'listo' || st === 'trabajando' ? 'is-p' : ''} onClick={() => onGo(after.id)}>Pasar {toAgent(after.id)}</button>}
         <button type="button" onClick={() => onShow(entrega ? 'entrega' : 'paso')}>{entrega ? 'Ver la entrega' : 'Ver el paso'}</button>
