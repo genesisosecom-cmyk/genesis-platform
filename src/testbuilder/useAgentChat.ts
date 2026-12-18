@@ -56,7 +56,7 @@ async function currentUserId() {
   return (await supabase.auth.getSession()).data.session?.user.id ?? 'anon';
 }
 
-export function useAgentChat(agent: AgentId, test: TbTest | null, opts: { onStepSaved?: () => void; context?: Record<string, unknown> } = {}) {
+export function useAgentChat(agent: AgentId, test: TbTest | null, opts: { onStepSaved?: () => void; context?: Record<string, unknown>; chrome?: boolean } = {}) {
   const [lines, setLines] = useState<ChatLine[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -171,6 +171,9 @@ export function useAgentChat(agent: AgentId, test: TbTest | null, opts: { onStep
         context: { alumno: optsRef.current.context ?? {}, test: test ? { nombre: test.name, producto: test.product, nicho: test.niche, paso_actual: test.current_step } : null, pantalla: `Test Builder · ${AGENT[agent].name}` },
         actions: actionsFor(agent).map((a) => ({ name: a.name, description: a.description })),
         ...(AGENT[agent].fabrica ? { fabrica: AGENT[agent].fabrica } : {}),
+        // Meta por el conector oficial de la Claude del alumno, solo lectura (la app lo ignora si no está).
+        ...(AGENT[agent].needs.includes('meta') ? { meta: 'leer' as const } : {}),
+        ...(AGENT[agent].chrome && optsRef.current.chrome ? { navegador: 'chrome' as const } : {}),
       });
       reqId.current = requestId;
       for (const e of early.splice(0)) if (e.requestId === requestId) handle(e);

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { desktopFabrica, type FabricaOk, type FabricaStatus } from './desktop';
+import { useConexiones } from './Conexiones';
+import { desktopFabrica, desktopMeta, type FabricaOk, type FabricaStatus } from './desktop';
 
 // La pestaña Fábrica de Creativos y del Lanzador: lo que la Fábrica Genesis del alumno espera de él.
 // Acá están los OK del alumno (aprobar, gastar, subir a Meta en pausa). La IA los propone en el chat,
@@ -25,6 +26,7 @@ const usd = (n?: number) => (typeof n === 'number' ? `USD ${n.toFixed(2)}` : '')
 
 export default function FabricaView({ modo }: { modo: 'creativos' | 'lanzador' }) {
   const fab = desktopFabrica();
+  const conexiones = useConexiones();
   const [st, setSt] = useState<FabricaStatus | null>(null);
   const [marca, setMarca] = useState<string>('');
   const [conjuntos, setConjuntos] = useState<Conjunto[]>([]);
@@ -86,6 +88,25 @@ export default function FabricaView({ modo }: { modo: 'creativos' | 'lanzador' }
     hacer(`${nombre}:${JSON.stringify(args)}`, () => fab.aprobar(nombre, args), okMsg);
   const ver = (archivo?: string | null) => archivo && hacer(`abrir:${archivo}`, () => fab.abrir(archivo), '');
   const ocupado = busy !== null;
+
+  // Subir a Meta en pausa con el conector oficial de la Claude del alumno (app 0.4 o más nueva). La app
+  // muestra el plan de la Fábrica en su ventana y el alumno confirma; si no está el conector, sube la
+  // Fábrica con el token, como antes.
+  const metaApp = desktopMeta();
+  const porConector = Boolean(metaApp?.subir) && conexiones.estado?.meta.estado === 'conectado';
+  const evMeta = conexiones.evento && 'origen' in conexiones.evento && conexiones.evento.origen === 'meta' ? conexiones.evento : null;
+  const subirPorConector = (conjunto: string, parcial: boolean) =>
+    hacer(`subir:${conjunto}`, async () => {
+      try {
+        return await metaApp!.subir!(conjunto, parcial);
+      } catch (e) {
+        // La Fábrica todavía no tiene la cuenta leída con el conector: se revisa Meta y se vuelve a intentar.
+        if (!(e instanceof Error) || !/Revisar Meta/.test(e.message)) throw e;
+        await metaApp!.revisar!(marca);
+        return metaApp!.subir!(conjunto, parcial);
+      }
+    }, 'Listo: quedó en Meta en pausa. Revisalo en el administrador de anuncios y prendelo vos cuando quieras.');
+  const revisarMeta = () => hacer('revisar-meta', () => metaApp!.revisar!(marca), 'Listo: la Fábrica ya tiene tu cuenta, tus páginas y tu píxel de Meta.');
 
   return (
     <div className="tbf">
@@ -223,15 +244,30 @@ export default function FabricaView({ modo }: { modo: 'creativos' | 'lanzador' }
                 )}
                 {c.estado !== 'propuesta' && !subiendo && faltaSubir && (
                   <button type="button" className="btn btn--primary btn--sm" disabled={ocupado || !st.prendida}
-                    onClick={() => ok('subir_a_meta', { conjunto: c.id, parcial: listas < piezas.length }, 'Subiendo a Meta en pausa: en un rato aparece acá cómo quedó. Después lo revisás en el administrador de anuncios y lo prendés vos.')}>
+                    onClick={() => porConector
+                      ? subirPorConector(c.id, listas < piezas.length)
+                      : ok('subir_a_meta', { conjunto: c.id, parcial: listas < piezas.length }, 'Subiendo a Meta en pausa: en un rato aparece acá cómo quedó. Después lo revisás en el administrador de anuncios y lo prendés vos.')}>
                     {subidos ? `Subir lo que falta (${listas - subidos})` : `Subir a Meta en pausa${listas < piezas.length ? ` (${listas} de ${piezas.length})` : ''}`}
                   </button>
+                )}
+                {busy === `subir:${c.id}` && evMeta && (
+                  <span className="muted">
+                    {evMeta.tipo === 'anuncio' ? `${evMeta.hechos} de ${evMeta.total} anuncios en Meta` : evMeta.tipo === 'archivo' ? `Subiendo ${evMeta.nombre}` : 'Claude está armando la subida'}
+                    {' '}
+                    <button type="button" className="link-btn" onClick={() => metaApp?.frenar?.(evMeta.id)}>Frenar</button>
+                  </span>
                 )}
               </div>
             </article>
           );
         })}
       </section>
+      {modo === 'lanzador' && porConector && (
+        <p className="muted">
+          Meta se sube con el conector de tu Claude.{' '}
+          <button type="button" className="link-btn" disabled={ocupado || !st.prendida} onClick={() => void revisarMeta()}>Revisar mi cuenta de Meta</button>
+        </p>
+      )}
     </div>
   );
 }

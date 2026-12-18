@@ -15,7 +15,8 @@ const DEMO_LINES = [
 /** El chat con un agente del Test Builder, dentro del panel de su estrella. */
 export default function AgentChat({ agent, test, onStepSaved, active = true, footer }: { agent: AgentId; test: TbTest | null; onStepSaved?: () => void; active?: boolean; footer?: React.ReactNode }) {
   const { profile } = useAuth();
-  const chat = useAgentChat(agent, test, { onStepSaved, context: { nombre: profile?.full_name || undefined } });
+  const [chrome, setChrome] = useState(false);
+  const chat = useAgentChat(agent, test, { onStepSaved, context: { nombre: profile?.full_name || undefined }, chrome });
   const [q, setQ] = useState('');
   const list = useRef<HTMLDivElement>(null);
   const def = AGENT[agent];
@@ -64,6 +65,12 @@ export default function AgentChat({ agent, test, onStepSaved, active = true, foo
         <p className="ia__notice">Los agentes trabajan con tu Claude desde la app de escritorio de Genesis. Abrí el campus desde la app para hablarles.</p>
       )}
       {footer}
+      {!demo && def.chrome && chat.available && (
+        <label className="tbc__chrome">
+          <input type="checkbox" checked={chrome} onChange={(e) => setChrome(e.target.checked)} disabled={chat.busy} />
+          <span>Que {def.name} use Claude in Chrome en tu Chrome (cada sitio lo aprobás vos; contraseñas, códigos y pagos los hacés vos)</span>
+        </label>
+      )}
       <form className="ia__input" onSubmit={(e) => { e.preventDefault(); ask(q); }}>
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Escribile ${toAgent(agent)}`} aria-label={`Mensaje para ${def.name}`} maxLength={8000} disabled={chat.busy} />
         {chat.busy ? (

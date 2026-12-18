@@ -12,6 +12,8 @@ import path from 'node:path';
 import { z } from 'zod';
 import { AGENTS, ALLOWED_TOOLS, CAMPUS_TOOL, sanitizeSubagents } from './agents.js';
 import { resolveClaude } from './claude.js';
+import * as chrome from './chrome.js';
+import * as conectores from './conectores.js';
 import * as fabrica from './fabrica.js';
 
 const running = new Map(); // requestId -> AbortController
@@ -81,11 +83,16 @@ function normalize(req) {
     web: req?.web !== false,
     // Rol con la Fábrica Genesis (creativos, lanzador o analista): la app decide qué herramientas le da.
     fabrica: typeof req?.fabrica === 'string' && Object.hasOwn(fabrica.ROLES, req.fabrica) ? req.fabrica : undefined,
+    // Meta por el conector oficial de claude.ai: solo lectura desde el chat. Crear en Meta lo hace la subida
+    // (subida-meta.js) después del sí del alumno.
+    meta: req?.meta === 'leer' ? 'leer' : undefined,
+    // Claude in Chrome (la extensión oficial en el Chrome del alumno), solo si el alumno la pidió con el botón.
+    navegador: req?.navegador === 'chrome' ? 'chrome' : undefined,
   };
 }
 
 /** Corre un pedido y manda cada evento a la ventana con `send`. */
-export async function run({ requestId, request, env, workspace, send }) {
+export async function run({ requestId, request, env, workspace, send, aprobarSitio }) {
   const r = normalize(request);
   if (!r.prompt) return send({ requestId, type: 'error', code: 'prompt_vacio', message: 'El pedido no tiene texto.' });
   const claude = resolveClaude();
@@ -102,6 +109,18 @@ export async function run({ requestId, request, env, workspace, send }) {
       : r.fabrica === 'analista'
         ? ''
         : '\n\nLa Fábrica Genesis no está instalada en esta compu: decile al alumno que la instale desde Configuración y mientras tanto trabajá sin ella.'
+    : '';
+  // Meta: el conector oficial que el alumno conectó en claude.ai, solo con las herramientas que leen.
+  const meta = def.acceptsInstructions && r.meta ? await conectores.detectarMeta({ env, workspace }) : null;
+  const metaOk = meta?.estado === 'conectado' && meta.lectura.length > 0;
+  const metaBlock = meta
+    ? metaOk
+      ? `\n\nTenés el conector oficial de Meta del alumno (herramientas mcp__${conectores.SERVIDOR}__*), solo para leer: cuentas, páginas, píxel, campañas y resultados. Crear, prender, cambiar o gastar en Meta no lo hacés vos: lo hace el alumno con los botones del campus.`
+      : '\n\nEl alumno todavía no conectó Meta en Claude: decile que lo haga desde Configuración, paso "Meta", y mientras tanto trabajá con lo que te pase.'
+    : '';
+  const usarChrome = def.acceptsInstructions && r.navegador === 'chrome' && typeof aprobarSitio === 'function';
+  const chromeBlock = usarChrome
+    ? `\n\nTenés Claude in Chrome (herramientas ${chrome.PREFIJO}*) en el Chrome del alumno, para ayudarlo en sitios como ${chrome.SUGERIDOS.join(', ')}. Cada sitio nuevo lo aprueba el alumno. Nunca escribís contraseñas ni códigos de verificación, nunca aceptás términos, nunca creás cuentas, nunca pagás ni cargás tarjetas: en esos pasos frenás y le decís al alumno qué tocar. Meta, Facebook, Instagram y Shopify no se abren en Chrome: van por sus conectores. Una clave que veas en pantalla no la repetís en el chat: le decís al alumno que la copie y la pegue en el campo seguro de Configuración.`
     : '';
   const instructionsBlock = def.acceptsInstructions && r.instructions ? `\n\n${r.instructions}` : '';
   const contextBlock = r.context ? `\n\n<contexto_del_campus>\n${JSON.stringify(r.context).slice(0, 50_000)}\n</contexto_del_campus>` : '';
@@ -122,16 +141,27 @@ export async function run({ requestId, request, env, workspace, send }) {
         // No cargar settings, hooks ni CLAUDE.md de la compu: la sesión de
         // Claude Code (o la API key) sigue funcionando igual.
         settingSources: [],
-        systemPrompt: def.system + instructionsBlock + fabricaBlock + contextBlock,
+        systemPrompt: def.system + instructionsBlock + fabricaBlock + metaBlock + chromeBlock + contextBlock,
         tools,
-        allowedTools: [...tools, CAMPUS_TOOL, ...(fab ? fab.tools : [])],
+        allowedTools: [...tools, CAMPUS_TOOL, ...(fab ? fab.tools : []), ...(metaOk ? conectores.nombres(meta.lectura) : [])],
         // Solo los MCP que pasa la app: nunca los que el alumno registró en su Claude Code (por ejemplo una
         // Fábrica sin restricción, "fabrica-genesis").
         strictMcpConfig: true,
-        disallowedTools: ['mcp__fabrica-genesis', ...(fab ? fab.disallowed : [])],
-        // Lo que no está permitido arriba se rechaza sin preguntar.
-        permissionMode: 'dontAsk',
-        mcpServers: { campus: campusServer(requestId, r.actions, send), ...(fab ? { fabrica: fab.server } : {}) },
+        disallowedTools: [
+          'mcp__fabrica-genesis',
+          ...(fab ? fab.disallowed : []),
+          ...conectores.nombres([...conectores.META_NUNCA, ...conectores.META_SUBIDA]),
+        ],
+        // Lo que no está permitido arriba se rechaza sin preguntar. Con Chrome, la app decide cada llamada a la
+        // extensión (chrome.js) y rechaza todo lo demás.
+        ...(usarChrome
+          ? { permissionMode: 'default', canUseTool: chrome.permisos(aprobarSitio), extraArgs: { chrome: null } }
+          : { permissionMode: 'dontAsk' }),
+        mcpServers: {
+          campus: campusServer(requestId, r.actions, send),
+          ...(fab ? { fabrica: fab.server } : {}),
+          ...(metaOk ? { [conectores.SERVIDOR]: meta.servidor } : {}),
+        },
         ...(r.subagents ? { agents: r.subagents } : {}),
         ...(r.sessionId ? { resume: r.sessionId } : {}),
         includePartialMessages: true,

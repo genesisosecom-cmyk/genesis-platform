@@ -18,6 +18,7 @@ import { execFile, spawn } from 'node:child_process';
 import { existsSync, mkdirSync, openSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import * as incluida from './fabrica-incluida.js';
 
 const isWin = process.platform === 'win32';
 const MARCA_RESERVADA = /(^_)|(-(estrategia|fundacional))$/;
@@ -54,12 +55,32 @@ function guardarAjustes(d) {
 
 const esFabrica = (dir) => Boolean(dir) && existsSync(path.join(dir, 'fabrica', 'mcp.js')) && existsSync(path.join(dir, 'fabrica', 'fabrica.js'));
 
-/** La carpeta de la Fábrica: la que eligió el alumno o la que deja INSTALAR.md (~/fabrica-genesis). */
+/**
+ * La carpeta de la Fábrica: la que eligió el alumno (por ejemplo una instalada con INSTALAR.md), la que
+ * viene dentro de la app (ya preparada) o la que deja INSTALAR.md (~/fabrica-genesis).
+ */
 export function ruta() {
   const elegida = leerAjustes().ruta;
   if (esFabrica(elegida)) return elegida;
+  if (incluida.lista()) return incluida.destino();
   const porDefecto = path.join(os.homedir(), 'fabrica-genesis');
   return esFabrica(porDefecto) ? porDefecto : null;
+}
+
+/** Si la Fábrica que se usa es la que viene con la app. */
+const esIncluida = (dir) => Boolean(dir) && path.resolve(dir) === path.resolve(incluida.destino());
+
+/** Vuelve a usar la Fábrica que viene con la app (deja de usar una carpeta elegida). */
+export function usarIncluida() {
+  const a = leerAjustes();
+  delete a.ruta;
+  guardarAjustes(a);
+}
+
+/** Prepara la Fábrica que viene con la app (copia el código e instala el motor la primera vez). */
+export async function prepararIncluida(aviso) {
+  await incluida.preparar(aviso);
+  return estado();
 }
 
 /** El alumno elige la carpeta (si la instaló en otro lado). */
@@ -106,8 +127,9 @@ let nodeCache = null;
 function versionDe(f) {
   return new Promise((resolve) => execFile(f, ['-v'], { timeout: 5000, windowsHide: true }, (err, out) => resolve(err ? null : String(out).trim())));
 }
-/** Un Node 22 o más nuevo (la Fábrica lo pide). */
-async function nodeDelSistema() {
+/** Un Node 22 o más nuevo (la Fábrica lo pide). La Fábrica de la app usa el Node de la app. */
+async function nodeDelSistema(dir = ruta()) {
+  if (esIncluida(dir)) return process.execPath;
   if (nodeCache && existsSync(nodeCache)) return nodeCache;
   for (const d of carpetasNode()) {
     const f = path.join(d, isWin ? 'node.exe' : 'node');
@@ -123,7 +145,7 @@ function mcpComando(dir) {
   return {
     command: process.execPath,
     args: [path.join(dir, 'fabrica', 'mcp.js')],
-    env: { ELECTRON_RUN_AS_NODE: '1', FAB_MCP_QUIEN: 'Claude' },
+    env: { ...(esIncluida(dir) ? incluida.entorno(dir) : {}), ELECTRON_RUN_AS_NODE: '1', FAB_MCP_QUIEN: 'Claude' },
   };
 }
 
@@ -142,8 +164,38 @@ function nombresConValor(archivo) {
 const CLAVES = {
   APIMART_API_KEY: { archivo: 'motor', para: 'imágenes y clips (ApiMart)' },
   ELEVENLABS_API_KEY: { archivo: 'motor', para: 'las voces (ElevenLabs)' },
-  META_TOKEN: { archivo: 'fabrica', para: 'subir en pausa y leer métricas (Meta)' },
+  // Ya no hace falta: la subida a Meta la hace la app con el conector oficial. Se sigue mostrando si está.
+  META_TOKEN: { archivo: 'fabrica', para: 'subir en pausa y leer métricas (Meta)', opcional: true },
 };
+
+/** Las claves que el alumno carga desde el campus (en un campo de contraseña). La app nunca las devuelve. */
+const CARGABLES = {
+  APIMART_API_KEY: /^[A-Za-z0-9_\-.]{20,200}$/,
+  ELEVENLABS_API_KEY: /^[A-Za-z0-9_\-.]{20,200}$/,
+};
+
+/** Guarda una clave en el .env del motor, sin tocar las otras líneas. */
+export function guardarClave(nombre, valor) {
+  const dir = ruta();
+  if (!dir) throw new Error('La Fábrica todavía no está lista en esta compu.');
+  if (!Object.hasOwn(CARGABLES, nombre)) throw new Error('Esa clave no se carga desde acá.');
+  const v = String(valor ?? '').trim();
+  if (!CARGABLES[nombre].test(v)) throw new Error('Esa clave no tiene el formato esperado. Copiala de nuevo, entera.');
+  const f = path.join(dir, CLAVES[nombre].archivo, '.env');
+  let txt = '';
+  try {
+    txt = readFileSync(f, 'utf8');
+  } catch {
+    txt = '';
+  }
+  const lineas = txt.split(/\r?\n/).filter((l, i, a) => !(i === a.length - 1 && l === ''));
+  const i = lineas.findIndex((l) => l.trim().startsWith(`${nombre}=`));
+  if (i >= 0) lineas[i] = `${nombre}=${v}`;
+  else lineas.push(`${nombre}=${v}`);
+  mkdirSync(path.dirname(f), { recursive: true });
+  writeFileSync(f, `${lineas.join('\n')}\n`, { mode: 0o600 });
+  return { ok: true, nombre };
+}
 
 function marcasEnDisco(dir) {
   try {
@@ -157,6 +209,7 @@ function marcasEnDisco(dir) {
 }
 
 function version(dir) {
+  if (esIncluida(dir)) return Promise.resolve(incluida.versionIncluida()?.version ?? null);
   return new Promise((resolve) => {
     execFile('git', ['-C', dir, 'describe', '--tags', '--always'], { timeout: 5000, windowsHide: true }, (err, out) => resolve(err ? null : String(out).trim()));
   });
@@ -176,14 +229,26 @@ async function prendida(dir) {
 /** Cómo está la Fábrica en esta compu. Nunca devuelve claves. */
 export async function estado() {
   const dir = ruta();
-  if (!dir) return { instalada: false, ruta: null, prendida: false, marcas: [], faltan: ['instalar la Fábrica (INSTALAR.md)'] };
+  const trae = Boolean(incluida.origen());
+  if (!dir) {
+    return {
+      instalada: false,
+      ruta: null,
+      prendida: false,
+      marcas: [],
+      incluida: false,
+      // La app trae la Fábrica: falta solo prepararla (un botón, sin GitHub ni Node).
+      appLaTrae: trae,
+      faltan: [trae ? 'preparar la Fábrica (un botón en Configuración)' : 'instalar la Fábrica (INSTALAR.md)'],
+    };
+  }
   const cargadas = new Set([...nombresConValor(path.join(dir, 'motor', '.env')), ...nombresConValor(path.join(dir, 'fabrica', '.env'))]);
   const claves = Object.fromEntries(Object.keys(CLAVES).map((k) => [k, cargadas.has(k)]));
   const marcas = marcasEnDisco(dir);
   const node = await nodeDelSistema();
   const faltan = [
     ...(node ? [] : ['instalar Node 22 (la Fábrica lo necesita para producir)']),
-    ...Object.entries(CLAVES).filter(([k]) => !claves[k]).map(([, v]) => `la clave de ${v.para}`),
+    ...Object.entries(CLAVES).filter(([k, v]) => !claves[k] && !v.opcional).map(([, v]) => `la clave de ${v.para}`),
     ...(marcas.length ? [] : ['cargar la marca (el Test Builder la exporta desde Creativos)']),
   ];
   return {
@@ -192,6 +257,10 @@ export async function estado() {
     version: await version(dir),
     prendida: await prendida(dir),
     prendidaPorLaApp: Boolean(proceso && proceso.exitCode === null),
+    incluida: esIncluida(dir),
+    appLaTrae: trae,
+    // La copia de la app es más nueva que la preparada: se prepara de nuevo al prender.
+    actualizable: esIncluida(dir) && !incluida.lista(),
     node: Boolean(node),
     claves,
     marcas,
@@ -206,7 +275,8 @@ export async function prender() {
   const dir = ruta();
   if (!dir) throw new Error('No encontré la Fábrica en esta compu.');
   if (await prendida(dir)) return estado();
-  const node = await nodeDelSistema();
+  if (esIncluida(dir) && !incluida.lista()) await incluida.preparar();
+  const node = await nodeDelSistema(dir);
   if (!node) throw new Error('Falta Node 22 o más nuevo en esta compu. Instalalo y volvé a probar.');
   const logs = path.join(electron.app.getPath('userData'), 'fabrica-logs');
   mkdirSync(logs, { recursive: true });
@@ -225,6 +295,8 @@ function arrancar(dir, node, logs) {
     cwd: path.join(dir, 'fabrica'),
     env: {
       ...process.env,
+      // La Fábrica de la app corre con el Node de la app (y su npx, ffmpeg y sin actualizarse sola).
+      ...(esIncluida(dir) ? incluida.entorno(dir) : {}),
       // Apagado limpio: la Fábrica sale sola cuando la app le cierra el stdin (en Windows kill() no deja
       // que se despida, y la contaría como caída para la vuelta atrás de versiones).
       FAB_STDIN_APAGAR: 'si',
@@ -352,7 +424,7 @@ function llamarMcp(dir, nombre, args) {
   return new Promise((resolve, reject) => {
     const { command, args: a, env } = mcpComando(dir);
     // Lista explícita: si el alumno puso FAB_MCP_HERRAMIENTAS en su .env, los botones igual andan.
-    const lista = [...Object.keys(BOTONES), ...LECTURA_BOTONES, 'prever_subida'].join(',');
+    const lista = [...Object.keys(BOTONES), ...LECTURA_BOTONES, 'prever_subida', ...CONECTOR].join(',');
     const p = spawn(command, a, { cwd: path.join(dir, 'fabrica'), env: { ...process.env, ...env, FAB_MCP_HERRAMIENTAS: lista }, stdio: ['pipe', 'pipe', 'ignore'], windowsHide: true });
     p.stdin.on('error', () => {});
     let buf = '';
@@ -481,6 +553,30 @@ export async function detalleParaConfirmar(nombre, args = {}) {
     default:
       return null;
   }
+}
+
+// ---------- la subida a Meta por el conector oficial (la hace la app, ver subida-meta.js) ----------
+const CONECTOR = ['conector_conexion', 'conector_plan', 'conector_registrar', 'conector_terminar'];
+
+/** Llama a la parte de la Fábrica que arma y registra la subida por el conector. Solo la usa la app. */
+export function conector(accion, args = {}) {
+  const dir = ruta();
+  if (!dir) throw new Error('No encontré la Fábrica en esta compu.');
+  const nombre = `conector_${accion}`;
+  if (!CONECTOR.includes(nombre)) throw new Error('Acción no permitida.');
+  return llamarMcp(dir, nombre, args);
+}
+
+/** Ruta real de un archivo que la Fábrica puso en el plan de subida: tiene que estar dentro de su carpeta. */
+export function archivoDeLaFabrica(archivo) {
+  const dir = ruta();
+  const f = path.resolve(String(archivo || ''));
+  const norm = (x) => (isWin ? x.toLowerCase() : x);
+  const dentro = (b) => Boolean(b) && norm(f).startsWith(norm(path.resolve(b)) + path.sep);
+  // Los videos terminados la Fábrica los deja en su carpeta o en ~/Videos.
+  if (!dir || !(dentro(dir) || dentro(path.join(os.homedir(), 'Videos')))) throw new Error('Ese archivo no es de la Fábrica.');
+  if (!/\.(mp4|mov|m4v|png|jpe?g|webp)$/i.test(f) || !existsSync(f)) throw new Error('No encontré ese archivo.');
+  return f;
 }
 
 /** Lecturas para la pantalla del campus. */

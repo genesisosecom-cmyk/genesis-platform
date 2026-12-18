@@ -1,7 +1,7 @@
 {
   "name": "genesis-campus-desktop",
   "productName": "Genesis Campus",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "description": "App de escritorio del campus Genesis (versión de testeo).",
   "type": "module",
@@ -9,15 +9,18 @@
   "scripts": {
     "start": "electron .",
     "check": "node scripts/check.mjs",
-    "dist:win": "electron-builder --win nsis",
-    "dist:mac": "electron-builder --mac dmg zip",
-    "dist:win:dir": "electron-builder --win dir --x64"
+    "dist:win": "node scripts/empaquetar-fabrica.mjs && electron-builder --win nsis",
+    "dist:mac": "node scripts/empaquetar-fabrica.mjs && electron-builder --mac dmg zip",
+    "dist:win:dir": "node scripts/empaquetar-fabrica.mjs && electron-builder --win dir --x64",
+    "fabrica": "node scripts/empaquetar-fabrica.mjs",
+    "probar": "node --test pruebas/conexiones.test.mjs"
   },
   "dependencies": {
     "@anthropic-ai/claude-agent-sdk": "0.3.350",
     "@anthropic-ai/sdk": "^1.22.0",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "electron-updater": "^6.8.11",
+    "npm": "10.9.11",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -67,6 +70,18 @@
         "owner": "genesisosecom-cmyk",
         "repo": "genesis-platform",
         "releaseType": "release"
+      }
+    ],
+    "asarUnpack": [
+      "node_modules/npm/**"
+    ],
+    "extraResources": [
+      {
+        "from": "build/fabrica",
+        "to": "fabrica",
+        "filter": [
+          "**/*"
+        ]
       }
     ]
   }

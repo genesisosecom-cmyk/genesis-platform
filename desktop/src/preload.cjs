@@ -55,6 +55,41 @@ const fabrica = {
   aprobar: (nombre, args) => ipcRenderer.invoke('genesis:fabrica:aprobar', nombre, args),
 };
 
+// Conexiones del alumno: el estado, las páginas para conectar y el avance de lo que hace la app.
+const conexionesListeners = new Set();
+ipcRenderer.on('genesis:conexiones:event', (_event, payload) => {
+  for (const fn of conexionesListeners) {
+    try {
+      fn(payload);
+    } catch (err) {
+      console.error(err);
+    }
+  }
+});
+const conexiones = {
+  estado: (forzar) => ipcRenderer.invoke('genesis:conexiones:estado', forzar === true),
+  abrir: (cual) => ipcRenderer.invoke('genesis:conexiones:abrir', cual),
+  loginClaude: () => ipcRenderer.invoke('genesis:conexiones:login-claude'),
+  onEvent: (fn) => {
+    conexionesListeners.add(fn);
+    return () => conexionesListeners.delete(fn);
+  },
+};
+meta.revisar = (marca, cuenta) => ipcRenderer.invoke('genesis:meta:revisar', marca, cuenta);
+meta.subir = (conjunto, parcial) => ipcRenderer.invoke('genesis:meta:subir', conjunto, parcial === true);
+meta.frenar = (id) => ipcRenderer.send('genesis:meta:frenar', id);
+fabrica.preparar = () => ipcRenderer.invoke('genesis:fabrica:preparar');
+fabrica.usarIncluida = () => ipcRenderer.invoke('genesis:fabrica:usar-incluida');
+/** Guarda la clave de ApiMart o ElevenLabs en la Fábrica. Nunca vuelve. */
+fabrica.guardarClave = (nombre, valor) => ipcRenderer.invoke('genesis:fabrica:guardar-clave', nombre, valor);
+const shopify = {
+  login: () => ipcRenderer.invoke('genesis:shopify:login'),
+  organizaciones: () => ipcRenderer.invoke('genesis:shopify:organizaciones'),
+  tiendas: (org) => ipcRenderer.invoke('genesis:shopify:tiendas', org),
+  crearApp: (org, tienda) => ipcRenderer.invoke('genesis:shopify:crear-app', org, tienda),
+  abrirInstalar: (url) => ipcRenderer.invoke('genesis:shopify:abrir-instalar', url),
+};
+
 const settings = {
   status: () => ipcRenderer.invoke('genesis:ia:status'),
   setMode: (mode) => ipcRenderer.invoke('genesis:settings:set-mode', mode),
@@ -70,7 +105,7 @@ const settings = {
 
 contextBridge.exposeInMainWorld(
   'genesisDesktop',
-  isSettingsPage ? { version: '0.1.0', settings } : { version: '0.1.0', ia, meta, fabrica },
+  isSettingsPage ? { version: '0.1.0', settings } : { version: '0.2.0', ia, meta, fabrica, conexiones, shopify },
 );
 
 // Botón de IA en la barra del campus, al lado del avatar. El campus es una

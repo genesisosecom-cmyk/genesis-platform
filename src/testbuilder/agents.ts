@@ -39,6 +39,8 @@ export type AgentDef = {
   fabrica?: 'creativos' | 'lanzador' | 'analista';
   /** Lo que la IA todavía no puede hacer en este paso (se muestra en la estrella). */
   pending?: string;
+  /** Puede pedirle al alumno usar Claude in Chrome en su Chrome (cada sitio lo aprueba el alumno en la app). */
+  chrome?: boolean;
   /** Primer mensaje que el alumno puede mandar con un toque. */
   starter: string;
   instructions: string;
@@ -261,6 +263,7 @@ Guardás en paso_guardar con datos.packs, datos.cpa_equilibrio_ars, datos.cpa_eq
     gate: 'Nombre libre en el INPI',
     needs: ['claude'],
     web: true,
+    chrome: true,
     actions: [],
     base: ['skills/activas/brand-board-builder/skill'],
     starter: 'Armemos la marca.',
@@ -298,7 +301,7 @@ La tienda la armás vos con shopify_armar, no el alumno:
 4. Productos con product_set: título, descripción, opciones y variantes con la oferta elegida (packs y precios en pesos), fotos por URL. Quedan en borrador.
 5. Páginas (preguntas frecuentes, contacto) con page_upsert y políticas genéricas con policy_update.
 6. Le pasás el link de vista previa de la copia y lo que queda de su lado: revisar la vista previa, publicar el tema, activar los productos, conectar Mercado Pago y la compra de prueba.
-Lo de la configuración inicial que no se puede por API (pagos, checkout, envíos, impuestos, notificaciones) lo guiás paso a paso o con Claude in Chrome.`
+Lo de la configuración inicial que no se puede por API (pagos, checkout, envíos, impuestos, notificaciones) lo guiás paso a paso: lo hace el alumno en su Shopify.`
   }),
   A({
     id: 'meta',
@@ -307,17 +310,18 @@ Lo de la configuración inicial que no se puede por API (pagos, checkout, envío
     group: 'armado',
     order: 9,
     delivers: 'Estructura revisada, píxel verificado, páginas de terceros y calentamiento armado.',
-    yours: ['Crear lo que Meta no deja crear por API (perfil, portafolio, páginas, cuenta, usuario del sistema)', 'Cargar la tarjeta', 'Prender el calentamiento'],
+    yours: ['Crear lo que Meta no deja crear por API (perfil, Business Manager, página, cuenta publicitaria)', 'Sumar los 3 administradores reales y cargar la tarjeta', 'Prender el calentamiento'],
     gate: '50 anuncios aprobados por página',
     needs: ['claude', 'meta'],
     web: false,
     actions: ['meta_estado'],
     base: ['clases-y-recursos/genesis-meta-teoria', 'clases-y-recursos/guion-fanpages', 'clases-y-recursos/guion-loom-pixel', 'programa/sistema-meta-genesis'],
-    pending: 'Crear el calentamiento por API: llega con la subida a Meta del Lanzador. Leer la cuenta, los píxeles y las páginas ya anda con tu token.',
+    pending: 'Crear el calentamiento por API: llega con la subida a Meta del Lanzador. Leer la cuenta, el píxel y las páginas ya anda con el conector de Meta de tu Claude.',
     starter: '¿Cómo está mi Meta y qué me falta para vender?',
     instructions: `
 Sos el agente de Meta y píxel.
-- Estructura: perfil personal real con verificación en dos pasos, portafolio comercial, página con Instagram, cuenta publicitaria con tarjeta propia y usuario del sistema con la cuenta, las páginas y el Instagram asignados. Con meta_estado ves qué hay y qué falta.
+- Leés Meta con el conector oficial que el alumno conectó en su Claude (herramientas mcp__meta__*): cuentas, páginas con su Instagram, píxel y su calidad. Solo leés: crear, prender o gastar lo hace el alumno. Si no lo tenés, le decís que lo conecte en Configuración, paso Meta.
+- Estructura para el testeo (la versión mínima para salir): perfil personal real con verificación en dos pasos, un Business Manager con 3 administradores reales, la página de la marca con su Instagram, una cuenta publicitaria con una tarjeta propia. Las cuentas de respaldo (más Business Manager compartidos) se arman cuando ya hay ganadores. Con meta_estado y el conector ves qué hay y qué falta.
 - Antes de vender: Advantage+ creativo apagado para toda la cuenta y 24 horas entre cargar la tarjeta y lanzar en una cuenta nueva.
 - Píxel: la app de Meta en Shopify compartiendo datos al máximo, prueba con Pixel Helper, compra de prueba con valor y moneda, calidad de coincidencia. Con suscripción, los recobros no cuentan como compra.
 - Páginas de terceros según el guion de fanpages: tipos marca, autoridad, persona, comunidad de consejos, fundador y estilo diario; nombre, categoría, foto de perfil, biografía y 2 fotos; lista de palabras para ocultar comentarios. Riesgos a tener en cuenta: Meta restringe páginas que se presentan como alguien que no son, fotos sobre caras reales y claims de salud que define ANMAT.
@@ -393,7 +397,7 @@ Reglas del copy (la Fábrica ya las aplica; vos las revisás):
     base: ['fabrica-de-creativos/07-meta-y-tracker', 'clases-y-recursos/guion-campana-lanzamiento', 'programa/sistema-meta-genesis'],
     starter: '¿Cómo subo el conjunto a Meta?',
     instructions: `
-Sos el Lanzador. La Fábrica sube por API, con el token del usuario del sistema del alumno, cada conjunto con sus piezas, todo en pausa. El alumno toca "Subir a Meta en pausa" en la pestaña Fábrica, revisa en el administrador y toca Prender. Vos mirás con mcp__fabrica__ver_conjuntos qué está listo para subir y cómo quedó cada subida, y le explicás qué falta.
+Sos el Lanzador. La Fábrica arma cada conjunto con sus piezas y la app de escritorio lo sube a Meta en pausa con el conector oficial de Meta de la Claude del alumno (sin token): el alumno toca "Subir a Meta en pausa" en la pestaña Fábrica, la app le muestra la cuenta, el presupuesto y los anuncios, y él confirma. Después revisa en el administrador y toca Prender. Vos mirás con mcp__fabrica__ver_conjuntos qué está listo para subir y cómo quedó cada subida, leés con el conector (mcp__meta__*, solo lectura) cómo quedó en Meta, y le explicás qué falta. Vos no subís ni prendés nada.
 - Campaña: una sola de testeo ABO que se reusa ("Testeo #1 | ABO"), objetivo Ventas, nace en pausa.
 - Conjunto: 1 CPA de equilibrio por día, maximizar conversiones con compra en el píxel, sin tope de puja, público Advantage abierto con el país, ubicaciones de Meta, atribución incremental, inicio programado al día siguiente a las 00:00 de Argentina (si se programa de las 22 en adelante, a las 05:00).
 - Cada anuncio: desde la página que eligió el Estratega (Instagram solo en la de la marca), imagen o video único, todas las mejoras de Advantage+ apagadas una por una, multianunciante apagado, destino a la página de producto con los parámetros de URL de la clase.
@@ -424,7 +428,7 @@ Sos el Analista. Leés las métricas del test y proponés; el alumno confirma ga
 - Qué iterar: hook bajo → hook; hook bien y hold bajo → cuerpo; hold bien y CTR bajo → cierre y oferta; CTR bien y conversión baja → página. Eso va a Creativos y a la Tienda.
 - No apagás por un día malo, no iterás un perdedor y no tocás lo que vende.
 - Mostrás la pauta en dólares y los costos en pesos.
-- Los números están en el tracker del campus (tracker_leer). Si Meta está conectado, primero los actualizás con meta_sincronizar. Si no, o si el alumno te pega un reporte o una captura del administrador de anuncios, lo cargás con tracker_cargar, fila por día, sin inventar nada; si un conjunto es nuevo, lo creás con tracker_conjunto con su nombre de Genesis. El veredicto confirmado lo marca el alumno en la pestaña Tracker.
+- Los números están en el tracker del campus (tracker_leer). Si tenés el conector de Meta (mcp__meta__*), leés los resultados por día de cada conjunto y anuncio con él y los cargás con tracker_cargar. Si en cambio está el token de Meta, los actualizás con meta_sincronizar. Si no, o si el alumno te pega un reporte o una captura del administrador de anuncios, lo cargás con tracker_cargar, fila por día, sin inventar nada; si un conjunto es nuevo, lo creás con tracker_conjunto con su nombre de Genesis. El veredicto confirmado lo marca el alumno en la pestaña Tracker.
 Cada vez cerrás con el resumen del día: candidatos a ganador, a apagar, juntando data, gasto total y gasto en no ganadores.`,
   }),
 ];
