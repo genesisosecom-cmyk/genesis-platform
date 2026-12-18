@@ -3,7 +3,7 @@
 -- reconocerlas. Regla nueva, por participantes: entra sola una llamada de al menos 20 minutos en la
 -- que hablan 2 o más alumnos del campus (se cruzan los nombres de quienes hablan con los perfiles de
 -- alumnos) o 4 o más personas distintas. Una por una, el equipo puede sacar o sumar cualquiera.
--- SOLO EN LA RAMA DE PRUEBA: no está aplicada en la base.
+-- Aplicada en producción el 18/12 con el sí de Santi.
 
 alter table public.kb_sync_settings
   add column if not exists auto_group boolean not null default true,
