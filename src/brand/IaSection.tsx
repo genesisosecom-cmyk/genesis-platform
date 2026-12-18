@@ -17,7 +17,7 @@ const EXAMPLES = [
 const FEATURES = [
   { title: 'Lee tus métricas', text: 'Pegás el reporte del administrador y te marca el cuello de botella con las referencias del mercado argentino.' },
   { title: 'Escribe con tus clientes', text: 'Ángulos, hooks y textos armados con las frases reales de tu VOCC.' },
-  { title: 'Responde con el método', text: 'Cada respuesta sale de las más de 700 fichas del programa, las mismas de las clases.' },
+  { title: 'Responde con el método', text: 'Cada respuesta sale de las más de 800 fichas del programa, las mismas de las clases.' },
 ];
 
 /**
@@ -70,7 +70,7 @@ export default function IaSection() {
       <header className="ia__hero">
         <span className="ia__badge"><GenesisOrb size={18} /> {chat.available ? 'Con tu Claude' : 'En la app de escritorio'}</span>
         <h2 className="ia__title">Genesis AI</h2>
-        <p className="ia__lead">El cerebro del método, con más de 700 fichas. Preguntale como le preguntarías a tu mentor. Incluida para alumnos de Genesis Lite y Genesis OS.</p>
+        <p className="ia__lead">El cerebro del método, con más de 800 fichas. Preguntale como le preguntarías a tu mentor. Incluida para alumnos de Genesis Lite y Genesis OS.</p>
         <ul className="ia__points">
           {FEATURES.map((f) => <li key={f.title} title={f.text}>{f.title}</li>)}
         </ul>

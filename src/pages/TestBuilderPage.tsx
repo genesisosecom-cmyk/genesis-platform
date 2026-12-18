@@ -204,9 +204,9 @@ export default function TestBuilderPage({ demo = false }: { demo?: boolean }) {
           <p className="tb2__lead">Cada estrella es un agente que hace un paso del método con vos. Tocá una para abrir su chat.</p>
         </div>
         <div className="tb2__side">
-          <div className="tb2__prog" title={`${doneCount} de ${PATH.length} pasos listos`}>
+          <div className="tb2__prog" title={`${doneCount} de ${PATH.length} pasos listos`} aria-label={`Vas por el paso ${at} de ${PATH.length}; ${doneCount} listos`}>
             <div className="tb2__bar"><span style={{ width: `${Math.max(4, (doneCount / PATH.length) * 100)}%` }} /></div>
-            {at} de {PATH.length}
+            Paso {at} de {PATH.length}
           </div>
           {tests && tests.length > 0 && (
             <div className="tb2__picker">
