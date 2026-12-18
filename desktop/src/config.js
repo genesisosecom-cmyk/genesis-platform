@@ -24,6 +24,14 @@ export const CAMPUS_START_URL = process.env.GENESIS_CAMPUS_START_URL || prueba?.
 
 export const CAMPUS_ORIGIN = new URL(CAMPUS_URL).origin;
 
+/** Carpeta web de donde baja las actualizaciones (latest.yml + instalador). Vacío = los releases
+ * de GitHub de package.json > build.publish. */
+export const UPDATE_URL = process.env.GENESIS_UPDATE_URL || prueba?.actualizaciones || '';
+
+/** Releases de GitHub de donde baja las versiones nuevas cuando no hay UPDATE_URL (tiene que ser
+ * un repo público: la app no lleva ninguna clave de GitHub). */
+export const UPDATE_GITHUB = { owner: 'genesisosecom-cmyk', repo: 'genesis-platform' };
+
 /** Rutas que no van en la app de escritorio: el dashboard de admin y las
  * herramientas del equipo de ventas. Se abren en el navegador. */
 export const BLOCKED_PREFIXES = ['/admin', '/sdr', '/closer', '/sops'];

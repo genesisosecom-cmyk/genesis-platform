@@ -53,3 +53,6 @@ const close = () => api.close().catch(() => window.close());
 $('close').onclick = close;
 $('scrim').onclick = close;
 window.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+
+api.version().then((v) => { $('version').textContent = `Versión ${v}`; }).catch(() => {});
+$('check-updates').onclick = () => api.checkUpdates().catch(() => {});

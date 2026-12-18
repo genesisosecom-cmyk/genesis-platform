@@ -1,7 +1,7 @@
 {
   "name": "genesis-campus-desktop",
   "productName": "Genesis Campus",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "App de escritorio del campus Genesis (versión de testeo).",
   "type": "module",
@@ -17,6 +17,7 @@
     "@anthropic-ai/claude-agent-sdk": "0.3.350",
     "@anthropic-ai/sdk": "^1.22.0",
     "@modelcontextprotocol/sdk": "^1.32.2",
+    "electron-updater": "^6.8.11",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -49,7 +50,8 @@
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
-      "artifactName": "Genesis-Campus-Setup-${version}.${ext}"
+      "artifactName": "Genesis-Campus-Setup-${version}.${ext}",
+      "differentialPackage": true
     },
     "mac": {
       "target": [
@@ -58,6 +60,14 @@
       ],
       "category": "public.app-category.education",
       "icon": "build/icon.png"
-    }
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "genesisosecom-cmyk",
+        "repo": "genesis-platform",
+        "releaseType": "release"
+      }
+    ]
   }
 }

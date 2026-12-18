@@ -14,7 +14,7 @@ App en Electron que abre el campus web y le da una IA que corre con la cuenta de
 1. Instalá Node 22 o más nuevo y Claude Code (instalador oficial de Anthropic).
 2. Abrí una terminal, corré `claude`, escribí `/login` y entrá con tu cuenta Pro, Max o Ultra. Es una sola vez.
 3. En esta carpeta: `npm install` y después `npm start`.
-4. Para armar el instalador sin firmar: `npm run dist:win` (queda en `release/`). Desde Linux, sin wine: `npm run dist:win:dir` y después `makensis build/installer.nsi`.
+4. Para armar el instalador sin firmar: `npm run dist:win` (queda en `release/`). Desde Linux, sin wine: `npm run dist:win:dir` y después `makensis build/installer-manual.nsi`.
 
 El instalador no trae Claude Code adentro: usa el que instalaste con el instalador oficial.
 
@@ -53,3 +53,11 @@ if (ia) {
 - Confirmar por escrito con ventas de Anthropic que los agentes de la app pueden correr con la cuenta de Claude del alumno. La doc de Claude Code pide API key para productos hechos con el Agent SDK.
 - Si no lo aprueban, la misma app funciona con la API key de cada alumno (ya está en **Conectar la IA**).
 - Firmar la app (Apple Developer en Mac, certificado en Windows) y sumar auto-update.
+
+## Actualización automática
+
+La app busca versiones nuevas al abrir y cada 4 horas (`src/updater.js`, con electron-updater). Si hay, la baja en segundo plano y ofrece reiniciar; si el alumno elige "Después", se instala sola al cerrar. En el modal de la IA se ve la versión y hay un "Buscar actualizaciones".
+
+- **De dónde baja:** los releases de GitHub de `UPDATE_GITHUB` (`src/config.js`, tiene que ser un repo público), o la carpeta web de `GENESIS_UPDATE_URL` / `"actualizaciones"` en `campus-prueba.json`.
+- **Publicar una versión:** subir `version` en `package.json`, armar `win-unpacked` con `npm run dist:win:dir`, después `node scripts/armar-instalador.mjs release/win-unpacked release` (necesita `makensis`; en Ubuntu `apt install nsis`) y subir `Genesis-Campus-Setup-<versión>.exe` y `latest.yml` al release (o a la carpeta).
+- **Firma:** sin firmar, Windows muestra el aviso de SmartScreen la primera vez; las actualizaciones igual funcionan.

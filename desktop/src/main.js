@@ -9,6 +9,7 @@ import { CAMPUS_ORIGIN, CAMPUS_START_URL, CAMPUS_URL, LOGIN_HOSTS, isBlockedPath
 import * as store from './settings-store.js';
 import * as meta from './meta.js';
 import * as fabrica from './fabrica.js';
+import { buscarAhora, iniciarActualizaciones } from './updater.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const preload = path.join(here, 'preload.cjs');
@@ -193,7 +194,7 @@ function buildMenu() {
     Menu.buildFromTemplate([
       { role: 'appMenu' },
       { role: 'editMenu' },
-      { label: 'IA', submenu: [{ label: 'Conectar la IA…', click: openSettings }] },
+      { label: 'IA', submenu: [{ label: 'Conectar la IA…', click: openSettings }, { label: 'Buscar actualizaciones…', click: () => buscarAhora() }] },
       { role: 'windowMenu' },
     ]),
   );
@@ -355,6 +356,14 @@ function registerIpc() {
     if (!fromSettings(event)) throw new Error('No permitido');
     return settingsBackdrop;
   });
+  ipcMain.handle('genesis:settings:version', (event) => {
+    if (!fromSettings(event)) throw new Error('No permitido');
+    return app.getVersion();
+  });
+  ipcMain.handle('genesis:settings:check-updates', (event) => {
+    if (!fromSettings(event)) throw new Error('No permitido');
+    return buscarAhora();
+  });
   ipcMain.handle('genesis:settings:close', (event) => {
     if (!fromSettings(event)) throw new Error('No permitido');
     if (settingsWindow && !settingsWindow.isDestroyed()) settingsWindow.close();
@@ -389,6 +398,7 @@ app.whenReady().then(() => {
   registerIpc();
   buildMenu();
   campusWindow = createCampusWindow();
+  iniciarActualizaciones();
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) campusWindow = createCampusWindow();
   });

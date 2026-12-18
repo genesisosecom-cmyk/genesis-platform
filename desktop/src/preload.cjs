@@ -64,6 +64,8 @@ const settings = {
   /** Foto del campus para el fondo desenfocado del modal. */
   backdrop: () => ipcRenderer.invoke('genesis:settings:backdrop'),
   close: () => ipcRenderer.invoke('genesis:settings:close'),
+  version: () => ipcRenderer.invoke('genesis:settings:version'),
+  checkUpdates: () => ipcRenderer.invoke('genesis:settings:check-updates'),
 };
 
 contextBridge.exposeInMainWorld(
