@@ -5,13 +5,13 @@
 // cerrar la app. Así nadie tiene que volver a bajar el instalador.
 //
 // De dónde baja:
-//   - Normal: los releases de GitHub que dice "publish" en package.json.
-//   - Con GENESIS_UPDATE_URL, o "actualizaciones" en campus-prueba.json: una carpeta web con
-//     latest.yml y el instalador (sirve para probar sin publicar nada).
+//   - El almacenamiento de Vercel Blob de config.js (carpeta "alumnos" o "prueba"). Lo llena la
+//     acción de GitHub .github/workflows/app-escritorio.yml cada vez que sube la versión.
+//   - GENESIS_UPDATE_URL cambia la carpeta (para probar contra otra).
 // En desarrollo (npm start) no hace nada.
 import { app, dialog, BrowserWindow } from 'electron';
 import electronUpdater from 'electron-updater';
-import { UPDATE_GITHUB, UPDATE_URL } from './config.js';
+import { UPDATE_URL } from './config.js';
 
 const { autoUpdater } = electronUpdater;
 const CADA = 4 * 60 * 60 * 1000;
@@ -26,10 +26,8 @@ export function iniciarActualizaciones({ forzar = false } = {}) {
   if (!app.isPackaged && !forzar && !process.env.GENESIS_UPDATE_DEV) return;
   if (process.env.GENESIS_NO_UPDATE || UPDATE_URL === false) return;
 
-  // El instalador se arma sin electron-builder (desde Linux), así que no trae app-update.yml:
-  // el origen se fija acá.
-  if (UPDATE_URL) autoUpdater.setFeedURL({ provider: 'generic', url: UPDATE_URL });
-  else autoUpdater.setFeedURL({ provider: 'github', ...UPDATE_GITHUB, releaseType: 'release' });
+  // El origen se fija acá (y no en app-update.yml) para que el canal salga de config.js.
+  autoUpdater.setFeedURL({ provider: 'generic', url: UPDATE_URL });
   if (!app.isPackaged) autoUpdater.forceDevUpdateConfig = true;
   autoUpdater.autoDownload = true;
   autoUpdater.autoInstallOnAppQuit = true;

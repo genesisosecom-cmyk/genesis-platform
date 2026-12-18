@@ -58,6 +58,7 @@ if (ia) {
 
 La app busca versiones nuevas al abrir y cada 4 horas (`src/updater.js`, con electron-updater). Si hay, la baja en segundo plano y ofrece reiniciar; si el alumno elige "Después", se instala sola al cerrar. En el modal de la IA se ve la versión y hay un "Buscar actualizaciones".
 
-- **De dónde baja:** los releases de GitHub de `UPDATE_GITHUB` (`src/config.js`, tiene que ser un repo público), o la carpeta web de `GENESIS_UPDATE_URL` / `"actualizaciones"` en `campus-prueba.json`.
-- **Publicar una versión:** subir `version` en `package.json`, armar `win-unpacked` con `npm run dist:win:dir`, después `node scripts/armar-instalador.mjs release/win-unpacked release` (necesita `makensis`; en Ubuntu `apt install nsis`) y subir `Genesis-Campus-Setup-<versión>.exe` y `latest.yml` al release (o a la carpeta).
+- **De dónde baja:** el almacenamiento de Vercel Blob `genesis-campus-actualizaciones` (team GENESIS), carpeta `alumnos/` o `prueba/` (`src/config.js`).
+- **Publicar una versión:** subir `version` en `desktop/package.json` y hacer push. La acción `.github/workflows/app-escritorio.yml` arma el instalador en Windows y lo sube con `scripts/subir-version.mjs` (main → `alumnos`, claude/tb-prueba → `prueba`). Necesita el secreto `BLOB_READ_WRITE_TOKEN` en el repo.
+- **Desde Linux sin wine:** `npm run dist:win:dir` y después `node scripts/armar-instalador.mjs release/win-unpacked release` (con `makensis`, `apt install nsis`). Ese instalador no trae `.blockmap`, así que la versión siguiente se baja entera.
 - **Firma:** sin firmar, Windows muestra el aviso de SmartScreen la primera vez; las actualizaciones igual funcionan.

@@ -24,14 +24,14 @@ export const CAMPUS_START_URL = process.env.GENESIS_CAMPUS_START_URL || prueba?.
 
 export const CAMPUS_ORIGIN = new URL(CAMPUS_URL).origin;
 
-/** Carpeta web de donde baja las actualizaciones (latest.yml + instalador). Vacío = los releases
- * de GitHub de package.json > build.publish. */
-// En la versión de prueba, "actualizaciones": false la apaga (así nunca se pisa con la versión de alumnos).
-export const UPDATE_URL = process.env.GENESIS_UPDATE_URL || (prueba?.actualizaciones === false ? false : prueba?.actualizaciones || '');
+/** Almacenamiento de Vercel Blob (team GENESIS, "genesis-campus-actualizaciones") de donde la app
+ * baja las versiones nuevas. Cada canal tiene su carpeta: "alumnos" y "prueba". */
+export const UPDATE_BLOB = 'https://o9w78wwrqfz6macg.public.blob.vercel-storage.com';
 
-/** Releases de GitHub de donde baja las versiones nuevas cuando no hay UPDATE_URL (tiene que ser
- * un repo público: la app no lleva ninguna clave de GitHub). */
-export const UPDATE_GITHUB = { owner: 'genesisosecom-cmyk', repo: 'genesis-platform' };
+/** Carpeta con latest.yml y el instalador. En la versión de prueba la fija "actualizaciones" de
+ * campus-prueba.json (false la apaga, así nunca se pisa con la versión de alumnos). */
+export const UPDATE_URL = process.env.GENESIS_UPDATE_URL
+  || (prueba ? (prueba.actualizaciones === false ? false : prueba.actualizaciones || `${UPDATE_BLOB}/prueba/`) : `${UPDATE_BLOB}/alumnos/`);
 
 /** Rutas que no van en la app de escritorio: el dashboard de admin y las
  * herramientas del equipo de ventas. Se abren en el navegador. */

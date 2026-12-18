@@ -1,0 +1,80 @@
+# Publica la app de escritorio en el almacenamiento de Vercel Blob cada vez que cambia la versión
+# de desktop/package.json. Las apps instaladas la encuentran solas y se actualizan.
+#   - Rama claude/tb-prueba → canal "prueba" (app "Genesis Campus Prueba").
+#   - Rama main → canal "alumnos".
+# Necesita un solo secreto del repo: BLOB_READ_WRITE_TOKEN (del almacenamiento
+# genesis-campus-actualizaciones, team GENESIS en Vercel).
+name: App de escritorio
+
+on:
+  push:
+    branches: [main, claude/tb-prueba]
+    paths:
+      - 'desktop/**'
+      - '.github/workflows/app-escritorio.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: app-escritorio-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: desktop
+        shell: bash
+    env:
+      CANAL: ${{ github.ref_name == 'main' && 'alumnos' || 'prueba' }}
+      BLOB: https://o9w78wwrqfz6macg.public.blob.vercel-storage.com
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+
+      - name: ¿Hay una versión nueva?
+        id: ver
+        run: |
+          nueva=$(node -p "require('./package.json').version")
+          publicada=$(curl -fsS "$BLOB/$CANAL/latest.yml?x=$RANDOM" 2>/dev/null | sed -n 's/^version: *//p' || true)
+          echo "nueva=$nueva publicada=${publicada:-ninguna}"
+          if [ "$nueva" = "$publicada" ] && [ "${{ github.event_name }}" != "workflow_dispatch" ]; then
+            echo "publicar=no" >> "$GITHUB_OUTPUT"
+          else
+            echo "publicar=si" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Instalar
+        if: steps.ver.outputs.publicar == 'si'
+        run: npm ci
+
+      - name: Configurar la versión de prueba
+        if: steps.ver.outputs.publicar == 'si' && env.CANAL == 'prueba'
+        run: |
+          cat > src/campus-prueba.json <<JSON
+          {"url":"https://genesis-platform-git-claude-tb-prueba-genesis-d74d.vercel.app","login":["vercel.com","github.com"],"actualizaciones":"$BLOB/prueba/"}
+          JSON
+
+      - name: Armar el instalador
+        if: steps.ver.outputs.publicar == 'si'
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: |
+          if [ "$CANAL" = "prueba" ]; then
+            npx electron-builder --win nsis --x64 --publish never \
+              -c.productName="Genesis Campus Prueba" -c.appId=com.genesis.campus.desktop.prueba
+          else
+            npx electron-builder --win nsis --x64 --publish never
+          fi
+          ls -la release
+
+      - name: Subir a Vercel Blob
+        if: steps.ver.outputs.publicar == 'si'
+        env:
+          BLOB_READ_WRITE_TOKEN: ${{ secrets.BLOB_READ_WRITE_TOKEN }}
+        run: node scripts/subir-version.mjs release "$CANAL"
