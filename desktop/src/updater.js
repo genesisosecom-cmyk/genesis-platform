@@ -24,7 +24,7 @@ function log(...args) {
 
 export function iniciarActualizaciones({ forzar = false } = {}) {
   if (!app.isPackaged && !forzar && !process.env.GENESIS_UPDATE_DEV) return;
-  if (process.env.GENESIS_NO_UPDATE) return;
+  if (process.env.GENESIS_NO_UPDATE || UPDATE_URL === false) return;
 
   // El instalador se arma sin electron-builder (desde Linux), así que no trae app-update.yml:
   // el origen se fija acá.

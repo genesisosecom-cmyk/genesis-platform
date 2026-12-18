@@ -26,7 +26,8 @@ export const CAMPUS_ORIGIN = new URL(CAMPUS_URL).origin;
 
 /** Carpeta web de donde baja las actualizaciones (latest.yml + instalador). Vacío = los releases
  * de GitHub de package.json > build.publish. */
-export const UPDATE_URL = process.env.GENESIS_UPDATE_URL || prueba?.actualizaciones || '';
+// En la versión de prueba, "actualizaciones": false la apaga (así nunca se pisa con la versión de alumnos).
+export const UPDATE_URL = process.env.GENESIS_UPDATE_URL || (prueba?.actualizaciones === false ? false : prueba?.actualizaciones || '');
 
 /** Releases de GitHub de donde baja las versiones nuevas cuando no hay UPDATE_URL (tiene que ser
  * un repo público: la app no lleva ninguna clave de GitHub). */
