@@ -1,6 +1,6 @@
 // Edge Function: landings del low ticket (Fast Roadmap + Test Builder), su cobro por Whop y el acceso al campus.
 //
-//   POST /lp/evento     { landing, event, session, plan?, utm? }   → registra visita, llegada a la oferta o clic
+//   POST /lp/evento     { landing, event, session, plan?, utm?, titular? }   → registra visita, llegada a la oferta o clic
 //   GET  /lp/checkout?landing=&plan=&session=&utm_source=…         → crea el checkout en Whop con la landing y un
 //                                                                     código de acceso (claim) en la metadata, y
 //                                                                     redirige al pago. Whop devuelve al comprador a
@@ -24,6 +24,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 const LANDINGS = new Set(['digital', 'producto', 'vsl']);
 const EVENTS = new Set(['visita', 'oferta', 'click']);
 const PLANS = new Set(['base', 'pro']);
+const TITULARES = new Set(['t1', 't2', 't3']);
 const UTM_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'fbclid'];
 // Módulos del low ticket: Fast Roadmap. Día cero es solo de la mentoría.
 const LOW_TICKET_MODULES = ['4df41864-48a3-4b56-b893-fd28bff3a7d6'];
@@ -75,8 +76,9 @@ async function evento(req: Request) {
   if (!LANDINGS.has(landing) || !EVENTS.has(event) || session.length < 8) return json({ error: 'datos inválidos' }, 400);
   const plan = PLANS.has(String(b.plan)) ? String(b.plan) : null;
   const utm = utmOf((b.utm as Record<string, unknown>) ?? {});
+  const titular = TITULARES.has(String(b.titular)) ? String(b.titular) : null;
   // La visita y la llegada a la oferta valen una vez por sesión (índice único): el duplicado se ignora.
-  const { error } = await db.from('lp_events').insert({ landing, event, session, plan, utm });
+  const { error } = await db.from('lp_events').insert({ landing, event, session, plan, utm, titular });
   if (error && error.code !== '23505') console.error('lp_events', error.message);
   return json({ ok: true });
 }
@@ -87,12 +89,13 @@ async function checkout(url: URL) {
   const landing = LANDINGS.has(p.get('landing') ?? '') ? p.get('landing')! : null;
   const plan = PLANS.has(p.get('plan') ?? '') ? p.get('plan')! : 'base';
   const session = clean(p.get('session'), 64);
+  const titular = TITULARES.has(p.get('titular') ?? '') ? p.get('titular')! : null;
   const planId = PLAN_ID[plan];
   if (!planId) return json({ error: 'falta configurar el plan' }, 503);
   const direct = `https://whop.com/checkout/${encodeURIComponent(planId)}/`;
   if (!API_KEY) return Response.redirect(direct, 302);
   const claim = newClaim();
-  const metadata = { landing, plan, session, claim, ...utmOf(p) };
+  const metadata = { landing, titular, plan, session, claim, ...utmOf(p) };
   const redirect_url = `${SITE}/activar?c=${claim}`;
   // La API documenta dos formas del mismo pedido (plan_id y variant_id): se prueba una y después la otra.
   const bodies = [
@@ -241,6 +244,7 @@ async function pago(e: Record<string, unknown>) {
   const { error } = await db.from('lp_sales').upsert({
     whop_id: paymentId,
     landing,
+    titular: TITULARES.has(String(meta.titular)) ? String(meta.titular) : null,
     session: meta.session ? clean(meta.session, 64) : null,
     plan,
     amount: Number.isFinite(amount) ? amount : null,
