@@ -16,7 +16,7 @@ export type StarState = { status: StepStatus; waiting?: string };
 export type ConfigItem = { label: string; done: boolean };
 
 /** Nombre corto de cada estrella en la galaxia. */
-const SHORT: Partial<Record<AgentId, string>> = { buscador: 'Buscador', cotizacion: 'Costo del producto', creativos: 'Creativos · Fábrica' };
+const SHORT: Partial<Record<AgentId, string>> = { buscador: 'Buscador', cotizacion: 'Cotización', creativos: 'Creativos · Fábrica' };
 
 // Colores del brillo: hecho (verde), en curso (naranja) y por hacer (tenue).
 const OR = ['rgba(255,226,190,1)', 'rgba(255,150,70,.9)', 'rgba(240,100,31,.25)'];

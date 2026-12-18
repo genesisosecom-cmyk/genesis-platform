@@ -2742,3 +2742,5 @@ button.adc__brand:hover { color: var(--accent); }
   .iap .ia__features { margin-top: clamp(48px, 8vh, 96px); gap: 20px; }
   .iap .ia__feature { padding: 28px; gap: 10px; border-radius: 22px; }
 }
+/* La luz de Genesis AI se apaga de a poco abajo también: sin línea recta antes de las tarjetas. */
+.iap::before { height: 900px; -webkit-mask-image: linear-gradient(to bottom, transparent, #000 220px, #000 55%, transparent); mask-image: linear-gradient(to bottom, transparent, #000 220px, #000 55%, transparent); }
