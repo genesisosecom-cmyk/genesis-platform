@@ -1,6 +1,6 @@
 import { useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { useAsync } from '../lib/useAsync';
-import { adminApprove, adminCallSettings, adminListCalls, adminListTests, adminRevoke, adminSetCall, adminSetCallRule, adminSetCost, adminSyncCalls, kbStats, kbUpload, parseKbFile, type AdminTestRow, type CallRow } from '../testbuilder/api';
+import { adminApprove, adminCallSettings, adminListCalls, adminListTests, adminRevoke, adminSetCall, adminSetCallAuto, adminSetCallRule, adminSetCost, adminSyncCalls, kbStats, kbUpload, parseKbFile, type AdminTestRow, type CallRow } from '../testbuilder/api';
 import Markdown from '../testbuilder/Markdown';
 import { Field, Modal, Pill, State } from './ui';
 import '../testbuilder/testbuilder.css';
@@ -241,7 +241,9 @@ function CallsLoader() {
   const rows = calls.data ?? [];
   const cfg = settings.data;
   const ruleText = rule ?? cfg?.call_title_contains ?? '';
-  const matchesRule = (c: CallRow) => !!cfg?.call_title_contains.trim() && (c.title ?? '').toLowerCase().includes(cfg.call_title_contains.trim().toLowerCase());
+  const matchesTitle = (c: CallRow) => !!cfg?.call_title_contains.trim() && (c.title ?? '').toLowerCase().includes(cfg.call_title_contains.trim().toLowerCase());
+  const matchesRule = (c: CallRow) => matchesTitle(c) || c.auto;
+  const hasAuto = cfg?.auto_group !== undefined;
   const chosen = (c: CallRow) => c.included ?? matchesRule(c);
   const inBrain = rows.filter((c) => c.in_brain).length;
 
@@ -271,6 +273,15 @@ function CallsLoader() {
       </div>
       {open && (
         <div className="tba-calls__body">
+          {hasAuto && (
+            <label className="tba-calls__auto">
+              <input type="checkbox" checked={!!cfg?.auto_group} disabled={busy} onChange={(e) => act(() => adminSetCallAuto(e.target.checked), 'Regla guardada. Tocá Pasar ahora o esperá a la próxima hora.')} />
+              <span>
+                Entran solas las llamadas grupales: de {cfg?.auto_min_minutes ?? 20} minutos o más en las que hablan {cfg?.auto_min_students ?? 2} o más alumnos del campus, o {cfg?.auto_min_speakers ?? 4} o más personas.
+                <span className="cell-sub"> Sirve aunque la llamada tenga el título de Fathom por defecto.</span>
+              </span>
+            </label>
+          )}
           <form className="tba-calls__rule" onSubmit={saveRule}>
             <Field label="Entran solas las llamadas cuyo título contiene">
               <input value={ruleText} maxLength={80} placeholder="Ej.: Llamada grupal (vacío = ninguna sola)" onChange={(e) => setRule(e.target.value)} />
@@ -292,7 +303,8 @@ function CallsLoader() {
                       <span className="cell-main">{c.title || 'Sin título'}</span>
                       <span className="cell-sub">
                         {c.at ? new Date(c.at).toLocaleDateString('es-AR') : 'Sin fecha'}{c.minutes != null ? ` · ${c.minutes} min` : ''}{c.recorded_by ? ` · grabó ${c.recorded_by}` : ''}
-                        {c.included === null && matchesRule(c) ? ' · entra por la regla' : ''}{c.in_brain ? ' · en el cerebro' : ''}
+                        {c.speakers != null ? ` · hablan ${c.speakers}${c.students ? ` (${c.students} alumnos)` : ''}` : ''}
+                        {c.included === null && matchesTitle(c) ? ' · entra por el título' : c.included === null && c.auto ? ' · entra por los participantes' : ''}{c.in_brain ? ' · en el cerebro' : ''}
                       </span>
                     </span>
                   </label>
@@ -300,7 +312,7 @@ function CallsLoader() {
               ))}
             </ul>
           </State>
-          <p className="muted tba-calls__note">Marcá solo las llamadas grupales con alumnos: las privadas o de negocio no entran. Los cambios llegan al cerebro con Pasar ahora o en la próxima hora.</p>
+          <p className="muted tba-calls__note">Revisá lo que entra solo y destildá lo que no sea una grupal con alumnos: las privadas o de negocio no tienen que entrar. Los cambios llegan al cerebro con Pasar ahora o en la próxima hora.</p>
         </div>
       )}
     </div>

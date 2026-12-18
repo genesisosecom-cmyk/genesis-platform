@@ -198,8 +198,12 @@ export async function kbUpload(docs: KbUpload[], onProgress: (done: number) => v
 
 // ---------- Llamadas grupales (Fathom) en el cerebro ----------
 
-export type CallRow = { id: string; title: string | null; at: string | null; minutes: number | null; recorded_by: string | null; included: boolean | null; label: string; in_brain: boolean };
-export type CallSettings = { call_title_contains: string; last_calls_sync_at: string | null; last_calls_sync_count: number | null };
+export type CallRow = { id: string; title: string | null; at: string | null; minutes: number | null; recorded_by: string | null; included: boolean | null; label: string; in_brain: boolean; speakers: number | null; students: number | null; auto: boolean };
+export type CallSettings = {
+  call_title_contains: string; last_calls_sync_at: string | null; last_calls_sync_count: number | null;
+  /** Regla por participantes: entra sola si dura auto_min_minutes y hablan auto_min_students alumnos o auto_min_speakers personas. */
+  auto_group?: boolean; auto_min_students?: number; auto_min_speakers?: number; auto_min_minutes?: number;
+};
 
 /** Las llamadas de Fathom (solo el equipo las ve) con si están elegidas para el cerebro. */
 export async function adminListCalls(): Promise<CallRow[]> {
@@ -209,17 +213,31 @@ export async function adminListCalls(): Promise<CallRow[]> {
   const docs = (unwrap(await supabase.from('kb_docs').select('slug').eq('kind', 'llamada')) ?? []) as { slug: string }[];
   const bySrc = new Map(sources.map((x) => [x.fathom_call_id, x]));
   const inBrain = new Set(docs.map((d) => d.slug.slice(-8)));
+  // Quiénes hablan y si entra sola por la regla de participantes (si la base todavía no la tiene, queda vacío).
+  type A = { fathom_call_id: string; speakers: number; students: number; auto: boolean };
+  const autoRes = await supabase.rpc('kb_calls_auto');
+  const byAuto = new Map(((autoRes.error ? [] : autoRes.data) as A[] | null ?? []).map((x) => [x.fathom_call_id, x]));
   return calls.map((c) => ({
     id: c.id, title: c.title, at: c.recording_start_time, minutes: c.duration_sec == null ? null : Math.round(c.duration_sec / 60), recorded_by: c.recorded_by_name,
     included: bySrc.get(c.id)?.included ?? null, label: bySrc.get(c.id)?.label ?? '', in_brain: inBrain.has(c.id.slice(0, 8)),
+    speakers: byAuto.get(c.id)?.speakers ?? null, students: byAuto.get(c.id)?.students ?? null, auto: byAuto.get(c.id)?.auto ?? false,
   }));
 }
 
 export async function adminCallSettings(): Promise<CallSettings> {
-  return (unwrap(await supabase.from('kb_sync_settings').select('call_title_contains,last_calls_sync_at,last_calls_sync_count').eq('id', 1).maybeSingle()) ?? { call_title_contains: '', last_calls_sync_at: null, last_calls_sync_count: null }) as CallSettings;
+  const empty = { call_title_contains: '', last_calls_sync_at: null, last_calls_sync_count: null };
+  // Con la regla por participantes; si la base todavía no tiene esas columnas, se lee lo de antes.
+  const full = await supabase.from('kb_sync_settings').select('call_title_contains,last_calls_sync_at,last_calls_sync_count,auto_group,auto_min_students,auto_min_speakers,auto_min_minutes').eq('id', 1).maybeSingle();
+  if (!full.error) return (full.data ?? empty) as CallSettings;
+  return (unwrap(await supabase.from('kb_sync_settings').select('call_title_contains,last_calls_sync_at,last_calls_sync_count').eq('id', 1).maybeSingle()) ?? empty) as CallSettings;
 }
 
-/** included null = vuelve a la regla del título. */
+/** Prende o apaga la regla por participantes. */
+export async function adminSetCallAuto(on: boolean) {
+  unwrap(await supabase.from('kb_sync_settings').update({ auto_group: on }).eq('id', 1));
+}
+
+/** included null = vuelve a las reglas (título o participantes). */
 export async function adminSetCall(id: string, included: boolean | null, label = '') {
   if (included === null) unwrap(await supabase.from('kb_call_sources').delete().eq('fathom_call_id', id));
   else unwrap(await supabase.from('kb_call_sources').upsert({ fathom_call_id: id, included, label: label.slice(0, 120), added_by: await me() }, { onConflict: 'fathom_call_id' }));
