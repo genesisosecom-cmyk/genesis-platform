@@ -82,11 +82,14 @@ export default function IaSection() {
             ))}
           </div>
         ) : (
+          <>
+          <p className="ia__examples-head">Probá con una de estas</p>
           <ul className="ia__examples">
             {EXAMPLES.map((e) => (
               <li key={e}><button type="button" className="ia__bubble" onClick={() => ask(e)} disabled={thinking}>{e}</button></li>
             ))}
           </ul>
+          </>
         )}
         {chat.error && <p className="ia__notice" role="status">{chat.error}</p>}
         {!chat.available && !chat.error && (
@@ -106,8 +109,9 @@ export default function IaSection() {
         </form>
       </section>
       <section className="ia__features">
-        {FEATURES.map((f) => (
+        {FEATURES.map((f, i) => (
           <div key={f.title} className="card ia__feature">
+            <span className="ia__feature-n">{String(i + 1).padStart(2, '0')}</span>
             <h3 className="ia__feature-title">{f.title}</h3>
             <p className="muted">{f.text}</p>
           </div>

@@ -289,10 +289,11 @@
 .tb2__side { gap: 14px; }
 .tb2__picker { display: flex; gap: 10px; align-items: center; }
 .tb2__picker select { min-width: 240px; }
+.tb2__picker .btn { white-space: nowrap; }
 
 /* La galaxia ocupa todo el ancho y no se mueve de lugar: el chat flota arriba de ella. */
 .tb2__stage, .tb2__stage.has-panel { display: block; position: relative; }
-.tbg { height: clamp(560px, calc(100vh - 290px), 860px); margin-left: 0; }
+.tbg { height: max(520px, min(860px, calc(100vh - 400px))); margin-left: 0; }
 .tbg__controls { left: 0; bottom: 8px; }
 .tbg__hint { left: 52px; bottom: 8px; }
 .tbg__legend { bottom: 18px; right: 8px; transition: right 0.35s ease; }

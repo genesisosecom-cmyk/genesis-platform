@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef } from 'react';
+import { Component, lazy, Suspense, useEffect, useRef, type ReactNode } from 'react';
 import { animate, fitCanvas, glowSprite, proj, rot } from './canvas';
 
 const TAU = Math.PI * 2;
@@ -70,6 +70,13 @@ function useLayer(ref: React.RefObject<HTMLCanvasElement>, front: boolean, media
   }, [ref, front, media]);
 }
 
+/** Si la compu no tiene WebGL, el holograma no se dibuja pero la página sigue andando. */
+class SoftFail extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  render() { return this.state.failed ? null : this.props.children; }
+}
+
 /** El cerebro de Genesis: el holograma, con órbita, destellos y un barrido de luz. */
 export default function GenesisBrain({ className = '', active = false }: { className?: string; active?: boolean }) {
   const back = useRef<HTMLCanvasElement>(null);
@@ -79,9 +86,11 @@ export default function GenesisBrain({ className = '', active = false }: { class
   return (
     <div className={`brain ${className}`} aria-hidden="true">
       <canvas ref={back} className="brain__fx" />
-      <Suspense fallback={null}>
-        <BrainHologram active={active} />
-      </Suspense>
+      <SoftFail>
+        <Suspense fallback={null}>
+          <BrainHologram active={active} />
+        </Suspense>
+      </SoftFail>
       <canvas ref={front} className="brain__fx" />
     </div>
   );

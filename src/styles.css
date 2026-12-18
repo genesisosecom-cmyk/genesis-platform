@@ -2723,3 +2723,22 @@ button.adc__brand:hover { color: var(--accent); }
   .tb__tag { display: none; }
   .tb__start { flex-direction: column; }
 }
+
+/* ===== Genesis AI con más aire (18/12) ===== */
+.ia__examples-head { margin: 0; font-size: 12.5px; letter-spacing: 0.04em; color: var(--muted); }
+.ia__feature-n { font-size: 12px; color: var(--accent); letter-spacing: 0.08em; }
+@media (min-width: 961px) {
+  .page:has(.iap) { max-width: 1440px; }
+  .iap .ia { max-width: none; column-gap: clamp(40px, 5vw, 88px); grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .iap .ia__stage { top: 96px; height: clamp(480px, calc(100vh - 200px), 760px); }
+  .iap .ia__hero { gap: 16px; margin: clamp(8px, 3vh, 40px) 0 32px; }
+  .iap .ia__lead { font-size: 16.5px; line-height: 1.6; max-width: 520px; }
+  .iap .ia__chat { padding: 28px; gap: 20px; border-radius: 24px; min-height: 360px; }
+  .iap .ia__examples { align-items: stretch; gap: 10px; }
+  .iap .ia__examples li { justify-content: stretch; }
+  .iap .ia__bubble { max-width: none; width: 100%; padding: 14px 18px; border-radius: 14px; line-height: 1.45; }
+  .iap .ia__log { max-height: max(320px, calc(100vh - 460px)); gap: 14px; }
+  .iap .ia__input { padding: 10px 10px 10px 20px; }
+  .iap .ia__features { margin-top: clamp(48px, 8vh, 96px); gap: 20px; }
+  .iap .ia__feature { padding: 28px; gap: 10px; border-radius: 22px; }
+}
