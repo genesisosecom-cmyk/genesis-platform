@@ -196,7 +196,7 @@ export default function TestBuilderPage({ demo = false }: { demo?: boolean }) {
   );
 
   return (
-    <div className="tb2">
+    <div className="tb2" style={{ ['--tbp-w' as string]: `${pw}px`, ['--tbp-r' as string]: `${pr}px`, ['--tb-head' as string]: `${headBottom}px` }}>
       <header className="tb2__head" ref={headRef}>
         <div>
           <span className="tb2__kicker">Test Builder · {PATH.length} agentes</span>
@@ -231,7 +231,7 @@ export default function TestBuilderPage({ demo = false }: { demo?: boolean }) {
       )}
       {newOpen && newForm}
 
-      <div className={`tb2__stage${sel ? ' has-panel' : ''}`} style={{ ['--tbp-w' as string]: `${pw}px`, ['--tbp-r' as string]: `${pr}px` }}>
+      <div className={`tb2__stage${sel ? ' has-panel' : ''}`}>
         <AgentGalaxy states={states} selected={sel} onSelect={select} config={config} inset={sel && wide ? pw + pr + 16 : 0} top={headBottom} />
         {lastSel && (
           <aside className="tb2__panel" aria-label={AGENT[lastSel].name} hidden={!sel}>

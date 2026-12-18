@@ -343,7 +343,7 @@
   .page:has(.tb2) .crumbs { position: relative; z-index: 2; margin-bottom: 18px; }
   .tb2 { padding: 0; gap: 18px; }
   .tb2 > :not(.tb2__stage) { position: relative; z-index: 2; }
-  .tb2__head { pointer-events: none; max-width: calc(100% - var(--tbp-w, 480px) - 48px); }
+  .tb2__head { pointer-events: none; max-width: calc(100% - var(--tbp-w, 480px) - var(--tbp-r, 48px) - 24px); }
   .tb2__head > * { pointer-events: auto; }
   .tb2__title { font-size: clamp(30px, 3vw, 42px); }
   .tb2__lead { max-width: 460px; }
@@ -355,7 +355,7 @@
   .tbg__canvas { -webkit-mask-image: none; mask-image: none; }
   .tbg__controls { left: clamp(16px, 4vw, 48px); bottom: 28px; }
   .tbg__hint { left: calc(clamp(16px, 4vw, 48px) + 52px); bottom: 28px; }
-  .tbg__cfg { left: clamp(16px, 4vw, 48px); top: auto; bottom: 190px; }
+  .tbg__cfg { left: clamp(16px, 4vw, 48px); top: calc(var(--tb-head, 260px) + 20px); bottom: auto; }
   .tbg__cfgstar { display: none; }
   .tbg__legend { right: clamp(16px, 4vw, 48px); bottom: 34px; }
   .tb2__stage.has-panel .tbg__legend { right: calc(var(--tbp-w) + var(--tbp-r) + 24px); }
