@@ -150,21 +150,35 @@ footer a{color:var(--mut)}
 @media(max-width:900px){.gx{grid-template-columns:1fr}.gxv{max-width:520px;margin:0 auto;width:100%}.spi .lab{display:none}.spi .dot{r:19px}.spi .num{font-size:16px;transform:translateY(1.5px)}.spi .halo{r:30px}.gxl{grid-template-columns:repeat(2,minmax(0,1fr))}.gxl li em{display:none}}
 
 
-.exs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(16px,3vw,36px);margin-top:36px}
-.ex{display:flex;flex-direction:column;align-items:center;gap:14px}
-.phone{position:relative;width:100%;max-width:300px;aspect-ratio:390/800;border-radius:38px;padding:10px;background:linear-gradient(160deg,#2a211b,#0d0907);box-shadow:0 0 0 1px rgba(255,255,255,.08),0 40px 80px -30px rgba(0,0,0,.9),0 0 60px -20px rgba(255,106,26,.35)}
-.phone::before{content:"";position:absolute;top:18px;left:50%;width:84px;height:22px;margin-left:-42px;border-radius:99px;background:#000;z-index:2}
-.scr{position:relative;width:100%;height:100%;border-radius:29px;overflow:hidden;background:#fff}
-.scr img{display:block;width:100%;height:auto;animation:scr var(--d,34s) ease-in-out infinite alternate;animation-play-state:paused}
-.ex:hover .scr img,.ex.vis .scr img{animation-play-state:running}
-@keyframes scr{0%,8%{transform:translateY(0)}100%{transform:translateY(var(--y,-70%))}}
-.ex figcaption{text-align:center}
-.ex figcaption b{display:block;font-size:17px}
-.ex figcaption span{font-size:14px;color:var(--mut)}
-.exnote{font-size:14px;color:var(--mut);margin-top:24px;text-align:center}
-.exnote .tc{display:none}
-@media(hover:none){.exnote .hv{display:none}.exnote .tc{display:inline}}
-@media(max-width:900px){.exs{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px;margin-inline:calc(-1 * max(5vw,16px));padding-inline:max(5vw,16px)}.ex{flex:0 0 72%;scroll-snap-align:center}}
+.mn{background:radial-gradient(ellipse 50% 60% at 15% 30%,rgba(255,106,26,.16),transparent 70%),var(--bg)}
+.mnt{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:clamp(24px,5vw,72px);align-items:center}
+.mnp{position:relative;margin:0;border-radius:22px;overflow:hidden;border:1px solid var(--accl);box-shadow:0 0 0 6px rgba(255,106,26,.06),0 40px 90px -30px rgba(255,106,26,.45)}
+.mnp img{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:cover}
+.mnp figcaption{position:absolute;left:0;right:0;bottom:0;padding:44px 22px 18px;background:linear-gradient(transparent,rgba(8,6,5,.92))}
+.mnp figcaption b{display:block;font-size:20px}
+.mnp figcaption span{font-size:14px;color:var(--acc);font-weight:600}
+.mnn{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:28px}
+.mnn div{border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--card)}
+.mnn b{display:block;font-size:clamp(22px,2.6vw,30px);letter-spacing:-.02em;color:var(--acc);line-height:1.1}
+.mnn span{display:block;font-size:13.5px;color:var(--mut);margin-top:6px;line-height:1.35}
+.mnh{font-size:clamp(22px,2.4vw,28px);margin:clamp(40px,6vw,72px) 0 22px}
+.cases{columns:3 300px;column-gap:14px}
+.case{display:block;width:100%;break-inside:avoid;margin:0 0 14px;padding:0;text-align:left;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--card);color:var(--ink);font:inherit;cursor:zoom-in;transition:border-color .25s,transform .25s}
+.case:hover{border-color:var(--accl);transform:translateY(-2px)}
+.case:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+.shot{display:block;background:#000}
+.shot img{display:block;width:100%;height:auto}
+.cc{display:block;padding:14px 16px 16px}
+.cc b{display:block;font-size:24px;letter-spacing:-.02em}
+.cc span{display:block;font-size:14px;color:var(--mut)}
+.cc i{display:block;font-style:normal;font-weight:600;font-size:14px;color:var(--acc);margin-top:8px}
+.lb{max-width:min(1100px,94vw);max-height:92vh;padding:0;border:1px solid var(--line);border-radius:16px;background:#0b0806;color:var(--ink)}
+.lb::backdrop{background:rgba(0,0,0,.82)}
+.lb img{display:block;max-width:100%;max-height:80vh;margin:0 auto}
+.lb p{padding:12px 18px;font-size:15px;color:var(--mut)}
+.lbx{position:absolute;top:8px;right:8px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:26px;cursor:pointer}
+@media(max-width:900px){.mnt{grid-template-columns:1fr}.mnp{max-width:440px}}
+@media(max-width:600px){.mnn{grid-template-columns:1fr}.cases{columns:auto;display:flex;align-items:flex-start;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin-inline:calc(-1 * max(5vw,16px));padding:0 max(5vw,16px) 8px;scrollbar-width:none}.case{flex:0 0 84%;margin:0;scroll-snap-align:center}.shot img{height:300px;object-fit:cover;object-position:top}}
 
 .pdp{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:start}
 .gal{position:sticky;top:20px}
@@ -238,6 +252,23 @@ footer a{color:var(--mut)}
  </div>
 </div></section>
 
+<section class="band mn" id="manu"><div class="wrap">
+ <div class="mnt">
+  <figure class="mnp"><img src="/lp/prueba/manu.webp" alt="Manuel Dominguez Sala, fundador de Genesis" width="849" height="852" loading="lazy"><figcaption><b>Manuel Dominguez Sala</b><span>Fundador de Genesis</span></figcaption></figure>
+  <div class="mnx">
+   <div class="kick">Quién te enseña</div>
+   <h2>Lo que vas a aplicar es lo que hago todos los días en mis marcas</h2>
+   <p class="lead" style="margin-top:18px">Hace años que construyo y opero mis propias marcas de ecommerce: validar el producto, negociar con proveedores y escalar con pauta. Ese proceso, repetido en varias marcas propias y en las de los alumnos, es el método que tenés en el Fast Roadmap y que el Test Builder hace con vos.</p>
+   <div class="mnn"><div><b>$271,5M</b><span>el mejor primer mes de un alumno</span></div><div><b>6</b><span>casos con su panel de ventas, abajo</span></div><div><b>45 días</b><span>de garantía: $5.000.000 o te devolvemos el dinero</span></div></div>
+  </div>
+ </div>
+ <h3 class="mnh">Los resultados de los alumnos, con sus paneles de venta</h3>
+ <div class="cases"><button type="button" class="case" data-img="/lp/prueba/jose.webp" data-cap="José: $271,5M ARS en el primer mes de su marca · 5.002 órdenes"><span class="shot"><img src="/lp/prueba/jose.webp" alt="Captura del panel de ventas de José: $271,5M ARS en el primer mes de su marca · 5.002 órdenes" loading="lazy"></span><span class="cc"><b>$271,5M ARS</b><span>en el primer mes de su marca · 5.002 órdenes</span><i>José</i></span></button><button type="button" class="case" data-img="/lp/prueba/fran.webp" data-cap="Fran: $100M ARS en ventas en 30 días · más de 1.570 pedidos"><span class="shot"><img src="/lp/prueba/fran.webp" alt="Captura del panel de ventas de Fran: $100M ARS en ventas en 30 días · más de 1.570 pedidos" loading="lazy"></span><span class="cc"><b>$100M ARS</b><span>en ventas en 30 días · más de 1.570 pedidos</span><i>Fran</i></span></button><button type="button" class="case" data-img="/lp/prueba/andres.webp" data-cap="Andrés: $87,8M ARS en su primer mes completo · 1.443 pedidos"><span class="shot"><img src="/lp/prueba/andres.webp" alt="Captura del panel de ventas de Andrés: $87,8M ARS en su primer mes completo · 1.443 pedidos" loading="lazy"></span><span class="cc"><b>$87,8M ARS</b><span>en su primer mes completo · 1.443 pedidos</span><i>Andrés</i></span></button><button type="button" class="case" data-img="/lp/prueba/agus.webp" data-cap="Agus: $72,7M ARS en 3 meses, arrancando de cero · 1.132 pedidos"><span class="shot"><img src="/lp/prueba/agus.webp" alt="Captura del panel de ventas de Agus: $72,7M ARS en 3 meses, arrancando de cero · 1.132 pedidos" loading="lazy"></span><span class="cc"><b>$72,7M ARS</b><span>en 3 meses, arrancando de cero · 1.132 pedidos</span><i>Agus</i></span></button><button type="button" class="case" data-img="/lp/prueba/emir.webp" data-cap="Emir: $50,7M ARS de facturación mensual · 531 ventas"><span class="shot"><img src="/lp/prueba/emir.webp" alt="Captura del panel de ventas de Emir: $50,7M ARS de facturación mensual · 531 ventas" loading="lazy"></span><span class="cc"><b>$50,7M ARS</b><span>de facturación mensual · 531 ventas</span><i>Emir</i></span></button><button type="button" class="case" data-img="/lp/prueba/lionel.webp" data-cap="Lionel: $3,3M ARS en un solo día de venta"><span class="shot"><img src="/lp/prueba/lionel.webp" alt="Captura del panel de ventas de Lionel: $3,3M ARS en un solo día de venta" loading="lazy"></span><span class="cc"><b>$3,3M ARS</b><span>en un solo día de venta</span><i>Lionel</i></span></button></div>
+ <p class="mut" style="font-size:14px;margin-top:18px">Números de alumnos del programa con mentoría, compartidos por ellos desde sus paneles de venta. No son resultados típicos: dependen del trabajo, el capital y el contexto de cada uno.</p>
+</div>
+<dialog class="lb" id="lb"><button type="button" class="lbx" aria-label="Cerrar">×</button><img alt=""><p></p></dialog>
+</section>
+
 <section class="band galx" id="arma"><div class="wrap">
  <div class="kick">Test Builder</div>
  <h2 style="max-width:820px">Todo lo que te arma, del producto a la campaña en pausa</h2>
@@ -264,31 +295,12 @@ footer a{color:var(--mut)}
  </div>
 </div></section>
 
-<section class="band"><div class="wrap">
- <div class="kick">Páginas de ejemplo</div>
- <h2 style="max-width:820px">Así queda la tienda que te arma el Test Builder</h2>
- <p class="lead" style="margin-top:14px;max-width:720px">La página de producto sale de las secciones de las marcas que ya escalan: galería, packs con descuento, envío, garantía y las secciones de abajo copiadas de una marca de tu mismo producto. Con tu marca, tu copy y tus precios.</p>
- <div class="exs"><figure class="ex" style="margin:0"><div class="phone"><div class="scr"><img src="/lp/ejemplos/olma.webp" alt="Página de producto de ejemplo de Olma, Magnesio glicinato para dormir" loading="lazy" style="--y:-86%"></div></div><figcaption><b>Olma</b><span>Magnesio glicinato para dormir</span></figcaption></figure><figure class="ex" style="margin:0"><div class="phone"><div class="scr"><img src="/lp/ejemplos/tersia.webp" alt="Página de producto de ejemplo de Tersia, Colágeno con ácido hialurónico" loading="lazy" style="--y:-86%"></div></div><figcaption><b>Tersia</b><span>Colágeno con ácido hialurónico</span></figcaption></figure><figure class="ex" style="margin:0"><div class="phone"><div class="scr"><img src="/lp/ejemplos/brio.webp" alt="Página de producto de ejemplo de Brío, Electrolitos sin azúcar" loading="lazy" style="--y:-86%"></div></div><figcaption><b>Brío</b><span>Electrolitos sin azúcar</span></figcaption></figure></div>
- <p class="exnote">Marcas inventadas para mostrar el resultado. <span class="hv">Pasá el mouse por encima para recorrer cada página.</span><span class="tc">Deslizá para ver las tres.</span></p>
-</div></section>
-
 <section class="band alt"><div class="wrap">
  <h2 style="max-width:760px">Testear a ciegas te dice si vendiste. El Test Builder te dice por qué</h2>
  <div class="cmp">
   <div><h3>Testear a ciegas</h3><ul><li>Un producto tras otro, esperando que alguno explote</li><li>Se apaga al tercer día sin saber por qué</li><li>Cada producto arranca de cero</li><li>La plata del testeo se va sin dejar un aprendizaje</li></ul></div>
   <div class="yes"><h3>Con el Test Builder</h3><ul><li>Un producto elegido con filtros y validado antes de gastar</li><li>3 conceptos, 4 días, 1 CPA de equilibrio por conjunto por día</li><li>Veredicto por conjunto: valida, sigue o no valida</li><li>Si no valida, sabés en qué parte del embudo se cortó</li></ul></div>
  </div>
-</div></section>
-
-<section class="band"><div class="wrap">
- <h2 style="max-width:760px;margin-bottom:30px">Alumnos del programa, con el mismo método</h2>
- <div class="res">
- <div><b>$271,5M ARS</b><span>en el primer mes de su marca · 5.002 órdenes</span><i>José</i></div>
- <div><b>$100M ARS</b><span>en ventas en 30 días · más de 1.570 pedidos</span><i>Fran</i></div>
- <div><b>$87,8M ARS</b><span>en su primer mes completo · 1.443 pedidos</span><i>Andrés</i></div>
- <div><b>$72,7M ARS</b><span>en 3 meses, arrancando de cero · 1.132 pedidos</span><i>Agus</i></div>
-</div>
-<p class="mut" style="font-size:14px;margin-top:16px">Números de alumnos del programa con mentoría, compartidos por ellos desde sus paneles de venta. No son resultados típicos: dependen del trabajo, el capital y el contexto de cada uno.</p>
 </div></section>
 
 <section class="band alt"><div class="narrow"><h2 style="margin-bottom:16px">Preguntas frecuentes</h2><details><summary>¿Para qué productos es?</summary><p>Para marcas de producto físico. El buscador de producto trae sobre todo consumibles (suplementos, cosmética, cuidado personal), que son los que la gente vuelve a comprar. No es para productos digitales ni servicios.</p></details><details><summary>¿Sirve si arranco de cero?</summary><p>Sí. La mayoría de los que entraron a Genesis arrancaban de cero o testeaban sin vender. El Fast Roadmap empieza en la búsqueda del producto y no da nada por sabido.</p></details><details><summary>¿Cuánta plata necesito para el testeo?</summary><p>El testeo es 1 CPA de equilibrio por conjunto por día, durante 4 días. Con 3 conceptos y un CPA de equilibrio de USD 20, son USD 60 por día y USD 240 en total. La calculadora incluida te da tu CPA de equilibrio con tus costos. Aparte van el producto, la tienda y las herramientas.</p></details><details><summary>¿Qué necesito para usar la IA?</summary><p>Una cuenta de Claude. El Test Builder y Genesis AI trabajan con tu propia cuenta.</p></details><details><summary>¿El Test Builder prende campañas o gasta plata solo?</summary><p>No. Arma todo y lo deja en pausa. Prender la campaña, comprar el dominio o pagar algo lo aprobás vos, siempre.</p></details><details><summary>¿Qué pasa si el producto no se valida?</summary><p>El veredicto te dice por qué: si no hubo intención de compra, se apaga antes y perdiste poco. Si hubo carritos y todavía no es rentable, la lectura de métricas te muestra en qué parte del embudo se corta, y sabés qué cambiar antes de pasar a otro producto.</p></details><details><summary>¿Qué diferencia hay con Genesis Lite?</summary><p>Lite suma el acompañamiento del equipo: mentorías y revisión de tu marca. El camino y las herramientas son los mismos.</p></details><details><summary>¿Tiene garantía?</summary><p>Sí: $5.000.000 en 45 días o te devolvemos el dinero.</p></details><details><summary>¿Puedo cancelar?</summary><p>Sí, cuando quieras, desde tu cuenta de Whop. Se cobra cada 28 días y no hay permanencia.</p></details></div></section>
@@ -338,7 +350,9 @@ footer a{color:var(--mut)}
   go(0);
   if('IntersectionObserver' in self){new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){if(!seen){seen=true;go(0)}auto()}else clearInterval(tm)}),{threshold:.25}).observe(sv)}else auto();
  }}
- {const ex=[...document.querySelectorAll('.ex')];if(ex.length&&'IntersectionObserver' in self&&matchMedia('(hover: none)').matches){const o=new IntersectionObserver(es=>es.forEach(e=>e.target.classList.toggle('vis',e.isIntersecting)),{threshold:.6});ex.forEach(x=>o.observe(x))}}
+ {const lb=document.getElementById('lb');if(lb&&lb.showModal){const im=lb.querySelector('img'),tx=lb.querySelector('p');
+  document.querySelectorAll('.case').forEach(c=>c.addEventListener('click',()=>{im.src=c.dataset.img;im.alt=c.dataset.cap;tx.textContent=c.dataset.cap;lb.showModal()}));
+  lb.querySelector('.lbx').addEventListener('click',()=>lb.close());lb.addEventListener('click',e=>{if(e.target===lb)lb.close()})}}
 
 }
 </script>
