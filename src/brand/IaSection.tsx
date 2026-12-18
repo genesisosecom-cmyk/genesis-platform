@@ -71,6 +71,9 @@ export default function IaSection() {
         <span className="ia__badge"><GenesisOrb size={18} /> {chat.available ? 'Con tu Claude' : 'En la app de escritorio'}</span>
         <h2 className="ia__title">Genesis AI</h2>
         <p className="ia__lead">El cerebro del método, con más de 700 fichas. Preguntale como le preguntarías a tu mentor. Incluida para alumnos de Genesis Lite y Genesis OS.</p>
+        <ul className="ia__points">
+          {FEATURES.map((f) => <li key={f.title} title={f.text}>{f.title}</li>)}
+        </ul>
       </header>
       <section className="card ia__chat" aria-label="Preguntale a Genesis AI">
         {chat.lines.length > 0 ? (

@@ -41,14 +41,20 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .ambient__blob--b { width: 70vw; height: 50vh; bottom: -25vh; left: -25vw; background: radial-gradient(circle, rgba(170, 72, 22, 0.4), transparent 70%); }
 .ambient__shadow { width: 45vw; height: 120vh; top: -10vh; left: 30vw; background: #000; opacity: 0.8; filter: blur(70px); transform: rotate(-24deg); }
 
-/* Barra de título propia: se arrastra la ventana desde acá. */
-.titlebar { height: 36px; display: flex; align-items: center; padding: 0 24px; -webkit-app-region: drag; }
-.brand { font-size: 12px; font-weight: 500; letter-spacing: 0.45em; text-transform: uppercase; color: var(--accent); }
-body.mac .titlebar { padding-left: 84px; }
+/* Modal encima del campus: el campus de fondo con un poco de desenfoque, y la tarjeta en el medio. */
+.backdrop { position: fixed; inset: -24px; width: calc(100% + 48px); height: calc(100% + 48px); object-fit: cover; filter: blur(8px) saturate(1.05); opacity: 0; transition: opacity 0.2s var(--ease); }
+body.has-backdrop .backdrop { opacity: 1; }
+body.has-backdrop .ambient { display: none; }
+.scrim { position: fixed; inset: 0; background: rgba(9, 7, 5, 0.18); }
+body { display: grid; place-items: center; padding: 24px; }
+.modal { position: relative; width: min(540px, 100%); max-height: min(760px, calc(100vh - 48px)); border-radius: 24px; border: 1px solid rgba(255, 255, 255, 0.1); background: rgba(16, 11, 8, 0.86); backdrop-filter: blur(20px); box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5); animation: modal-in 0.22s var(--ease) both; }
+@keyframes modal-in { from { opacity: 0; transform: translateY(8px) scale(0.98); } }
+.close { position: absolute; top: 14px; right: 14px; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.03); }
+.close:hover { border-color: var(--accent-line); color: var(--accent); }
 
 .page::-webkit-scrollbar { width: 8px; }
 .page::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.08); border-radius: 8px; }
-.page { padding: 12px 24px 24px; display: flex; flex-direction: column; gap: 14px; height: calc(100% - 36px); overflow-y: auto; }
+.page { padding: 28px 28px 24px; display: flex; flex-direction: column; gap: 14px; overflow-y: auto; }
 .head { display: flex; flex-direction: column; gap: 6px; margin-bottom: 4px; }
 .eyebrow { font-size: 12px; letter-spacing: 0.22em; text-transform: uppercase; color: var(--muted); }
 h1 { font-size: 26px; font-weight: 400; letter-spacing: -0.01em; line-height: 1.2; }

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import AgentChat from '../testbuilder/AgentChat';
 import { useAnyChatBusy } from '../testbuilder/useAgentChat';
 import AgentGalaxy, { type ConfigItem, type StarState } from '../testbuilder/AgentGalaxy';
@@ -16,18 +16,18 @@ const TEST_KEY = 'genesis-tb-test';
 const STATUS: Record<StepStatus, string> = { sin_empezar: 'Sin empezar', trabajando: 'Trabajando', esperando: 'Te espera', listo: 'Listo' };
 const CONN: Record<ConnectionId, string> = { claude: 'Claude', meta: 'Meta', shopify: 'Shopify', fabrica: 'Fábrica', marca: 'Marca', fiscal: 'Fiscal' };
 const pad = (n: number) => String(n).padStart(2, '0');
-/** Ancho del chat flotante en pantalla ancha (en angosta se abre como hoja desde abajo). */
-const PANEL_W = 440;
-const WIDE = '(min-width: 1000px)';
-function useWide() {
-  const [wide, setWide] = useState(() => typeof window === 'undefined' || window.matchMedia(WIDE).matches);
+/** El chat flotante: ancho según la pantalla (en angosta se abre como hoja desde abajo). */
+const WIDE = 1000;
+const panelWidth = (w: number) => Math.round(Math.min(600, Math.max(440, w * 0.36)));
+const panelRight = (w: number) => Math.round(Math.min(48, Math.max(16, w * 0.03)));
+function useViewport() {
+  const [w, setW] = useState(() => (typeof window === 'undefined' ? 1400 : window.innerWidth));
   useEffect(() => {
-    const mq = window.matchMedia(WIDE);
-    const on = () => setWide(mq.matches);
-    mq.addEventListener('change', on);
-    return () => mq.removeEventListener('change', on);
+    const on = () => setW(window.innerWidth);
+    window.addEventListener('resize', on);
+    return () => window.removeEventListener('resize', on);
   }, []);
-  return wide;
+  return w;
 }
 
 type Tab = 'chat' | 'entrega' | 'paso' | 'tutoriales' | 'tracker' | 'fabrica';
@@ -80,7 +80,22 @@ export default function TestBuilderPage({ demo = false }: { demo?: boolean }) {
   const [steps, setSteps] = useState<TbStep[]>(demo ? DEMO_STEPS : []);
   const [conns, setConns] = useState<TbConnection[]>(demo ? DEMO_CONNS : []);
   const [sel, setSel] = useState<AgentId | null>(demo ? 'validador' : null);
-  const wide = useWide();
+  const vw = useViewport();
+  const wide = vw >= WIDE;
+  const pw = panelWidth(vw), pr = panelRight(vw);
+  // Alto del encabezado (miga, título, avance): la galaxia se centra en lo que queda.
+  const headRef = useRef<HTMLElement>(null);
+  const [headBottom, setHeadBottom] = useState(0);
+  useEffect(() => {
+    const el = headRef.current;
+    if (!el) return;
+    const on = () => setHeadBottom(Math.round(el.getBoundingClientRect().bottom));
+    on();
+    const ro = new ResizeObserver(on);
+    ro.observe(el);
+    window.addEventListener('resize', on);
+    return () => { ro.disconnect(); window.removeEventListener('resize', on); };
+  }, []);
   // Escape cierra el chat flotante.
   useEffect(() => {
     if (!sel) return;
@@ -181,8 +196,8 @@ export default function TestBuilderPage({ demo = false }: { demo?: boolean }) {
   );
 
   return (
-    <div className="tb2 fade-in">
-      <header className="tb2__head">
+    <div className="tb2">
+      <header className="tb2__head" ref={headRef}>
         <div>
           <span className="tb2__kicker">Test Builder · {PATH.length} agentes</span>
           <h1 className="tb2__title">Tu test, paso a paso</h1>
@@ -216,8 +231,8 @@ export default function TestBuilderPage({ demo = false }: { demo?: boolean }) {
       )}
       {newOpen && newForm}
 
-      <div className={`tb2__stage${sel ? ' has-panel' : ''}`}>
-        <AgentGalaxy states={states} selected={sel} onSelect={select} config={config} inset={sel && wide ? PANEL_W + 24 : 0} />
+      <div className={`tb2__stage${sel ? ' has-panel' : ''}`} style={{ ['--tbp-w' as string]: `${pw}px`, ['--tbp-r' as string]: `${pr}px` }}>
+        <AgentGalaxy states={states} selected={sel} onSelect={select} config={config} inset={sel && wide ? pw + pr + 16 : 0} top={headBottom} />
         {lastSel && (
           <aside className="tb2__panel" aria-label={AGENT[lastSel].name} hidden={!sel}>
             <AgentPanel
@@ -280,9 +295,15 @@ function StepActions({ agent, step, onGo, onShow }: { agent: AgentId; step?: TbS
   const after = PATH[PATH.findIndex((p) => p.id === agent) + 1];
   const st = step?.status ?? 'sin_empezar';
   const entrega = typeof step?.output?.entrega === 'string' && step.output.entrega;
+  // El resumen va cerrado en dos renglones, así la conversación tiene lugar; se abre tocándolo.
+  const [open, setOpen] = useState(false);
   return (
     <div className="tbp__actions">
-      {step?.summary && <div className="tbp__card"><b>Lo último</b><p>{step.summary}</p></div>}
+      {step?.summary && (
+        <button type="button" className={`tbp__card tbp__card--sum${open ? ' is-open' : ''}`} onClick={() => setOpen((v) => !v)} aria-expanded={open}>
+          <b>Lo último</b><p>{step.summary}</p>
+        </button>
+      )}
       <div className="tbp__btns">
         {after && <button type="button" className={st === 'listo' || st === 'trabajando' ? 'is-p' : ''} onClick={() => onGo(after.id)}>Pasar {toAgent(after.id)}</button>}
         <button type="button" onClick={() => onShow(entrega ? 'entrega' : 'paso')}>{entrega ? 'Ver la entrega' : 'Ver el paso'}</button>

@@ -2744,3 +2744,24 @@ button.adc__brand:hover { color: var(--accent); }
 }
 /* La luz de Genesis AI se apaga de a poco abajo también: sin línea recta antes de las tarjetas. */
 .iap::before { height: 900px; -webkit-mask-image: linear-gradient(to bottom, transparent, #000 220px, #000 55%, transparent); mask-image: linear-gradient(to bottom, transparent, #000 220px, #000 55%, transparent); }
+
+/* ===== Genesis AI sin scroll (18/12): todo entra en la ventana, el cerebro queda fijo a la derecha ===== */
+.ia__points { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.ia__points li { font-size: 12.5px; padding: 5px 12px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.1); color: var(--muted); }
+@media (min-width: 961px) and (min-height: 620px) {
+  body:has(.iap) { overflow: hidden; }
+  .page:has(.iap) { padding-top: 12px; padding-bottom: 0; }
+  .page:has(.iap) .crumbs { margin-bottom: 12px; }
+  .iap .ia {
+    height: calc(100dvh - 76px - 12px - 46px - 24px);
+    grid-template-areas: "hero stage" "chat stage"; grid-template-rows: auto minmax(0, 1fr);
+  }
+  .iap .ia__features { display: none; }
+  .iap .ia__hero { margin: 0 0 20px; gap: 12px; }
+  .iap .ia__title { font-size: clamp(40px, 4.4vw, 60px); }
+  .iap .ia__lead { font-size: 15.5px; }
+  .iap .ia__stage { position: relative; top: 0; height: 100%; }
+  .iap .ia__chat { min-height: 0; height: 100%; padding: 22px 24px; }
+  .iap .ia__log { flex: 1; min-height: 0; max-height: none; }
+  .iap .ia__examples { flex: 1; min-height: 0; overflow-y: auto; }
+}

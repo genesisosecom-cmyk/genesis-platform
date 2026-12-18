@@ -134,23 +134,54 @@ function notifyIaChanged() {
   if (campusWindow && !campusWindow.isDestroyed()) campusWindow.webContents.send('genesis:ia:changed');
 }
 
-function openSettings() {
+/** Foto de la ventana del campus para el fondo desenfocado del modal de la IA. */
+let settingsBackdrop = '';
+
+/**
+ * Ajustes de la IA como un modal: una ventana sin marco del tamaño exacto del campus, encima de él,
+ * con una foto del campus desenfocada de fondo y la tarjeta en el medio. Sigue siendo una página local
+ * de la app (la key se escribe acá y nunca pasa por la web del campus).
+ */
+async function openSettings() {
   if (settingsWindow && !settingsWindow.isDestroyed()) return settingsWindow.focus();
+  const parent = campusWindow && !campusWindow.isDestroyed() ? campusWindow : null;
+  const bounds = parent?.getContentBounds() ?? { width: 1360, height: 880 };
+  try {
+    settingsBackdrop = parent ? (await parent.webContents.capturePage()).toDataURL() : '';
+  } catch {
+    settingsBackdrop = '';
+  }
   settingsWindow = new BrowserWindow({
-    width: 520,
-    height: 740,
+    ...bounds,
+    frame: false,
     resizable: false,
+    movable: false,
     minimizable: false,
     maximizable: false,
+    fullscreenable: false,
+    skipTaskbar: true,
+    show: false,
     title: 'Conectar la IA',
     icon,
-    parent: campusWindow ?? undefined,
-    modal: !isMac,
+    parent: parent ?? undefined,
+    modal: Boolean(parent) && !isMac,
     backgroundColor: BG,
-    ...(isMac ? { titleBarStyle: 'hiddenInset' } : { titleBarStyle: 'hidden', titleBarOverlay: { color: 'rgba(0, 0, 0, 0)', symbolColor: '#f3ece6', height: TITLE_BAR } }),
     webPreferences: secure,
   });
-  settingsWindow.on('closed', notifyIaChanged);
+  const follow = () => {
+    if (settingsWindow && !settingsWindow.isDestroyed() && parent && !parent.isDestroyed()) settingsWindow.setBounds(parent.getContentBounds());
+  };
+  parent?.on('move', follow);
+  parent?.on('resize', follow);
+  settingsWindow.once('ready-to-show', () => settingsWindow?.show());
+  settingsWindow.on('closed', () => {
+    parent?.removeListener('move', follow);
+    parent?.removeListener('resize', follow);
+    settingsBackdrop = '';
+    settingsWindow = null;
+    notifyIaChanged();
+    parent?.focus();
+  });
   settingsWindow.loadFile(path.join(here, 'settings', 'index.html'));
 }
 
@@ -320,6 +351,14 @@ function registerIpc() {
   });
 
   // Ajustes de la IA (solo desde la ventana local de ajustes).
+  ipcMain.handle('genesis:settings:backdrop', (event) => {
+    if (!fromSettings(event)) throw new Error('No permitido');
+    return settingsBackdrop;
+  });
+  ipcMain.handle('genesis:settings:close', (event) => {
+    if (!fromSettings(event)) throw new Error('No permitido');
+    if (settingsWindow && !settingsWindow.isDestroyed()) settingsWindow.close();
+  });
   ipcMain.handle('genesis:settings:set-mode', (event, mode) => {
     if (!fromSettings(event)) throw new Error('No permitido');
     store.setMode(mode);

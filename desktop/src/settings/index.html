@@ -2,7 +2,7 @@
 <html lang="es">
   <head>
     <meta charset="utf-8" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src data:; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com" />
     <title>Conectar la IA</title>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500&display=swap" />
     <link rel="stylesheet" href="settings.css" />
@@ -13,15 +13,16 @@
       <div class="ambient__blob ambient__blob--b"></div>
       <div class="ambient__shadow"></div>
     </div>
+    <img class="backdrop" id="backdrop" alt="" aria-hidden="true" />
+    <div class="scrim" id="scrim" aria-hidden="true"></div>
 
-    <header class="titlebar">
-      <span class="brand">Genesis</span>
-    </header>
-
-    <main class="page">
+    <main class="page modal" role="dialog" aria-modal="true" aria-labelledby="title">
+      <button class="close" id="close" type="button" aria-label="Cerrar">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+      </button>
       <div class="head">
         <p class="eyebrow">Inteligencia artificial</p>
-        <h1>Conectá tu IA</h1>
+        <h1 id="title">Conectá tu IA</h1>
         <p class="lead">El chat y el test builder del campus usan tu propia cuenta de Claude. Genesis nunca ve tu sesión ni tu key.</p>
       </div>
 

@@ -44,3 +44,12 @@ $('clear-key').onclick = () => act(() => api.clearKey());
 
 act(() => api.status());
 window.addEventListener('focus', () => act(() => api.status()));
+
+// Modal: fondo con el campus desenfocado; se cierra con la cruz, con Escape o tocando afuera.
+api.backdrop().then((src) => {
+  if (src) { $('backdrop').src = src; document.body.classList.add('has-backdrop'); }
+}).catch(() => {});
+const close = () => api.close().catch(() => window.close());
+$('close').onclick = close;
+$('scrim').onclick = close;
+window.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
