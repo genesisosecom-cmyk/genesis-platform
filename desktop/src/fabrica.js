@@ -15,7 +15,7 @@
 // electron por defecto (no { app }): así el chequeo de sintaxis (scripts/check.mjs) lo carga fuera de Electron.
 import electron from 'electron';
 import { execFile, spawn } from 'node:child_process';
-import { existsSync, mkdirSync, openSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, openSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import * as incluida from './fabrica-incluida.js';
@@ -570,12 +570,14 @@ export function conector(accion, args = {}) {
 /** Ruta real de un archivo que la Fábrica puso en el plan de subida: tiene que estar dentro de su carpeta. */
 export function archivoDeLaFabrica(archivo) {
   const dir = ruta();
-  const f = path.resolve(String(archivo || ''));
+  let f = path.resolve(String(archivo || ''));
+  if (!/\.(mp4|mov|png|jpe?g|gif)$/i.test(f) || !existsSync(f)) throw new Error('No encontré ese archivo (Meta toma mp4, mov, png, jpg o gif).');
+  // Sin atajos: se mira dónde está de verdad el archivo.
+  f = realpathSync(f);
   const norm = (x) => (isWin ? x.toLowerCase() : x);
-  const dentro = (b) => Boolean(b) && norm(f).startsWith(norm(path.resolve(b)) + path.sep);
+  const dentro = (b) => Boolean(b) && existsSync(b) && norm(f).startsWith(norm(realpathSync(b)) + path.sep);
   // Los videos terminados la Fábrica los deja en su carpeta o en ~/Videos.
   if (!dir || !(dentro(dir) || dentro(path.join(os.homedir(), 'Videos')))) throw new Error('Ese archivo no es de la Fábrica.');
-  if (!/\.(mp4|mov|m4v|png|jpe?g|webp)$/i.test(f) || !existsSync(f)) throw new Error('No encontré ese archivo.');
   return f;
 }
 

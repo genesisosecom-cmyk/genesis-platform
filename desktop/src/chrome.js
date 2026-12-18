@@ -35,7 +35,9 @@ export const SUGERIDOS = ['apimart.ai', 'elevenlabs.io', 'nic.ar', 'portaltramit
 export function host(url) {
   try {
     const u = new URL(String(url));
-    return u.protocol === 'https:' || u.protocol === 'http:' ? u.hostname.toLowerCase() : null;
+    if (u.protocol !== 'https:' && u.protocol !== 'http:') return null;
+    // "facebook.com." es lo mismo que "facebook.com".
+    return u.hostname.toLowerCase().replace(/\.+$/, '') || null;
   } catch {
     return null;
   }
@@ -43,8 +45,12 @@ export function host(url) {
 
 export const prohibido = (h) => !h || PROHIBIDOS.some((r) => r.test(h)) || /bank|banco/.test(h);
 
-/** Herramientas de la extensión que no hacen falta y nunca se dan. */
-const NUNCA = new Set(['javascript_tool', 'file_upload', 'upload_image']);
+/**
+ * Lo único que puede hacer en Chrome: abrir una página (con el sitio aprobado) y leerla. Sin clics, sin
+ * escribir y sin tandas de acciones: así no puede llegar por un link o por la barra de direcciones a un
+ * sitio que no pasó por acá, ni tocar un botón en una cuenta del alumno. Los clics los hace el alumno.
+ */
+const PERMITIDAS = new Set(['navigate', 'tabs_context_mcp', 'tabs_create_mcp', 'read_page', 'get_page_text', 'find']);
 
 /**
  * El permiso de cada llamada a la extensión. `aprobarSitio(host)` muestra la ventana de la app y resuelve
@@ -55,9 +61,10 @@ export function permisos(aprobarSitio) {
   return async (nombre, input) => {
     if (!nombre.startsWith(PREFIJO)) return { behavior: 'deny', message: 'Esa herramienta no está permitida.' };
     const corto = nombre.slice(PREFIJO.length);
-    if (NUNCA.has(corto)) return { behavior: 'deny', message: 'Esa herramienta de Chrome no está permitida en el campus.' };
+    if (!PERMITIDAS.has(corto)) return { behavior: 'deny', message: 'En el campus, Claude in Chrome solo abre y lee páginas: los clics y lo que se escribe los hace el alumno.' };
     // Abrir un sitio: el alumno lo aprueba, y nunca Meta, Shopify, bancos o pagos.
-    const url = input?.url ?? (corto === 'tabs_create_mcp' ? input?.url : undefined);
+    const url = corto === 'navigate' ? input?.url : undefined;
+    if (corto === 'navigate' && typeof url !== 'string') return { behavior: 'deny', message: 'Falta la dirección.' };
     if (url != null) {
       const h = host(url);
       if (prohibido(h)) return { behavior: 'deny', message: `No abro ${h ?? 'esa página'} desde acá: Meta y Shopify van por sus conectores, y pagos o bancos los hace el alumno.` };

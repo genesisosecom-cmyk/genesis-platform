@@ -247,6 +247,20 @@ function avisarConexiones(payload) {
 
 const workspaceIa = () => path.join(app.getPath('userData'), 'ia');
 
+/** Una sola vez por cosa: un doble clic no arranca dos subidas ni dos instalaciones. */
+const enCurso = new Set();
+async function unaVez(clave, fn) {
+  if (enCurso.has(clave)) throw new Error('Eso ya se está haciendo. Esperá a que termine.');
+  enCurso.add(clave);
+  try {
+    return await fn();
+  } finally {
+    enCurso.delete(clave);
+  }
+}
+/** La última app de Shopify que creó la app (para abrir su instalación sin que la web elija el link). */
+let instalarShopify = null;
+
 /** Páginas que el campus puede abrir en el navegador para una conexión (lista cerrada, nada que venga de la web). */
 const PAGINAS = {
   'claude-conectores': 'https://claude.ai/settings/connectors',
@@ -397,22 +411,30 @@ function registerIpc() {
   });
 
   // Meta por el conector: revisar solo lee; subir pide la ventana de la app con el plan de la Fábrica.
-  ipcMain.handle('genesis:meta:revisar', async (event, marca, cuenta) => {
+  ipcMain.handle('genesis:meta:revisar', (event, marca, cuenta) => {
     if (!fromCampus(event)) throw new Error('No permitido');
+    return unaVez('meta', async () => {
     await fabrica.prender();
     return subidaMeta.revisar({ marca: String(marca || ''), cuenta: cuenta ? String(cuenta) : null, env: store.claudeEnv(), workspace: workspaceIa(), send: (e) => avisarConexiones({ origen: 'meta', ...e }) });
+    });
   });
-  ipcMain.handle('genesis:meta:subir', async (event, conjunto, parcial) => {
+  ipcMain.handle('genesis:meta:subir', (event, conjunto, parcial) => {
     if (!fromCampus(event)) throw new Error('No permitido');
+    return unaVez('meta', () => subirAMeta(String(conjunto || ''), parcial === true));
+  });
+  async function subirAMeta(conjunto, parcial) {
     await fabrica.prender();
-    const plan = await subidaMeta.plan(String(conjunto || ''), parcial === true);
-    const r = await confirmar(`Subir ${plan.anuncios.length} anuncios de ${plan.nombreMarca} a Meta en pausa?`, subidaMeta.resumen(plan), {
+    // Primero la vista previa (no cambia nada); el plan de verdad se pide recién con el sí del alumno.
+    const vista = await subidaMeta.plan(conjunto, parcial, true);
+    const r = await confirmar(`Subir ${vista.anuncios.length} anuncios de ${vista.nombreMarca} a Meta en pausa?`, subidaMeta.resumen(vista), {
       titulo: 'Subir a Meta',
       casilla: 'Las piezas tienen imágenes, voces o videos hechos con IA (Meta lo pide declarar en algunos países)',
     });
     if (!r.ok) return { ok: false, cancelado: true };
+    const plan = await subidaMeta.plan(conjunto, parcial);
+    if (!subidaMeta.mismoPlan(vista, plan)) throw new Error('El conjunto cambió mientras lo mirabas. Tocá de nuevo para ver cómo queda.');
     return subidaMeta.subir({ p: plan, ia: r.casilla, env: store.claudeEnv(), workspace: workspaceIa(), send: (e) => avisarConexiones({ origen: 'meta', ...e }) });
-  });
+  }
   ipcMain.on('genesis:meta:frenar', (event, id) => {
     if (fromCampus(event)) subidaMeta.frenar(id);
   });
@@ -420,7 +442,7 @@ function registerIpc() {
   // La Fábrica que viene con la app y las claves que el alumno pega (nunca vuelven).
   ipcMain.handle('genesis:fabrica:preparar', (event) => {
     if (!fromCampus(event)) throw new Error('No permitido');
-    return fabrica.prepararIncluida((a) => avisarConexiones({ origen: 'fabrica', ...a }));
+    return unaVez('fabrica', () => fabrica.prepararIncluida((a) => avisarConexiones({ origen: 'fabrica', ...a })));
   });
   ipcMain.handle('genesis:fabrica:usar-incluida', (event) => {
     if (!fromCampus(event)) throw new Error('No permitido');
@@ -436,11 +458,11 @@ function registerIpc() {
   // Shopify por su CLI oficial.
   ipcMain.handle('genesis:shopify:login', (event) => {
     if (!fromCampus(event)) throw new Error('No permitido');
-    return shopifyCli.iniciarSesion((a) => {
+    return unaVez('shopify', () => shopifyCli.iniciarSesion((a) => {
       // El link de inicio de sesión de Shopify se abre en el navegador del alumno, solo si es de Shopify.
       if (a.paso === 'login' && /^https:\/\/accounts\.shopify\.com\//.test(a.url)) shell.openExternal(a.url);
       avisarConexiones({ origen: 'shopify', ...a });
-    });
+    }));
   });
   ipcMain.handle('genesis:shopify:organizaciones', (event) => {
     if (!fromCampus(event)) throw new Error('No permitido');
@@ -454,14 +476,15 @@ function registerIpc() {
     if (!fromCampus(event)) throw new Error('No permitido');
     const ok = await confirmar(`Crear la app "Genesis Campus" en tu Shopify?`, `Se crea en tu organización de Shopify con los permisos que usa Mi tienda (${shopifyCli.PERMISOS.join(', ')}). Después la instalás vos en ${tienda} con el botón Instalar de Shopify.`, { titulo: 'Shopify' });
     if (!ok) return { ok: false, cancelado: true };
-    const r = await shopifyCli.crearApp({ org, tienda }, (a) => avisarConexiones({ origen: 'shopify', ...a }));
-    return { ok: true, ...r };
+    const r = await unaVez('shopify', () => shopifyCli.crearApp({ org, tienda }, (a) => avisarConexiones({ origen: 'shopify', ...a })));
+    instalarShopify = r.instalar;
+    // El Client ID y el secreto van al campus para conectar Mi tienda (lo mismo que hoy pega el alumno a mano).
+    return { ok: true, clientId: r.clientId, secret: r.secret, tienda: r.tienda };
   });
-  ipcMain.handle('genesis:shopify:abrir-instalar', (event, url) => {
+  ipcMain.handle('genesis:shopify:abrir-instalar', (event) => {
     if (!fromCampus(event)) throw new Error('No permitido');
-    const u = new URL(String(url || ''));
-    if (u.protocol !== 'https:' || u.hostname !== 'admin.shopify.com' || !/^\/store\/[a-z0-9-]+\/oauth\/install$/.test(u.pathname)) throw new Error('Link no permitido.');
-    shell.openExternal(u.toString());
+    if (!instalarShopify) throw new Error('Primero creá la app de Shopify.');
+    shell.openExternal(instalarShopify);
     return { ok: true };
   });
 

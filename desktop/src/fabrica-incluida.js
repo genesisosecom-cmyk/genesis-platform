@@ -52,7 +52,7 @@ export function lista() {
 }
 
 /** Copia la lista de archivos de la copia encima de la carpeta de la Fábrica (no borra nada del alumno). */
-function copiar(o, d) {
+function copiar(o, d, todo) {
   const lista = leerJson(path.join(o, 'COPIA.json'))?.archivos;
   if (!Array.isArray(lista)) throw new Error('La copia de la Fábrica que trae la app está incompleta.');
   let n = 0;
@@ -62,8 +62,8 @@ function copiar(o, d) {
     const a = path.join(d, rel);
     if (!existsSync(de)) continue;
     mkdirSync(path.dirname(a), { recursive: true });
-    // Mismo tamaño y no más viejo: ya está.
-    if (existsSync(a)) {
+    // Misma versión, mismo tamaño y no más viejo: ya está. Con una versión nueva se copia todo.
+    if (!todo && existsSync(a)) {
       const s1 = statSync(de);
       const s2 = statSync(a);
       if (s1.size === s2.size && s2.mtimeMs >= s1.mtimeMs) continue;
@@ -98,9 +98,9 @@ export function carpetaBin() {
     writeFileSync(ruta, txt, { mode: 0o755 });
   };
   if (isWin) {
-    escribir('node.cmd', `@echo off\r\nset ELECTRON_RUN_AS_NODE=1\r\n"${exe}" %*\r\n`);
-    if (npm) escribir('npm.cmd', `@echo off\r\nset ELECTRON_RUN_AS_NODE=1\r\n"${exe}" "${npm}" %*\r\n`);
-    if (npx) escribir('npx.cmd', `@echo off\r\nset ELECTRON_RUN_AS_NODE=1\r\n"${exe}" "${npx}" %*\r\n`);
+    escribir('node.cmd', `@echo off\r\nsetlocal\r\nset ELECTRON_RUN_AS_NODE=1\r\n"${exe}" %*\r\n`);
+    if (npm) escribir('npm.cmd', `@echo off\r\nsetlocal\r\nset ELECTRON_RUN_AS_NODE=1\r\n"${exe}" "${npm}" %*\r\n`);
+    if (npx) escribir('npx.cmd', `@echo off\r\nsetlocal\r\nset ELECTRON_RUN_AS_NODE=1\r\n"${exe}" "${npx}" %*\r\n`);
   } else {
     const q = (s) => `'${s.replaceAll("'", "'\\''")}'`;
     escribir('node', `#!/bin/sh\nELECTRON_RUN_AS_NODE=1 exec ${q(exe)} "$@"\n`);
@@ -172,8 +172,8 @@ export function preparar(aviso = () => {}) {
     const d = destino();
     mkdirSync(d, { recursive: true });
     aviso({ paso: 'copiando', detalle: `Fábrica ${v.version}` });
-    copiar(o, d);
     const m = leerJson(marca()) ?? {};
+    copiar(o, d, m.version !== v.version);
     if (m.dependencias !== v.dependencias || !existsSync(path.join(d, 'motor', 'node_modules'))) {
       const npm = npmCli('npm-cli.js');
       if (!npm) throw new Error('Esta versión de la app no trae npm para instalar el motor de edición.');

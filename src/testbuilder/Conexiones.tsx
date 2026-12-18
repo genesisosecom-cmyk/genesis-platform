@@ -218,7 +218,7 @@ export function ShopifyAuto({ onConectada }: { onConectada: () => Promise<void> 
   const [org, setOrg] = useState('');
   const [tiendas, setTiendas] = useState<Array<{ dominio: string; nombre: string }>>([]);
   const [tienda, setTienda] = useState('');
-  const [app, setApp] = useState<{ clientId: string; secret: string; tienda: string; instalar: string } | null>(null);
+  const [app, setApp] = useState<{ clientId: string; secret: string; tienda: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   useEffect(() => {
@@ -254,12 +254,12 @@ export function ShopifyAuto({ onConectada }: { onConectada: () => Promise<void> 
     run(async () => {
       setPaso('creando');
       const r = await sh.crearApp(org, tienda);
-      if (r.cancelado || !r.clientId || !r.secret || !r.instalar) {
+      if (r.cancelado || !r.clientId || !r.secret) {
         setPaso('elegir');
         return;
       }
-      setApp({ clientId: r.clientId, secret: r.secret, tienda: r.tienda ?? tienda, instalar: r.instalar });
-      await sh.abrirInstalar(r.instalar);
+      setApp({ clientId: r.clientId, secret: r.secret, tienda: r.tienda ?? tienda });
+      await sh.abrirInstalar();
       setPaso('instalar');
     });
   const conectar = () =>
@@ -306,7 +306,7 @@ export function ShopifyAuto({ onConectada }: { onConectada: () => Promise<void> 
           <TeToca>En la página de Shopify que se abrió, revisá los permisos y tocá Instalar. Después volvé y tocá "Ya la instalé".</TeToca>
           <div className="tbt__actions">
             <button type="button" className="btn btn--primary btn--sm" onClick={() => void conectar()} disabled={busy}>{busy ? 'Conectando…' : 'Ya la instalé'}</button>
-            {app && <button type="button" className="btn btn--ghost btn--sm" onClick={() => void sh.abrirInstalar(app.instalar)}>Abrir de nuevo</button>}
+            {app && <button type="button" className="btn btn--ghost btn--sm" onClick={() => void sh.abrirInstalar()}>Abrir de nuevo</button>}
           </div>
         </>
       )}

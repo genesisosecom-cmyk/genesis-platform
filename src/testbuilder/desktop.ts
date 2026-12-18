@@ -92,8 +92,9 @@ export type DesktopShopify = {
   organizaciones(): Promise<Array<{ id: string; nombre: string }>>;
   tiendas(org: string): Promise<Array<{ dominio: string; nombre: string }>>;
   /** Crea la app Genesis Campus con los permisos del campus (el alumno confirma en la app). */
-  crearApp(org: string, tienda: string): Promise<{ ok: boolean; cancelado?: boolean; clientId?: string; secret?: string; tienda?: string; instalar?: string }>;
-  abrirInstalar(url: string): Promise<{ ok: boolean }>;
+  crearApp(org: string, tienda: string): Promise<{ ok: boolean; cancelado?: boolean; clientId?: string; secret?: string; tienda?: string }>;
+  /** Abre la instalación de la app recién creada en la tienda (el link lo arma la app, no la web). */
+  abrirInstalar(): Promise<{ ok: boolean }>;
 };
 
 export type FabricaStatus = {

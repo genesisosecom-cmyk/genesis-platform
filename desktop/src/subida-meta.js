@@ -95,7 +95,7 @@ const REGLAS = [
 ].join('\n');
 
 /** Corre a Claude con un conjunto cerrado de herramientas y manda los eventos con `send`. */
-async function correr({ id, env, workspace, prompt, system, metaTools, extra, send }) {
+async function correr({ id, env, workspace, prompt, system, metaTools, extra, send, maxTurns = 60 }) {
   const claude = resolveClaude();
   if (!claude) throw new Error('No encontré Claude Code en esta compu.');
   const meta = await conectores.detectarMeta({ env, workspace });
@@ -131,7 +131,7 @@ async function correr({ id, env, workspace, prompt, system, metaTools, extra, se
         strictMcpConfig: true,
         permissionMode: 'dontAsk',
         mcpServers: { [conectores.SERVIDOR]: meta.servidor, subida: extra.server },
-        maxTurns: 120,
+        maxTurns,
         abortController: abort,
       },
     });
@@ -153,6 +153,9 @@ async function correr({ id, env, workspace, prompt, system, metaTools, extra, se
     const e = new Error('Lo frenaste.');
     e.code = 'frenado';
     throw e;
+  }
+  if (!resultado || resultado.subtype !== 'success') {
+    throw new Error(resultado?.subtype === 'error_max_turns' ? 'Claude se quedó sin pasos antes de terminar. Tocá de nuevo: sigue desde donde quedó.' : 'Claude no pudo terminar.');
   }
   return resultado;
 }
@@ -215,9 +218,21 @@ export async function revisar({ marca, cuenta, env, workspace, send }) {
 }
 
 // ---------- subir en pausa ----------
+/** El plan que se sube es el mismo que vio el alumno (mismos anuncios, nombres, cuenta y presupuesto). */
+export function mismoPlan(a, b) {
+  const firma = (p) =>
+    JSON.stringify({
+      cuenta: p.cuenta,
+      campaña: p.campaña,
+      conjunto: p.conjuntoAnuncios?.id ?? { ...p.conjuntoAnuncios?.crear, start_time: undefined },
+      anuncios: p.anuncios.map((x) => [x.codigo, x.nombre, x.archivo]),
+    });
+  return firma(a) === firma(b);
+}
+
 /** Lo que la app muestra en su ventana antes de subir (sale de la Fábrica, no de la web). */
-export async function plan(conjunto, parcial) {
-  const p = await fabrica.conector('plan', { conjunto, parcial: parcial === true });
+export async function plan(conjunto, parcial, vista = false) {
+  const p = await fabrica.conector('plan', { conjunto, parcial: parcial === true, vista: vista === true });
   if (!p || typeof p !== 'object') throw new Error('La Fábrica no pudo armar la subida.');
   if (p.error) throw new Error(`No se puede subir todavía: ${p.error}`);
   if (!p.anuncios?.length) throw new Error(p.nota || 'No hay anuncios listos para subir.');
@@ -234,6 +249,7 @@ export function resumen(p) {
     conj ? `Conjunto nuevo: ${conj.nombre}, ${conj.montoDia || `${conj.presupuestoDia} ${p.moneda}`} por día cuando lo prendas` : `Conjunto: el que ya está (${p.conjuntoAnuncios?.id})`,
     `Anuncios: ${p.anuncios.length} (${p.anuncios.map((a) => a.codigo).join(', ')})`,
     'Todo queda en pausa (o en borrador). No gasta nada hasta que lo prendas vos en el administrador de anuncios.',
+    'Si Meta lo deja en borrador, publicarlo lo prende y empieza a gastar: publicalo solo cuando quieras lanzar.',
     ...(p.aMano?.length ? [`Después, a mano en Meta: ${p.aMano.join('; ')}.`] : []),
   ].join('\n');
 }
@@ -328,6 +344,8 @@ export async function subir({ p, ia, env, workspace, send }) {
   send({ id, tipo: 'inicio', que: 'subir', total: p.anuncios.length });
   try {
     await correr({
+      // Unos 8 pasos por anuncio (más la espera de los videos) y los de la campaña y el conjunto.
+      maxTurns: 30 + p.anuncios.length * 30,
       id,
       env,
       workspace,
@@ -362,5 +380,8 @@ export async function subir({ p, ia, env, workspace, send }) {
     fin = { ok: false, error: e.message };
   }
   send({ id, tipo: 'fin', que: 'subir', hechos: subidos.size, total: p.anuncios.length, fin });
-  return { hechos: subidos.size, total: p.anuncios.length, fin };
+  if (subidos.size < p.anuncios.length) {
+    throw new Error(`Quedaron ${subidos.size} de ${p.anuncios.length} anuncios en Meta${fin?.error ? ` (${fin.error})` : ''}. Tocá de nuevo para subir lo que falta.`);
+  }
+  return { ok: true, hechos: subidos.size, total: p.anuncios.length, fin };
 }

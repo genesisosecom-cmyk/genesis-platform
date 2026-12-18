@@ -105,7 +105,7 @@ export default function FabricaView({ modo }: { modo: 'creativos' | 'lanzador' }
         await metaApp!.revisar!(marca);
         return metaApp!.subir!(conjunto, parcial);
       }
-    }, 'Listo: quedó en Meta en pausa. Revisalo en el administrador de anuncios y prendelo vos cuando quieras.');
+    }, 'Listo: quedó en Meta en pausa (o en borrador). Revisalo en el administrador de anuncios: prenderlo o publicarlo lo hacés vos cuando quieras lanzar, y ahí empieza a gastar.');
   const revisarMeta = () => hacer('revisar-meta', () => metaApp!.revisar!(marca), 'Listo: la Fábrica ya tiene tu cuenta, tus páginas y tu píxel de Meta.');
 
   return (

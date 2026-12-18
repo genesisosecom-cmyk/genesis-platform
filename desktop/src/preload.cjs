@@ -87,7 +87,7 @@ const shopify = {
   organizaciones: () => ipcRenderer.invoke('genesis:shopify:organizaciones'),
   tiendas: (org) => ipcRenderer.invoke('genesis:shopify:tiendas', org),
   crearApp: (org, tienda) => ipcRenderer.invoke('genesis:shopify:crear-app', org, tienda),
-  abrirInstalar: (url) => ipcRenderer.invoke('genesis:shopify:abrir-instalar', url),
+  abrirInstalar: () => ipcRenderer.invoke('genesis:shopify:abrir-instalar'),
 };
 
 const settings = {

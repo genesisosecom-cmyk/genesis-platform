@@ -76,8 +76,11 @@ let cache = null; // { at, value }
  */
 let enCurso = null;
 
+/** La revisión vale para una forma de entrar a Claude (cuenta o API key). */
+const claveDe = (env) => (env?.ANTHROPIC_API_KEY ? 'key' : 'cuenta');
+
 export function detectarMeta(opciones = {}) {
-  if (!opciones.forzar && cache && Date.now() - cache.at < CACHE_MS) return Promise.resolve(cache.value);
+  if (!opciones.forzar && cache && cache.clave === claveDe(opciones.env) && Date.now() - cache.at < CACHE_MS) return Promise.resolve(cache.value);
   // Varias pantallas preguntan a la vez: una sola revisión por vez.
   if (!enCurso) enCurso = revisarConectores(opciones).finally(() => (enCurso = null));
   return enCurso;
@@ -111,6 +114,16 @@ async function revisarConectores({ env, workspace } = {}) {
       abortController: abort,
     },
   });
+  // El iterador no se usa, pero se lee para que el corte del final no quede como error suelto.
+  (async () => {
+    try {
+      for await (const _ of q) {
+        /* nada */
+      }
+    } catch {
+      /* cortado */
+    }
+  })();
   const corte = setTimeout(() => abort.abort(), 45_000);
   try {
     // Los conectores tardan unos segundos en conectar: se pregunta varias veces.
@@ -132,7 +145,7 @@ async function revisarConectores({ env, workspace } = {}) {
     soltar();
     abort.abort();
   }
-  if (value.estado !== 'error') cache = { at: Date.now(), value };
+  if (value.estado !== 'error') cache = { at: Date.now(), clave: claveDe(env), value };
   return value;
 }
 
