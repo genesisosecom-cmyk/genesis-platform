@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { animate, fitCanvas, proj, reducedMotion, rot, seeded, type V3 } from '../brand/canvas';
+import { animate, fitCanvas, reducedMotion, seeded, type V3 } from '../brand/canvas';
 import { AGENT, PATH, type AgentId } from './agents';
 import type { StepStatus } from './api';
 
@@ -99,9 +99,13 @@ export default function AgentGalaxy({
       const base = Math.min(w * 0.42, h * 0.62);
       scaleRef.current = base * zoom;
       const cx = w / 2, cy = h / 2;
+      // Vista inclinada (sin perspectiva), como en el diseño.
+      const cyw = Math.cos(YAW), syw = Math.sin(YAW), cp = Math.cos(PITCH), sp = Math.sin(PITCH);
       const P = (p: V3) => {
-        const r = rot({ x: (p.x - lx) * zoom, y: p.y * zoom, z: (p.z - lz) * zoom }, YAW, PITCH);
-        return r.z < -3 ? null : proj(r, cx, cy, base, 4.5);
+        const x = (p.x - lx) * zoom, y = p.y * zoom, z = (p.z - lz) * zoom;
+        const x1 = x * cyw + z * syw, z1 = -x * syw + z * cyw;
+        const y2 = y * cp - z1 * sp;
+        return { x: cx + x1 * base, y: cy - y2 * base * 1.05, s: 1 };
       };
       const glow = (x: number, y: number, R: number, a: number, col: string[]) => {
         const g = ctx.createRadialGradient(x, y, 0, x, y, R);
@@ -235,15 +239,15 @@ export default function AgentGalaxy({
       return { x: e.clientX - b.left, y: e.clientY - b.top };
     };
     const pan = (dx: number, dy: number) => {
-      // Pantalla → plano de la galaxia: se deshace la inclinación y el giro de la cámara,
-      // así lo que está bajo el dedo sigue al dedo.
+      // Pantalla → plano de la galaxia: se deshace la inclinación y el giro, así lo que está bajo el
+      // dedo sigue al dedo.
       const S = scaleRef.current || 1;
-      const xr = dx / S, z1 = -dy / (S * Math.sin(PITCH));
+      const x1 = dx / S, z1 = dy / (S * 1.05 * Math.sin(PITCH));
       const c = Math.cos(YAW), sn = Math.sin(YAW);
-      const wx = xr * c - z1 * sn, wz = xr * sn + z1 * c;
+      const wx = x1 * c - z1 * sn, wz = x1 * sn + z1 * c;
       const to = cam.current.to;
-      to.lx = clamp(to.lx - wx, -2.6, 2.6);
-      to.lz = clamp(to.lz - wz, -2.6, 2.6);
+      to.lx = clamp(to.lx - wx, -1.6, 1.6);
+      to.lz = clamp(to.lz - wz, -1.6, 1.6);
       cam.current.cur.lx = to.lx;
       cam.current.cur.lz = to.lz;
     };

@@ -230,10 +230,10 @@
 .tbg__legend i.is-on { background: #ff6a1a; }
 .tbg__cfg { position: absolute; left: calc(3vw + 8px); top: 8px; display: flex; flex-direction: column; align-items: center; gap: 10px; background: none; border: 0; padding: 0; color: var(--text); font: inherit; cursor: pointer; z-index: 1; }
 .tbg__cfgstar { width: 22px; height: 22px; border-radius: 50%; margin-top: 12px; background: radial-gradient(circle, #e6ebff 0, rgba(170, 180, 255, 0.75) 35%, rgba(120, 130, 255, 0.18) 70%, transparent 72%); box-shadow: 0 0 24px 6px rgba(150, 160, 255, 0.35), 0 0 0 12px rgba(0, 0, 0, 0), 0 0 0 13px rgba(200, 205, 255, 0.0); outline: 1px dashed rgba(200, 205, 255, 0.6); outline-offset: 12px; }
-.tbg__cfgcard { display: flex; flex-direction: column; gap: 4px; padding: 10px 14px 12px; border-radius: 12px; background: rgba(14, 10, 8, 0.8); border: 1px solid rgba(200, 205, 255, 0.35); text-align: left; font-size: 12px; min-width: 220px; transition: border-color 0.2s; }
+.tbg__cfgcard { display: flex; flex-direction: column; gap: 3px; padding: 9px 13px 11px; border-radius: 12px; background: rgba(14, 10, 8, 0.8); border: 1px solid rgba(200, 205, 255, 0.35); text-align: left; font-size: 12px; min-width: 220px; transition: border-color 0.2s; }
 .tbg__cfg:hover .tbg__cfgcard, .tbg__cfg.is-sel .tbg__cfgcard { border-color: rgba(200, 205, 255, 0.75); }
 .tbg__cfgtitle { font-size: 12.5px; font-weight: 500; color: #e6e8ff; text-align: center; margin-bottom: 2px; }
-.tbg__cfgrow { color: rgba(243, 236, 230, 0.8); display: flex; gap: 8px; }
+.tbg__cfgrow { color: rgba(243, 236, 230, 0.8); display: flex; gap: 8px; font-size: 11.5px; }
 .tbg__cfgrow i { font-style: normal; color: #ffb27a; width: 10px; }
 .tbg__cfgrow.is-ok i { color: #7fdcaa; }
 
@@ -258,7 +258,7 @@
 .tbp__tabs { padding: 0 14px; }
 .tbp__body { padding: 14px 20px 0; }
 .tbp__body > .tbp__info, .tbp__body > .tbp__doc, .tbp__body > p { padding-bottom: 16px; }
-.tbp__actions { display: flex; flex-direction: column; gap: 10px; margin-bottom: 10px; }
+.tbp__actions { display: flex; flex-direction: column; gap: 10px; }
 .tbp__card { padding: 12px 14px; border-radius: 14px; border: 1px solid rgba(255, 255, 255, 0.09); background: rgba(0, 0, 0, 0.25); font-size: 12.5px; }
 .tbp__card b { font-weight: 500; }
 .tbp__card p { margin: 4px 0 0; color: var(--muted); }

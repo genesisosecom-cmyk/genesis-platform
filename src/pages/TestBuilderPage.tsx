@@ -214,7 +214,8 @@ export default function TestBuilderPage({ demo = false }: { demo?: boolean }) {
                 const step = AGENT[id].order > 0;
                 return (
                   <div key={`${id}:${step ? test?.id ?? 'sin-test' : 'general'}`} className="tbp__chatwrap" hidden={!(id === lastSel && tab === 'chat')}>
-                    <AgentChat agent={id} test={step ? test : null} onStepSaved={loadSteps} active={id === lastSel && tab === 'chat' && Boolean(sel)} />
+                    <AgentChat agent={id} test={step ? test : null} onStepSaved={loadSteps} active={id === lastSel && tab === 'chat' && Boolean(sel)}
+                      footer={step && test ? <StepActions agent={id} step={stepOf(id)} onGo={select} onShow={setTab} /> : null} />
                   </div>
                 );
               })}
@@ -252,8 +253,24 @@ export default function TestBuilderPage({ demo = false }: { demo?: boolean }) {
   );
 }
 
+/** Debajo del chat: lo último que hizo el agente y los botones para seguir (como en el diseño). */
+function StepActions({ agent, step, onGo, onShow }: { agent: AgentId; step?: TbStep; onGo: (id: AgentId) => void; onShow: (t: Tab) => void }) {
+  const after = PATH[PATH.findIndex((p) => p.id === agent) + 1];
+  const st = step?.status ?? 'sin_empezar';
+  const entrega = typeof step?.output?.entrega === 'string' && step.output.entrega;
+  return (
+    <div className="tbp__actions">
+      {step?.summary && <div className="tbp__card"><b>Lo último</b><p>{step.summary}</p></div>}
+      <div className="tbp__btns">
+        {after && <button type="button" className={st === 'listo' || st === 'trabajando' ? 'is-p' : ''} onClick={() => onGo(after.id)}>Pasar {toAgent(after.id)}</button>}
+        <button type="button" onClick={() => onShow(entrega ? 'entrega' : 'paso')}>{entrega ? 'Ver la entrega' : 'Ver el paso'}</button>
+      </div>
+    </div>
+  );
+}
+
 function AgentPanel({
-  agent, test, step, conns, tab, setTab, onClose, onConnChange, onGo, chats,
+  agent, test, step, conns, tab, setTab, onClose, onConnChange, chats,
 }: {
   agent: AgentId; test: TbTest | null; step?: TbStep; conns: TbConnection[]; tab: Tab; setTab: (t: Tab) => void;
   onClose: () => void; onStepSaved: () => void; onConnChange: () => void; onGo: (id: AgentId) => void; chats: React.ReactNode;
@@ -272,7 +289,6 @@ function AgentPanel({
       ? [{ id: 'chat', label: 'Chat' }, { id: 'entrega', label: 'Entrega' }, { id: 'paso', label: 'El paso' }]
       : [{ id: 'chat', label: 'Chat' }];
   const conn = (c: ConnectionId) => conns.find((x) => x.provider === c)?.status;
-  const after = isStep ? PATH[PATH.findIndex((p) => p.id === agent) + 1] : undefined;
   const label = isStep ? `Agente ${pad(a.order)} · ${a.name}` : a.name;
 
   return (
@@ -304,15 +320,6 @@ function AgentPanel({
         </div>
       )}
       <div className="tbp__body">
-        {tab === 'chat' && isStep && (step?.summary || after) && (
-          <div className="tbp__actions">
-            {step?.summary && <div className="tbp__card"><b>Lo último</b><p>{step.summary}</p></div>}
-            <div className="tbp__btns">
-              {after && <button type="button" className={st === 'listo' ? 'is-p' : ''} onClick={() => onGo(after.id)}>Pasar {toAgent(after.id)}</button>}
-              <button type="button" onClick={() => setTab(entrega ? 'entrega' : 'paso')}>{entrega ? 'Ver la entrega' : 'Ver el paso'}</button>
-            </div>
-          </div>
-        )}
         {chats}
         {tab === 'tutoriales' && <ConfigTutorials connections={conns} onChange={onConnChange} />}
         {tab === 'fabrica' && (agent === 'creativos' || agent === 'lanzador') && <FabricaView modo={agent} />}

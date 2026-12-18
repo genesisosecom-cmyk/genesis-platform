@@ -13,7 +13,7 @@ const DEMO_LINES = [
 ];
 
 /** El chat con un agente del Test Builder, dentro del panel de su estrella. */
-export default function AgentChat({ agent, test, onStepSaved, active = true }: { agent: AgentId; test: TbTest | null; onStepSaved?: () => void; active?: boolean }) {
+export default function AgentChat({ agent, test, onStepSaved, active = true, footer }: { agent: AgentId; test: TbTest | null; onStepSaved?: () => void; active?: boolean; footer?: React.ReactNode }) {
   const { profile } = useAuth();
   const chat = useAgentChat(agent, test, { onStepSaved, context: { nombre: profile?.full_name || undefined } });
   const [q, setQ] = useState('');
@@ -63,6 +63,7 @@ export default function AgentChat({ agent, test, onStepSaved, active = true }: {
       {!demo && !chat.available && !chat.error && (
         <p className="ia__notice">Los agentes trabajan con tu Claude desde la app de escritorio de Genesis. Abrí el campus desde la app para hablarles.</p>
       )}
+      {footer}
       <form className="ia__input" onSubmit={(e) => { e.preventDefault(); ask(q); }}>
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Escribile ${toAgent(agent)}`} aria-label={`Mensaje para ${def.name}`} maxLength={8000} disabled={chat.busy} />
         {chat.busy ? (
