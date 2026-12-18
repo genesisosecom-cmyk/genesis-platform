@@ -340,9 +340,10 @@ export default function AgentGalaxy({
         <span className="tbg__cfgstar" aria-hidden="true" />
         <span className="tbg__cfgcard">
           <span className="tbg__cfgtitle">⚙ Configuración · tutoriales</span>
-          {config.map((c) => (
+          {[...config.filter((c) => !c.done), ...config.filter((c) => c.done)].slice(0, 4).map((c) => (
             <span key={c.label} className={`tbg__cfgrow${c.done ? ' is-ok' : ''}`}><i>{c.done ? '✓' : '○'}</i>{c.label}</span>
           ))}
+          {config.length > 4 && <span className="tbg__cfgmore">{config.filter((c) => c.done).length} de {config.length} listos · ver todo</span>}
         </span>
       </button>
       {hover && hoverAgent && hover.id !== 'genesis' && (

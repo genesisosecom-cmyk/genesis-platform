@@ -236,6 +236,7 @@
 .tbg__cfgrow { color: rgba(243, 236, 230, 0.8); display: flex; gap: 8px; font-size: 11.5px; }
 .tbg__cfgrow i { font-style: normal; color: #ffb27a; width: 10px; }
 .tbg__cfgrow.is-ok i { color: #7fdcaa; }
+.tbg__cfgmore { font-size: 11px; color: rgba(200, 205, 255, 0.7); margin-top: 2px; }
 
 .tb2__panel { padding: 0; border-radius: 24px; border: 1px solid rgba(255, 255, 255, 0.09); background: rgba(14, 10, 8, 0.72); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); max-height: 680px; min-height: 560px; }
 .tbp { gap: 0; }
