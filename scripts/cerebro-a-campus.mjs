@@ -6,13 +6,17 @@
 //   node scripts/cerebro-a-campus.mjs <ruta-al-cerebro> --dry            → cuenta lo que subiría
 //   node scripts/cerebro-a-campus.mjs <ruta-al-cerebro> --json out.json  → lo deja en un archivo
 //   SUPABASE_URL=… SUPABASE_SERVICE_ROLE_KEY=… node scripts/cerebro-a-campus.mjs <ruta> --push
+//   node scripts/cerebro-a-campus.mjs <ruta-al-cerebro> --carpeta <ruta>/cerebro-campus
+//        → arma o actualiza la carpeta cerebro-campus del repo (una ficha por archivo). Solo toca
+//          los archivos que generó este script (los que tienen "origen:"); los que se escribieron a
+//          mano en esa carpeta no se tocan.
 //
 // Qué lleva: las reglas de Manu, propio/conocimiento, el programa (sin la planificación interna),
 // las clases y recursos en texto, la Fábrica de creativos, los principios, las skills activas
 // (SKILL.md y references) y las fichas. No lleva fuentes crudas, reuniones, lo confidencial ni
 // donde-quedamos. De las fichas saca las fuentes (no se nombran cursos ni creadores).
 // Cada documento lleva los agentes que lo usan como base; vacío = todos.
-import { readFileSync, readdirSync, statSync, writeFileSync, existsSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync, writeFileSync, existsSync, mkdirSync, unlinkSync } from 'node:fs';
 import path from 'node:path';
 
 const [root, mode = '--dry', out] = process.argv.slice(2);
@@ -251,7 +255,48 @@ const byKind = docs.reduce((a, d) => ((a[d.kind] = (a[d.kind] ?? 0) + 1), a), {}
 const chars = docs.reduce((a, d) => a + d.body.length, 0);
 console.log(`${docs.length} documentos (${Math.round(chars / 1000)} mil caracteres):`, byKind);
 
-if (mode === '--json') {
+if (mode === '--carpeta') {
+  // Una ficha por archivo, con su encabezado. Las partes de un documento largo vuelven a juntarse.
+  const dir = out || path.join(root, 'cerebro-campus');
+  const bySource = new Map();
+  for (const d of docs) {
+    if (!bySource.has(d.source)) bySource.set(d.source, []);
+    bySource.get(d.source).push(d);
+  }
+  const written = new Set();
+  let changed = 0;
+  for (const [source, parts] of bySource) {
+    const first = parts[0];
+    const title = first.title.replace(/ \(parte 1 de \d+\)$/, '');
+    const body = parts.map((p) => p.body).join('\n');
+    const rel = source.replace(/^propio\//, '').replace(/\.(md|txt|html)$/, '') + '.md';
+    const file = path.join(dir, rel);
+    const text = [
+      '---',
+      `tipo: ${first.kind}`,
+      `agentes: [${first.agents.join(', ')}]`,
+      `titulo: ${JSON.stringify(title)}`,
+      `origen: ${source}`,
+      '---',
+      '',
+      body.trim(),
+      '',
+    ].join('\n');
+    written.add(path.resolve(file));
+    if (existsSync(file) && readFileSync(file, 'utf8') === text) continue;
+    mkdirSync(path.dirname(file), { recursive: true });
+    writeFileSync(file, text);
+    changed += 1;
+  }
+  // Se borran solo las fichas generadas cuyo origen ya no existe.
+  let removed = 0;
+  const walk = (d) => (existsSync(d) ? readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)])) : []);
+  for (const f of walk(dir)) {
+    if (!f.endsWith('.md') || written.has(path.resolve(f))) continue;
+    if (/^origen:/m.test(readFileSync(f, 'utf8').split('\n---')[0])) { unlinkSync(f); removed += 1; }
+  }
+  console.log(`Carpeta ${dir}: ${bySource.size} fichas, ${changed} nuevas o cambiadas, ${removed} borradas.`);
+} else if (mode === '--json') {
   writeFileSync(out || 'kb-docs.json', JSON.stringify(docs));
   console.log(`Guardado en ${out || 'kb-docs.json'}`);
 } else if (mode === '--push') {
