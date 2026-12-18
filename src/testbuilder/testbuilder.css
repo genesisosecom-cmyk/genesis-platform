@@ -280,3 +280,57 @@
   .tbg__controls, .tbg__cfg { left: 8px; }
   .tbg__hint { left: 60px; }
 }
+
+/* ===== Pasada de UI (18/12): más aire, chat flotante encima de la galaxia, sin scroll doble ===== */
+.page:has(.tb2) { max-width: 1560px; }
+.tb2 { max-width: none; gap: 28px; padding-bottom: 40px; }
+.tb2__head { gap: 32px; margin-bottom: 0; }
+.tb2__lead { margin-top: 12px; font-size: 15.5px; line-height: 1.55; }
+.tb2__side { gap: 14px; }
+.tb2__picker { display: flex; gap: 10px; align-items: center; }
+.tb2__picker select { min-width: 240px; }
+
+/* La galaxia ocupa todo el ancho y no se mueve de lugar: el chat flota arriba de ella. */
+.tb2__stage, .tb2__stage.has-panel { display: block; position: relative; }
+.tbg { height: clamp(560px, calc(100vh - 290px), 860px); margin-left: 0; }
+.tbg__controls { left: 0; bottom: 8px; }
+.tbg__hint { left: 52px; bottom: 8px; }
+.tbg__legend { bottom: 18px; right: 8px; transition: right 0.35s ease; }
+.tb2__stage.has-panel .tbg__legend { right: calc(440px + 32px); }
+.tbg__cfg { left: 8px; top: 4px; }
+.tbg__cfgcard { gap: 5px; padding: 12px 16px 14px; }
+.tbg__cfgrow { font-size: 12px; }
+
+.tb2__panel {
+  position: absolute; z-index: 4; top: 0; right: 0; bottom: 0; width: 440px;
+  max-height: none; min-height: 0;
+  background: rgba(16, 11, 8, 0.82);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.04);
+  animation: tbp-in 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes tbp-in { from { opacity: 0; transform: translateX(16px) scale(0.985); } }
+.tbp__head { padding: 22px 24px 18px; gap: 14px; }
+.tbp__title { font-size: 19px; line-height: 1.25; }
+.tbp__chips { padding: 12px 24px; gap: 8px; }
+.tbp__tabs { padding: 0 18px; }
+.tbp__body { padding: 18px 24px 0; }
+/* En el chat solo se desplaza la conversación: nada de dos barras de scroll una adentro de otra. */
+.tbp__body:has(> .tbp__chatwrap:not([hidden])) { overflow: hidden; }
+.tbc { gap: 14px; }
+.tbc__log { gap: 12px; padding-right: 6px; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.14) transparent; }
+.tbc__log::-webkit-scrollbar { width: 6px; }
+.tbc__log::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.14); border-radius: 6px; }
+.tbp__chatwrap .tbc { padding-bottom: 20px; }
+.tbp__btns button { padding: 9px 14px; }
+
+/* La lista de pasos ya no se ve abajo: queda para teclado y lectores de pantalla. */
+.tb2__path--a11y { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.tb2__path--a11y:focus-within { position: static; width: auto; height: auto; overflow: visible; clip: auto; white-space: normal; }
+
+@media (max-width: 999px) {
+  .tbg { height: 560px; }
+  .tb2__stage.has-panel .tbg__legend { right: 8px; }
+  /* En pantalla angosta el chat sube como una hoja desde abajo. */
+  .tb2__panel { position: fixed; inset: auto 0 0 0; width: auto; height: min(86vh, 760px); border-radius: 24px 24px 0 0; animation-name: tbp-up; }
+  @keyframes tbp-up { from { opacity: 0; transform: translateY(24px); } }
+}

@@ -48,11 +48,14 @@ export default function AgentGalaxy({
   selected,
   onSelect,
   config,
+  inset = 0,
 }: {
   states: Partial<Record<AgentId, StarState>>;
   selected: AgentId | null;
   onSelect: (id: AgentId) => void;
   config: ConfigItem[];
+  /** Píxeles de la derecha que tapa el chat flotante: la galaxia se acomoda de a poco en lo que queda. */
+  inset?: number;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const pos = useMemo(layout, []);
@@ -67,6 +70,9 @@ export default function AgentGalaxy({
   const cam = useRef<{ cur: Cam; to: Cam }>(null as never);
   if (!cam.current) cam.current = { cur: home(), to: home() };
   const scaleRef = useRef(1);
+  const insetRef = useRef(inset);
+  insetRef.current = inset;
+  const insCur = useRef(inset);
   // Con movimiento reducido el lienzo no se anima: se vuelve a dibujar a mano después de cada cambio.
   const paintRef = useRef<((t: number) => void) | null>(null);
   const kick = () => { if (reducedMotion() && paintRef.current) requestAnimationFrame((t) => paintRef.current?.(t)); };
@@ -96,9 +102,12 @@ export default function AgentGalaxy({
       const { ctx, w, h } = fitCanvas(cv);
       if (!w || !h) return;
       ctx.clearRect(0, 0, w, h);
-      const base = Math.min(w * 0.42, h * 0.62);
+      insCur.current += (insetRef.current - insCur.current) * k;
+      if (Math.abs(insetRef.current - insCur.current) < 0.5) insCur.current = insetRef.current;
+      const free = Math.max(w * 0.4, w - insCur.current);
+      const base = Math.min(w * 0.42, h * 0.62, free * 0.4);
       scaleRef.current = base * zoom;
-      const cx = w / 2, cy = h / 2;
+      const cx = free / 2, cy = h / 2;
       // Vista inclinada (sin perspectiva), como en el diseño.
       const cyw = Math.cos(YAW), syw = Math.sin(YAW), cp = Math.cos(PITCH), sp = Math.sin(PITCH);
       const P = (p: V3) => {
@@ -219,7 +228,7 @@ export default function AgentGalaxy({
   }, [pos, stars]);
 
   // Cambió el estado de las estrellas o la selección: con movimiento reducido, se redibuja.
-  useEffect(() => { kick(); }, [states, selected, hover]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { kick(); }, [states, selected, hover, inset]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Interacción: arrastrar, rueda, pellizco y toque
   useEffect(() => {

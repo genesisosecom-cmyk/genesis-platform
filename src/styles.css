@@ -243,6 +243,21 @@ a.glass:hover {
 .topbar__link:hover { color: var(--text); }
 .topbar__link.active { color: var(--accent); background: var(--accent-soft); }
 .topbar__short { display: none; }
+.topbar__sep { width: 1px; align-self: stretch; margin: 6px 8px; background: var(--line); }
+.topbar__link--ai { display: inline-flex; align-items: center; gap: 7px; }
+/* Miga de pan con "volver": en todas las páginas de primer nivel del campus. */
+.crumbs { display: flex; align-items: center; gap: 10px; margin: 0 0 clamp(20px, 3vw, 32px); font-size: 13px; color: var(--muted); }
+.crumbs__back { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.03); color: var(--text); cursor: pointer; transition: border-color 0.2s, background 0.2s; }
+.crumbs__back:hover { border-color: var(--accent-line, rgba(255, 106, 26, 0.5)); background: rgba(255, 106, 26, 0.08); }
+.crumbs__home { color: var(--muted); }
+.crumbs__home:hover { color: var(--text); }
+.crumbs__sep { opacity: 0.5; }
+.crumbs__here { color: var(--text); }
+@media (max-width: 1280px) {
+  .topbar__link { padding: 8px 11px; }
+  .topbar__long { display: none; }
+  .topbar__short { display: inline; }
+}
 .topbar__user { display: flex; align-items: center; gap: 10px; }
 .avatar {
   display: grid; place-items: center;

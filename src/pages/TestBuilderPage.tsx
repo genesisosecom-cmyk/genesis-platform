@@ -16,6 +16,19 @@ const TEST_KEY = 'genesis-tb-test';
 const STATUS: Record<StepStatus, string> = { sin_empezar: 'Sin empezar', trabajando: 'Trabajando', esperando: 'Te espera', listo: 'Listo' };
 const CONN: Record<ConnectionId, string> = { claude: 'Claude', meta: 'Meta', shopify: 'Shopify', fabrica: 'Fábrica', marca: 'Marca', fiscal: 'Fiscal' };
 const pad = (n: number) => String(n).padStart(2, '0');
+/** Ancho del chat flotante en pantalla ancha (en angosta se abre como hoja desde abajo). */
+const PANEL_W = 440;
+const WIDE = '(min-width: 1000px)';
+function useWide() {
+  const [wide, setWide] = useState(() => typeof window === 'undefined' || window.matchMedia(WIDE).matches);
+  useEffect(() => {
+    const mq = window.matchMedia(WIDE);
+    const on = () => setWide(mq.matches);
+    mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
+  }, []);
+  return wide;
+}
 
 type Tab = 'chat' | 'entrega' | 'paso' | 'tutoriales' | 'tracker' | 'fabrica';
 
@@ -67,6 +80,14 @@ export default function TestBuilderPage({ demo = false }: { demo?: boolean }) {
   const [steps, setSteps] = useState<TbStep[]>(demo ? DEMO_STEPS : []);
   const [conns, setConns] = useState<TbConnection[]>(demo ? DEMO_CONNS : []);
   const [sel, setSel] = useState<AgentId | null>(demo ? 'validador' : null);
+  const wide = useWide();
+  // Escape cierra el chat flotante.
+  useEffect(() => {
+    if (!sel) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !(e.target as HTMLElement)?.closest?.('input, textarea, select')) setSel(null); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [sel]);
   // Los chats abiertos quedan montados (ocultos) para que una respuesta en curso no se pierda al cambiar de estrella o de pestaña.
   const [visited, setVisited] = useState<AgentId[]>(demo ? ['validador'] : []);
   const [lastSel, setLastSel] = useState<AgentId | null>(demo ? 'validador' : null);
@@ -196,7 +217,7 @@ export default function TestBuilderPage({ demo = false }: { demo?: boolean }) {
       {newOpen && newForm}
 
       <div className={`tb2__stage${sel ? ' has-panel' : ''}`}>
-        <AgentGalaxy states={states} selected={sel} onSelect={select} config={config} />
+        <AgentGalaxy states={states} selected={sel} onSelect={select} config={config} inset={sel && wide ? PANEL_W + 24 : 0} />
         {lastSel && (
           <aside className="tb2__panel" aria-label={AGENT[lastSel].name} hidden={!sel}>
             <AgentPanel
@@ -224,7 +245,8 @@ export default function TestBuilderPage({ demo = false }: { demo?: boolean }) {
         )}
       </div>
 
-      <section className="tb2__path" aria-label="El camino">
+      {/* La lista de pasos queda para teclado y lectores de pantalla; se ve solo al llegar con Tab. */}
+      <section className="tb2__path tb2__path--a11y" aria-label="El camino">
         <h2 className="tb2__h2">El camino</h2>
         <ol>
           {PATH.map((a, i) => {

@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { ADMIN_URL } from '../config';
 import { Logout } from './Icons';
@@ -12,13 +12,34 @@ export const SECTIONS = [
   { to: '/tienda', label: 'Mi tienda', short: 'Tienda' },
 ];
 
+/** Las herramientas con IA: van en la barra, separadas del programa, para llegar desde cualquier página. */
+export const AI_SECTIONS = [
+  { to: '/ia', label: 'Genesis AI', short: 'Genesis AI' },
+  { to: '/test-builder', label: 'Test Builder', short: 'Test Builder' },
+  { to: '/anuncios', label: 'Anuncios', short: 'Anuncios' },
+];
+
+/** Nombre de cada página para la miga de pan de arriba. */
+const TITLES: Record<string, string> = Object.fromEntries(
+  [...SECTIONS, ...AI_SECTIONS, { to: '/onboarding', label: 'Onboarding' }].map((s) => [s.to.slice(1), s.label]),
+);
+
 /**
  * Barra del campus (alumnos). El admin y los paneles de SDR y closer viven en otra app
  * (ver `src/AdminApp.tsx`); acá solo queda un link afuera para los admins.
  */
-export default function AppLayout() {
+export default function AppLayout({ prefix = '' }: { prefix?: string }) {
   const { profile, isAdmin, logout } = useAuth();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  // La miga de pan va en las páginas de primer nivel (una clase ya trae su propio "volver").
+  const parts = pathname.slice(prefix.length).split('/').filter(Boolean);
+  const pageTitle = parts.length === 1 ? TITLES[parts[0]] : undefined;
+  const goBack = () => {
+    const idx = (window.history.state as { idx?: number } | null)?.idx ?? 0;
+    if (idx > 0) navigate(-1);
+    else navigate(prefix || '/');
+  };
 
   // Luz que sigue al mouse sobre las tarjetas con la clase "spot".
   useEffect(() => {
@@ -41,10 +62,18 @@ export default function AppLayout() {
   return (
     <div className="shell">
       <header className="topbar">
-        <Link to="/" className="brand"><GenesisOrb size={30} /> <span className="brand__word">Campus</span></Link>
+        <Link to={prefix || '/'} className="brand"><GenesisOrb size={30} /> <span className="brand__word">Campus</span></Link>
         <nav className="topbar__nav">
           {SECTIONS.map((s) => (
-            <NavLink key={s.to} to={s.to} className="topbar__link">
+            <NavLink key={s.to} to={prefix + s.to} className="topbar__link">
+              <span className="topbar__long">{s.label}</span>
+              <span className="topbar__short">{s.short}</span>
+            </NavLink>
+          ))}
+          <span className="topbar__sep" aria-hidden="true" />
+          {AI_SECTIONS.map((s) => (
+            <NavLink key={s.to} to={prefix + s.to} className="topbar__link topbar__link--ai">
+              {s.to === '/ia' && <GenesisOrb size={16} />}
               <span className="topbar__long">{s.label}</span>
               <span className="topbar__short">{s.short}</span>
             </NavLink>
@@ -65,6 +94,16 @@ export default function AppLayout() {
         </div>
       </header>
       <main className="page">
+        {pageTitle && (
+          <nav className="crumbs" aria-label="Dónde estás">
+            <button type="button" className="crumbs__back" onClick={goBack} aria-label="Volver">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6" /></svg>
+            </button>
+            <Link to={prefix || '/'} className="crumbs__home">Campus</Link>
+            <span className="crumbs__sep" aria-hidden="true">/</span>
+            <span className="crumbs__here" aria-current="page">{pageTitle}</span>
+          </nav>
+        )}
         <Outlet />
       </main>
     </div>

@@ -45,7 +45,10 @@ export default function App() {
         <Route path="/activar" element={<ActivatePage />} />
         <Route path="/f/:slug" element={<PublicFormPage />} />
         {/* Solo en la rama de prueba: el diseño del Test Builder con datos de ejemplo, sin iniciar sesión. */}
-        <Route path="/demo/test-builder" element={<main className="page"><TestBuilderPage demo /></main>} />
+        <Route path="/demo" element={<AppLayout prefix="/demo" />}>
+          <Route path="test-builder" element={<TestBuilderPage demo />} />
+          <Route path="ia" element={<IaPage />} />
+        </Route>
         <Route
           element={
             <RequireAuth area="campus">
