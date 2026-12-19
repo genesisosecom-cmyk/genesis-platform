@@ -353,3 +353,57 @@ export function Asistente({ onAbrir }: { onAbrir: (tutorial: string) => void }) 
     </section>
   );
 }
+
+// ---------- Configuración como resumen: qué está conectado y en qué paso se conecta lo que falta ----------
+export function ResumenConexiones({
+  filas,
+  onIr,
+}: {
+  filas: Array<{ id: string; titulo: string; ok: boolean; paso: string | null; irA: string | null }>;
+  onIr: (agente: string) => void;
+}) {
+  const listos = filas.filter((f) => f.ok).length;
+  return (
+    <div className="tbx-asis">
+      <p className="tbt__count">
+        <strong>{listos} de {filas.length}</strong> listos. Cada cosa se conecta en el paso que la usa: no hace falta hacerlo ahora.
+      </p>
+      <ul className="tbx-asis__list">
+        {filas.map((f) => (
+          <li key={f.id} className={`tbx-asis__item${f.ok ? ' is-done' : ''}`}>
+            <span className="tbt__mark" aria-hidden="true">{f.ok ? '✓' : ''}</span>
+            <span className="tbx-asis__txt">
+              <strong>{f.titulo}</strong>
+              <small>{f.ok ? 'Conectado' : f.paso ? `Se conecta en ${f.paso}` : 'Pendiente'}</small>
+            </span>
+            {!f.ok && f.irA && <button type="button" className="btn btn--ghost btn--sm" onClick={() => onIr(f.irA!)}>Ir al paso</button>}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** Al entrar al Test Builder: lo único que se pide de entrada es iniciar sesión con Claude. */
+export function LoginClaude() {
+  const [estado, setEstado] = useState<'cargando' | 'ok' | 'falta' | 'sin-app'>('cargando');
+  useEffect(() => {
+    const ia = (window as unknown as { genesisDesktop?: { ia?: { status(): Promise<{ connected: boolean }> } } }).genesisDesktop?.ia;
+    if (!ia) {
+      setEstado('sin-app');
+      return;
+    }
+    const revisar = () => ia.status().then((s) => setEstado(s.connected ? 'ok' : 'falta')).catch(() => setEstado('falta'));
+    void revisar();
+    window.addEventListener('focus', revisar);
+    return () => window.removeEventListener('focus', revisar);
+  }, []);
+  if (estado !== 'falta') return null;
+  const abrir = () => (window as unknown as { genesisDesktop?: { ia?: { openSettings(): Promise<void> } } }).genesisDesktop?.ia?.openSettings();
+  return (
+    <div className="ia__notice tbx-login">
+      <span><span className="tbx__badge">Te toca</span> Iniciá sesión con tu cuenta de Claude: todos los agentes trabajan con ella. Lo demás se conecta en el paso que lo usa.</span>
+      <button type="button" className="btn btn--primary btn--sm" onClick={() => void abrir()}>Iniciar sesión con Claude</button>
+    </div>
+  );
+}

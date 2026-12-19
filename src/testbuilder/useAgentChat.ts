@@ -56,7 +56,7 @@ async function currentUserId() {
   return (await supabase.auth.getSession()).data.session?.user.id ?? 'anon';
 }
 
-export function useAgentChat(agent: AgentId, test: TbTest | null, opts: { onStepSaved?: () => void; context?: Record<string, unknown>; chrome?: boolean } = {}) {
+export function useAgentChat(agent: AgentId, test: TbTest | null, opts: { onStepSaved?: () => void; context?: Record<string, unknown>; chrome?: boolean; pendientes?: string[] } = {}) {
   const [lines, setLines] = useState<ChatLine[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -168,7 +168,7 @@ export function useAgentChat(agent: AgentId, test: TbTest | null, opts: { onStep
         web: AGENT[agent].web,
         prompt,
         sessionId,
-        context: { alumno: optsRef.current.context ?? {}, test: test ? { nombre: test.name, producto: test.product, nicho: test.niche, paso_actual: test.current_step } : null, pantalla: `Test Builder · ${AGENT[agent].name}` },
+        context: { alumno: optsRef.current.context ?? {}, test: test ? { nombre: test.name, producto: test.product, nicho: test.niche, paso_actual: test.current_step } : null, pantalla: `Test Builder · ${AGENT[agent].name}`, ...(optsRef.current.pendientes?.length ? { conexiones_pendientes: optsRef.current.pendientes } : {}) },
         actions: actionsFor(agent).map((a) => ({ name: a.name, description: a.description })),
         ...(AGENT[agent].fabrica ? { fabrica: AGENT[agent].fabrica } : {}),
         // Meta por el conector oficial de la Claude del alumno, solo lectura (la app lo ignora si no está).

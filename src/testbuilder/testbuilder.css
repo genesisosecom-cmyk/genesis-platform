@@ -392,3 +392,5 @@
 .tbx-asis__txt small { color: var(--muted); font-size: 12px; }
 .tbc__chrome { display: flex; gap: 8px; align-items: flex-start; font-size: 12px; color: var(--muted); }
 .tbc__chrome input { margin-top: 2px; }
+.tbt--paso { padding: 10px 12px; margin-bottom: 8px; border: 1px solid rgba(255, 210, 122, 0.25); border-radius: 12px; background: rgba(255, 210, 122, 0.04); max-height: 55%; overflow-y: auto; flex: none; }
+.tbx-login { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
