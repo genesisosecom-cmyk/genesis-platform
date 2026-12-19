@@ -376,3 +376,19 @@
 .tbp__card--sum.is-open p { display: block; max-height: 30vh; overflow-y: auto; }
 .tbp__card--sum:hover { border-color: rgba(255, 255, 255, 0.18); }
 .tbp__actions { gap: 8px; }
+
+/* Galaxia: entrada de los controles y la tarjeta de Configuración, estrella azul que respira y
+   globo que aparece suave. El lienzo se anima en galaxyScene.ts. */
+@media (prefers-reduced-motion: no-preference) {
+  .tbg__cfg { animation: tbg-in 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) 0.9s both; }
+  .tbg__controls, .tbg__hint, .tbg__legend { animation: tbg-fade 0.7s ease 1.4s both; }
+  .tbg__cfgstar { animation: tbg-cfg 4s ease-in-out infinite; }
+  .tbg__tip { animation: tbg-tip 0.18s ease-out both; }
+}
+@keyframes tbg-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes tbg-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes tbg-cfg {
+  0%, 100% { box-shadow: 0 0 24px 6px rgba(150, 160, 255, 0.35); outline-offset: 12px; }
+  50% { box-shadow: 0 0 36px 11px rgba(150, 160, 255, 0.55); outline-offset: 15px; }
+}
+@keyframes tbg-tip { from { opacity: 0; transform: translate(-50%, calc(-100% - 14px)); } to { opacity: 1; } }
