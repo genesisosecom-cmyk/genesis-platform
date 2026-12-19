@@ -9,7 +9,7 @@ name: App de escritorio
 
 on:
   push:
-    branches: [main, claude/app-prueba, claude/app-actualizaciones]
+    branches: [main, claude/app-prueba]
     paths:
       - 'desktop/**'
       - '.github/workflows/app-escritorio.yml'
