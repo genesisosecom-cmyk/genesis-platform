@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import AgentChat from '../testbuilder/AgentChat';
 import { useAnyChatBusy } from '../testbuilder/useAgentChat';
+import { STEP_SAVED, patchRun, runKey, useWorking } from '../testbuilder/runs';
 import AgentGalaxy, { type ConfigItem, type StarState } from '../testbuilder/AgentGalaxy';
 import { AGENT, PATH, toAgent, type AgentId, type ConnectionId } from '../testbuilder/agents';
 import { createTest, listConnections, listSteps, listTests, type StepStatus, type TbConnection, type TbStep, type TbTest } from '../testbuilder/api';
@@ -83,12 +84,30 @@ export default function TestBuilderPage({ demo = false }: { demo?: boolean }) {
   const claudeOk = demo ? (q?.get('claude') === 'no' ? false : true) : claudeVivo;
   const [tests, setTests] = useState<TbTest[] | null>(demo ? (vacio ? [] : [DEMO_TEST]) : null);
   const [testId, setTestId] = useState<string | null>(() => (demo ? (vacio ? null : 'demo') : localStorage.getItem(TEST_KEY)));
-  const [steps, setSteps] = useState<TbStep[]>(demo && !vacio ? DEMO_STEPS : []);
+  const [steps, setSteps] = useState<TbStep[]>(demo && !vacio ? (q?.has('listo') ? DEMO_STEPS.map((x) => (x.step === 'validador' ? { ...x, status: 'listo' as const } : x)) : DEMO_STEPS) : []);
+  // Demo del trabajo en vivo (?trabajando=validador): un pedido de muestra que no llama a nadie.
+  useEffect(() => {
+    const id = q?.get('trabajando') as AgentId | null;
+    if (!demo || !id) return;
+    patchRun(runKey(id, 'demo'), { agent: id, testId: 'demo' }, {
+      busy: true, startedAt: Date.now() - 83_000, live: q?.has('escribiendo') ? 'Miré la Biblioteca de anuncios de Meta en Argentina: hay **4 marcas** vendiendo canela de Ceilán, la más grande con 38 anuncios activos desde agosto.' : '',
+      activity: q?.has('escribiendo') ? null : 'Buscando en la Biblioteca de anuncios de Meta',
+      steps: [
+        { label: 'Leyendo tu test', at: 0, done: true },
+        { label: 'Leyendo el método', at: 0, done: true },
+        { label: 'Buscando anuncios que ya escalan', at: 0, done: true },
+        { label: 'Buscando en la Biblioteca de anuncios de Meta', at: 0, done: false },
+      ],
+    });
+  }, [demo]); // eslint-disable-line react-hooks/exhaustive-deps
   const [conns, setConns] = useState<TbConnection[]>(demo ? DEMO_CONNS : []);
   const [sel, setSel] = useState<AgentId | null>(demo ? (vacio ? ((q?.get('chat') as AgentId) || null) : 'validador') : null);
   const vw = useViewport();
   const wide = vw >= WIDE;
-  const pw = panelWidth(vw), pr = panelRight(vw);
+  // El chat se puede agrandar casi a pantalla completa, encima de la galaxia.
+  const [grande, setGrande] = useState(false);
+  const pr = panelRight(vw);
+  const pw = grande && vw >= WIDE ? Math.max(panelWidth(vw), vw - 2 * pr) : panelWidth(vw);
   // Alto del encabezado (miga, título, avance): la galaxia se centra en lo que queda.
   const headRef = useRef<HTMLElement>(null);
   const [headBottom, setHeadBottom] = useState(0);
@@ -112,17 +131,20 @@ export default function TestBuilderPage({ demo = false }: { demo?: boolean }) {
   // Escape cierra el chat flotante.
   useEffect(() => {
     if (!sel) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !(e.target as HTMLElement)?.closest?.('input, textarea, select')) setSel(null); };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || (e.target as HTMLElement)?.closest?.('input, textarea, select')) return;
+      if (grande) setGrande(false); else setSel(null);
+    };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [sel]);
+  }, [sel, grande]);
   // Los chats abiertos quedan montados (ocultos) para que una respuesta en curso no se pierda al cambiar de estrella o de pestaña.
   const [visited, setVisited] = useState<AgentId[]>(demo && !vacio ? ['validador'] : []);
   const [lastSel, setLastSel] = useState<AgentId | null>(demo ? (vacio ? ((q?.get('chat') as AgentId) || null) : 'validador') : null);
   const [tab, setTab] = useState<Tab>('chat');
   const [error, setError] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
-  const [form, setForm] = useState({ name: '', product: '' });
+  const [form, setForm] = useState({ name: '' });
   const [newOpen, setNewOpen] = useState(false);
   const chatBusy = useAnyChatBusy();
 
@@ -145,9 +167,19 @@ export default function TestBuilderPage({ demo = false }: { demo?: boolean }) {
   }, [testId]);
 
   useEffect(() => { if (!demo) { void loadTests(); loadConns(); } }, [demo, loadTests, loadConns]);
+  // Un agente guardó su paso (aunque su chat no esté en pantalla): se actualiza la galaxia.
+  useEffect(() => {
+    if (demo) return;
+    const on = () => loadSteps();
+    window.addEventListener(STEP_SAVED, on);
+    return () => window.removeEventListener(STEP_SAVED, on);
+  }, [demo, loadSteps]);
   useEffect(() => { if (demo) return; loadSteps(); if (testId) localStorage.setItem(TEST_KEY, testId); }, [demo, loadSteps, testId]);
 
   const test = tests?.find((t) => t.id === testId) ?? null;
+  const working = useWorking(testId) as Partial<Record<AgentId, string>>;
+  // Agentes que trabajan sin que su chat esté a la vista: se muestran arriba para volver a ellos.
+  const workingAfuera = (Object.keys(working) as AgentId[]).filter((id) => id !== 'genesis' && !(sel === id && tab === 'chat'));
   const stepOf = (id: AgentId) => steps.find((s) => s.step === id);
   const tutorialsDone = TUTORIALS.filter((t) => partDone(conns.find((c) => c.provider === t.provider)?.detail, t.part)).length;
   const hecho = (id: string) => {
@@ -199,8 +231,8 @@ export default function TestBuilderPage({ demo = false }: { demo?: boolean }) {
     setCreating(true);
     setError(null);
     try {
-      const t = await createTest({ name: form.name.trim(), product: form.product.trim() });
-      setForm({ name: '', product: '' });
+      const t = await createTest({ name: form.name.trim() });
+      setForm({ name: '' });
       setNewOpen(false);
       setTests((l) => [t, ...(l ?? [])]);
       setTestId(t.id);
@@ -215,13 +247,12 @@ export default function TestBuilderPage({ demo = false }: { demo?: boolean }) {
   const newForm = (
     <form className="tb2__new card" onSubmit={create}>
       <input className="field" value={form.name} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} placeholder="Nombre del test" aria-label="Nombre del test" maxLength={80} required />
-      <input className="field" value={form.product} onChange={(e) => setForm((f) => ({ ...f, product: e.target.value }))} placeholder="Producto (opcional)" aria-label="Producto o nicho" maxLength={160} />
       <button type="submit" className="btn btn--primary" disabled={creating || !form.name.trim() || chatBusy}>{creating ? 'Creando…' : 'Crear test'}</button>
     </form>
   );
 
   return (
-    <div className="tb2" style={{ ['--tbp-w' as string]: `${pw}px`, ['--tbp-r' as string]: `${pr}px`, ['--tb-head' as string]: `${headBottom}px` }}>
+    <div className={`tb2${grande && sel && wide ? ' tb2--grande' : ''}`} style={{ ['--tbp-w' as string]: `${pw}px`, ['--tbp-wh' as string]: `${panelWidth(vw)}px`, ['--tbp-r' as string]: `${pr}px`, ['--tb-head' as string]: `${headBottom}px` }}>
       <header className="tb2__head" ref={headRef}>
         <div>
           <span className="tb2__kicker">Test Builder · {PATH.length} agentes</span>
@@ -257,12 +288,24 @@ export default function TestBuilderPage({ demo = false }: { demo?: boolean }) {
             </div>
           )}
           {newOpen && tests && tests.length > 0 && newForm}
+          {workingAfuera.length > 0 && (
+            <div className="tb2__working" role="status">
+              {workingAfuera.map((id) => (
+                <button key={id} type="button" className="tb2__workbtn" onClick={() => { select(id); setTab('chat'); }}>
+                  <span className="tb2__workdot" aria-hidden="true" />
+                  <span className="tb2__worktxt"><strong>{AGENT[id].name} está trabajando</strong>{working[id] ? <small>{working[id]}</small> : null}</span>
+                  <span className="tb2__workgo">Ver</span>
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       </header>
 
 
       <div className={`tb2__stage${sel ? ' has-panel' : ''}`}>
-        <AgentGalaxy states={states} selected={sel} onSelect={select} config={config} inset={sel && wide ? pw + pr + 16 : 0} head={headBox} />
+        <AgentGalaxy states={states} selected={sel} onSelect={select} config={config} inset={sel && wide && !grande ? pw + pr + 16 : 0} head={headBox} working={working} />
+        {sel && grande && wide && <button type="button" className="tb2__dim" aria-label="Achicar el chat" onClick={() => setGrande(false)} />}
         {lastSel && (
           <aside className="tb2__panel" aria-label={AGENT[lastSel].name} hidden={!sel}>
             <AgentPanel
@@ -272,7 +315,10 @@ export default function TestBuilderPage({ demo = false }: { demo?: boolean }) {
               conns={conns}
               tab={tab}
               setTab={setTab}
-              onClose={() => setSel(null)}
+              onClose={() => { setSel(null); setGrande(false); }}
+              grande={grande && wide}
+              onGrande={wide ? () => setGrande((g) => !g) : undefined}
+              trabajando={Boolean(working[lastSel])}
               onStepSaved={loadSteps}
               onConnChange={loadConns}
               onGo={select}
@@ -342,10 +388,21 @@ function StepActions({ agent, step, onGo, onShow }: { agent: AgentId; step?: TbS
   const after = PATH[PATH.findIndex((p) => p.id === agent) + 1];
   const st = step?.status ?? 'sin_empezar';
   const entrega = typeof step?.output?.entrega === 'string' && step.output.entrega;
+  // El botón para pasar aparece recién cuando el paso quedó listo, con el aviso de que está todo guardado.
+  if (st === 'listo') {
+    return (
+      <div className="tbp__actions tbp__listo">
+        <p className="tbp__listo-txt"><span className="tbp__listo-ok" aria-hidden="true">✓</span>{after ? <>Este paso está listo. Todo quedó guardado y {AGENT[after.id].name} ya lo tiene.</> : <>Este paso está listo y todo quedó guardado.</>}</p>
+        <div className="tbp__btns">
+          {after && <button type="button" className="is-p" onClick={() => onGo(after.id)}>Pasar {toAgent(after.id)}</button>}
+          {entrega && <button type="button" onClick={() => onShow('entrega')}>Ver la entrega</button>}
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="tbp__actions">
       <div className="tbp__btns">
-        {after && <button type="button" className={st === 'listo' || st === 'trabajando' ? 'is-p' : ''} onClick={() => onGo(after.id)}>Pasar {toAgent(after.id)}</button>}
         <button type="button" onClick={() => onShow(entrega ? 'entrega' : 'paso')}>{entrega ? 'Ver la entrega' : 'Ver el paso'}</button>
       </div>
     </div>
@@ -353,9 +410,9 @@ function StepActions({ agent, step, onGo, onShow }: { agent: AgentId; step?: TbS
 }
 
 function AgentPanel({
-  agent, test, step, conns, tab, setTab, onClose, onGo, chats, resumen, claudeOk, sinTests,
+  agent, test, step, conns, tab, setTab, onClose, onGo, chats, resumen, claudeOk, sinTests, grande, onGrande, trabajando,
 }: {
-  claudeOk: boolean | null; sinTests: boolean;
+  claudeOk: boolean | null; sinTests: boolean; grande: boolean; onGrande?: () => void; trabajando: boolean;
   agent: AgentId; test: TbTest | null; step?: TbStep; conns: TbConnection[]; tab: Tab; setTab: (t: Tab) => void;
   onClose: () => void; onStepSaved: () => void; onConnChange: () => void; onGo: (id: AgentId) => void; chats: React.ReactNode;
   resumen: React.ComponentProps<typeof ResumenConexiones>['filas'];
@@ -385,11 +442,21 @@ function AgentPanel({
           <h2 className="tbp__title">{QUESTION[agent]}</h2>
           <p className="tbp__tag">{isStep ? 'Con el contexto de Genesis AI y las clases del método' : a.tagline}</p>
         </div>
+        {onGrande && (
+          <button type="button" className="tbp__grow" onClick={onGrande} aria-label={grande ? 'Achicar el chat' : 'Agrandar el chat'} title={grande ? 'Achicar' : 'Agrandar'}>
+            {grande ? (
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7" /></svg>
+            ) : (
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" /></svg>
+            )}
+          </button>
+        )}
         <button type="button" className="tbp__close" onClick={onClose} aria-label="Cerrar">×</button>
       </header>
       {(isStep || a.needs.length > 0) && (
         <div className="tbp__chips">
-          {isStep && <span className={`tbp__chip is-${st}`}>{STATUS[st]}{st === 'esperando' && step?.waiting_for ? `: ${step.waiting_for}` : ''}</span>}
+          {trabajando && <span className="tbp__chip is-live"><span className="tb2__workdot" aria-hidden="true" />Trabajando ahora</span>}
+          {isStep && !trabajando && <span className={`tbp__chip is-${st}`}>{STATUS[st]}{st === 'esperando' && step?.waiting_for ? `: ${step.waiting_for}` : ''}</span>}
           {a.needs.map((n) => {
             if (n === 'claude') {
               if (claudeOk === null) return null;

@@ -1,7 +1,7 @@
 {
   "name": "genesis-campus-desktop",
   "productName": "Genesis Campus",
-  "version": "0.4.4",
+  "version": "0.4.5",
   "private": true,
   "description": "App de escritorio del campus Genesis (versión de testeo).",
   "type": "module",

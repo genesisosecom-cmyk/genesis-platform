@@ -4,6 +4,7 @@ import { useAuth } from '../auth/AuthContext';
 import { ADMIN_URL } from '../config';
 import { Logout } from './Icons';
 import GenesisOrb from '../brand/GenesisOrb';
+import { useWorking } from '../testbuilder/runs';
 
 export const SECTIONS = [
   { to: '/avance', label: 'Tu avance', short: 'Avance' },
@@ -54,6 +55,11 @@ export default function AppLayout({ prefix = '' }: { prefix?: string }) {
     return () => window.removeEventListener('pointermove', onMove);
   }, []);
 
+  // Un agente trabajando (en cualquier test) se ve en la barra, aunque estés en otra sección del campus.
+  const working = useWorking('*');
+  const nWorking = Object.keys(working).filter((k) => k !== 'genesis').length;
+  const genesisWorking = Boolean(working.genesis);
+
   const handleLogout = async () => {
     await logout();
     navigate('/login', { replace: true });
@@ -76,6 +82,9 @@ export default function AppLayout({ prefix = '' }: { prefix?: string }) {
               {s.to === '/ia' && <GenesisOrb size={16} />}
               <span className="topbar__long">{s.label}</span>
               <span className="topbar__short">{s.short}</span>
+              {((s.to === '/test-builder' && nWorking > 0) || (s.to === '/ia' && genesisWorking)) && (
+                <span className="topbar__working" title={s.to === '/ia' ? 'Genesis AI está trabajando' : nWorking === 1 ? 'Un agente está trabajando' : `${nWorking} agentes están trabajando`} aria-label="Trabajando" />
+              )}
             </NavLink>
           ))}
           {isAdmin && ADMIN_URL && (

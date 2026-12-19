@@ -19,7 +19,10 @@ export default function AgentGalaxy({
   config,
   inset = 0,
   head = { top: 0, bottom: 0, right: 0 },
+  working = {},
 }: {
+  /** Los agentes que están trabajando ahora (aunque su chat no esté abierto). */
+  working?: Partial<Record<AgentId, string>>;
   states: Partial<Record<AgentId, StarState>>;
   selected: AgentId | null;
   onSelect: (id: AgentId) => void;
@@ -36,6 +39,8 @@ export default function AgentGalaxy({
   statesRef.current = states;
   const selRef = useRef(selected);
   selRef.current = selected;
+  const workRef = useRef(working);
+  workRef.current = working;
   const [hover, setHover] = useState<{ id: AgentId; x: number; y: number } | null>(null);
   const hoverRef = useRef<AgentId | null>(null);
   hoverRef.current = hover?.id ?? null;
@@ -83,6 +88,7 @@ export default function AgentGalaxy({
         hover: hoverRef.current,
         inset: insetRef.current,
         head: headRef.current,
+        working: workRef.current,
         still: reducedMotion(),
       });
       hits.current = r.hits;

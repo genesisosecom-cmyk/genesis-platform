@@ -1,190 +1,254 @@
 // El chat con un agente del Test Builder (o con Genesis AI): guarda la conversación en
 // Supabase y corre al agente con la Claude del alumno en la app de escritorio.
-import { useCallback, useEffect, useRef, useState } from 'react';
+// El pedido vive en runs.ts, fuera del componente: si el alumno se va a otro agente o a otra
+// sección del campus, el agente sigue trabajando y al volver se ve por dónde va.
+import { useCallback, useEffect, useState } from 'react';
 import { AGENT, systemFor, type AgentId } from './agents';
 import { actionsFor, runAction } from './actions';
 import { addMessage, listMessages, listSteps, saveStep, type TbMessage, type TbTest } from './api';
 import { desktop, type IaEvent } from './desktop';
+import { getRun, patchRun, runKey, stepSaved, useRun, type RunStep } from './runs';
 import { supabase } from '../lib/supabase';
 
-export type ChatLine = { id: string | number; role: 'user' | 'assistant'; content: string; streaming?: boolean };
+export { useAnyChatBusy } from './runs';
+
+export type ChatLine = { id: string | number; role: 'user' | 'assistant'; content: string; streaming?: boolean; fresh?: boolean };
 
 const TOOL_LABEL: Record<string, string> = {
   test_leer: 'Leyendo tu test',
   paso_leer: 'Leyendo un paso anterior',
   paso_guardar: 'Guardando el avance',
-  conocimiento_buscar: 'Buscando en el cerebro de Genesis',
+  conocimiento_buscar: 'Buscando en el método de Genesis',
   conocimiento_leer: 'Leyendo el método',
-  conexiones_estado: 'Mirando tus conexiones',
-  gethookd_anuncios: 'Buscando anuncios en GetHookd',
-  gethookd_marcas: 'Buscando marcas en GetHookd',
-  gethookd_marca: 'Leyendo el reporte de la marca',
+  conexiones_estado: 'Revisando lo que tenés conectado',
+  gethookd_anuncios: 'Buscando anuncios que ya escalan',
+  gethookd_marcas: 'Buscando marcas',
+  gethookd_marca: 'Leyendo el reporte de una marca',
   oferta_calcular: 'Calculando',
   shopify_estado: 'Mirando tu Shopify',
+  shopify: 'Trabajando en tu tienda',
   tracker_leer: 'Leyendo el tracker',
   meta_estado: 'Mirando tu cuenta de Meta',
   meta_sincronizar: 'Trayendo los números de Meta',
   tracker_cargar: 'Cargando números en el tracker',
   tracker_conjunto: 'Anotando el conjunto en el tracker',
+  ads_library_search: 'Buscando en la Biblioteca de anuncios de Meta',
   WebSearch: 'Buscando en la web',
   WebFetch: 'Leyendo una página',
+  Agent: 'Repartiendo el trabajo',
 };
+
+function toolLabel(name: string) {
+  const short = name.split('__').at(-1) ?? name;
+  if (short === 'campus') return null;
+  if (TOOL_LABEL[short]) return TOOL_LABEL[short];
+  if (name.startsWith('mcp__fabrica__')) return 'Trabajando con la Fábrica';
+  if (/^mcp__.*__ads_/.test(name)) return 'Leyendo tu cuenta de Meta';
+  return 'Trabajando';
+}
+
+/** El error de la app de escritorio, dicho para el alumno (la app vieja nombra la API key: acá no). */
+function errorText(code: string | undefined, message: string) {
+  if (code === 'authentication_failed') return 'Tu sesión de Claude no está activa en la app. Tocá Iniciar sesión con Claude arriba y volvé a mandar el mensaje.';
+  if (code === 'billing_error') return 'Tu plan de Claude no tiene uso disponible para esto ahora.';
+  if (code === 'rate_limit') return 'Llegaste al límite de uso de tu plan de Claude. Probá de nuevo en un rato.';
+  if (code === 'overloaded') return 'Claude está con mucha carga. Probá de nuevo en un rato.';
+  if (code === 'sin_claude') return 'No encontré Claude en esta compu. Cerrá y volvé a abrir la app.';
+  return message.replace(/\s*o una API key\.?/i, '.');
+}
 
 // La sesión de Claude vive en la compu del alumno: se guarda por compu y por usuario, no en la base.
 const sessionKey = (userId: string, agent: AgentId, testId: string | null) => `genesis-tb-session:${userId}:${agent}:${testId ?? 'general'}`;
-
-// Qué chats están respondiendo ahora, para que la página no deje cambiar de test en el medio.
-const busyChats = new Set<string>();
-const busyListeners = new Set<() => void>();
-function setChatBusy(id: string, on: boolean) {
-  if (on) busyChats.add(id); else busyChats.delete(id);
-  for (const fn of busyListeners) fn();
-}
-/** True mientras algún agente está respondiendo. */
-export function useAnyChatBusy() {
-  const [busy, set] = useState(busyChats.size > 0);
-  useEffect(() => {
-    const fn = () => set(busyChats.size > 0);
-    busyListeners.add(fn);
-    fn();
-    return () => { busyListeners.delete(fn); };
-  }, []);
-  return busy;
-}
 
 async function currentUserId() {
   return (await supabase.auth.getSession()).data.session?.user.id ?? 'anon';
 }
 
-export function useAgentChat(agent: AgentId, test: TbTest | null, opts: { onStepSaved?: () => void; context?: Record<string, unknown>; chrome?: boolean; pendientes?: string[] } = {}) {
-  const [lines, setLines] = useState<ChatLine[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [busy, setBusy] = useState(false);
-  const [activity, setActivity] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const reqId = useRef<string | null>(null);
-  const busyRef = useRef(false);
-  const optsRef = useRef(opts);
-  optsRef.current = opts;
+type Opts = { onStepSaved?: () => void; context?: Record<string, unknown>; chrome?: boolean; pendientes?: string[] };
+// Lo último que pasó cada chat montado (para el pedido que sigue corriendo cuando el chat ya no está).
+const optsOf = new Map<string, Opts>();
+
+const mergeLine = (lines: ChatLine[], add: ChatLine | null) => (add && !lines.some((x) => String(x.id) === String(add.id)) ? [...lines, add] : lines);
+
+async function claudeConectada() {
+  const ia = desktop();
+  if (!ia) return false;
+  try { return (await ia.status()).connected; } catch { return false; }
+}
+
+/** Corre un pedido. Vive fuera de React: sigue aunque el chat se desmonte. */
+async function startRun(agent: AgentId, test: TbTest | null, prompt: string, retried = false): Promise<void> {
+  const ia = desktop();
   const testId = test?.id ?? null;
+  const threadTest = agent === 'genesis' ? null : testId;
+  const key = runKey(agent, threadTest);
+  const base = { agent, testId: threadTest };
   const isStep = AGENT[agent].order > 0;
+  if (!ia) { patchRun(key, base, { error: 'Los agentes corren con tu Claude en la app de escritorio de Genesis. Abrí el campus desde la app.' }); return; }
+  if (isStep && !test) { patchRun(key, base, { error: 'Primero creá tu test arriba.' }); return; }
+  const opts = () => optsOf.get(key) ?? {};
+
+  if (!retried) {
+    patchRun(key, base, (r) => ({ seq: r.seq + 1, busy: true, startedAt: Date.now(), live: '', activity: 'Pensando', steps: [], userLine: null, savedLine: null, tail: null, error: null, requestId: null, streamed: false }));
+    const userMsg = await addMessage(threadTest, agent, 'user', prompt).catch(() => null);
+    patchRun(key, base, { userLine: { id: userMsg?.id ?? `u${Date.now()}`, role: 'user', content: prompt } });
+  }
+  const sKey = sessionKey(await currentUserId().catch(() => 'anon'), agent, threadTest);
+  let sessionId: string | undefined = localStorage.getItem(sKey) ?? undefined;
+  if (isStep && test && !retried) {
+    const st = (await listSteps(test.id).catch(() => [])).find((s) => s.step === agent);
+    if (!st || st.status === 'sin_empezar') await saveStep(test.id, agent, { status: 'trabajando' }).catch(() => {});
+    stepSaved();
+  }
+
+  const onSaved = () => { opts().onStepSaved?.(); stepSaved(); };
+  const ctx = { agent, test, onStepSaved: onSaved };
+  let acc = '';
+  let finished = false;
+  let gotAny = false;
+  let reqId: string | null = null;
+  const early: IaEvent[] = [];
+  const pushStep = (label: string) => patchRun(key, base, (r) => {
+    const steps: RunStep[] = r.steps.map((s) => ({ ...s, done: true }));
+    if (steps.at(-1)?.label === label) steps[steps.length - 1] = { ...steps[steps.length - 1], done: false };
+    else steps.push({ label, at: Date.now(), done: false });
+    return { steps: steps.slice(-12), activity: label };
+  });
+
+  const finish = async (ok: boolean, newSession?: string, errMsg?: string, code?: string) => {
+    if (finished) return;
+    finished = true;
+    off();
+    // La sesión se venció o se abrió justo antes: si la app dice que ya está conectada, se prueba una vez más sola.
+    if (!ok && code === 'authentication_failed' && !gotAny && !retried && (await claudeConectada())) {
+      patchRun(key, base, { activity: 'Reconectando con tu Claude' });
+      return startRun(agent, test, prompt, true);
+    }
+    if (newSession && (ok || gotAny)) localStorage.setItem(sKey, newSession);
+    else if (!ok && !gotAny) localStorage.removeItem(sKey);
+    const partial = acc.trim();
+    if (ok && partial) {
+      const saved = await addMessage(threadTest, agent, 'assistant', partial).catch(() => null);
+      patchRun(key, base, (r) => ({ busy: false, activity: null, live: '', requestId: null, steps: r.steps.map((s) => ({ ...s, done: true })), seq: r.seq + 1, savedLine: { id: saved?.id ?? `a${Date.now()}`, role: 'assistant', content: partial } }));
+    } else {
+      const msg = ok ? null : errMsg ?? 'No se pudo completar el pedido.';
+      patchRun(key, base, (r) => ({
+        busy: false, activity: null, live: '', requestId: null, seq: r.seq + 1,
+        // Lo que alcanzó a escribir queda a la vista; el error va abajo, en el aviso.
+        tail: partial ? { id: `t${Date.now()}`, role: 'assistant', content: partial } : msg ? { id: `t${Date.now()}`, role: 'assistant', content: msg } : null,
+        error: partial ? msg : null,
+      }));
+    }
+    onSaved();
+  };
+
+  const handle = (e: IaEvent) => {
+    if (e.type === 'session' || e.type === 'text' || e.type === 'tool' || e.type === 'action') gotAny = true;
+    if (e.type === 'text') {
+      if (e.subagent) return;
+      acc += e.text;
+      patchRun(key, base, { live: acc, activity: null, streamed: true });
+    } else if (e.type === 'tool') {
+      const label = toolLabel(e.name);
+      if (label) pushStep(label);
+    } else if (e.type === 'action') {
+      pushStep(TOOL_LABEL[e.action] ?? 'Trabajando');
+      // Entre párrafos de texto separados por herramientas, un corte de línea
+      if (acc && !acc.endsWith('\n')) acc += '\n\n';
+      runAction(e.action, e.args, ctx).then((result) => ia.respondAction(e.callId, result));
+    } else if (e.type === 'session') {
+      sessionId = e.sessionId;
+    } else if (e.type === 'error') {
+      void finish(false, sessionId, errorText(e.code, e.message), e.code);
+    } else if (e.type === 'done') {
+      void finish(e.ok, e.sessionId ?? sessionId, e.ok ? undefined : e.reason === 'cancelado' ? 'Frenaste el pedido.' : 'El agente no pudo terminar. Probá de nuevo.');
+    }
+  };
+
+  // Los eventos que llegan antes de saber el id del pedido se guardan y se procesan después.
+  const off = ia.onEvent((e: IaEvent) => {
+    if (!reqId) { early.push(e); return; }
+    if (e.requestId === reqId) handle(e);
+  });
+
+  try {
+    const o = opts();
+    const { requestId } = await ia.run({
+      agent: 'tb',
+      instructions: systemFor(agent),
+      web: AGENT[agent].web,
+      prompt,
+      sessionId,
+      context: { alumno: o.context ?? {}, test: test ? { nombre: test.name, producto: test.product || undefined, paso_actual: test.current_step } : null, pantalla: `Test Builder · ${AGENT[agent].name}`, ...(o.pendientes?.length ? { conexiones_pendientes: o.pendientes } : {}) },
+      actions: actionsFor(agent).map((a) => ({ name: a.name, description: a.description })),
+      ...(AGENT[agent].fabrica ? { fabrica: AGENT[agent].fabrica } : {}),
+      // Meta por el conector oficial de la Claude del alumno, solo lectura (la app lo ignora si no está).
+      ...(AGENT[agent].needs.includes('meta') || AGENT[agent].metaLectura ? { meta: 'leer' as const } : {}),
+      ...(AGENT[agent].chrome && o.chrome ? { navegador: 'chrome' as const } : {}),
+    });
+    reqId = requestId;
+    patchRun(key, base, { requestId });
+    for (const e of early.splice(0)) if (e.requestId === requestId) handle(e);
+  } catch (e) {
+    void finish(false, undefined, e instanceof Error ? errorText(undefined, e.message) : 'No se pudo hablar con la app de escritorio.');
+  }
+}
+
+export function useAgentChat(agent: AgentId, test: TbTest | null, opts: Opts = {}) {
+  const testId = test?.id ?? null;
+  const threadTest = agent === 'genesis' ? null : testId;
+  const key = runKey(agent, threadTest);
+  optsOf.set(key, opts);
+  const run = useRun(key);
+  const [db, setDb] = useState<ChatLine[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [freshId, setFreshId] = useState<string | number | null>(null);
 
   useEffect(() => {
     let cancel = false;
     setLoading(true);
-    setLines([]);
-    setError(null);
-    listMessages(agent === 'genesis' ? null : testId, agent)
-      .then((ms: TbMessage[]) => !cancel && setLines(ms.map((m) => ({ id: m.id, role: m.role, content: m.content }))))
-      .catch((e) => !cancel && setError(e.message))
+    setDb([]);
+    setLoadError(null);
+    listMessages(threadTest, agent)
+      .then((ms: TbMessage[]) => !cancel && setDb((d) => [...ms.map((m) => ({ id: m.id, role: m.role, content: m.content })), ...d].reduce<ChatLine[]>((acc, l) => mergeLine(acc, l), [])))
+      .catch((e) => !cancel && setLoadError(e.message))
       .finally(() => !cancel && setLoading(false));
     return () => { cancel = true; };
-  }, [agent, testId]);
+  }, [agent, threadTest]);
+
+  // Lo que pasó en el pedido (aunque haya sido mientras el chat no estaba en pantalla) se suma al chat.
+  useEffect(() => {
+    if (!run) return;
+    setDb((d) => mergeLine(mergeLine(d, run.userLine), run.savedLine));
+    if (run.savedLine && !run.busy && !run.streamed) setFreshId(run.savedLine.id);
+  }, [run?.seq, run?.userLine?.id, run?.savedLine?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const lines: ChatLine[] = db.map((l) => (l.id === freshId ? { ...l, fresh: true } : l));
+  if (run?.busy) lines.push({ id: 'live', role: 'assistant', content: run.live, streaming: true });
+  if (run?.tail && !run.busy) lines.push({ ...run.tail, fresh: !run.streamed });
 
   const send = useCallback(async (text: string) => {
     const prompt = text.trim();
-    const ia = desktop();
-    if (!prompt || busyRef.current) return;
-    if (!ia) { setError('Los agentes corren con tu Claude en la app de escritorio de Genesis. Abrí el campus desde la app.'); return; }
-    if (isStep && !test) { setError('Primero creá o elegí un test.'); return; }
-    busyRef.current = true;
-    const chatId = `${agent}:${testId ?? 'general'}:${Date.now()}`;
-    setChatBusy(chatId, true);
-    setError(null);
-    setBusy(true);
-    setActivity('Pensando');
-    const threadTest = agent === 'genesis' ? null : testId;
-    const key = sessionKey(await currentUserId().catch(() => 'anon'), agent, threadTest);
-    const userMsg = await addMessage(threadTest, agent, 'user', prompt).catch(() => null);
-    setLines((l) => [...l, { id: userMsg?.id ?? `u${Date.now()}`, role: 'user', content: prompt }, { id: 'live', role: 'assistant', content: '', streaming: true }]);
-
-    let sessionId: string | undefined = localStorage.getItem(key) ?? undefined;
-    if (isStep && test) {
-      const st = (await listSteps(test.id).catch(() => [])).find((s) => s.step === agent);
-      if (!st || st.status === 'sin_empezar') await saveStep(test.id, agent, { status: 'trabajando' }).catch(() => {});
-    }
-
-    const ctx = { agent, test, onStepSaved: () => optsRef.current.onStepSaved?.() };
-    let acc = '';
-    let finished = false;
-    let gotAny = false;
-    const early: IaEvent[] = [];
-    const finish = async (ok: boolean, newSession?: string, errMsg?: string) => {
-      if (finished) return;
-      finished = true;
-      off();
-      reqId.current = null;
-      busyRef.current = false;
-      setBusy(false);
-      setActivity(null);
-      setChatBusy(chatId, false);
-      // Si la sesión llegó a responder, se guarda aunque el pedido termine mal (cancelado, límite, etc.).
-      // Si falló antes de arrancar (por ejemplo, una sesión de otra compu), el próximo mensaje empieza una nueva.
-      if (newSession && (ok || gotAny)) localStorage.setItem(key, newSession);
-      else if (!ok && !gotAny) localStorage.removeItem(key);
-      const content = acc.trim() || (ok ? '' : errMsg ?? 'No se pudo completar el pedido.');
-      if (content) {
-        const saved = ok ? await addMessage(threadTest, agent, 'assistant', content).catch(() => null) : null;
-        setLines((l) => l.map((x) => (x.id === 'live' ? { id: saved?.id ?? `a${Date.now()}`, role: 'assistant', content } : x)));
-      } else setLines((l) => l.filter((x) => x.id !== 'live'));
-      if (!ok && errMsg) setError(errMsg);
-      optsRef.current.onStepSaved?.();
-    };
-
-    const handle = (e: IaEvent) => {
-      if (e.type === 'session' || e.type === 'text' || e.type === 'tool' || e.type === 'action') gotAny = true;
-      if (e.type === 'text') {
-        if (e.subagent) return;
-        acc += e.text;
-        setActivity(null);
-        setLines((l) => l.map((x) => (x.id === 'live' ? { ...x, content: acc } : x)));
-      } else if (e.type === 'tool') {
-        const short = e.name.replace(/^mcp__campus__/, '');
-        if (short !== 'campus') setActivity(TOOL_LABEL[short] ?? 'Trabajando');
-      } else if (e.type === 'action') {
-        setActivity(TOOL_LABEL[e.action] ?? 'Trabajando');
-        // Entre párrafos de texto separados por herramientas, un corte de línea
-        if (acc && !acc.endsWith('\n')) acc += '\n\n';
-        runAction(e.action, e.args, ctx).then((result) => ia.respondAction(e.callId, result));
-      } else if (e.type === 'session') {
-        sessionId = e.sessionId;
-      } else if (e.type === 'error') {
-        void finish(false, sessionId, e.message);
-      } else if (e.type === 'done') {
-        void finish(e.ok, e.sessionId ?? sessionId, e.ok ? undefined : e.reason === 'cancelado' ? 'Cancelaste el pedido.' : 'El agente no pudo terminar. Probá de nuevo.');
-      }
-    };
-
-    // Los eventos que llegan antes de saber el id del pedido se guardan y se procesan después.
-    const off = ia.onEvent((e: IaEvent) => {
-      if (!reqId.current) { early.push(e); return; }
-      if (e.requestId === reqId.current) handle(e);
-    });
-
-    try {
-      const { requestId } = await ia.run({
-        agent: 'tb',
-        instructions: systemFor(agent),
-        web: AGENT[agent].web,
-        prompt,
-        sessionId,
-        context: { alumno: optsRef.current.context ?? {}, test: test ? { nombre: test.name, producto: test.product, nicho: test.niche, paso_actual: test.current_step } : null, pantalla: `Test Builder · ${AGENT[agent].name}`, ...(optsRef.current.pendientes?.length ? { conexiones_pendientes: optsRef.current.pendientes } : {}) },
-        actions: actionsFor(agent).map((a) => ({ name: a.name, description: a.description })),
-        ...(AGENT[agent].fabrica ? { fabrica: AGENT[agent].fabrica } : {}),
-        // Meta por el conector oficial de la Claude del alumno, solo lectura (la app lo ignora si no está).
-        ...(AGENT[agent].needs.includes('meta') ? { meta: 'leer' as const } : {}),
-        ...(AGENT[agent].chrome && optsRef.current.chrome ? { navegador: 'chrome' as const } : {}),
-      });
-      reqId.current = requestId;
-      for (const e of early.splice(0)) if (e.requestId === requestId) handle(e);
-    } catch (e) {
-      void finish(false, undefined, e instanceof Error ? e.message : 'No se pudo hablar con la app de escritorio.');
-    }
-  }, [agent, isStep, test, testId]);
+    if (!prompt || getRun(key)?.busy) return;
+    await startRun(agent, test, prompt);
+  }, [agent, test, key]);
 
   const cancel = useCallback(() => {
-    if (reqId.current) desktop()?.cancel(reqId.current);
-  }, []);
+    const id = getRun(key)?.requestId;
+    if (id) desktop()?.cancel(id);
+  }, [key]);
 
-  return { lines, loading, busy, activity, error, send, cancel, available: Boolean(desktop()) };
+  return {
+    lines,
+    loading,
+    busy: Boolean(run?.busy),
+    activity: run?.busy ? run.activity : null,
+    steps: run?.busy ? run.steps : [],
+    startedAt: run?.busy ? run.startedAt : 0,
+    error: run?.error ?? loadError,
+    send,
+    cancel,
+    available: Boolean(desktop()),
+  };
 }

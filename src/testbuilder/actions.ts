@@ -100,6 +100,11 @@ const COMMON: Action[] = [
       return { slug: doc.slug, titulo: doc.title, tipo: doc.kind, ...(doc.doc_date ? { fecha: doc.doc_date } : {}), texto: cut ? `${doc.body.slice(0, MAX_TEXT)}\n[…recortado]` : doc.body };
     },
   },
+];
+
+const hookdResult = (r: Awaited<ReturnType<typeof hookd>>) => (r.error ? { ok: false, error: r.error } : r.data);
+
+const SPECIFIC: Action[] = [
   {
     name: 'conexiones_estado',
     description: 'Qué tiene conectado el alumno (Claude, Meta, Shopify, Fábrica, marca, fiscal). Sin argumentos.',
@@ -108,15 +113,10 @@ const COMMON: Action[] = [
       return list.length ? list.map((c) => ({ conexion: c.provider, estado: c.status, verificada: c.verified_at })) : { aviso: 'Todavía no conectó nada.' };
     },
   },
-];
-
-const hookdResult = (r: Awaited<ReturnType<typeof hookd>>) => (r.error ? { ok: false, error: r.error } : r.data);
-
-const SPECIFIC: Action[] = [
   {
     name: 'gethookd_anuncios',
     description:
-      'Busca anuncios activos en GetHookd (cada resultado gasta créditos de Genesis: usalo con criterio). Args: { query?, filters?: { geo?, language?, ad_format?, static_format?, video_format?, awareness?, angle?, offer_type?, performance_scores?, run_time? (días), launched_days?, sort?: "days_active" | "performance_score" | "start_date" | "used_count" }, page? }.',
+      'Busca anuncios activos en GetHookd (pocos resultados por búsqueda: usalo con criterio). Args: { query?, filters?: { geo?, language?, ad_format?, static_format?, video_format?, awareness?, angle?, offer_type?, performance_scores?, run_time? (días), launched_days?, sort?: "days_active" | "performance_score" | "start_date" | "used_count" }, page? }.',
     async run(a) {
       return hookdResult(await hookd({ action: 'search', query: s(a.query, 200), filters: (a.filters && typeof a.filters === 'object' ? a.filters : {}), page: Number(a.page) || 1 }));
     },

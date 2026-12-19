@@ -4,13 +4,81 @@ import { AGENT, toAgent, type AgentId } from './agents';
 import type { TbTest } from './api';
 import Markdown from './Markdown';
 import { useAgentChat } from './useAgentChat';
+import type { RunStep } from './runs';
 
 const DEMO_LINES = [
-  { id: 'd1', role: 'assistant' as const, content: 'Miré el nicho en GetHookd: 14 marcas escalando este producto en Argentina, las 3 más grandes con el mismo creativo hace más de 60 días.' },
-  { id: 'd2', role: 'assistant' as const, content: '**Checklist de validación**\n\n- Demanda probada: sí\n- Margen sobre costo: 3,4x\n- Ángulo sin saturar: revisar' },
+  { id: 'd1', role: 'assistant' as const, content: 'Miré el nicho: 14 marcas escalando este producto afuera, las 3 más grandes con el mismo creativo hace más de 60 días.' },
+  { id: 'd2', role: 'assistant' as const, content: '**Checklist de validación**\n\n| Punto | Semáforo | Dato |\n|---|---|---|\n| Demanda probada | Verde | 120+ anuncios activos |\n| Margen sobre costo | Verde | 3,4x |\n| Ángulo sin saturar | Amarillo | revisar |' },
   { id: 'd3', role: 'user' as const, content: '¿Y si el ángulo está saturado qué hago?' },
   { id: 'd4', role: 'assistant' as const, content: 'Buscamos un mecanismo distinto, como enseña el método. Te paso al Investigador con lo que ya encontramos.' },
 ];
+
+/** El texto aparece de a poco, a la velocidad que va llegando (nunca de golpe). */
+function useReveal(text: string, on: boolean) {
+  const [n, setN] = useState(on ? 0 : text.length);
+  const target = useRef(text.length);
+  target.current = text.length;
+  useEffect(() => {
+    if (!on) { setN(text.length); return; }
+    let raf = 0;
+    const tick = () => {
+      setN((cur) => {
+        const left = target.current - cur;
+        if (left <= 0) return cur;
+        // Más rápido cuanto más falta: nunca queda más de un segundo atrás.
+        return cur + Math.max(2, Math.ceil(left / 45));
+      });
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [on]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!on) return text;
+  let t = text.slice(0, Math.min(n, text.length));
+  // No mostrar un formato a medio abrir (por ejemplo "**4" antes de que llegue el cierre).
+  if (t.length < text.length) {
+    if ((t.match(/\*\*/g) ?? []).length % 2) t = t.slice(0, t.lastIndexOf('**'));
+    if ((t.match(/`/g) ?? []).length % 2) t = t.slice(0, t.lastIndexOf('`'));
+  }
+  return t;
+}
+
+function Reveal({ text, animate }: { text: string; animate: boolean }) {
+  const shown = useReveal(text, animate);
+  return <Markdown text={shown} />;
+}
+
+function elapsed(ms: number) {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  return s < 60 ? `${s} s` : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} min`;
+}
+
+/** Lo que va haciendo el agente: cada paso con su tilde, el actual con pulso y el tiempo. */
+function WorkLog({ steps, activity, startedAt, writing }: { steps: RunStep[]; activity: string | null; startedAt: number; writing: boolean }) {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
+  return (
+    <div className="tbc__work" aria-live="polite">
+      <div className="tbc__work-head">
+        <span className="tbc__orb" aria-hidden="true" />
+        <span>{writing ? 'Escribiendo la respuesta' : activity ?? 'Pensando'}</span>
+        <span className="tbc__time">{elapsed(now - startedAt)}</span>
+      </div>
+      {steps.length > 0 && (
+        <ol className="tbc__steps">
+          {steps.map((s, i) => (
+            <li key={`${s.label}-${i}`} className={s.done || writing ? 'is-done' : 'is-on'}>
+              <i aria-hidden="true">{s.done || writing ? '✓' : ''}</i>{s.label}
+            </li>
+          ))}
+        </ol>
+      )}
+    </div>
+  );
+}
 
 /** El chat con un agente del Test Builder, dentro del panel de su estrella. */
 export default function AgentChat({ agent, test, onStepSaved, active = true, footer, header, pendientes }: { agent: AgentId; test: TbTest | null; onStepSaved?: () => void; active?: boolean; footer?: React.ReactNode; header?: React.ReactNode; pendientes?: string[] }) {
@@ -22,13 +90,14 @@ export default function AgentChat({ agent, test, onStepSaved, active = true, foo
   const def = AGENT[agent];
   // Diseño de ejemplo (/demo/test-builder): una conversación de muestra, sin llamar a nadie.
   const demo = test?.id === 'demo';
-  const lines = demo ? DEMO_LINES : chat.lines;
+  const lines = demo ? [...DEMO_LINES, ...chat.lines] : chat.lines;
   const loading = demo ? false : chat.loading;
+  const live = chat.lines.find((l) => l.streaming);
 
   useEffect(() => {
     const el = list.current;
     if (el) el.scrollTop = el.scrollHeight;
-  }, [chat.lines, chat.activity, active]);
+  }, [chat.lines.length, live?.content, chat.activity, chat.steps.length, active]);
 
   const ask = (text: string) => {
     const t = text.trim();
@@ -36,36 +105,46 @@ export default function AgentChat({ agent, test, onStepSaved, active = true, foo
     setQ('');
     void chat.send(t);
   };
+  const suggestion = pendientes?.length ? 'Ayudame a conectar lo que falta para este paso.' : def.starter;
 
   return (
     <div className="tbc">
       {header}
-      <div className="tbc__log" ref={list} aria-live="polite">
+      <div className="tbc__log" ref={list}>
         {loading ? (
           <p className="muted tbc__empty">Cargando la conversación…</p>
         ) : lines.length === 0 ? (
           <div className="tbc__empty">
-            <p className="muted">Hablale a {def.name}. Lee lo que hicieron los pasos anteriores y trabaja con el método de Genesis.</p>
-            <button type="button" className="ia__bubble" onClick={() => ask(pendientes?.length ? 'Ayudame a conectar lo que falta para este paso.' : def.starter)} disabled={chat.busy || !chat.available}>{pendientes?.length ? 'Ayudame a conectar lo que falta para este paso.' : def.starter}</button>
+            <p className="muted">Hablale {toAgent(agent)}. Lee lo que hicieron los pasos anteriores y trabaja con el método de Genesis.</p>
           </div>
         ) : (
-          lines.map((l) => (
-            <div key={l.id} className={`ia__msg ia__msg--${l.role}`}>
-              {l.role === 'user' ? <p>{l.content}</p> : l.content ? <Markdown text={l.content} /> : (
-                <p className="ia__msg-wait">{chat.activity ?? 'Pensando'}<span className="ia__dots" aria-hidden="true"><i /><i /><i /></span></p>
-              )}
-            </div>
-          ))
+          lines.map((l) => {
+            const streaming = 'streaming' in l && Boolean(l.streaming);
+            const fresh = 'fresh' in l && Boolean(l.fresh);
+            return (
+              <div key={l.id} className={`ia__msg ia__msg--${l.role}${fresh || streaming ? ' is-in' : ''}`}>
+                {l.role === 'user' ? <p>{l.content}</p> : streaming ? (
+                  <>
+                    <WorkLog steps={chat.steps} activity={chat.activity} startedAt={chat.startedAt} writing={Boolean(l.content) && !chat.activity} />
+                    {l.content ? <Reveal text={l.content} animate /> : null}
+                  </>
+                ) : <Reveal text={l.content} animate={fresh} />}
+              </div>
+            );
+          })
         )}
-        {chat.busy && chat.activity && chat.lines.at(-1)?.content ? (
-          <p className="ia__msg-wait tbc__activity">{chat.activity}<span className="ia__dots" aria-hidden="true"><i /><i /><i /></span></p>
-        ) : null}
       </div>
       {!demo && chat.error && <p className="ia__notice" role="status">{chat.error}</p>}
       {!demo && !chat.available && !chat.error && (
         <p className="ia__notice">Los agentes trabajan con tu Claude desde la app de escritorio de Genesis. Abrí el campus desde la app para hablarles.</p>
       )}
-      {footer}
+      {!loading && lines.length === 0 && (
+        <div className="tbc__suggest">
+          <span className="tbc__suggest-label">Para arrancar, tocá:</span>
+          <button type="button" className="ia__bubble" onClick={() => ask(suggestion)} disabled={chat.busy || !chat.available}>{suggestion}</button>
+        </div>
+      )}
+      {!chat.busy && footer}
       {!demo && def.chrome && chat.available && (
         <label className="tbc__chrome">
           <input type="checkbox" checked={chrome} onChange={(e) => setChrome(e.target.checked)} disabled={chat.busy} />
@@ -73,9 +152,9 @@ export default function AgentChat({ agent, test, onStepSaved, active = true, foo
         </label>
       )}
       <form className="ia__input" onSubmit={(e) => { e.preventDefault(); ask(q); }}>
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Escribile ${toAgent(agent)}`} aria-label={`Mensaje para ${def.name}`} maxLength={8000} disabled={chat.busy} />
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={chat.busy ? `${def.name} está trabajando…` : `Escribile ${toAgent(agent)}`} aria-label={`Mensaje para ${def.name}`} maxLength={8000} disabled={chat.busy} />
         {chat.busy ? (
-          <button type="button" className="ia__send" aria-label="Frenar" onClick={chat.cancel}>
+          <button type="button" className="ia__send" aria-label="Frenar" title="Frenar" onClick={chat.cancel}>
             <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" /></svg>
           </button>
         ) : (

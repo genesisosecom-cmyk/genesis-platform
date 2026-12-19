@@ -38,6 +38,8 @@ export const META_LECTURA = [
   'ads_insights_performance_vs_peers',
   'ads_permission_list_business_users',
   'ads_catalog_get_businesses',
+  // La Biblioteca de anuncios (pública, por país): el Validador y el Investigador miran la competencia en Argentina.
+  'ads_library_search',
 ];
 
 /** Lo que la subida a Meta puede crear. Todo queda en pausa; nada de esto prende ni gasta. */

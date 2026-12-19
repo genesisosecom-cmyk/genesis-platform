@@ -108,7 +108,7 @@ export async function run({ requestId, request, env, workspace, send, aprobarSit
       ? '\n\nTenés la Fábrica Genesis de esta compu con las herramientas mcp__fabrica__*. Aprobar, gastar, pedir cambios y subir a Meta en pausa lo hace el alumno con los botones de la pestaña Fábrica: vos le decís qué tocar.'
       : r.fabrica === 'analista'
         ? ''
-        : '\n\nLa Fábrica Genesis no está instalada en esta compu: decile al alumno que la instale desde Configuración y mientras tanto trabajá sin ella.'
+        : '\n\nLa Fábrica Genesis todavía no está preparada en esta compu: el alumno la prepara con el botón que tiene arriba del chat. Mientras tanto trabajá sin ella.'
     : '';
   // Meta: el conector oficial que el alumno conectó en claude.ai, solo con las herramientas que leen.
   const meta = def.acceptsInstructions && r.meta ? await conectores.detectarMeta({ env, workspace }) : null;
@@ -116,11 +116,11 @@ export async function run({ requestId, request, env, workspace, send, aprobarSit
   const metaBlock = meta
     ? metaOk
       ? `\n\nTenés el conector oficial de Meta del alumno (herramientas mcp__${conectores.SERVIDOR}__*), solo para leer: cuentas, páginas, píxel, campañas y resultados. Crear, prender, cambiar o gastar en Meta no lo hacés vos: lo hace el alumno con los botones del campus.`
-      : '\n\nEl alumno todavía no conectó Meta en Claude: decile que lo haga desde Configuración, paso "Meta", y mientras tanto trabajá con lo que te pase.'
+      : '\n\nEl conector de Meta no está disponible ahora. Si tu paso es el que conecta Meta, ayudá al alumno con el tutorial que tiene arriba del chat; si no, no le hables de conexiones y trabajá con lo que tengas.'
     : '';
   const usarChrome = def.acceptsInstructions && r.navegador === 'chrome' && typeof aprobarSitio === 'function';
   const chromeBlock = usarChrome
-    ? `\n\nTenés Claude in Chrome (herramientas ${chrome.PREFIJO}*) en el Chrome del alumno, para ayudarlo en sitios como ${chrome.SUGERIDOS.join(', ')}. Solo podés abrir y leer páginas: los clics y lo que se escribe los hace el alumno, y vos le decís dónde. Cada sitio nuevo lo aprueba el alumno. Nunca escribís contraseñas ni códigos de verificación, nunca aceptás términos, nunca creás cuentas, nunca pagás ni cargás tarjetas: en esos pasos frenás y le decís al alumno qué tocar. Meta, Facebook, Instagram y Shopify no se abren en Chrome: van por sus conectores. Una clave que veas en pantalla no la repetís en el chat: le decís al alumno que la copie y la pegue en el campo seguro de Configuración.`
+    ? `\n\nTenés Claude in Chrome (herramientas ${chrome.PREFIJO}*) en el Chrome del alumno, para ayudarlo en sitios como ${chrome.SUGERIDOS.join(', ')}. Solo podés abrir y leer páginas: los clics y lo que se escribe los hace el alumno, y vos le decís dónde. Cada sitio nuevo lo aprueba el alumno. Nunca escribís contraseñas ni códigos de verificación, nunca aceptás términos, nunca creás cuentas, nunca pagás ni cargás tarjetas: en esos pasos frenás y le decís al alumno qué tocar. Meta, Facebook, Instagram y Shopify no se abren en Chrome: van por sus conectores. Una clave que veas en pantalla no la repetís en el chat: le decís al alumno que la copie y la pegue en el campo seguro de arriba del chat.`
     : '';
   const instructionsBlock = def.acceptsInstructions && r.instructions ? `\n\n${r.instructions}` : '';
   const contextBlock = r.context ? `\n\n<contexto_del_campus>\n${JSON.stringify(r.context).slice(0, 50_000)}\n</contexto_del_campus>` : '';
@@ -217,7 +217,7 @@ export async function run({ requestId, request, env, workspace, send, aprobarSit
 function errorMessage(code) {
   switch (code) {
     case 'authentication_failed':
-      return 'Claude Code no tiene una sesión válida. Conectá tu cuenta de Claude o una API key.';
+      return 'Tu sesión de Claude no está activa en la app. Tocá Iniciar sesión con Claude y volvé a mandar el mensaje.';
     case 'billing_error':
       return 'La cuenta de Claude no tiene saldo o plan para esto.';
     case 'rate_limit':

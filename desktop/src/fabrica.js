@@ -239,7 +239,7 @@ export async function estado() {
       incluida: false,
       // La app trae la Fábrica: falta solo prepararla (un botón, sin GitHub ni Node).
       appLaTrae: trae,
-      faltan: [trae ? 'preparar la Fábrica (un botón en Configuración)' : 'instalar la Fábrica (INSTALAR.md)'],
+      faltan: [trae ? 'preparar la Fábrica (el botón de arriba del chat de Creativos)' : 'instalar la Fábrica (INSTALAR.md)'],
     };
   }
   const cargadas = new Set([...nombresConValor(path.join(dir, 'motor', '.env')), ...nombresConValor(path.join(dir, 'fabrica', '.env'))]);

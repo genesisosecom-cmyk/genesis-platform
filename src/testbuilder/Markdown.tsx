@@ -25,6 +25,14 @@ function inline(text: string, key: string): ReactNode[] {
   return out;
 }
 
+const LIST = /^\s*([-*•]|\d+[.)])\s+/;
+const ORDERED = /^\s*\d+[.)]\s+/;
+const indentOf = (l: string) => l.replace(/\t/g, '  ').search(/\S/);
+function dedent(ls: string[]) {
+  const min = Math.min(...ls.filter((l) => l.trim()).map(indentOf));
+  return ls.map((l) => l.replace(/\t/g, '  ').slice(min)).join('\n');
+}
+
 export default function Markdown({ text }: { text: string }) {
   const lines = text.replace(/\r/g, '').split('\n');
   const blocks: ReactNode[] = [];
@@ -63,12 +71,34 @@ export default function Markdown({ text }: { text: string }) {
       );
       continue;
     }
-    if (/^\s*([-*•]|\d+[.)])\s+/.test(line)) {
-      const ordered = /^\s*\d+[.)]\s+/.test(line);
-      const items: string[] = [];
-      while (i < lines.length && /^\s*([-*•]|\d+[.)])\s+/.test(lines[i])) items.push(lines[i++].replace(/^\s*([-*•]|\d+[.)])\s+/, ''));
+    if (LIST.test(line)) {
+      // Listas con sub-listas: lo que viene con más sangría va adentro del ítem de arriba,
+      // y una lista numerada arranca en su número (para que "3." no se vuelva "1.").
+      const ind = indentOf(line);
+      const ordered = ORDERED.test(line);
+      const start = ordered ? parseInt(line.trim(), 10) || 1 : 1;
+      const items: { text: string; sub: string[] }[] = [];
+      while (i < lines.length) {
+        const l = lines[i];
+        if (!l.trim()) {
+          // Una línea vacía sigue la lista solo si lo de abajo es otro ítem o sigue la sub-lista.
+          const nx = lines[i + 1] ?? '';
+          if (LIST.test(nx) && (indentOf(nx) > ind + 1 || ORDERED.test(nx) === ordered)) { i++; continue; }
+          break;
+        }
+        if (indentOf(l) > ind + 1 && items.length) { items[items.length - 1].sub.push(l); i++; continue; }
+        if (!LIST.test(l) || ORDERED.test(l) !== ordered) break;
+        items.push({ text: l.replace(LIST, ''), sub: [] });
+        i++;
+      }
       const List = ordered ? 'ol' : 'ul';
-      blocks.push(<List key={k}>{items.map((it, j) => <li key={j}>{inline(it, `${k}-${j}`)}</li>)}</List>);
+      blocks.push(
+        <List key={k} {...(ordered && start !== 1 ? { start } : {})}>
+          {items.map((it, j) => (
+            <li key={j}>{inline(it.text, `${k}-${j}`)}{it.sub.length ? <Markdown text={dedent(it.sub)} /> : null}</li>
+          ))}
+        </List>,
+      );
       continue;
     }
     if (line.startsWith('>')) {

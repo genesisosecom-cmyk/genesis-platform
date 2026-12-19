@@ -35,6 +35,8 @@ export type SceneInput = {
   head: { top: number; bottom: number; right: number; railRight?: number; railBottom?: number };
   /** Movimiento reducido: se dibuja quieto. */
   still: boolean;
+  /** Los agentes que están trabajando ahora mismo (el pedido corre aunque su chat no esté abierto). */
+  working?: Partial<Record<AgentId, string>>;
 };
 
 /** Nombre corto de cada estrella en la galaxia. */
@@ -371,7 +373,8 @@ export function createGalaxyScene() {
       an.g += (target - an.g) * kk;
       an.sel += ((sel ? 1 : 0) - an.sel) * kk;
       const pop = eBack(appear);
-      const pulse = st === 'trabajando' && !still ? 0.5 + 0.5 * Math.sin(t * 0.006) : 0;
+      const live = Boolean(input.working?.[a.id]);
+      const pulse = (live || st === 'trabajando') && !still ? 0.5 + 0.5 * Math.sin(t * (live ? 0.009 : 0.006)) : 0;
       const z = clamp(Math.sqrt(zoom), 1, 1.6);
       ctx.globalCompositeOperation = 'lighter';
       glow(q.x, q.y, an.g * z * pop * (1 + pulse * 0.12), busy ? 0.8 + pulse * 0.2 : 1, done ? GR : sel || busy ? OR : DIM);
@@ -387,6 +390,25 @@ export function createGalaxyScene() {
           ctx.beginPath();
           ctx.arc(q.x, q.y, (12 + 34 * eOut(p)) * z, 0, TAU);
           ctx.stroke();
+        }
+        ctx.globalAlpha = appear;
+      }
+      // Trabajando ahora: un halo que late y tres chispas que giran alrededor de la estrella.
+      if (live) {
+        const zz = z * pop;
+        ctx.globalCompositeOperation = 'lighter';
+        glow(q.x, q.y, 30 * zz * (1 + pulse * 0.35), 0.35 + pulse * 0.25, OR);
+        ctx.globalCompositeOperation = 'source-over';
+        const base = still ? 0 : t * 0.0042;
+        for (let k = 0; k < 3; k++) {
+          for (let tr = 0; tr < 6; tr++) {
+            const ang = base + (k * TAU) / 3 - tr * 0.09;
+            ctx.globalAlpha = appear * (1 - tr / 6) * 0.9;
+            ctx.fillStyle = tr === 0 ? '#fff1de' : 'rgba(255,150,70,1)';
+            ctx.beginPath();
+            ctx.arc(q.x + Math.cos(ang) * 19 * zz, q.y + Math.sin(ang) * 19 * zz * 0.62, (tr === 0 ? 2.2 : 1.6 - tr * 0.2) * zz, 0, TAU);
+            ctx.fill();
+          }
         }
         ctx.globalAlpha = appear;
       }
@@ -419,7 +441,8 @@ export function createGalaxyScene() {
         ctx.setLineDash([]);
       }
       // Nombre en una pastilla, que entra subiendo un poco
-      const label = `${pad(i + 1)}  ${SHORT[a.id] ?? a.name}`;
+      const dots = live && !still ? '.'.repeat(1 + (Math.floor(t / 450) % 3)).padEnd(3, ' ') : '';
+      const label = `${pad(i + 1)}  ${SHORT[a.id] ?? a.name}${live ? `  · trabajando${still ? '…' : dots}` : ''}`;
       ctx.font = `500 ${fs}px Geist, "DM Sans", system-ui, sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'alphabetic';
@@ -428,13 +451,13 @@ export function createGalaxyScene() {
       const tw = ctx.measureText(label).width + 18;
       ctx.globalAlpha = appear;
       ctx.fillStyle = 'rgba(14,10,8,0.72)';
-      ctx.strokeStyle = sel ? 'rgba(255,106,26,0.8)' : hov ? 'rgba(255,170,110,0.45)' : 'rgba(255,255,255,0.12)';
+      ctx.strokeStyle = sel || live ? 'rgba(255,106,26,0.8)' : hov ? 'rgba(255,170,110,0.45)' : 'rgba(255,255,255,0.12)';
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.roundRect(q.x - tw / 2, ty - 15, tw, 22, 11);
       ctx.fill();
       ctx.stroke();
-      ctx.fillStyle = sel ? '#ff8a45' : done ? '#7fdcaa' : '#f3ece6';
+      ctx.fillStyle = sel || live ? '#ff8a45' : done ? '#7fdcaa' : '#f3ece6';
       ctx.fillText(label, q.x, ty);
       if (appear > 0.6) {
         H.push({ id: a.id, x: q.x, y: q.y, r: 22 * z });

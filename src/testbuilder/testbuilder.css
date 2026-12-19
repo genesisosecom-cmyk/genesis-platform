@@ -346,7 +346,7 @@
   .page:has(.tb2) .crumbs { position: relative; z-index: 2; margin-bottom: 18px; }
   .tb2 { padding: 0; gap: 18px; }
   .tb2 > :not(.tb2__stage) { position: relative; z-index: 2; }
-  .tb2__head { pointer-events: none; max-width: calc(100% - var(--tbp-w, 480px) - var(--tbp-r, 48px) - 24px); }
+  .tb2__head { pointer-events: none; max-width: calc(100% - var(--tbp-wh, var(--tbp-w, 480px)) - var(--tbp-r, 48px) - 24px); }
   .tb2__head > * { pointer-events: auto; }
   .tb2__title { font-size: clamp(30px, 3vw, 42px); }
   .tb2__lead { max-width: 460px; }
@@ -435,3 +435,59 @@
 @media (min-width: 1000px) and (max-height: 820px) {
   .tbg__cfgrow { display: none; }
 }
+
+/* ===== Trabajo en vivo (19/12): el agente sigue y se ve trabajando, chat grande, paso listo ===== */
+/* Lo que va haciendo el agente, dentro de su burbuja */
+.tbc__work { display: flex; flex-direction: column; gap: 8px; margin-bottom: 6px; }
+.tbc__work-head { display: flex; align-items: center; gap: 10px; font-size: 13.5px; color: #ffcfa8; }
+.tbc__time { margin-left: auto; font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.tbc__orb { position: relative; width: 12px; height: 12px; border-radius: 50%; flex: none; background: radial-gradient(circle, #fff1de 0, #ff8a45 45%, rgba(255, 106, 26, 0.25) 75%); box-shadow: 0 0 12px 2px rgba(255, 106, 26, 0.55); animation: tbc-orb 1.4s ease-in-out infinite; }
+.tbc__orb::after { content: ''; position: absolute; inset: -6px; border-radius: 50%; border: 1px solid rgba(255, 138, 69, 0.6); animation: tbc-ring 1.6s ease-out infinite; }
+@keyframes tbc-orb { 50% { transform: scale(0.82); box-shadow: 0 0 20px 5px rgba(255, 106, 26, 0.7); } }
+@keyframes tbc-ring { from { transform: scale(0.6); opacity: 0.9; } to { transform: scale(1.7); opacity: 0; } }
+.tbc__steps { list-style: none; margin: 0; padding: 0 0 0 4px; display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; color: var(--muted); border-left: 1px solid rgba(255, 255, 255, 0.08); }
+.tbc__steps li { display: flex; align-items: center; gap: 8px; padding-left: 10px; animation: tbc-step 0.35s ease-out both; }
+.tbc__steps li i { width: 14px; height: 14px; flex: none; display: grid; place-items: center; font-style: normal; font-size: 10px; border-radius: 50%; }
+.tbc__steps li.is-done { color: rgba(255, 255, 255, 0.55); }
+.tbc__steps li.is-done i { color: #7fdcaa; }
+.tbc__steps li.is-on { color: var(--text); }
+.tbc__steps li.is-on i { border: 1.5px solid rgba(255, 138, 69, 0.35); border-top-color: #ff8a45; animation: tbc-spin 0.8s linear infinite; }
+@keyframes tbc-spin { to { transform: rotate(360deg); } }
+@keyframes tbc-step { from { opacity: 0; transform: translateY(4px); } }
+/* Los mensajes entran suaves, no de golpe */
+.ia__msg.is-in { animation: tbc-in 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@keyframes tbc-in { from { opacity: 0; transform: translateY(8px); } }
+/* El mensaje sugerido va abajo, al lado de la caja de texto */
+.tbc__suggest { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 0 2px; }
+.tbc__suggest-label { font-size: 12px; color: var(--muted); }
+.tbc__suggest .ia__bubble { max-width: 100%; border-color: rgba(255, 106, 26, 0.35); }
+/* Paso listo: aviso con el botón para pasar */
+.tbp__listo { padding: 12px 14px; border-radius: 14px; border: 1px solid rgba(127, 220, 170, 0.35); background: rgba(127, 220, 170, 0.06); animation: tbc-in 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.tbp__listo-txt { margin: 0; display: flex; gap: 10px; align-items: flex-start; font-size: 13.5px; line-height: 1.45; }
+.tbp__listo-ok { flex: none; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; color: #0d0a08; background: #7fdcaa; }
+/* Trabajando: chip del panel, aviso arriba y punto en la barra del campus */
+.tbp__chip.is-live { display: inline-flex; align-items: center; gap: 7px; border-color: rgba(255, 106, 26, 0.55); color: #ffb27a; }
+.tb2__workdot, .topbar__working { width: 8px; height: 8px; border-radius: 50%; flex: none; background: #ff8a45; box-shadow: 0 0 0 0 rgba(255, 106, 26, 0.6); animation: tb-dot 1.4s ease-out infinite; }
+@keyframes tb-dot { 0% { box-shadow: 0 0 0 0 rgba(255, 106, 26, 0.6); } 100% { box-shadow: 0 0 0 8px rgba(255, 106, 26, 0); } }
+.topbar__link { position: relative; }
+.topbar__working { display: inline-block; margin-left: 2px; }
+.tb2__working { display: flex; flex-direction: column; gap: 6px; width: min(520px, 100%); }
+.tb2__workbtn { font: inherit; display: flex; align-items: center; gap: 10px; text-align: left; padding: 9px 12px; border-radius: 12px; border: 1px solid rgba(255, 106, 26, 0.35); background: rgba(255, 106, 26, 0.08); color: var(--text); cursor: pointer; font-size: 13px; }
+.tb2__workbtn:hover { border-color: rgba(255, 106, 26, 0.6); }
+.tb2__workbtn strong { font-weight: 500; }
+.tb2__workgo { margin-left: auto; color: #ff8a45; font-size: 12.5px; }
+/* Agrandar el chat */
+.tbp__grow { background: none; border: 1px solid rgba(255, 255, 255, 0.1); color: var(--muted); width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; cursor: pointer; align-self: flex-start; margin-left: auto; }
+.tbp__grow:hover { color: var(--text); border-color: rgba(255, 255, 255, 0.25); }
+.tbp__grow + .tbp__close { margin-left: 4px; }
+.tb2__dim { position: fixed; inset: 0; z-index: 3; border: 0; padding: 0; background: rgba(6, 4, 3, 0.55); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); cursor: zoom-out; animation: tb-fade 0.25s ease-out both; }
+@keyframes tb-fade { from { opacity: 0; } }
+.tb2--grande .tb2__panel { z-index: 5; transition: width 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.tb2--grande .tbc__log { padding-left: max(0px, calc((100% - 920px) / 2)); padding-right: max(0px, calc((100% - 920px) / 2)); }
+.tb2--grande .tbc > :not(.tbc__log) { width: min(920px, 100%); margin-left: auto; margin-right: auto; }
+.md__table th { white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) {
+  .tbc__orb, .tbc__orb::after, .tbc__steps li.is-on i, .tb2__workdot, .topbar__working, .ia__msg.is-in, .tbp__listo { animation: none; }
+}
+.tb2--grande .tb2__stage { z-index: 3; }
+.tb2__worktxt { display: flex; flex-direction: column; gap: 1px; } .tb2__worktxt small { color: var(--muted); font-size: 12px; }
