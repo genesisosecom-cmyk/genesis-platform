@@ -15,6 +15,13 @@ import { PASO_CONEXIONES, PASO_DE, TUTORIALS, partDone, tutorial } from '../test
 import '../testbuilder/testbuilder.css';
 
 const TEST_KEY = 'genesis-tb-test';
+/** El último agente abierto de cada test: al volver a la app, abre ahí. */
+const AGENTE_KEY = (testId: string) => `genesis-tb-agente:${testId}`;
+const agenteGuardado = (testId: string | null): AgentId | null => {
+  if (!testId) return null;
+  const id = localStorage.getItem(AGENTE_KEY(testId)) as AgentId | null;
+  return id && AGENT[id] ? id : null;
+};
 const STATUS: Record<StepStatus, string> = { sin_empezar: 'Sin empezar', trabajando: 'Trabajando', esperando: 'Te espera', listo: 'Listo' };
 const CONN: Record<ConnectionId, string> = { claude: 'Claude', meta: 'Meta', shopify: 'Shopify', fabrica: 'Fábrica', marca: 'Marca', fiscal: 'Fiscal' };
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -84,6 +91,8 @@ export default function TestBuilderPage({ demo = false }: { demo?: boolean }) {
   const claudeOk = demo ? (q?.get('claude') === 'no' ? false : true) : claudeVivo;
   const [tests, setTests] = useState<TbTest[] | null>(demo ? (vacio ? [] : [DEMO_TEST]) : null);
   const [testId, setTestId] = useState<string | null>(() => (demo ? (vacio ? null : 'demo') : localStorage.getItem(TEST_KEY)));
+  // De qué test son los pasos cargados (para no abrir el agente 01 antes de saber en qué paso vas).
+  const [stepsDe, setStepsDe] = useState<string | null>(null);
   const [steps, setSteps] = useState<TbStep[]>(demo && !vacio ? (q?.has('listo') ? DEMO_STEPS.map((x) => (x.step === 'validador' ? { ...x, status: 'listo' as const } : x)) : DEMO_STEPS) : []);
   // Demo del trabajo en vivo (?trabajando=validador): un pedido de muestra que no llama a nadie.
   useEffect(() => {
@@ -172,8 +181,8 @@ export default function TestBuilderPage({ demo = false }: { demo?: boolean }) {
   }, []);
   const loadConns = useCallback(() => { listConnections().then(setConns).catch(() => {}); }, []);
   const loadSteps = useCallback(() => {
-    if (!testId) { setSteps([]); return; }
-    listSteps(testId).then(setSteps).catch(() => {});
+    if (!testId) { setSteps([]); setStepsDe(null); return; }
+    listSteps(testId).then((l) => { setSteps(l); setStepsDe(testId); }).catch(() => {});
   }, [testId]);
 
   useEffect(() => { if (!demo) { void loadTests(); loadConns(); } }, [demo, loadTests, loadConns]);
@@ -219,21 +228,24 @@ export default function TestBuilderPage({ demo = false }: { demo?: boolean }) {
   const at = next ? PATH.indexOf(next) + 1 : PATH.length;
   const config: ConfigItem[] = TUTORIALS.map((t) => ({ label: CFG_LABEL[t.id] ?? t.title, done: hecho(t.id) }));
 
-  // Al entrar, el panel abre en el paso en que vas (como en el diseño: la galaxia y el chat juntos).
-  useEffect(() => {
-    if (demo || lastSel || !tests) return;
-    const id = (next ?? PATH[0]).id;
-    setSel(id);
-    setLastSel(id);
-    setVisited((v) => (v.includes(id) ? v : [...v, id]));
-  }, [demo, tests, steps]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const select = (id: AgentId) => {
+  const select = (id: AgentId, deTest: string | null = testId) => {
     setSel(id);
     setLastSel(id);
     setVisited((v) => (v.includes(id) ? v : [...v, id]));
     setTab(id === 'configuracion' ? 'tutoriales' : 'chat');
+    if (deTest && !demo) localStorage.setItem(AGENTE_KEY(deTest), id);
   };
+
+  // Al entrar (y al cambiar de test), el panel abre en el último agente que abriste en ese test;
+  // si nunca abriste uno, en el paso en que vas. Sin pasos cargados todavía, espera para no abrir el 01.
+  const abiertoDe = useRef<string | null | undefined>(undefined);
+  useEffect(() => {
+    if (demo || !tests || abiertoDe.current === testId) return;
+    const guardado = agenteGuardado(testId);
+    if (!guardado && testId && stepsDe !== testId) return;
+    abiertoDe.current = testId;
+    select(guardado ?? (next ?? PATH[0]).id);
+  }, [demo, tests, testId, stepsDe]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const create = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -245,8 +257,9 @@ export default function TestBuilderPage({ demo = false }: { demo?: boolean }) {
       setForm({ name: '' });
       setNewOpen(false);
       setTests((l) => [t, ...(l ?? [])]);
+      abiertoDe.current = t.id;
       setTestId(t.id);
-      select('buscador');
+      select('buscador', t.id);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No pude crear el test.');
     } finally {

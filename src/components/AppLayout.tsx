@@ -5,6 +5,11 @@ import { ADMIN_URL } from '../config';
 import { Logout } from './Icons';
 import GenesisOrb from '../brand/GenesisOrb';
 import { useWorking } from '../testbuilder/runs';
+import { desktopVersion } from '../testbuilder/desktop';
+
+/** En la app de escritorio, la última sección abierta: al reiniciar la app, vuelve ahí. */
+const RUTA_KEY = 'genesis-ultima-seccion';
+const RUTA_VUELTA = 'genesis-seccion-restaurada';
 
 export const SECTIONS = [
   { to: '/avance', label: 'Tu avance', short: 'Avance' },
@@ -41,6 +46,20 @@ export default function AppLayout({ prefix = '' }: { prefix?: string }) {
     if (idx > 0) navigate(-1);
     else navigate(prefix || '/');
   };
+
+  // App de escritorio: al abrirla vuelve a la sección donde quedaste (solo la primera vez en esa ventana).
+  useEffect(() => {
+    if (prefix || !desktopVersion()) return;
+    if (!sessionStorage.getItem(RUTA_VUELTA)) {
+      sessionStorage.setItem(RUTA_VUELTA, '1');
+      const ultima = localStorage.getItem(RUTA_KEY);
+      if (pathname === '/' && ultima && ultima !== '/' && ultima.startsWith('/') && !ultima.startsWith('//')) {
+        navigate(ultima, { replace: true });
+        return;
+      }
+    }
+    localStorage.setItem(RUTA_KEY, pathname);
+  }, [prefix, pathname, navigate]);
 
   // Luz que sigue al mouse sobre las tarjetas con la clase "spot".
   useEffect(() => {
