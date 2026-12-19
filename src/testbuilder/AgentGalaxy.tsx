@@ -76,19 +76,6 @@ export default function AgentGalaxy({
   // Cambió el estado de las estrellas o la selección: con movimiento reducido, se redibuja.
   useEffect(() => { kick(); }, [states, selected, hover, inset, top]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Al elegir una estrella, la cámara viaja suave hacia ella (sin perderse el resto de la galaxia).
-  useEffect(() => {
-    const p = selected ? scene.pos.get(selected) : undefined;
-    if (!p) return;
-    const to = cam.current.to;
-    to.lx = p.x * 0.4;
-    to.lz = p.z * 0.4;
-    to.zoom = clamp(Math.max(to.zoom, 1.12), ZMIN, ZMAX);
-    cam.current.vel = { x: 0, z: 0 };
-    if (reducedMotion()) cam.current.cur = { ...to };
-    kick();
-  }, [selected]); // eslint-disable-line react-hooks/exhaustive-deps
-
   // Interacción: arrastrar, rueda, pellizco y toque
   useEffect(() => {
     const cv = ref.current!;
@@ -167,7 +154,19 @@ export default function AgentGalaxy({
       pts.delete(e.pointerId);
       if (was === 1 && moved < 6) {
         const hh = pick(p.x, p.y);
-        if (hh) onSelectRef.current(hh.id);
+        if (hh) {
+          // Tocar una estrella: la cámara viaja suave hacia ella, sin perder de vista el resto.
+          const sp = scene.pos.get(hh.id);
+          if (sp) {
+            const to = cam.current.to;
+            to.lx = sp.x * 0.3;
+            to.lz = sp.z * 0.3;
+            to.zoom = clamp(Math.max(to.zoom, 1.08), ZMIN, ZMAX);
+            if (reducedMotion()) cam.current.cur = { ...to };
+            kick();
+          }
+          onSelectRef.current(hh.id);
+        }
       } else if (was === 1 && performance.now() - fling.t < 60 && !reducedMotion()) {
         const lim = 0.004;
         cam.current.vel = { x: clamp(fling.x, -lim, lim), z: clamp(fling.z, -lim, lim) };
@@ -196,7 +195,7 @@ export default function AgentGalaxy({
       cv.removeEventListener('pointerleave', leave);
       cv.removeEventListener('wheel', wheel);
     };
-  }, []);
+  }, [scene]); // eslint-disable-line react-hooks/exhaustive-deps
   const zoomBy = (f: number) => {
     cam.current.to.zoom = clamp(cam.current.to.zoom * f, ZMIN, ZMAX);
     if (reducedMotion()) cam.current.cur = { ...cam.current.to };
