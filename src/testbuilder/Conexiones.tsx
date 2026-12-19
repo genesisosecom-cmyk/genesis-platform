@@ -385,24 +385,25 @@ export function ResumenConexiones({
 }
 
 /** Al entrar al Test Builder: lo único que se pide de entrada es iniciar sesión con Claude. */
-export function LoginClaude() {
-  const [estado, setEstado] = useState<'cargando' | 'ok' | 'falta' | 'sin-app'>('cargando');
+/** Estado en vivo del inicio de sesión de Claude en la app: true, false, o null si todavía no se sabe o no es la app. */
+export function useClaudeOk(): boolean | null {
+  const [ok, setOk] = useState<boolean | null>(null);
   useEffect(() => {
     const ia = (window as unknown as { genesisDesktop?: { ia?: { status(): Promise<{ connected: boolean }> } } }).genesisDesktop?.ia;
-    if (!ia) {
-      setEstado('sin-app');
-      return;
-    }
-    const revisar = () => ia.status().then((s) => setEstado(s.connected ? 'ok' : 'falta')).catch(() => setEstado('falta'));
+    if (!ia) return;
+    const revisar = () => ia.status().then((s) => setOk(!!s.connected)).catch(() => setOk(false));
     void revisar();
     window.addEventListener('focus', revisar);
     return () => window.removeEventListener('focus', revisar);
   }, []);
-  if (estado !== 'falta') return null;
+  return ok;
+}
+
+export function LoginClaude() {
   const abrir = () => (window as unknown as { genesisDesktop?: { ia?: { openSettings(): Promise<void> } } }).genesisDesktop?.ia?.openSettings();
   return (
     <div className="ia__notice tbx-login">
-      <span><span className="tbx__badge">Te toca</span> Iniciá sesión con tu cuenta de Claude: todos los agentes trabajan con ella. Lo demás se conecta en el paso que lo usa.</span>
+      <span><span className="tbx__badge">Te toca</span> Iniciá sesión con tu cuenta de Claude. Es lo único que se pide al entrar; lo demás se conecta en el paso que lo usa.</span>
       <button type="button" className="btn btn--primary btn--sm" onClick={() => void abrir()}>Iniciar sesión con Claude</button>
     </div>
   );

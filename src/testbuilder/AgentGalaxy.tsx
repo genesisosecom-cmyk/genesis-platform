@@ -353,10 +353,10 @@ export default function AgentGalaxy({
   return (
     <div className="tbg">
       <canvas ref={ref} className="tbg__canvas" role="img" aria-label="Galaxia de agentes del Test Builder. Elegí un agente tocando su estrella o en la lista de abajo." />
-      <button type="button" className={`tbg__cfg${cfgSel ? ' is-sel' : ''}`} onClick={() => onSelect('configuracion')} aria-label="Configuración: tutoriales">
+      <button type="button" className={`tbg__cfg${cfgSel ? ' is-sel' : ''}`} onClick={() => onSelect('configuracion')} aria-label="Configuración: lo conectado">
         <span className="tbg__cfgstar" aria-hidden="true" />
         <span className="tbg__cfgcard">
-          <span className="tbg__cfgtitle">⚙ Configuración · tutoriales</span>
+          <span className="tbg__cfgtitle">⚙ Configuración · lo conectado</span>
           {[...config.filter((c) => !c.done), ...config.filter((c) => c.done)].slice(0, 4).map((c) => (
             <span key={c.label} className={`tbg__cfgrow${c.done ? ' is-ok' : ''}`}><i>{c.done ? '✓' : '○'}</i>{c.label}</span>
           ))}

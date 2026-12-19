@@ -9,7 +9,7 @@ import { desktop } from '../testbuilder/desktop';
 import Markdown from '../testbuilder/Markdown';
 import TrackerView from '../testbuilder/TrackerView';
 import FabricaView from '../testbuilder/FabricaView';
-import { LoginClaude, ResumenConexiones } from '../testbuilder/Conexiones';
+import { LoginClaude, useClaudeOk, ResumenConexiones } from '../testbuilder/Conexiones';
 import { PASO_CONEXIONES, PASO_DE, TUTORIALS, partDone, tutorial } from '../testbuilder/tutorials';
 import '../testbuilder/testbuilder.css';
 
@@ -76,11 +76,16 @@ const DEMO_CONNS: TbConnection[] = [
 ];
 
 export default function TestBuilderPage({ demo = false }: { demo?: boolean }) {
-  const [tests, setTests] = useState<TbTest[] | null>(demo ? [DEMO_TEST] : null);
-  const [testId, setTestId] = useState<string | null>(() => (demo ? 'demo' : localStorage.getItem(TEST_KEY)));
-  const [steps, setSteps] = useState<TbStep[]>(demo ? DEMO_STEPS : []);
+  // Demo sin tests (?vacio=1) para revisar el estado vacío; ?chat=<agente> abre ese chat.
+  const q = demo ? new URLSearchParams(window.location.search) : null;
+  const vacio = !!q?.has('vacio');
+  const claudeVivo = useClaudeOk();
+  const claudeOk = demo ? (q?.get('claude') === 'no' ? false : true) : claudeVivo;
+  const [tests, setTests] = useState<TbTest[] | null>(demo ? (vacio ? [] : [DEMO_TEST]) : null);
+  const [testId, setTestId] = useState<string | null>(() => (demo ? (vacio ? null : 'demo') : localStorage.getItem(TEST_KEY)));
+  const [steps, setSteps] = useState<TbStep[]>(demo && !vacio ? DEMO_STEPS : []);
   const [conns, setConns] = useState<TbConnection[]>(demo ? DEMO_CONNS : []);
-  const [sel, setSel] = useState<AgentId | null>(demo ? 'validador' : null);
+  const [sel, setSel] = useState<AgentId | null>(demo ? (vacio ? ((q?.get('chat') as AgentId) || null) : 'validador') : null);
   const vw = useViewport();
   const wide = vw >= WIDE;
   const pw = panelWidth(vw), pr = panelRight(vw);
@@ -105,8 +110,8 @@ export default function TestBuilderPage({ demo = false }: { demo?: boolean }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [sel]);
   // Los chats abiertos quedan montados (ocultos) para que una respuesta en curso no se pierda al cambiar de estrella o de pestaña.
-  const [visited, setVisited] = useState<AgentId[]>(demo ? ['validador'] : []);
-  const [lastSel, setLastSel] = useState<AgentId | null>(demo ? 'validador' : null);
+  const [visited, setVisited] = useState<AgentId[]>(demo && !vacio ? ['validador'] : []);
+  const [lastSel, setLastSel] = useState<AgentId | null>(demo ? (vacio ? ((q?.get('chat') as AgentId) || null) : 'validador') : null);
   const [tab, setTab] = useState<Tab>('chat');
   const [error, setError] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
@@ -140,6 +145,7 @@ export default function TestBuilderPage({ demo = false }: { demo?: boolean }) {
   const tutorialsDone = TUTORIALS.filter((t) => partDone(conns.find((c) => c.provider === t.provider)?.detail, t.part)).length;
   const hecho = (id: string) => {
     const t = tutorial(id);
+    if (id === 'claude' && claudeOk !== null) return claudeOk;
     return Boolean(t && partDone(conns.find((c) => c.provider === t.provider)?.detail, t.part));
   };
   // Cada conexión se pide en el paso que la usa (no en una configuración al arrancar).
@@ -162,7 +168,7 @@ export default function TestBuilderPage({ demo = false }: { demo?: boolean }) {
   const doneCount = PATH.filter((a) => stepOf(a.id)?.status === 'listo').length;
   // En qué paso vas: el primero sin terminar (o el último si terminaste todos).
   const at = next ? PATH.indexOf(next) + 1 : PATH.length;
-  const config: ConfigItem[] = TUTORIALS.map((t) => ({ label: CFG_LABEL[t.id] ?? t.title, done: partDone(conns.find((c) => c.provider === t.provider)?.detail, t.part) }));
+  const config: ConfigItem[] = TUTORIALS.map((t) => ({ label: CFG_LABEL[t.id] ?? t.title, done: hecho(t.id) }));
 
   // Al entrar, el panel abre en el paso en que vas (como en el diseño: la galaxia y el chat juntos).
   useEffect(() => {
@@ -201,8 +207,8 @@ export default function TestBuilderPage({ demo = false }: { demo?: boolean }) {
 
   const newForm = (
     <form className="tb2__new card" onSubmit={create}>
-      <input className="field" value={form.name} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} placeholder="Nombre del test (por ejemplo, Test de enero)" aria-label="Nombre del test" maxLength={80} required />
-      <input className="field" value={form.product} onChange={(e) => setForm((f) => ({ ...f, product: e.target.value }))} placeholder="Producto o nicho, si ya lo tenés (opcional)" aria-label="Producto o nicho" maxLength={160} />
+      <input className="field" value={form.name} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} placeholder="Nombre del test" aria-label="Nombre del test" maxLength={80} required />
+      <input className="field" value={form.product} onChange={(e) => setForm((f) => ({ ...f, product: e.target.value }))} placeholder="Producto (opcional)" aria-label="Producto o nicho" maxLength={160} />
       <button type="submit" className="btn btn--primary" disabled={creating || !form.name.trim() || chatBusy}>{creating ? 'Creando…' : 'Crear test'}</button>
     </form>
   );
@@ -214,12 +220,21 @@ export default function TestBuilderPage({ demo = false }: { demo?: boolean }) {
           <span className="tb2__kicker">Test Builder · {PATH.length} agentes</span>
           <h1 className="tb2__title">Tu test, paso a paso</h1>
           <p className="tb2__lead">Cada estrella es un agente que hace un paso del método con vos. Tocá una para abrir su chat.</p>
+          {(error || claudeOk === false || (!desktop() && !demo)) && (
+            <div className="tb2__avisos">
+              {error && <p className="ia__notice" role="status">{error}</p>}
+              {claudeOk === false && <LoginClaude />}
+              {!desktop() && !demo && (
+                <p className="ia__notice">Los agentes trabajan con tu Claude desde la app de escritorio de Genesis. Acá podés ver tu avance y los tutoriales; para hablar con los agentes, abrí el campus desde la app.</p>
+              )}
+            </div>
+          )}
         </div>
         <div className="tb2__side">
-          <div className="tb2__prog" title={`${doneCount} de ${PATH.length} pasos listos`} aria-label={`Vas por el paso ${at} de ${PATH.length}; ${doneCount} listos`}>
+          {!(tests && tests.length === 0) && <div className="tb2__prog" title={`${doneCount} de ${PATH.length} pasos listos`} aria-label={`Vas por el paso ${at} de ${PATH.length}; ${doneCount} listos`}>
             <div className="tb2__bar"><span style={{ width: `${Math.max(4, (doneCount / PATH.length) * 100)}%` }} /></div>
             Paso {at} de {PATH.length}
-          </div>
+          </div>}
           {tests && tests.length > 0 && (
             <div className="tb2__picker">
               <select className="field" value={testId ?? ''} onChange={(e) => setTestId(e.target.value)} disabled={chatBusy} aria-label="Test" title={chatBusy ? 'Esperá a que el agente termine de responder' : undefined}>
@@ -228,21 +243,16 @@ export default function TestBuilderPage({ demo = false }: { demo?: boolean }) {
               <button type="button" className="btn btn--ghost btn--sm" onClick={() => setNewOpen((v) => !v)} disabled={chatBusy}>{newOpen ? 'Cancelar' : 'Nuevo test'}</button>
             </div>
           )}
+          {tests && tests.length === 0 && !error && (
+            <div className="tb2__start">
+              <p><strong>Arrancá tu primer test:</strong> ponele un nombre y tocá Crear test.</p>
+              {newForm}
+            </div>
+          )}
+          {newOpen && tests && tests.length > 0 && newForm}
         </div>
       </header>
 
-      {error && <p className="ia__notice" role="status">{error}</p>}
-      {!demo && <LoginClaude />}
-      {!desktop() && !demo && (
-        <p className="ia__notice">Los agentes trabajan con tu Claude desde la app de escritorio de Genesis. Acá podés ver tu avance y los tutoriales; para hablar con los agentes, abrí el campus desde la app.</p>
-      )}
-      {tests && tests.length === 0 && !error && (
-        <div className="tb2__start">
-          <p>Arrancá tu primer test. Después lo vas armando paso a paso con cada agente.</p>
-          {newForm}
-        </div>
-      )}
-      {newOpen && newForm}
 
       <div className={`tb2__stage${sel ? ' has-panel' : ''}`}>
         <AgentGalaxy states={states} selected={sel} onSelect={select} config={config} inset={sel && wide ? pw + pr + 16 : 0} top={headBottom} />
@@ -259,6 +269,8 @@ export default function TestBuilderPage({ demo = false }: { demo?: boolean }) {
               onStepSaved={loadSteps}
               onConnChange={loadConns}
               onGo={select}
+              claudeOk={claudeOk}
+              sinTests={!!tests && tests.length === 0}
               resumen={TUTORIALS.map((t) => {
                 const paso = PASO_DE[t.id];
                 return {
@@ -334,8 +346,9 @@ function StepActions({ agent, step, onGo, onShow }: { agent: AgentId; step?: TbS
 }
 
 function AgentPanel({
-  agent, test, step, conns, tab, setTab, onClose, onGo, chats, resumen,
+  agent, test, step, conns, tab, setTab, onClose, onGo, chats, resumen, claudeOk, sinTests,
 }: {
+  claudeOk: boolean | null; sinTests: boolean;
   agent: AgentId; test: TbTest | null; step?: TbStep; conns: TbConnection[]; tab: Tab; setTab: (t: Tab) => void;
   onClose: () => void; onStepSaved: () => void; onConnChange: () => void; onGo: (id: AgentId) => void; chats: React.ReactNode;
   resumen: React.ComponentProps<typeof ResumenConexiones>['filas'];
@@ -371,12 +384,16 @@ function AgentPanel({
         <div className="tbp__chips">
           {isStep && <span className={`tbp__chip is-${st}`}>{STATUS[st]}{st === 'esperando' && step?.waiting_for ? `: ${step.waiting_for}` : ''}</span>}
           {a.needs.map((n) => {
+            if (n === 'claude') {
+              if (claudeOk === null) return null;
+              return <span key={n} className={`tbp__chip${claudeOk ? ' is-ok' : ' is-err'}`}>{claudeOk ? 'Claude conectado' : 'Falta iniciar sesión en Claude'}</span>;
+            }
             const s = conn(n);
             return <span key={n} className={`tbp__chip${s === 'conectado' ? ' is-ok' : s === 'error' ? ' is-err' : ''}`}>{CONN[n]} {s === 'conectado' ? 'conectado' : s === 'error' ? 'con error' : 'sin configurar'}</span>;
           })}
         </div>
       )}
-      {isStep && !test && <p className="ia__notice tbp__pad">Creá o elegí un test para trabajar con este agente.</p>}
+      {isStep && !test && <p className="ia__notice tbp__pad">{sinTests ? 'Primero creá tu test arriba, en Arrancá tu primer test: ponele un nombre y tocá Crear test. Después trabajás acá con este agente.' : 'Elegí un test arriba para trabajar con este agente.'}</p>}
       {tabs.length > 1 && (
         <div className="tbp__tabs" role="tablist">
           {tabs.map((t) => (

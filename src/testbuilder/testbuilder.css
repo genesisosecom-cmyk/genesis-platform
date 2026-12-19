@@ -394,3 +394,28 @@
 .tbc__chrome input { margin-top: 2px; }
 .tbt--paso { padding: 10px 12px; margin-bottom: 8px; border: 1px solid rgba(255, 210, 122, 0.25); border-radius: 12px; background: rgba(255, 210, 122, 0.04); max-height: 55%; overflow-y: auto; flex: none; }
 .tbx-login { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+
+/* Sin tests (19/12): crear el test y los avisos viven dentro del encabezado, así la galaxia,
+   la tarjeta de Configuración y el chat los esquivan y nada queda encima de nada. */
+.tb2__avisos { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; max-width: 600px; }
+.tb2__avisos .ia__notice { margin: 0; padding: 10px 12px; font-size: 13px; }
+.tb2__avisos .tbx-login { flex-wrap: nowrap; }
+.tb2__avisos .tbx-login .btn { flex: none; }
+.tb2__side .tb2__start { gap: 8px; width: min(520px, 100%); }
+.tb2__side .tb2__start p { font-size: 13.5px; line-height: 1.45; }
+.tb2__side .tb2__start strong { color: var(--text); font-weight: 500; }
+.tb2__side .tb2__new { grid-template-columns: 1fr 1fr auto; gap: 8px; padding: 0; background: none; border: 0; box-shadow: none; width: min(520px, 100%); }
+.tb2__side .tb2__new .field { min-width: 0; }
+@media (max-width: 999px) {
+  .tb2__side { width: 100%; align-items: stretch; }
+  .tb2__side .tb2__start, .tb2__side .tb2__new { width: 100%; }
+}
+@media (max-width: 560px) {
+  .tb2__side .tb2__new { grid-template-columns: 1fr; }
+  .tb2__avisos .tbx-login { flex-wrap: wrap; }
+}
+/* Pantallas bajas (laptops de 768 a 820 de alto): la tarjeta de Configuración muestra solo el resumen,
+   así no pisa los controles de zoom. */
+@media (min-width: 1000px) and (max-height: 820px) {
+  .tbg__cfgrow { display: none; }
+}
