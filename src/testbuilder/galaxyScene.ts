@@ -180,7 +180,7 @@ export function createGalaxyScene() {
     const railR = hd.railRight ?? 0, railB = hd.railBottom ?? 0;
     // Tres lugares posibles: debajo del encabezado y a la derecha de la tarjeta de Configuración,
     // debajo de la tarjeta a todo lo ancho, o a la derecha del encabezado. Gana el más grande.
-    let lay = fit(railR ? railR + 12 : 0, free, Math.min(hd.bottom, h * 0.5));
+    let lay = fit(railR ? railR + 12 : 0, free, Math.min(hd.bottom, h * 0.66));
     if (railR) {
       const below = fit(w < 700 ? 0 : Math.min(railR, 96), free, Math.min(Math.max(hd.bottom, railB), h * 0.6));
       if (below.b > lay.b * 1.08) lay = below;
