@@ -1,0 +1,107 @@
+# Publica la app de escritorio en Cloudflare R2 cada vez que cambia la versión de
+# desktop/package.json. Las apps instaladas la encuentran solas y se actualizan.
+#   - Ramas claude/app-prueba y claude/app-actualizaciones → canal "prueba" (app "Genesis Campus Prueba").
+#   - Rama main → canal "alumnos".
+# Secretos del repo: R2_ACCESS_KEY_ID y R2_SECRET_ACCESS_KEY (clave de R2 con permiso de escritura
+# solo en el bucket), FABRICA_TOKEN (lectura del repo fabrica-genesis) y, para el canal de prueba,
+# VERCEL_BYPASS (la clave "Protection Bypass for Automation" del proyecto genesis-platform).
+name: App de escritorio
+
+on:
+  push:
+    branches: [main, claude/app-prueba, claude/app-actualizaciones]
+    paths:
+      - 'desktop/**'
+      - '.github/workflows/app-escritorio.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: app-escritorio-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  R2_ACCOUNT_ID: f20fc8f55bb6ce8ec4e72aa42e847a12
+  R2_BUCKET: genesis-campus-actualizaciones
+  R2_PUBLICO: https://pub-7a7810ebbb354b3a8896407dc25f3bd8.r2.dev
+
+jobs:
+  publicar:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: desktop
+        shell: bash
+    env:
+      CANAL: ${{ github.ref_name == 'main' && 'alumnos' || 'prueba' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: ¿Hay una versión nueva?
+        id: ver
+        run: |
+          nueva=$(node -p "require('./package.json').version")
+          publicada=$(curl -fsS "$R2_PUBLICO/$CANAL/latest.yml?x=$RANDOM" 2>/dev/null | sed -n 's/^version: *//p' || true)
+          echo "nueva=$nueva publicada=${publicada:-ninguna}"
+          if [ "$nueva" = "$publicada" ] && [ "${{ github.event_name }}" != "workflow_dispatch" ]; then
+            echo "publicar=no" >> "$GITHUB_OUTPUT"
+          else
+            echo "publicar=si" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.ver.outputs.publicar == 'si'
+        with:
+          repository: genesisosecom-cmyk/fabrica-genesis
+          ref: claude/fabrica-test-builder
+          token: ${{ secrets.FABRICA_TOKEN }}
+          path: fabrica-genesis
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        if: steps.ver.outputs.publicar == 'si'
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+
+      - name: Instalar
+        if: steps.ver.outputs.publicar == 'si'
+        run: npm ci
+
+      - name: Configurar la versión de prueba
+        if: steps.ver.outputs.publicar == 'si' && env.CANAL == 'prueba'
+        env:
+          VERCEL_BYPASS: ${{ secrets.VERCEL_BYPASS }}
+        run: |
+          node -e '
+            const fs = require("fs");
+            fs.writeFileSync("src/campus-prueba.json", JSON.stringify({
+              url: "https://genesis-platform-git-claude-app-prueba-genesis-d74d.vercel.app",
+              bypass: process.env.VERCEL_BYPASS || undefined,
+              login: ["vercel.com", "github.com"],
+              actualizaciones: process.env.R2_PUBLICO + "/prueba/",
+            }));'
+
+      - name: Armar el instalador
+        if: steps.ver.outputs.publicar == 'si'
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+          FABRICA_DIR: ${{ github.workspace }}/fabrica-genesis
+        run: |
+          node scripts/empaquetar-fabrica.mjs
+          if [ "$CANAL" = "prueba" ]; then
+            npx electron-builder --win nsis --x64 --publish never \
+              -c.productName="Genesis Campus Prueba" -c.appId=com.genesis.campus.desktop.prueba
+          else
+            npx electron-builder --win nsis --x64 --publish never
+          fi
+          rm -f src/campus-prueba.json
+          ls -la release
+
+      - name: Subir a R2
+        if: steps.ver.outputs.publicar == 'si'
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: node scripts/subir-version.mjs release "$CANAL"

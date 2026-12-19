@@ -29,14 +29,16 @@ export const CAMPUS_ORIGIN = new URL(CAMPUS_URL).origin;
  * campus-prueba.json, que no se sube al repo. Se revoca desde Vercel si hace falta. */
 export const VERCEL_BYPASS = typeof prueba?.bypass === 'string' ? prueba.bypass : '';
 
-/** Carpeta web de donde baja las actualizaciones (latest.yml + instalador). Vacío = los releases
- * de GitHub de package.json > build.publish. */
-// En la versión de prueba, "actualizaciones": false la apaga (así nunca se pisa con la versión de alumnos).
-export const UPDATE_URL = process.env.GENESIS_UPDATE_URL || (prueba?.actualizaciones === false ? false : prueba?.actualizaciones || '');
+/** Dirección pública del bucket de Cloudflare R2 donde quedan las versiones de la app (lo llena la
+ * acción .github/workflows/app-escritorio.yml). Cada canal tiene su carpeta: "alumnos" y "prueba".
+ * Es la dirección de desarrollo de R2 (r2.dev): para los alumnos conviene un dominio propio. */
+export const UPDATE_BASE = process.env.GENESIS_UPDATE_BASE || 'https://pub-7a7810ebbb354b3a8896407dc25f3bd8.r2.dev';
 
-/** Releases de GitHub de donde baja las versiones nuevas cuando no hay UPDATE_URL (tiene que ser
- * un repo público: la app no lleva ninguna clave de GitHub). */
-export const UPDATE_GITHUB = { owner: 'genesisosecom-cmyk', repo: 'genesis-platform' };
+/** Carpeta con latest.yml y el instalador. En la versión de prueba la fija "actualizaciones" de
+ * campus-prueba.json (false la apaga, así nunca se pisa con la versión de alumnos). */
+export const UPDATE_URL = process.env.GENESIS_UPDATE_URL
+  || (prueba ? (prueba.actualizaciones === false ? false : prueba.actualizaciones || (UPDATE_BASE && `${UPDATE_BASE}/prueba/`))
+    : UPDATE_BASE && `${UPDATE_BASE}/alumnos/`);
 
 /** Rutas que no van en la app de escritorio: el dashboard de admin y las
  * herramientas del equipo de ventas. Se abren en el navegador. */

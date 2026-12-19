@@ -1,7 +1,7 @@
 {
   "name": "genesis-campus-desktop",
   "productName": "Genesis Campus",
-  "version": "0.4.6",
+  "version": "0.4.7",
   "private": true,
   "description": "App de escritorio del campus Genesis (versión de testeo).",
   "type": "module",
@@ -23,6 +23,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@aws-sdk/client-s3": "^3.1194.0",
     "electron": "^45.8.0",
     "electron-builder": "^26.18.0",
     "npm": "10.9.11"
@@ -66,10 +67,8 @@
     },
     "publish": [
       {
-        "provider": "github",
-        "owner": "genesisosecom-cmyk",
-        "repo": "genesis-platform",
-        "releaseType": "release"
+        "provider": "generic",
+        "url": "https://pub-7a7810ebbb354b3a8896407dc25f3bd8.r2.dev/alumnos/"
       }
     ],
     "extraResources": [
