@@ -105,7 +105,7 @@ const settings = {
 
 contextBridge.exposeInMainWorld(
   'genesisDesktop',
-  isSettingsPage ? { version: '0.1.0', settings } : { version: '0.2.0', ia, meta, fabrica, conexiones, shopify },
+  isSettingsPage ? { version: '0.1.0', settings } : { version: '0.2.0', ia, meta, fabrica, conexiones, shopify, puede: { capturas: true } },
 );
 
 // Botón de IA en la barra del campus, al lado del avatar. El campus es una

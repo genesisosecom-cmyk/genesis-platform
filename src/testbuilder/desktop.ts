@@ -25,7 +25,14 @@ export type IaRequest = {
   meta?: 'leer';
   /** Claude in Chrome en el Chrome del alumno (cada sitio lo aprueba el alumno en la app). */
   navegador?: 'chrome';
+  /** Capturas que adjuntó el alumno (app 0.4.6 o más nueva; las anteriores las ignoran). */
+  images?: Array<{ media_type: string; data: string }>;
 };
+
+/** True si la app de escritorio ya le pasa las capturas a Claude (0.4.6 o más nueva). */
+export function appLeeCapturas() {
+  return typeof window !== 'undefined' && Boolean((window as unknown as { genesisDesktop?: { puede?: { capturas?: boolean } } }).genesisDesktop?.puede?.capturas);
+}
 
 export type FabricaRol = 'creativos' | 'lanzador' | 'analista';
 

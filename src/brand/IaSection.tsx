@@ -3,6 +3,8 @@ import { useAuth } from '../auth/AuthContext';
 import Markdown from '../testbuilder/Markdown';
 import { useAgentChat } from '../testbuilder/useAgentChat';
 import ChatBox from '../testbuilder/ChatBox';
+import { useAdjuntos } from '../testbuilder/capturas';
+import { appLeeCapturas } from '../testbuilder/desktop';
 import '../testbuilder/testbuilder.css';
 import GenesisBrain from './GenesisBrain';
 import GenesisOrb from './GenesisOrb';
@@ -29,6 +31,7 @@ const FEATURES = [
 export default function IaSection() {
   const { profile } = useAuth();
   const [q, setQ] = useState('');
+  const adjuntos = useAdjuntos();
   const stage = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const chat = useAgentChat('genesis', null, { context: { nombre: profile?.full_name || undefined } });
@@ -42,9 +45,11 @@ export default function IaSection() {
 
   const ask = (text: string) => {
     const t = text.trim();
-    if (!t || chat.busy) return;
+    const imgs = adjuntos.items;
+    if ((!t && !imgs.length) || chat.busy) return;
     setQ('');
-    void chat.send(t);
+    adjuntos.clear();
+    void chat.send(t, imgs);
     const el = stage.current;
     if (el && window.innerWidth <= 960) {
       // En celular el cerebro queda arriba: se lo deja a la vista mientras piensa
@@ -81,7 +86,7 @@ export default function IaSection() {
           <div className="ia__log" ref={list} aria-live="polite">
             {chat.lines.map((l) => (
               <div key={l.id} className={`ia__msg ia__msg--${l.role}`}>
-                {l.role === 'user' ? <p>{l.content}</p> : l.content ? <Markdown text={l.content} /> : <p className="ia__msg-wait">{chat.activity ?? 'Pensando'}<span className="ia__dots" aria-hidden="true"><i /><i /><i /></span></p>}
+                {l.role === 'user' ? (<>{l.images?.length ? <div className="ia__msg-imgs">{l.images.map((u, j) => <a key={j} href={u} target="_blank" rel="noreferrer"><img src={u} alt={`Captura ${j + 1}`} /></a>)}</div> : l.capturas ? <p className="ia__msg-cap">Adjuntaste {l.capturas === 1 ? 'una captura' : `${l.capturas} capturas`}</p> : null}<p>{l.content}</p></>) : l.content ? <Markdown text={l.content} /> : <p className="ia__msg-wait">{chat.activity ?? 'Pensando'}<span className="ia__dots" aria-hidden="true"><i /><i /><i /></span></p>}
               </div>
             ))}
           </div>
@@ -99,7 +104,9 @@ export default function IaSection() {
         {!chat.available && !chat.error && (
           <p className="ia__notice">Genesis AI responde con tu Claude desde la app de escritorio de Genesis. Abrí el campus desde la app para preguntarle.</p>
         )}
-        <ChatBox value={q} onChange={setQ} onSend={() => ask(q)} busy={thinking} onStop={chat.cancel}
+        {adjuntos.aviso && <p className="ia__notice" role="status">{adjuntos.aviso}</p>}
+        <ChatBox value={q} onChange={setQ} onSend={() => ask(q)} busy={thinking} onStop={chat.cancel} adjuntos={adjuntos}
+          sinCapturas={!chat.available ? 'Las capturas se mandan desde la app de escritorio' : !appLeeCapturas() ? 'Para adjuntar capturas, bajá la versión nueva de la app' : undefined}
           placeholder="Preguntale algo a Genesis AI" ariaLabel="Tu pregunta" maxLength={4000} sendLabel="Preguntar" />
       </section>
       <section className="ia__features">

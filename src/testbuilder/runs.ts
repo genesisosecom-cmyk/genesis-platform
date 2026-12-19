@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import type { AgentId } from './agents';
 
-export type RunLine = { id: string | number; role: 'user' | 'assistant'; content: string };
+export type RunLine = { id: string | number; role: 'user' | 'assistant'; content: string; images?: string[]; capturas?: number };
 export type RunStep = { label: string; at: number; done: boolean };
 
 export type Run = {

@@ -88,8 +88,17 @@ function normalize(req) {
     meta: req?.meta === 'leer' ? 'leer' : undefined,
     // Claude in Chrome (la extensión oficial en el Chrome del alumno), solo si el alumno la pidió con el botón.
     navegador: req?.navegador === 'chrome' ? 'chrome' : undefined,
+    // Capturas que adjuntó el alumno (hasta 4, cada una en base64 de hasta ~5 MB).
+    images: Array.isArray(req?.images)
+      ? req.images
+          .filter((im) => im && IMAGE_TYPES.includes(im.media_type) && typeof im.data === 'string' && im.data.length > 0 && im.data.length <= 7_000_000 && /^[A-Za-z0-9+/=]+$/.test(im.data.slice(0, 200)))
+          .slice(0, 4)
+          .map((im) => ({ media_type: im.media_type, data: im.data }))
+      : [],
   };
 }
+
+const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
 
 /** Corre un pedido y manda cada evento a la ventana con `send`. */
 export async function run({ requestId, request, env, workspace, send, aprobarSitio }) {
@@ -131,9 +140,27 @@ export async function run({ requestId, request, env, workspace, send, aprobarSit
   running.set(requestId, abort);
   let sessionId = r.sessionId;
   let finished = false;
+  // Con capturas, el pedido va como mensaje con imágenes (entrada en modo streaming, que se cierra al terminar).
+  let cerrarEntrada = () => {};
+  const entradaCerrada = new Promise((res) => (cerrarEntrada = res));
+  async function* conImagenes() {
+    yield {
+      type: 'user',
+      session_id: '',
+      parent_tool_use_id: null,
+      message: {
+        role: 'user',
+        content: [
+          ...r.images.map((im) => ({ type: 'image', source: { type: 'base64', media_type: im.media_type, data: im.data } })),
+          { type: 'text', text: r.prompt },
+        ],
+      },
+    };
+    await entradaCerrada;
+  }
   try {
     const q = query({
-      prompt: r.prompt,
+      prompt: r.images.length ? conImagenes() : r.prompt,
       options: {
         pathToClaudeCodeExecutable: claude.path,
         cwd,
@@ -187,6 +214,7 @@ export async function run({ requestId, request, env, workspace, send, aprobarSit
         }
       } else if (m.type === 'result') {
         finished = true;
+        cerrarEntrada();
         send({
           requestId,
           type: 'done',
@@ -210,6 +238,7 @@ export async function run({ requestId, request, env, workspace, send, aprobarSit
     if (abort.signal.aborted) send({ requestId, type: 'done', ok: false, reason: 'cancelado', sessionId });
     else send({ requestId, type: 'error', code: 'fallo', message: String(err?.message || err).slice(0, 500) });
   } finally {
+    cerrarEntrada();
     running.delete(requestId);
   }
 }

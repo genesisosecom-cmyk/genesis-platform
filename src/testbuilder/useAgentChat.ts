@@ -9,10 +9,11 @@ import { addMessage, listMessages, listSteps, saveStep, type TbMessage, type TbT
 import { desktop, type IaEvent } from './desktop';
 import { getRun, patchRun, runKey, stepSaved, useRun, type RunStep } from './runs';
 import { supabase } from '../lib/supabase';
+import { conMarca, guardarCapturas, leerCapturas, sinMarca, type Adjunto } from './capturas';
 
 export { useAnyChatBusy } from './runs';
 
-export type ChatLine = { id: string | number; role: 'user' | 'assistant'; content: string; streaming?: boolean; fresh?: boolean };
+export type ChatLine = { id: string | number; role: 'user' | 'assistant'; content: string; streaming?: boolean; fresh?: boolean; images?: string[]; capturas?: number };
 
 const TOOL_LABEL: Record<string, string> = {
   test_leer: 'Leyendo tu test',
@@ -80,7 +81,7 @@ async function claudeConectada() {
 }
 
 /** Corre un pedido. Vive fuera de React: sigue aunque el chat se desmonte. */
-async function startRun(agent: AgentId, test: TbTest | null, prompt: string, retried = false): Promise<void> {
+async function startRun(agent: AgentId, test: TbTest | null, prompt: string, retried = false, adjuntos: Adjunto[] = []): Promise<void> {
   const ia = desktop();
   const testId = test?.id ?? null;
   const threadTest = agent === 'genesis' ? null : testId;
@@ -93,8 +94,11 @@ async function startRun(agent: AgentId, test: TbTest | null, prompt: string, ret
 
   if (!retried) {
     patchRun(key, base, (r) => ({ seq: r.seq + 1, busy: true, startedAt: Date.now(), live: '', activity: 'Pensando', steps: [], userLine: null, savedLine: null, tail: null, error: null, requestId: null, streamed: false, cancelPedido: false }));
-    const userMsg = await addMessage(threadTest, agent, 'user', prompt).catch(() => null);
-    patchRun(key, base, { userLine: { id: userMsg?.id ?? `u${Date.now()}`, role: 'user', content: prompt } });
+    const userMsg = await addMessage(threadTest, agent, 'user', conMarca(prompt, adjuntos.length)).catch(() => null);
+    const urls = adjuntos.map((a) => a.url);
+    const uid = userMsg?.id ?? `u${Date.now()}`;
+    void guardarCapturas(uid, urls);
+    patchRun(key, base, { userLine: { id: uid, role: 'user', content: prompt, images: urls.length ? urls : undefined, capturas: urls.length || undefined } });
   }
   const sKey = sessionKey(await currentUserId().catch(() => 'anon'), agent, threadTest);
   let sessionId: string | undefined = localStorage.getItem(sKey) ?? undefined;
@@ -126,7 +130,7 @@ async function startRun(agent: AgentId, test: TbTest | null, prompt: string, ret
     // La sesión se venció o se abrió justo antes: si la app dice que ya está conectada, se prueba una vez más sola.
     if (!ok && code === 'authentication_failed' && !gotAny && !retried && (await claudeConectada())) {
       patchRun(key, base, { activity: 'Reconectando con tu Claude' });
-      return startRun(agent, test, prompt, true);
+      return startRun(agent, test, prompt, true, adjuntos);
     }
     if (newSession && (ok || gotAny)) localStorage.setItem(sKey, newSession);
     else if (!ok && !gotAny) localStorage.removeItem(sKey);
@@ -199,6 +203,7 @@ async function startRun(agent: AgentId, test: TbTest | null, prompt: string, ret
       // Meta por el conector oficial de la Claude del alumno, solo lectura (la app lo ignora si no está).
       ...(AGENT[agent].needs.includes('meta') || AGENT[agent].metaLectura ? { meta: 'leer' as const } : {}),
       ...(AGENT[agent].chrome && o.chrome ? { navegador: 'chrome' as const } : {}),
+      ...(adjuntos.length ? { images: adjuntos.map((a) => ({ media_type: a.media_type, data: a.data })) } : {}),
     });
     reqId = requestId;
     patchRun(key, base, { requestId });
@@ -226,7 +231,16 @@ export function useAgentChat(agent: AgentId, test: TbTest | null, opts: Opts = {
     setDb([]);
     setLoadError(null);
     listMessages(threadTest, agent)
-      .then((ms: TbMessage[]) => !cancel && setDb((d) => [...ms.map((m) => ({ id: m.id, role: m.role, content: m.content })), ...d].reduce<ChatLine[]>((acc, l) => mergeLine(acc, l), [])))
+      .then((ms: TbMessage[]) => {
+        if (cancel) return;
+        const parsed: ChatLine[] = ms.map((m) => { const { texto, cantidad } = sinMarca(m.content); return { id: m.id, role: m.role, content: texto, capturas: cantidad || undefined }; });
+        setDb((d) => [...parsed, ...d].reduce<ChatLine[]>((acc, l) => mergeLine(acc, l), []));
+        // Las capturas de esta compu se buscan aparte (no están en la base).
+        for (const l of parsed) {
+          if (!l.capturas) continue;
+          void leerCapturas(l.id).then((urls) => { if (urls && !cancel) setDb((d) => d.map((x) => (x.id === l.id ? { ...x, images: urls } : x))); });
+        }
+      })
       .catch((e) => !cancel && setLoadError(e.message))
       .finally(() => !cancel && setLoading(false));
     return () => { cancel = true; };
@@ -243,10 +257,10 @@ export function useAgentChat(agent: AgentId, test: TbTest | null, opts: Opts = {
   if (run?.busy) lines.push({ id: 'live', role: 'assistant', content: run.live, streaming: true });
   if (run?.tail && !run.busy) lines.push({ ...run.tail, fresh: !run.streamed });
 
-  const send = useCallback(async (text: string) => {
-    const prompt = text.trim();
+  const send = useCallback(async (text: string, adjuntos: Adjunto[] = []) => {
+    const prompt = text.trim() || (adjuntos.length > 1 ? 'Mirá estas capturas.' : adjuntos.length ? 'Mirá esta captura.' : '');
     if (!prompt || getRun(key)?.busy) return;
-    await startRun(agent, test, prompt);
+    await startRun(agent, test, prompt, false, adjuntos);
   }, [agent, test, key]);
 
   const cancel = useCallback(() => {

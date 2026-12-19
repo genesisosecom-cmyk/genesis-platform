@@ -3,6 +3,8 @@ import { useAuth } from '../auth/AuthContext';
 import { AGENT, toAgent, type AgentId } from './agents';
 import type { TbTest } from './api';
 import ChatBox from './ChatBox';
+import { useAdjuntos } from './capturas';
+import { appLeeCapturas } from './desktop';
 import Markdown from './Markdown';
 import { useAgentChat } from './useAgentChat';
 import type { RunStep } from './runs';
@@ -87,6 +89,8 @@ export default function AgentChat({ agent, test, onStepSaved, active = true, foo
   const [chrome, setChrome] = useState(false);
   const chat = useAgentChat(agent, test, { onStepSaved, context: { nombre: profile?.full_name || undefined }, chrome, pendientes });
   const [q, setQ] = useState('');
+  const adjuntos = useAdjuntos();
+  const [arrastrando, setArrastrando] = useState(false);
   const list = useRef<HTMLDivElement>(null);
   const def = AGENT[agent];
   // Diseño de ejemplo (/demo/test-builder): una conversación de muestra, sin llamar a nadie.
@@ -102,14 +106,32 @@ export default function AgentChat({ agent, test, onStepSaved, active = true, foo
 
   const ask = (text: string) => {
     const t = text.trim();
-    if (!t || chat.busy) return;
+    const imgs = adjuntos.items;
+    if ((!t && !imgs.length) || chat.busy) return;
     setQ('');
-    void chat.send(t);
+    adjuntos.clear();
+    void chat.send(t, imgs);
   };
+  const sinCapturas = !chat.available ? 'Las capturas se mandan desde la app de escritorio' : !appLeeCapturas() ? 'Para adjuntar capturas, bajá la versión nueva de la app' : undefined;
   const suggestion = pendientes?.length ? 'Ayudame a conectar lo que falta para este paso.' : def.starter;
 
   return (
-    <div className="tbc">
+    <div
+      className={`tbc${arrastrando ? ' is-drop' : ''}`}
+      onDragOver={(e) => {
+        if (sinCapturas || chat.busy || !Array.from(e.dataTransfer.types).includes('Files')) return;
+        e.preventDefault();
+        if (!arrastrando) setArrastrando(true);
+      }}
+      onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setArrastrando(false); }}
+      onDrop={(e) => {
+        setArrastrando(false);
+        if (sinCapturas || chat.busy || !e.dataTransfer.files.length) return;
+        e.preventDefault();
+        void adjuntos.add(e.dataTransfer.files);
+      }}
+    >
+      {arrastrando && <div className="tbc__drop" aria-hidden="true">Soltá la captura para adjuntarla</div>}
       {header}
       <div className="tbc__log" ref={list}>
         {loading ? (
@@ -124,7 +146,14 @@ export default function AgentChat({ agent, test, onStepSaved, active = true, foo
             const fresh = 'fresh' in l && Boolean(l.fresh);
             return (
               <div key={l.id} className={`ia__msg ia__msg--${l.role}${fresh || streaming ? ' is-in' : ''}`}>
-                {l.role === 'user' ? <p>{l.content}</p> : streaming ? (
+                {l.role === 'user' ? (
+                  <>
+                    {'images' in l && l.images?.length ? (
+                      <div className="ia__msg-imgs">{l.images.map((u, j) => <a key={j} href={u} target="_blank" rel="noreferrer"><img src={u} alt={`Captura ${j + 1}`} /></a>)}</div>
+                    ) : 'capturas' in l && l.capturas ? <p className="ia__msg-cap">Adjuntaste {l.capturas === 1 ? 'una captura' : `${l.capturas} capturas`}</p> : null}
+                    <p>{l.content}</p>
+                  </>
+                ) : streaming ? (
                   <>
                     <WorkLog steps={chat.steps} activity={chat.activity} startedAt={chat.startedAt} writing={Boolean(l.content) && !chat.activity} />
                     {l.content ? <Reveal text={l.content} animate /> : null}
@@ -152,7 +181,8 @@ export default function AgentChat({ agent, test, onStepSaved, active = true, foo
           <span>Que {def.name} use Claude in Chrome en tu Chrome (cada sitio lo aprobás vos; contraseñas, códigos y pagos los hacés vos)</span>
         </label>
       )}
-      <ChatBox value={q} onChange={setQ} onSend={() => ask(q)} busy={chat.busy} onStop={chat.cancel}
+      {adjuntos.aviso && <p className="ia__notice" role="status">{adjuntos.aviso}</p>}
+      <ChatBox value={q} onChange={setQ} onSend={() => ask(q)} busy={chat.busy} onStop={chat.cancel} adjuntos={adjuntos} sinCapturas={sinCapturas}
         placeholder={chat.busy ? `${def.name} está trabajando…` : `Escribile ${toAgent(agent)}`} ariaLabel={`Mensaje para ${def.name}`} />
     </div>
   );

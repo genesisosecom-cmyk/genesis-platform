@@ -2773,3 +2773,20 @@ button.adc__brand:hover { color: var(--accent); }
 .ia__input--area textarea:disabled { opacity: 0.7; }
 .ia__stop { flex: none; display: inline-flex; align-items: center; gap: 7px; height: 38px; padding: 0 14px; border-radius: 12px; font: inherit; font-size: 13.5px; cursor: pointer; color: #fff; border: 1px solid rgba(255, 138, 69, 0.55); background: rgba(255, 106, 26, 0.16); transition: background 0.2s; }
 .ia__stop:hover { background: rgba(255, 106, 26, 0.3); }
+/* Capturas en el chat: clip, miniaturas antes de mandar y la imagen en el mensaje */
+.ia__input--area { flex-wrap: wrap; }
+.ia__thumbs { order: -1; flex-basis: 100%; display: flex; gap: 8px; flex-wrap: wrap; padding: 4px 0 2px; }
+.ia__thumb { position: relative; width: 64px; height: 64px; border-radius: 10px; overflow: hidden; border: 1px solid rgba(255, 255, 255, 0.14); animation: tbc-in 0.3s ease-out both; }
+.ia__thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ia__thumb button { position: absolute; top: 3px; right: 3px; width: 20px; height: 20px; border-radius: 50%; border: 0; background: rgba(0, 0, 0, 0.7); color: #fff; font-size: 14px; line-height: 1; cursor: pointer; display: grid; place-items: center; }
+.ia__clip { flex: none; width: 34px; height: 38px; margin-left: -8px; display: grid; place-items: center; border: 0; background: none; color: var(--muted); cursor: pointer; border-radius: 10px; }
+.ia__clip:hover:not(:disabled) { color: var(--text); background: rgba(255, 255, 255, 0.06); }
+.ia__clip:disabled { opacity: 0.4; cursor: default; }
+.ia__msg-imgs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+.ia__msg-imgs a { display: block; flex: none; }
+.ia__msg-imgs img { width: 150px; height: 96px; object-fit: cover; border-radius: 10px; display: block; border: 1px solid rgba(255, 255, 255, 0.12); }
+.ia__msg-cap { font-size: 12px; color: var(--muted); margin: 0 0 4px; }
+.tbc { position: relative; }
+.tbc.is-drop::after { content: ''; position: absolute; inset: 0; border: 2px dashed rgba(255, 138, 69, 0.7); border-radius: 16px; background: rgba(255, 106, 26, 0.06); pointer-events: none; }
+.tbc__drop { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 2; padding: 10px 16px; border-radius: 12px; background: rgba(20, 14, 10, 0.92); border: 1px solid rgba(255, 138, 69, 0.5); font-size: 14px; pointer-events: none; }
+@keyframes tbc-in { from { opacity: 0; transform: translateY(8px); } }
