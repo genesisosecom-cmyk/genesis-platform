@@ -18,7 +18,7 @@ export default function AgentGalaxy({
   onSelect,
   config,
   inset = 0,
-  top = 0,
+  head = { top: 0, bottom: 0, right: 0 },
 }: {
   states: Partial<Record<AgentId, StarState>>;
   selected: AgentId | null;
@@ -26,8 +26,8 @@ export default function AgentGalaxy({
   config: ConfigItem[];
   /** Píxeles de la derecha que tapa el chat flotante: la galaxia se acomoda de a poco en lo que queda. */
   inset?: number;
-  /** Píxeles de arriba que ocupa el encabezado de la página: la galaxia se centra un poco más abajo. */
-  top?: number;
+  /** Caja del encabezado de la página (título, avance y selector), en píxeles de la ventana: la galaxia no la pisa. */
+  head?: { top: number; bottom: number; right: number };
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const scene = useMemo(createGalaxyScene, []);
@@ -44,17 +44,21 @@ export default function AgentGalaxy({
   const scaleRef = useRef(1);
   const insetRef = useRef(inset);
   insetRef.current = inset;
-  // Cuánto del lienzo tapa el encabezado. `top` viene en píxeles de la ventana: se resta dónde
-  // empieza el lienzo, medido en el mismo momento (en pantalla angosta la galaxia va debajo y no tapa nada).
-  const topRef = useRef(0);
+  // La caja del encabezado, pasada a píxeles del lienzo. Se mide en el mismo momento que el
+  // encabezado (en pantalla angosta la galaxia va debajo y no hay nada que esquivar).
+  const headRef = useRef({ top: 0, bottom: 0, right: 0 });
   useEffect(() => {
     const cv = ref.current;
     if (!cv) return;
-    const on = () => { topRef.current = Math.max(0, top - cv.getBoundingClientRect().top); kick(); };
+    const on = () => {
+      const b = cv.getBoundingClientRect();
+      headRef.current = { top: Math.max(0, head.top - b.top), bottom: Math.max(0, head.bottom - b.top), right: Math.max(0, head.right - b.left) };
+      kick();
+    };
     on();
     window.addEventListener('resize', on);
     return () => window.removeEventListener('resize', on);
-  }, [top]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [head.top, head.bottom, head.right]); // eslint-disable-line react-hooks/exhaustive-deps
   // Con movimiento reducido el lienzo no se anima: se vuelve a dibujar a mano después de cada cambio.
   const paintRef = useRef<((t: number) => void) | null>(null);
   const kick = () => { if (reducedMotion() && paintRef.current) requestAnimationFrame((t) => paintRef.current?.(t)); };
@@ -72,7 +76,7 @@ export default function AgentGalaxy({
         selected: selRef.current,
         hover: hoverRef.current,
         inset: insetRef.current,
-        top: topRef.current,
+        head: headRef.current,
         still: reducedMotion(),
       });
       hits.current = r.hits;
@@ -83,7 +87,7 @@ export default function AgentGalaxy({
   }, [scene]);
 
   // Cambió el estado de las estrellas o la selección: con movimiento reducido, se redibuja.
-  useEffect(() => { kick(); }, [states, selected, hover, inset, top]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { kick(); }, [states, selected, hover, inset]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Interacción: arrastrar, rueda, pellizco y toque
   useEffect(() => {

@@ -31,8 +31,8 @@ export type SceneInput = {
   hover: AgentId | null;
   /** Píxeles de la derecha tapados por el chat flotante. */
   inset: number;
-  /** Píxeles de arriba que ocupa el encabezado. */
-  top: number;
+  /** Caja del encabezado en píxeles del lienzo (arriba, abajo y hasta dónde llega a lo ancho). */
+  head: { top: number; bottom: number; right: number };
   /** Movimiento reducido: se dibuja quieto. */
   still: boolean;
 };
@@ -128,6 +128,7 @@ export function createGalaxyScene() {
   let prevSel: AgentId | null = null;
   let primed = false;
   let t0 = -1, last = -1, insCur = NaN, nextShoot = 0;
+  let layout: { b: number; cx: number; cy: number } | null = null;
   let shoot: Shoot | null = null;
   const bursts: Burst[] = [];
 
@@ -163,17 +164,32 @@ export function createGalaxyScene() {
     const free = Math.max(w * 0.4, w - insCur);
     // Vista inclinada (sin perspectiva), como en el diseño.
     const cyw = Math.cos(YAW), syw = Math.sin(YAW), cp = Math.cos(PITCH), sp = Math.sin(PITCH);
-    // Las 13 estrellas con sus nombres entran enteras entre el encabezado (título, avance y selector
-    // de test) y los controles de abajo, y a lo ancho en lo que deja el chat: nada se tapa.
-    const topOff = clamp(input.top, 0, h * 0.5);
+    // Las 13 estrellas con sus nombres entran enteras en el lugar libre: debajo del encabezado
+    // (título, avance y selector de test) o a su derecha, lo que deje la galaxia más grande, sin
+    // pisar los controles de abajo ni el chat.
     const kz = sp * 1.05;
-    const padTop = 48, padBot = 70, padX = Math.min(84, free * 0.12);
-    const availH = Math.max(80, h - topOff - padTop - padBot);
-    const availW = Math.max(80, free - 2 * padX);
     const boxH = (ext.zmax - ext.zmin) * kz, boxW = ext.xmax - ext.xmin;
-    const base = Math.max(40, Math.min(w * 0.42, h * 0.66, free * 0.42, availH / boxH, availW / boxW));
-    const cx = padX - ext.xmin * base + (availW - boxW * base) / 2;
-    const cy = topOff + padTop - ext.zmin * kz * base + (availH - boxH * base) / 2;
+    const padTop = 48, padBot = 70;
+    const fit = (x0: number, x1: number, y0: number) => {
+      const padX = Math.min(84, (x1 - x0) * 0.12);
+      const aw = Math.max(60, x1 - x0 - 2 * padX), ah = Math.max(60, h - y0 - padTop - padBot);
+      const b = Math.max(40, Math.min(w * 0.42, h * 0.66, free * 0.42, ah / boxH, aw / boxW));
+      return { b, cx: x0 + padX - ext.xmin * b + (aw - boxW * b) / 2, cy: y0 + padTop - ext.zmin * kz * b + (ah - boxH * b) / 2 };
+    };
+    const hd = input.head;
+    let lay = fit(0, free, Math.min(hd.bottom, h * 0.5));
+    if (hd.bottom > 0 && hd.right < free * 0.75) {
+      const side = fit(hd.right + 16, free, Math.min(hd.top, h * 0.3));
+      if (side.b > lay.b * 1.08) lay = side;
+    }
+    // La caja cambia de golpe al abrir el chat o achicar la ventana: la galaxia se acomoda suave.
+    if (!layout || still) layout = { ...lay };
+    else {
+      layout.b += (lay.b - layout.b) * k;
+      layout.cx += (lay.cx - layout.cx) * k;
+      layout.cy += (lay.cy - layout.cy) * k;
+    }
+    const base = layout.b, cx = layout.cx, cy = layout.cy;
     const P = (p: V3) => {
       const x = (p.x - lx) * zoom, y = p.y * zoom, z = (p.z - lz) * zoom;
       const x1 = x * cyw + z * syw, z1 = -x * syw + z * cyw;
