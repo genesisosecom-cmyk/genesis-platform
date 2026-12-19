@@ -134,20 +134,18 @@ export async function adminSetCost(testId: string, fields: { unit_cost: number; 
   unwrap(await supabase.from('tb_costs').upsert({ test_id: testId, ...cost, set_by: by, set_at: new Date().toISOString() }, { onConflict: 'test_id' }));
   unwrap(await supabase.from('tb_cost_notes').upsert({ test_id: testId, notes }, { onConflict: 'test_id' }));
   // El paso de Cotización queda listo para el alumno.
-  unwrap(await supabase.from('tb_steps').upsert({ test_id: testId, step: 'cotizacion', status: 'listo', waiting_for: '', summary: 'Costo por unidad cargado por el equipo Genesis.' }, { onConflict: 'test_id,step' }));
+  unwrap(await supabase.from('tb_steps').upsert({ test_id: testId, step: 'cotizacion', status: 'listo', waiting_for: '', summary: 'Costo por unidad cargado.' }, { onConflict: 'test_id,step' }));
 }
 
 export async function adminApprove(testId: string, step: AgentId, note: string) {
   const by = await me();
   unwrap(await supabase.from('tb_approvals').upsert({ test_id: testId, step, note: note.slice(0, 2000), approved_by: by, approved_at: new Date().toISOString() }, { onConflict: 'test_id,step' }));
-  // Con el visto bueno, el paso queda listo.
-  unwrap(await supabase.from('tb_steps').update({ status: 'listo', waiting_for: '' }).eq('test_id', testId).eq('step', step));
+  // El visto bueno queda como nota del equipo: el paso lo cierra el Validador con su veredicto.
 }
 
 export async function adminRevoke(testId: string, step: AgentId) {
   unwrap(await supabase.from('tb_approvals').delete().eq('test_id', testId).eq('step', step));
-  // El paso vuelve a esperar el visto bueno.
-  unwrap(await supabase.from('tb_steps').update({ status: 'esperando', waiting_for: 'El visto bueno de Manu y José en el canal privado' }).eq('test_id', testId).eq('step', step));
+  // El visto bueno del equipo es opcional: sacarlo no frena el paso del alumno.
 }
 
 // ---------- Cerebro de Genesis (kb_docs), lo carga el equipo ----------

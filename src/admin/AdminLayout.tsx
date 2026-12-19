@@ -117,7 +117,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
       { to: '/admin/usuarios', label: 'Usuarios', icon: User },
       { to: '/admin/contenido', label: 'Contenido', icon: Book },
       { to: '/admin/herramientas', label: 'Herramientas', icon: Wrench },
-      // Visto bueno de las validaciones y cotización de los tests de los alumnos.
+      // Los tests de los alumnos (visto bueno y costo opcionales).
       { to: '/admin/test-builder', label: 'Test Builder', icon: Rocket },
     ],
   },

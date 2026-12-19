@@ -16,8 +16,8 @@ function parseAmount(v: string) {
 const money = (n: number, cur: string) => `${cur === 'USD' ? 'USD' : '$'} ${n.toLocaleString('es-AR', { maximumFractionDigits: 2 })}`;
 
 /**
- * Test Builder para el equipo Genesis: el visto bueno de las validaciones (el GO de Manu y José)
- * y la cotización del producto (el costo por unidad que después usa la Oferta).
+ * Test Builder para el equipo Genesis: ver los tests de los alumnos y, si hace falta, dejar un visto bueno
+ * o cargar un costo por unidad. Nada de esto es requisito: el alumno avanza solo.
  */
 export default function TestBuilderAdminPage() {
   const { data, loading, error, reload } = useAsync(adminListTests, []);
@@ -27,11 +27,9 @@ export default function TestBuilderAdminPage() {
   const rows = data ?? [];
   const step = (r: AdminTestRow, id: string) => r.steps.find((s) => s.step === id);
   const approved = (r: AdminTestRow) => r.approvals.some((a) => a.step === 'validador');
-  const pendingGo = rows.filter((r) => step(r, 'validador')?.status === 'esperando' && !approved(r)).length;
-  const pendingCost = rows.filter((r) => approved(r) && !r.cost).length;
 
   const revoke = async (r: AdminTestRow) => {
-    if (!window.confirm(`¿Sacar el visto bueno de "${r.name}"? El Validador vuelve a quedar esperando.`)) return;
+    if (!window.confirm(`¿Sacar el visto bueno de "${r.name}"? El alumno sigue avanzando igual.`)) return;
     try { await adminRevoke(r.id, 'validador'); setMsg(''); reload(); } catch (e) { setMsg(e instanceof Error ? e.message : String(e)); }
   };
 
@@ -40,7 +38,7 @@ export default function TestBuilderAdminPage() {
       <BrainLoader />
       <CallsLoader />
       <div className="toolbar">
-        <p className="muted">Los tests de los alumnos. Acá das el visto bueno de cada validación y cargás el costo por unidad cuando llega la cotización. {pendingGo > 0 && <strong>{pendingGo} esperan visto bueno.</strong>} {pendingCost > 0 && <strong>{pendingCost} esperan cotización.</strong>}</p>
+        <p className="muted">Los tests de los alumnos. Cada alumno avanza solo: el Validador cierra su paso con su veredicto y el alumno carga el costo en Cotización. Si querés, acá podés dejar un visto bueno o cargar un costo, pero no frena a nadie.</p>
       </div>
       {msg && <p className="login__error">{msg}</p>}
       <State loading={loading} error={error} empty={!rows.length} emptyState={{ title: 'Todavía no hay tests', text: 'Cuando un alumno arranque un test en el Test Builder, aparece acá.' }}>
