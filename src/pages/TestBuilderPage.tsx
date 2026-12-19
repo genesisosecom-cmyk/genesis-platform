@@ -86,10 +86,17 @@ export default function TestBuilderPage({ demo = false }: { demo?: boolean }) {
   // Alto del encabezado (miga, título, avance): la galaxia se centra en lo que queda.
   const headRef = useRef<HTMLElement>(null);
   const [headBottom, setHeadBottom] = useState(0);
+  // Dónde termina el contenido del encabezado a lo ancho y dónde empieza: la galaxia lo esquiva.
+  const [headBox, setHeadBox] = useState({ top: 0, bottom: 0, right: 0 });
   useEffect(() => {
     const el = headRef.current;
     if (!el) return;
-    const on = () => setHeadBottom(Math.round(el.getBoundingClientRect().bottom));
+    const on = () => {
+      const r = el.getBoundingClientRect();
+      const right = Math.max(0, ...Array.from(el.children).map((c) => c.getBoundingClientRect().right));
+      setHeadBottom(Math.round(r.bottom));
+      setHeadBox({ top: Math.round(r.top), bottom: Math.round(r.bottom), right: Math.round(right) });
+    };
     on();
     const ro = new ResizeObserver(on);
     ro.observe(el);
@@ -232,7 +239,7 @@ export default function TestBuilderPage({ demo = false }: { demo?: boolean }) {
       {newOpen && newForm}
 
       <div className={`tb2__stage${sel ? ' has-panel' : ''}`}>
-        <AgentGalaxy states={states} selected={sel} onSelect={select} config={config} inset={sel && wide ? pw + pr + 16 : 0} top={headBottom} />
+        <AgentGalaxy states={states} selected={sel} onSelect={select} config={config} inset={sel && wide ? pw + pr + 16 : 0} head={headBox} />
         {lastSel && (
           <aside className="tb2__panel" aria-label={AGENT[lastSel].name} hidden={!sel}>
             <AgentPanel
