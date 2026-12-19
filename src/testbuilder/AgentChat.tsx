@@ -13,10 +13,10 @@ const DEMO_LINES = [
 ];
 
 /** El chat con un agente del Test Builder, dentro del panel de su estrella. */
-export default function AgentChat({ agent, test, onStepSaved, active = true, footer }: { agent: AgentId; test: TbTest | null; onStepSaved?: () => void; active?: boolean; footer?: React.ReactNode }) {
+export default function AgentChat({ agent, test, onStepSaved, active = true, footer, header, pendientes }: { agent: AgentId; test: TbTest | null; onStepSaved?: () => void; active?: boolean; footer?: React.ReactNode; header?: React.ReactNode; pendientes?: string[] }) {
   const { profile } = useAuth();
   const [chrome, setChrome] = useState(false);
-  const chat = useAgentChat(agent, test, { onStepSaved, context: { nombre: profile?.full_name || undefined }, chrome });
+  const chat = useAgentChat(agent, test, { onStepSaved, context: { nombre: profile?.full_name || undefined }, chrome, pendientes });
   const [q, setQ] = useState('');
   const list = useRef<HTMLDivElement>(null);
   const def = AGENT[agent];
@@ -39,13 +39,14 @@ export default function AgentChat({ agent, test, onStepSaved, active = true, foo
 
   return (
     <div className="tbc">
+      {header}
       <div className="tbc__log" ref={list} aria-live="polite">
         {loading ? (
           <p className="muted tbc__empty">Cargando la conversación…</p>
         ) : lines.length === 0 ? (
           <div className="tbc__empty">
             <p className="muted">Hablale a {def.name}. Lee lo que hicieron los pasos anteriores y trabaja con el método de Genesis.</p>
-            <button type="button" className="ia__bubble" onClick={() => ask(def.starter)} disabled={chat.busy || !chat.available}>{def.starter}</button>
+            <button type="button" className="ia__bubble" onClick={() => ask(pendientes?.length ? 'Ayudame a conectar lo que falta para este paso.' : def.starter)} disabled={chat.busy || !chat.available}>{pendientes?.length ? 'Ayudame a conectar lo que falta para este paso.' : def.starter}</button>
           </div>
         ) : (
           lines.map((l) => (

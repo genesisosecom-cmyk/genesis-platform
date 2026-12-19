@@ -8,9 +8,13 @@ import MetaConnect from './MetaConnect';
 import { partDone, TUTORIALS, type Tutorial } from './tutorials';
 import { SHOPIFY_FN } from '../lib/functions';
 
-/** Los tutoriales de Configuración, con el estado de cada uno y su botón para verificar. */
-export default function ConfigTutorials({ connections, onChange }: { connections: TbConnection[]; onChange: () => void }) {
-  const [open, setOpen] = useState<string | null>(null);
+/**
+ * Los tutoriales de conexión, con el estado de cada uno y su botón para verificar. Con `ids`, solo esos
+ * (los del paso en que está el alumno, arriba del chat de ese agente).
+ */
+export default function ConfigTutorials({ connections, onChange, ids, titulo }: { connections: TbConnection[]; onChange: () => void; ids?: string[]; titulo?: string }) {
+  const lista = ids ? TUTORIALS.filter((t) => ids.includes(t.id)) : TUTORIALS;
+  const [open, setOpen] = useState<string | null>(() => (ids ? (lista.find((t) => !partDone(connections.find((c) => c.provider === t.provider)?.detail, t.part))?.id ?? null) : null));
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<Record<string, string>>({});
   const conn = (t: Tutorial) => connections.find((c) => c.provider === t.provider);
@@ -86,14 +90,14 @@ export default function ConfigTutorials({ connections, onChange }: { connections
     }
   };
 
-  const count = TUTORIALS.filter(done).length;
+  const count = lista.filter(done).length;
 
   return (
-    <div className="tbt">
-      <Asistente onAbrir={(id) => setOpen(id)} />
-      <p className="tbt__count"><strong>{count} de {TUTORIALS.length}</strong> listos. Los agentes te avisan si les falta algo de esto para trabajar.</p>
+    <div className={`tbt${ids ? ' tbt--paso' : ''}`}>
+      {!ids && <Asistente onAbrir={(id) => setOpen(id)} />}
+      {titulo ? <p className="tbt__count"><strong>{titulo}</strong></p> : !ids && <p className="tbt__count"><strong>{count} de {lista.length}</strong> listos. Los agentes te avisan si les falta algo de esto para trabajar.</p>}
       <ol className="tbt__list">
-        {TUTORIALS.map((t) => {
+        {lista.map((t) => {
           const ok = done(t);
           const isOpen = open === t.id;
           return (

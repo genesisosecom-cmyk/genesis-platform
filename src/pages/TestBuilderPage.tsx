@@ -9,7 +9,8 @@ import { desktop } from '../testbuilder/desktop';
 import Markdown from '../testbuilder/Markdown';
 import TrackerView from '../testbuilder/TrackerView';
 import FabricaView from '../testbuilder/FabricaView';
-import { TUTORIALS, partDone } from '../testbuilder/tutorials';
+import { LoginClaude, ResumenConexiones } from '../testbuilder/Conexiones';
+import { PASO_CONEXIONES, PASO_DE, TUTORIALS, partDone, tutorial } from '../testbuilder/tutorials';
 import '../testbuilder/testbuilder.css';
 
 const TEST_KEY = 'genesis-tb-test';
@@ -55,7 +56,7 @@ const QUESTION: Record<AgentId, string> = {
 const CFG_LABEL: Record<string, string> = {
   claude: 'Claude en la app',
   'meta-estructura': 'Business Manager y páginas',
-  'meta-token': 'Token de Meta (app en tu BM)',
+  'meta-conector': 'Meta conectado a tu Claude',
   'meta-pixel': 'Píxel y dominio',
   shopify: 'Shopify',
   fabrica: 'Fábrica Genesis',
@@ -144,6 +145,17 @@ export default function TestBuilderPage({ demo = false }: { demo?: boolean }) {
   const test = tests?.find((t) => t.id === testId) ?? null;
   const stepOf = (id: AgentId) => steps.find((s) => s.step === id);
   const tutorialsDone = TUTORIALS.filter((t) => partDone(conns.find((c) => c.provider === t.provider)?.detail, t.part)).length;
+  const hecho = (id: string) => {
+    const t = tutorial(id);
+    return Boolean(t && partDone(conns.find((c) => c.provider === t.provider)?.detail, t.part));
+  };
+  // Cada conexión se pide en el paso que la usa (no en una configuración al arrancar).
+  const delPaso = (id: AgentId) => {
+    const p = PASO_CONEXIONES[id];
+    if (!p) return { mostrar: [] as string[], frenan: [] as string[] };
+    const frenan = p.frena.filter((x) => !hecho(x));
+    return { frenan, mostrar: [...frenan, ...p.ademas.filter((x) => !hecho(x))] };
+  };
 
   const states = useMemo(() => {
     const out: Partial<Record<AgentId, StarState>> = {};
@@ -227,6 +239,7 @@ export default function TestBuilderPage({ demo = false }: { demo?: boolean }) {
       </header>
 
       {error && <p className="ia__notice" role="status">{error}</p>}
+      {!demo && <LoginClaude />}
       {!desktop() && !demo && (
         <p className="ia__notice">Los agentes trabajan con tu Claude desde la app de escritorio de Genesis. Acá podés ver tu avance y los tutoriales; para hablar con los agentes, abrí el campus desde la app.</p>
       )}
@@ -253,11 +266,26 @@ export default function TestBuilderPage({ demo = false }: { demo?: boolean }) {
               onStepSaved={loadSteps}
               onConnChange={loadConns}
               onGo={select}
+              resumen={TUTORIALS.map((t) => {
+                const paso = PASO_DE[t.id];
+                return {
+                  id: t.id,
+                  titulo: CFG_LABEL[t.id] ?? t.title,
+                  ok: hecho(t.id),
+                  paso: paso ? `el paso ${pad(AGENT[paso].order)} · ${AGENT[paso].name}` : t.id === 'claude' ? 'al entrar al Test Builder' : null,
+                  irA: paso ?? null,
+                };
+              })}
               chats={visited.map((id) => {
                 const step = AGENT[id].order > 0;
                 return (
                   <div key={`${id}:${step ? test?.id ?? 'sin-test' : 'general'}`} className="tbp__chatwrap" hidden={!(id === lastSel && tab === 'chat')}>
                     <AgentChat agent={id} test={step ? test : null} onStepSaved={loadSteps} active={id === lastSel && tab === 'chat' && Boolean(sel)}
+                      pendientes={delPaso(id).frenan.map((x) => tutorial(x)?.title ?? x)}
+                      header={!demo && delPaso(id).mostrar.length > 0 ? (
+                        <ConfigTutorials key={delPaso(id).mostrar.join(',')} connections={conns} onChange={loadConns} ids={delPaso(id).mostrar}
+                          titulo={delPaso(id).frenan.length ? 'Para este paso, primero conectá esto:' : 'Lo que hacés vos en este paso:'} />
+                      ) : null}
                       footer={step && test ? <StepActions agent={id} step={stepOf(id)} onGo={select} onShow={setTab} /> : null} />
                   </div>
                 );
@@ -313,17 +341,18 @@ function StepActions({ agent, step, onGo, onShow }: { agent: AgentId; step?: TbS
 }
 
 function AgentPanel({
-  agent, test, step, conns, tab, setTab, onClose, onConnChange, chats,
+  agent, test, step, conns, tab, setTab, onClose, onGo, chats, resumen,
 }: {
   agent: AgentId; test: TbTest | null; step?: TbStep; conns: TbConnection[]; tab: Tab; setTab: (t: Tab) => void;
   onClose: () => void; onStepSaved: () => void; onConnChange: () => void; onGo: (id: AgentId) => void; chats: React.ReactNode;
+  resumen: React.ComponentProps<typeof ResumenConexiones>['filas'];
 }) {
   const a = AGENT[agent];
   const isStep = a.order > 0;
   const st = step?.status ?? 'sin_empezar';
   const entrega = typeof step?.output?.entrega === 'string' ? (step.output.entrega as string) : '';
   const tabs: { id: Tab; label: string }[] = agent === 'configuracion'
-    ? [{ id: 'tutoriales', label: 'Tutoriales' }, { id: 'chat', label: 'Ayuda' }]
+    ? [{ id: 'tutoriales', label: 'Lo conectado' }, { id: 'chat', label: 'Ayuda' }]
     : agent === 'analista'
       ? [{ id: 'chat', label: 'Chat' }, { id: 'tracker', label: 'Tracker' }, { id: 'paso', label: 'El paso' }]
     : agent === 'creativos' || agent === 'lanzador'
@@ -364,7 +393,7 @@ function AgentPanel({
       )}
       <div className="tbp__body">
         {chats}
-        {tab === 'tutoriales' && <ConfigTutorials connections={conns} onChange={onConnChange} />}
+        {tab === 'tutoriales' && <ResumenConexiones filas={resumen} onIr={(id) => onGo(id as AgentId)} />}
         {tab === 'fabrica' && (agent === 'creativos' || agent === 'lanzador') && <FabricaView modo={agent} />}
         {tab === 'tracker' && (test ? <TrackerView test={test} refreshKey={step?.updated_at} /> : <p className="muted">Elegí un test para ver su tracker.</p>)}
         {tab === 'entrega' && (entrega ? <div className="tbp__doc"><Markdown text={entrega} /></div> : <p className="muted">Todavía no hay entrega. Cuando {a.name} guarde su trabajo, aparece acá.</p>)}

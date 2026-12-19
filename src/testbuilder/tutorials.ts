@@ -1,7 +1,7 @@
 // La estrella de Configuración: un tutorial paso a paso por cada cosa que el alumno conecta o
 // deja lista para que trabajen los agentes. Cada tutorial dice de dónde sale (documento del
 // cerebro de Genesis) y cómo se verifica.
-import type { ConnectionId } from './agents';
+import type { AgentId, ConnectionId } from './agents';
 
 export type Verify =
   /** La app de escritorio responde y Claude tiene sesión. */
@@ -184,3 +184,32 @@ export function partDone(detail: Record<string, unknown> | undefined, part: stri
   const parts = (detail?.parts ?? {}) as Record<string, unknown>;
   return parts[part] === true;
 }
+
+/**
+ * Qué se conecta en cada paso: el alumno lo ve recién cuando llega al agente que lo usa.
+ * `frena`: sin esto el agente no puede hacer su trabajo (el chat lo ayuda a conectarlo y no avanza).
+ * `ademas`: lo que el alumno hace en ese paso con el agente (checklist, no frena).
+ * El login de Claude se pide al entrar al Test Builder, no en un paso.
+ */
+export const PASO_CONEXIONES: Partial<Record<AgentId, { frena: string[]; ademas: string[] }>> = {
+  fiscal: { frena: [], ademas: ['fiscal'] },
+  marca: { frena: [], ademas: ['marca'] },
+  tienda: { frena: ['shopify'], ademas: [] },
+  meta: { frena: ['meta-conector'], ademas: ['meta-estructura', 'meta-pixel'] },
+  creativos: { frena: ['fabrica'], ademas: [] },
+  lanzador: { frena: ['meta-conector', 'fabrica'], ademas: [] },
+  analista: { frena: ['meta-conector'], ademas: [] },
+};
+
+/** El paso donde se conecta cada tutorial (el primero que lo usa). */
+export const PASO_DE: Record<string, AgentId> = {
+  fiscal: 'fiscal',
+  marca: 'marca',
+  shopify: 'tienda',
+  'meta-estructura': 'meta',
+  'meta-conector': 'meta',
+  'meta-pixel': 'meta',
+  fabrica: 'creativos',
+};
+
+export const tutorial = (id: string) => TUTORIALS.find((t) => t.id === id);
