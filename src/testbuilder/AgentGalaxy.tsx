@@ -46,19 +46,25 @@ export default function AgentGalaxy({
   insetRef.current = inset;
   // La caja del encabezado, pasada a píxeles del lienzo. Se mide en el mismo momento que el
   // encabezado (en pantalla angosta la galaxia va debajo y no hay nada que esquivar).
-  const headRef = useRef({ top: 0, bottom: 0, right: 0 });
+  const headRef = useRef({ top: 0, bottom: 0, right: 0, railRight: 0, railBottom: 0 });
+  const cfgRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     const cv = ref.current;
     if (!cv) return;
     const on = () => {
       const b = cv.getBoundingClientRect();
-      headRef.current = { top: Math.max(0, head.top - b.top), bottom: Math.max(0, head.bottom - b.top), right: Math.max(0, head.right - b.left) };
+      // La tarjeta de Configuración y los controles quedan a la izquierda: también se esquivan.
+      const c = cfgRef.current?.getBoundingClientRect();
+      const rail = c && c.width > 0 ? { railRight: Math.max(0, c.right - b.left), railBottom: Math.max(0, c.bottom - b.top) } : { railRight: 0, railBottom: 0 };
+      headRef.current = { top: Math.max(0, head.top - b.top), bottom: Math.max(0, head.bottom - b.top), right: Math.max(0, head.right - b.left), ...rail };
       kick();
     };
     on();
+    // La tarjeta entra animada: se vuelve a medir cuando terminó.
+    const later = setTimeout(on, 1800);
     window.addEventListener('resize', on);
-    return () => window.removeEventListener('resize', on);
-  }, [head.top, head.bottom, head.right]); // eslint-disable-line react-hooks/exhaustive-deps
+    return () => { clearTimeout(later); window.removeEventListener('resize', on); };
+  }, [head.top, head.bottom, head.right, config.length]); // eslint-disable-line react-hooks/exhaustive-deps
   // Con movimiento reducido el lienzo no se anima: se vuelve a dibujar a mano después de cada cambio.
   const paintRef = useRef<((t: number) => void) | null>(null);
   const kick = () => { if (reducedMotion() && paintRef.current) requestAnimationFrame((t) => paintRef.current?.(t)); };
@@ -227,7 +233,7 @@ export default function AgentGalaxy({
   return (
     <div className="tbg">
       <canvas ref={ref} className="tbg__canvas" role="img" aria-label="Galaxia de agentes del Test Builder. Elegí un agente tocando su estrella o en la lista de abajo." />
-      <button type="button" className={`tbg__cfg${cfgSel ? ' is-sel' : ''}`} onClick={() => onSelect('configuracion')} aria-label="Configuración: tutoriales">
+      <button ref={cfgRef} type="button" className={`tbg__cfg${cfgSel ? ' is-sel' : ''}`} onClick={() => onSelect('configuracion')} aria-label="Configuración: tutoriales">
         <span className="tbg__cfgstar" aria-hidden="true" />
         <span className="tbg__cfgcard">
           <span className="tbg__cfgtitle">⚙ Configuración · tutoriales</span>

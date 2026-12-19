@@ -32,7 +32,7 @@ export type SceneInput = {
   /** Píxeles de la derecha tapados por el chat flotante. */
   inset: number;
   /** Caja del encabezado en píxeles del lienzo (arriba, abajo y hasta dónde llega a lo ancho). */
-  head: { top: number; bottom: number; right: number };
+  head: { top: number; bottom: number; right: number; railRight?: number; railBottom?: number };
   /** Movimiento reducido: se dibuja quieto. */
   still: boolean;
 };
@@ -177,9 +177,16 @@ export function createGalaxyScene() {
       return { b, cx: x0 + padX - ext.xmin * b + (aw - boxW * b) / 2, cy: y0 + padTop - ext.zmin * kz * b + (ah - boxH * b) / 2 };
     };
     const hd = input.head;
-    let lay = fit(0, free, Math.min(hd.bottom, h * 0.5));
-    if (hd.bottom > 0 && hd.right < free * 0.75) {
-      const side = fit(hd.right + 16, free, Math.min(hd.top, h * 0.3));
+    const railR = hd.railRight ?? 0, railB = hd.railBottom ?? 0;
+    // Tres lugares posibles: debajo del encabezado y a la derecha de la tarjeta de Configuración,
+    // debajo de la tarjeta a todo lo ancho, o a la derecha del encabezado. Gana el más grande.
+    let lay = fit(railR ? railR + 12 : 0, free, Math.min(hd.bottom, h * 0.5));
+    if (railR) {
+      const below = fit(w < 700 ? 0 : Math.min(railR, 96), free, Math.min(Math.max(hd.bottom, railB), h * 0.6));
+      if (below.b > lay.b * 1.08) lay = below;
+    }
+    if (hd.bottom > 0 && Math.max(hd.right, railR) < free * 0.75) {
+      const side = fit(Math.max(hd.right, railR) + 16, free, Math.min(hd.top, h * 0.3));
       if (side.b > lay.b * 1.08) lay = side;
     }
     // La caja cambia de golpe al abrir el chat o achicar la ventana: la galaxia se acomoda suave.
