@@ -1,11 +1,11 @@
 // Proceso principal de la app de escritorio del campus Genesis.
-import { app, BrowserWindow, dialog, ipcMain, Menu, shell } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, Menu, session, shell } from 'electron';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as ai from './ai-bridge.js';
 import { authStatus, openLoginTerminal } from './claude.js';
-import { CAMPUS_ORIGIN, CAMPUS_START_URL, CAMPUS_URL, LOGIN_HOSTS, isBlockedPath, isWebOnlyPath } from './config.js';
+import { CAMPUS_ORIGIN, CAMPUS_START_URL, CAMPUS_URL, LOGIN_HOSTS, VERCEL_BYPASS, isBlockedPath, isWebOnlyPath } from './config.js';
 import * as store from './settings-store.js';
 import * as meta from './meta.js';
 import * as fabrica from './fabrica.js';
@@ -536,6 +536,12 @@ function registerIpc() {
 if (process.platform === 'win32') app.setAppUserModelId('com.genesis.campus.desktop');
 
 app.whenReady().then(() => {
+  // Versión de prueba: cada pedido a la vista previa lleva la clave de Vercel, así no pide login.
+  if (VERCEL_BYPASS) {
+    session.defaultSession.webRequest.onBeforeSendHeaders({ urls: [`${CAMPUS_ORIGIN}/*`] }, (d, cb) => {
+      cb({ requestHeaders: { ...d.requestHeaders, 'x-vercel-protection-bypass': VERCEL_BYPASS } });
+    });
+  }
   registerIpc();
   buildMenu();
   campusWindow = createCampusWindow();

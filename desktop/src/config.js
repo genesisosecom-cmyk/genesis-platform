@@ -24,6 +24,11 @@ export const CAMPUS_START_URL = process.env.GENESIS_CAMPUS_START_URL || prueba?.
 
 export const CAMPUS_ORIGIN = new URL(CAMPUS_URL).origin;
 
+/** Solo en la versión de prueba: clave de Vercel ("Protection Bypass for Automation" del proyecto
+ * genesis-platform) para abrir la vista previa sin iniciar sesión en Vercel. Va en
+ * campus-prueba.json, que no se sube al repo. Se revoca desde Vercel si hace falta. */
+export const VERCEL_BYPASS = typeof prueba?.bypass === 'string' ? prueba.bypass : '';
+
 /** Carpeta web de donde baja las actualizaciones (latest.yml + instalador). Vacío = los releases
  * de GitHub de package.json > build.publish. */
 // En la versión de prueba, "actualizaciones": false la apaga (así nunca se pisa con la versión de alumnos).
