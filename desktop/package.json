@@ -1,7 +1,7 @@
 {
   "name": "genesis-campus-desktop",
   "productName": "Genesis Campus",
-  "version": "0.4.0",
+  "version": "0.4.4",
   "private": true,
   "description": "App de escritorio del campus Genesis (versión de testeo).",
   "type": "module",
@@ -79,14 +79,8 @@
         "filter": [
           "**/*"
         ]
-      },
-      {
-        "from": "build/npm",
-        "to": "npm",
-        "filter": [
-          "**/*"
-        ]
       }
-    ]
+    ],
+    "afterPack": "./scripts/despues-de-empaquetar.cjs"
   }
 }
