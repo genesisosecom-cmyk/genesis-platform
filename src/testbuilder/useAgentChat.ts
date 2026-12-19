@@ -67,6 +67,9 @@ async function currentUserId() {
 type Opts = { onStepSaved?: () => void; context?: Record<string, unknown>; chrome?: boolean; pendientes?: string[] };
 // Lo último que pasó cada chat montado (para el pedido que sigue corriendo cuando el chat ya no está).
 const optsOf = new Map<string, Opts>();
+// Cómo cortar del lado del campus un pedido que no contesta después de Detener.
+const stoppers = new Map<string, () => void>();
+const STOPPED = 'Detuviste al agente. Podés escribirle de nuevo cuando quieras.';
 
 const mergeLine = (lines: ChatLine[], add: ChatLine | null) => (add && !lines.some((x) => String(x.id) === String(add.id)) ? [...lines, add] : lines);
 
@@ -89,7 +92,7 @@ async function startRun(agent: AgentId, test: TbTest | null, prompt: string, ret
   const opts = () => optsOf.get(key) ?? {};
 
   if (!retried) {
-    patchRun(key, base, (r) => ({ seq: r.seq + 1, busy: true, startedAt: Date.now(), live: '', activity: 'Pensando', steps: [], userLine: null, savedLine: null, tail: null, error: null, requestId: null, streamed: false }));
+    patchRun(key, base, (r) => ({ seq: r.seq + 1, busy: true, startedAt: Date.now(), live: '', activity: 'Pensando', steps: [], userLine: null, savedLine: null, tail: null, error: null, requestId: null, streamed: false, cancelPedido: false }));
     const userMsg = await addMessage(threadTest, agent, 'user', prompt).catch(() => null);
     patchRun(key, base, { userLine: { id: userMsg?.id ?? `u${Date.now()}`, role: 'user', content: prompt } });
   }
@@ -119,6 +122,7 @@ async function startRun(agent: AgentId, test: TbTest | null, prompt: string, ret
     if (finished) return;
     finished = true;
     off();
+    stoppers.delete(key);
     // La sesión se venció o se abrió justo antes: si la app dice que ya está conectada, se prueba una vez más sola.
     if (!ok && code === 'authentication_failed' && !gotAny && !retried && (await claudeConectada())) {
       patchRun(key, base, { activity: 'Reconectando con tu Claude' });
@@ -130,6 +134,13 @@ async function startRun(agent: AgentId, test: TbTest | null, prompt: string, ret
     if (ok && partial) {
       const saved = await addMessage(threadTest, agent, 'assistant', partial).catch(() => null);
       patchRun(key, base, (r) => ({ busy: false, activity: null, live: '', requestId: null, steps: r.steps.map((s) => ({ ...s, done: true })), seq: r.seq + 1, savedLine: { id: saved?.id ?? `a${Date.now()}`, role: 'assistant', content: partial } }));
+    } else if (code === 'cancelado') {
+      // Detenido por el alumno: lo que alcanzó a escribir queda a la vista y el aviso dice que puede seguir.
+      patchRun(key, base, (r) => ({
+        busy: false, activity: null, live: '', requestId: null, seq: r.seq + 1, cancelPedido: false,
+        tail: partial ? { id: `t${Date.now()}`, role: 'assistant', content: partial } : null,
+        error: STOPPED,
+      }));
     } else {
       const msg = ok ? null : errMsg ?? 'No se pudo completar el pedido.';
       patchRun(key, base, (r) => ({
@@ -161,7 +172,7 @@ async function startRun(agent: AgentId, test: TbTest | null, prompt: string, ret
     } else if (e.type === 'error') {
       void finish(false, sessionId, errorText(e.code, e.message), e.code);
     } else if (e.type === 'done') {
-      void finish(e.ok, e.sessionId ?? sessionId, e.ok ? undefined : e.reason === 'cancelado' ? 'Frenaste el pedido.' : 'El agente no pudo terminar. Probá de nuevo.');
+      void finish(e.ok, e.sessionId ?? sessionId, e.ok ? undefined : e.reason === 'cancelado' ? STOPPED : 'El agente no pudo terminar. Probá de nuevo.', e.reason === 'cancelado' ? 'cancelado' : undefined);
     }
   };
 
@@ -171,6 +182,9 @@ async function startRun(agent: AgentId, test: TbTest | null, prompt: string, ret
     if (e.requestId === reqId) handle(e);
   });
 
+  stoppers.set(key, () => void finish(false, sessionId, STOPPED, 'cancelado'));
+  // Detenido antes de arrancar en la app: no se manda nada.
+  if (getRun(key)?.cancelPedido) { void finish(false, sessionId, STOPPED, 'cancelado'); return; }
   try {
     const o = opts();
     const { requestId } = await ia.run({
@@ -188,6 +202,7 @@ async function startRun(agent: AgentId, test: TbTest | null, prompt: string, ret
     });
     reqId = requestId;
     patchRun(key, base, { requestId });
+    if (getRun(key)?.cancelPedido) ia.cancel(requestId);
     for (const e of early.splice(0)) if (e.requestId === requestId) handle(e);
   } catch (e) {
     void finish(false, undefined, e instanceof Error ? errorText(undefined, e.message) : 'No se pudo hablar con la app de escritorio.');
@@ -235,9 +250,14 @@ export function useAgentChat(agent: AgentId, test: TbTest | null, opts: Opts = {
   }, [agent, test, key]);
 
   const cancel = useCallback(() => {
-    const id = getRun(key)?.requestId;
-    if (id) desktop()?.cancel(id);
-  }, [key]);
+    const r = getRun(key);
+    if (!r?.busy) return;
+    patchRun(key, { agent, testId: threadTest }, { cancelPedido: true, activity: 'Deteniendo' });
+    if (r.requestId) desktop()?.cancel(r.requestId);
+    // Si la app no confirma en unos segundos, el campus lo da por detenido igual.
+    const seq = r.seq;
+    window.setTimeout(() => { const now = getRun(key); if (now?.busy && now.seq === seq) stoppers.get(key)?.(); }, 4000);
+  }, [key, agent, threadTest]);
 
   return {
     lines,

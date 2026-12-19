@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../auth/AuthContext';
 import Markdown from '../testbuilder/Markdown';
 import { useAgentChat } from '../testbuilder/useAgentChat';
+import ChatBox from '../testbuilder/ChatBox';
 import '../testbuilder/testbuilder.css';
 import GenesisBrain from './GenesisBrain';
 import GenesisOrb from './GenesisOrb';
@@ -98,18 +99,8 @@ export default function IaSection() {
         {!chat.available && !chat.error && (
           <p className="ia__notice">Genesis AI responde con tu Claude desde la app de escritorio de Genesis. Abrí el campus desde la app para preguntarle.</p>
         )}
-        <form className="ia__input" onSubmit={(e) => { e.preventDefault(); ask(q); }}>
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Preguntale algo a Genesis AI" aria-label="Tu pregunta" maxLength={4000} disabled={thinking} />
-          {thinking ? (
-            <button type="button" className="ia__send" aria-label="Frenar" onClick={chat.cancel}>
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" /></svg>
-            </button>
-          ) : (
-            <button type="submit" className="ia__send" aria-label="Preguntar" disabled={!q.trim()}>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
-            </button>
-          )}
-        </form>
+        <ChatBox value={q} onChange={setQ} onSend={() => ask(q)} busy={thinking} onStop={chat.cancel}
+          placeholder="Preguntale algo a Genesis AI" ariaLabel="Tu pregunta" maxLength={4000} sendLabel="Preguntar" />
       </section>
       <section className="ia__features">
         {FEATURES.map((f, i) => (

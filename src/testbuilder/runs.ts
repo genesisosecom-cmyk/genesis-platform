@@ -28,6 +28,8 @@ export type Run = {
   requestId: string | null;
   /** Si la respuesta se fue viendo mientras llegaba (entonces no se anima de nuevo al guardarse). */
   streamed: boolean;
+  /** El alumno tocó Detener antes de que el pedido arrancara en la app. */
+  cancelPedido: boolean;
 };
 
 const runs = new Map<string, Run>();
@@ -41,7 +43,7 @@ export function getRun(key: string) {
 }
 
 export function patchRun(key: string, base: Pick<Run, 'agent' | 'testId'>, patch: Partial<Run> | ((r: Run) => Partial<Run>)) {
-  const prev: Run = runs.get(key) ?? { key, ...base, seq: 0, busy: false, startedAt: 0, live: '', activity: null, steps: [], userLine: null, savedLine: null, tail: null, error: null, requestId: null, streamed: false };
+  const prev: Run = runs.get(key) ?? { key, ...base, seq: 0, busy: false, startedAt: 0, live: '', activity: null, steps: [], userLine: null, savedLine: null, tail: null, error: null, requestId: null, streamed: false, cancelPedido: false };
   const next = { ...prev, ...(typeof patch === 'function' ? patch(prev) : patch) };
   runs.set(key, next);
   emit();
