@@ -1,0 +1,27 @@
+/* Ventana de actualización: misma base que el modal de la IA (../settings/settings.css). */
+.update { width: min(460px, 100%); padding: 32px 30px 26px; gap: 18px; }
+.update .head { margin-bottom: 0; }
+
+.update__icon { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 16px; color: var(--accent); background: var(--accent-soft); border: 1px solid var(--accent-line); }
+.update__icon svg { display: none; }
+body[data-fase='bajando'] .i-down, body[data-fase='buscando'] .i-down { display: block; }
+body[data-fase='lista'] .i-ok, body[data-fase='al-dia'] .i-ok { display: block; }
+body[data-fase='lista'] .update__icon, body[data-fase='al-dia'] .update__icon { color: var(--good); background: var(--good-soft); border-color: var(--good-line); }
+body[data-fase='error'] .i-warn, body[data-fase='no-disponible'] .i-warn { display: block; }
+body[data-fase='buscando'] .i-down { animation: bob 1.4s var(--ease) infinite; }
+@keyframes bob { 50% { transform: translateY(3px); } }
+
+.versions { display: inline-flex; align-items: center; gap: 10px; align-self: flex-start; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--glass); font-size: 13px; color: var(--muted); }
+.versions__new { color: var(--text); font-weight: 500; }
+
+.progress { display: flex; flex-direction: column; gap: 8px; }
+.progress__track { position: relative; height: 8px; border-radius: 999px; background: rgba(255, 255, 255, 0.06); overflow: hidden; }
+.progress__fill { position: absolute; inset: 0 auto 0 0; width: 0; border-radius: inherit; background: linear-gradient(90deg, #c94d12, var(--accent) 60%, #ff8a4a); box-shadow: 0 0 18px rgba(240, 100, 31, 0.45); transition: width 0.4s var(--ease); }
+body[data-fase='buscando'] .progress__fill { width: 35% !important; animation: slide 1.3s var(--ease) infinite; }
+@keyframes slide { from { left: -35%; } to { left: 100%; } }
+.progress__meta { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+.update__actions { justify-content: flex-end; margin-top: 4px; }
+.update__actions .btn { padding: 10px 16px; }
+.update .btn:focus, .update .close:focus { outline: none; }
+.update .btn:focus-visible, .update .close:focus-visible { outline: 2px solid var(--accent-line); outline-offset: 2px; }

@@ -12,12 +12,13 @@ import * as fabrica from './fabrica.js';
 import * as conectores from './conectores.js';
 import * as subidaMeta from './subida-meta.js';
 import * as shopifyCli from './shopify-cli.js';
-import { buscarAhora, iniciarActualizaciones } from './updater.js';
+import { alCambiar, buscarAhora, estadoActual, iniciarActualizaciones, reiniciarYActualizar } from './updater.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const preload = path.join(here, 'preload.cjs');
 let campusWindow = null;
 let settingsWindow = null;
+let actualizacionWindow = null;
 
 const secure = {
   preload,
@@ -47,6 +48,10 @@ function isLogin(url) {
 
 function isSettings(url) {
   return url.startsWith('file:') && url.includes('/settings/');
+}
+
+function isActualizacion(url) {
+  return url.startsWith('file:') && url.includes('/actualizacion/');
 }
 
 /** Lo que no es del alumno se abre en el navegador y la app vuelve al inicio. */
@@ -189,6 +194,80 @@ async function openSettings() {
   settingsWindow.loadFile(path.join(here, 'settings', 'index.html'));
 }
 
+/** Foto del campus para el fondo desenfocado de la ventana de actualización. */
+let actualizacionBackdrop = '';
+/** Versión que el alumno ya vio bajar y dejó seguir (no se vuelve a abrir hasta que esté lista). */
+let vistaBajando = '';
+
+/**
+ * Aviso de versión nueva con el diseño del campus, en lugar del cuadro de Windows. Es una ventana
+ * local sin marco encima del campus, igual que el modal de la IA: muestra el avance de la descarga
+ * y, al terminar, "Reiniciar ahora" o "Después".
+ */
+async function openActualizacion() {
+  if (actualizacionWindow && !actualizacionWindow.isDestroyed()) {
+    actualizacionWindow.webContents.send('genesis:actualizacion:estado', estadoActual());
+    return actualizacionWindow.focus();
+  }
+  if (settingsWindow && !settingsWindow.isDestroyed()) settingsWindow.close();
+  const parent = campusWindow && !campusWindow.isDestroyed() ? campusWindow : null;
+  const bounds = parent?.getContentBounds() ?? { width: 1360, height: 880 };
+  try {
+    actualizacionBackdrop = parent ? (await parent.webContents.capturePage()).toDataURL() : '';
+  } catch {
+    actualizacionBackdrop = '';
+  }
+  actualizacionWindow = new BrowserWindow({
+    ...bounds,
+    frame: false,
+    resizable: false,
+    movable: false,
+    minimizable: false,
+    maximizable: false,
+    fullscreenable: false,
+    skipTaskbar: true,
+    show: false,
+    title: 'Actualización del campus',
+    icon,
+    parent: parent ?? undefined,
+    modal: Boolean(parent) && !isMac,
+    backgroundColor: BG,
+    webPreferences: secure,
+  });
+  const follow = () => {
+    if (actualizacionWindow && !actualizacionWindow.isDestroyed() && parent && !parent.isDestroyed()) actualizacionWindow.setBounds(parent.getContentBounds());
+  };
+  parent?.on('move', follow);
+  parent?.on('resize', follow);
+  actualizacionWindow.once('ready-to-show', () => actualizacionWindow?.show());
+  actualizacionWindow.on('closed', () => {
+    parent?.removeListener('move', follow);
+    parent?.removeListener('resize', follow);
+    const e = estadoActual();
+    if (e.fase === 'bajando') vistaBajando = e.version || '';
+    actualizacionBackdrop = '';
+    actualizacionWindow = null;
+    parent?.focus();
+  });
+  actualizacionWindow.loadFile(path.join(here, 'actualizacion', 'index.html'));
+}
+
+/** Cada cambio de la actualización: se muestra si hay algo nuevo para el alumno. */
+alCambiar((e) => {
+  if (actualizacionWindow && !actualizacionWindow.isDestroyed()) {
+    actualizacionWindow.webContents.send('genesis:actualizacion:estado', e);
+    return;
+  }
+  if (e.fase === 'lista') openActualizacion();
+  else if (e.fase === 'bajando' && e.version !== vistaBajando && (e.porcentaje || 0) < 1) openActualizacion();
+});
+
+/** "Buscar actualizaciones" del menú o del cuadro de la IA: siempre muestra la ventana. */
+async function buscarActualizaciones() {
+  await openActualizacion();
+  await buscarAhora();
+}
+
 function buildMenu() {
   // En Windows sin barra de menú (IA, Edit, View, Window). En Mac el menú va
   // en la barra del sistema y hace falta para copiar y pegar.
@@ -197,7 +276,7 @@ function buildMenu() {
     Menu.buildFromTemplate([
       { role: 'appMenu' },
       { role: 'editMenu' },
-      { label: 'IA', submenu: [{ label: 'Conectar la IA…', click: openSettings }, { label: 'Buscar actualizaciones…', click: () => buscarAhora() }] },
+      { label: 'IA', submenu: [{ label: 'Conectar la IA…', click: openSettings }, { label: 'Buscar actualizaciones…', click: () => buscarActualizaciones() }] },
       { role: 'windowMenu' },
     ]),
   );
@@ -223,6 +302,10 @@ function fromCampus(event) {
 }
 function fromSettings(event) {
   return isSettings(event.senderFrame?.url ?? '');
+}
+
+function fromActualizacion(event) {
+  return isActualizacion(event.senderFrame?.url ?? '');
 }
 
 /** Ventana de la app para que el alumno confirme (no la puede contestar la web ni la IA). */
@@ -503,7 +586,26 @@ function registerIpc() {
   });
   ipcMain.handle('genesis:settings:check-updates', (event) => {
     if (!fromSettings(event)) throw new Error('No permitido');
-    return buscarAhora();
+    buscarActualizaciones();
+    return true;
+  });
+
+  // Ventana de actualización (solo desde la página local de actualización).
+  ipcMain.handle('genesis:actualizacion:estado', (event) => {
+    if (!fromActualizacion(event)) throw new Error('No permitido');
+    return estadoActual();
+  });
+  ipcMain.handle('genesis:actualizacion:backdrop', (event) => {
+    if (!fromActualizacion(event)) throw new Error('No permitido');
+    return actualizacionBackdrop;
+  });
+  ipcMain.handle('genesis:actualizacion:cerrar', (event) => {
+    if (!fromActualizacion(event)) throw new Error('No permitido');
+    if (actualizacionWindow && !actualizacionWindow.isDestroyed()) actualizacionWindow.close();
+  });
+  ipcMain.handle('genesis:actualizacion:reiniciar', (event) => {
+    if (!fromActualizacion(event)) throw new Error('No permitido');
+    return reiniciarYActualizar();
   });
   ipcMain.handle('genesis:settings:close', (event) => {
     if (!fromSettings(event)) throw new Error('No permitido');

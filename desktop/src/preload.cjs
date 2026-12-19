@@ -103,9 +103,32 @@ const settings = {
   checkUpdates: () => ipcRenderer.invoke('genesis:settings:check-updates'),
 };
 
+const estadoListeners = new Set();
+ipcRenderer.on('genesis:actualizacion:estado', (_event, estado) => {
+  for (const fn of estadoListeners) {
+    try {
+      fn(estado);
+    } catch (err) {
+      console.error(err);
+    }
+  }
+});
+
+/** Ventana local de actualización: estado de la descarga, reiniciar o cerrar. */
+const actualizacion = {
+  estado: () => ipcRenderer.invoke('genesis:actualizacion:estado'),
+  onEstado: (fn) => {
+    estadoListeners.add(fn);
+    return () => estadoListeners.delete(fn);
+  },
+  backdrop: () => ipcRenderer.invoke('genesis:actualizacion:backdrop'),
+  cerrar: () => ipcRenderer.invoke('genesis:actualizacion:cerrar'),
+  reiniciar: () => ipcRenderer.invoke('genesis:actualizacion:reiniciar'),
+};
+
 contextBridge.exposeInMainWorld(
   'genesisDesktop',
-  isSettingsPage ? { version: '0.1.0', settings } : { version: '0.2.0', ia, meta, fabrica, conexiones, shopify, puede: { capturas: true } },
+  isSettingsPage ? { version: '0.1.0', settings, actualizacion } : { version: '0.2.0', ia, meta, fabrica, conexiones, shopify, puede: { capturas: true } },
 );
 
 // Botón de IA en la barra del campus, al lado del avatar. El campus es una
