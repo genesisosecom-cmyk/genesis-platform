@@ -8,7 +8,7 @@
 // (por defecto, ../../fabrica-genesis al lado de genesis-platform).
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
 const desktop = path.resolve(import.meta.dirname, '..');
@@ -36,3 +36,17 @@ for (const f of lista) {
 }
 writeFileSync(path.join(destino, 'COPIA.json'), `${JSON.stringify({ version, dependencias, armada: new Date().toISOString(), archivos: lista }, null, 2)}\n`);
 console.log(`Fábrica ${version}: ${lista.length} archivos en build/fabrica`);
+
+// npm entero, con sus dependencias, para instalar el motor de la Fábrica y la herramienta de Shopify.
+const npmOrigen = path.join(desktop, 'node_modules', 'npm');
+const npmDestino = path.join(desktop, 'build', 'npm');
+rmSync(npmDestino, { recursive: true, force: true });
+cpSync(npmOrigen, npmDestino, { recursive: true, dereference: true });
+for (const dep of ['semver', 'graceful-fs', 'proc-log', '@npmcli/config']) {
+  if (!existsSync(path.join(npmDestino, 'node_modules', ...dep.split('/'), 'package.json'))) {
+    console.error(`A npm le falta ${dep}: no se puede armar la app.`);
+    process.exit(1);
+  }
+}
+const npmVersion = JSON.parse(readFileSync(path.join(npmDestino, 'package.json'), 'utf8')).version;
+console.log(`npm ${npmVersion} en build/npm`);
