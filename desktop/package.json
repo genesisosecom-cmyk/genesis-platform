@@ -20,12 +20,12 @@
     "@anthropic-ai/sdk": "^1.22.0",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "electron-updater": "^6.8.11",
-    "npm": "10.9.11",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "electron": "^45.8.0",
-    "electron-builder": "^26.18.0"
+    "electron-builder": "^26.18.0",
+    "npm": "10.9.11"
   },
   "build": {
     "appId": "com.genesis.campus.desktop",
@@ -72,13 +72,17 @@
         "releaseType": "release"
       }
     ],
-    "asarUnpack": [
-      "node_modules/npm/**"
-    ],
     "extraResources": [
       {
         "from": "build/fabrica",
         "to": "fabrica",
+        "filter": [
+          "**/*"
+        ]
+      },
+      {
+        "from": "build/npm",
+        "to": "npm",
         "filter": [
           "**/*"
         ]

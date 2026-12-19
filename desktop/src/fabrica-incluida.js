@@ -78,10 +78,10 @@ function copiar(o, d, todo) {
 // ---------- Node y npm de la app ----------
 // Carpeta con "node" y "npx" que corren el Electron de la app como Node. La Fábrica y el motor llaman a
 // "node" y "npx" por nombre: con esta carpeta primero en el PATH, no hace falta tener Node instalado.
+// npm viaja entero (con sus propias dependencias) en resources/npm: si va como dependencia de la app, el
+// empaquetador le saca las dependencias que comparte con otras y npm no arranca (pasó en la 0.4.3).
 export function npmCli(nombre) {
-  const base = electron.app?.isPackaged
-    ? path.join(process.resourcesPath, 'app.asar.unpacked', 'node_modules', 'npm', 'bin')
-    : path.join(here, '..', 'node_modules', 'npm', 'bin');
+  const base = electron.app?.isPackaged ? path.join(process.resourcesPath, 'npm', 'bin') : path.join(here, '..', 'node_modules', 'npm', 'bin');
   const f = path.join(base, nombre);
   return existsSync(f) ? f : null;
 }
