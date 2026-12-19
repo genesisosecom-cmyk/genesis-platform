@@ -106,6 +106,16 @@ export default function TestBuilderPage({ demo = false }: { demo?: boolean }) {
   const wide = vw >= WIDE;
   // El chat se puede agrandar casi a pantalla completa, encima de la galaxia.
   const [grande, setGrande] = useState(false);
+  // Al achicar, el chat vuelve a su tamaño con la misma animación que al agrandarse (y el fondo se aclara de a poco).
+  const [achicando, setAchicando] = useState(false);
+  const achicarTimer = useRef<number | undefined>(undefined);
+  const achicar = useCallback(() => {
+    setGrande(false);
+    setAchicando(true);
+    window.clearTimeout(achicarTimer.current);
+    achicarTimer.current = window.setTimeout(() => setAchicando(false), 340);
+  }, []);
+  const agrandar = useCallback(() => { window.clearTimeout(achicarTimer.current); setAchicando(false); setGrande(true); }, []);
   const pr = panelRight(vw);
   const pw = grande && vw >= WIDE ? Math.max(panelWidth(vw), vw - 2 * pr) : panelWidth(vw);
   // Alto del encabezado (miga, título, avance): la galaxia se centra en lo que queda.
@@ -133,11 +143,11 @@ export default function TestBuilderPage({ demo = false }: { demo?: boolean }) {
     if (!sel) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || (e.target as HTMLElement)?.closest?.('input, textarea, select')) return;
-      if (grande) setGrande(false); else setSel(null);
+      if (grande) achicar(); else setSel(null);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [sel, grande]);
+  }, [sel, grande, achicar]);
   // Los chats abiertos quedan montados (ocultos) para que una respuesta en curso no se pierda al cambiar de estrella o de pestaña.
   const [visited, setVisited] = useState<AgentId[]>(demo && !vacio ? ['validador'] : []);
   const [lastSel, setLastSel] = useState<AgentId | null>(demo ? (vacio ? ((q?.get('chat') as AgentId) || null) : 'validador') : null);
@@ -252,7 +262,7 @@ export default function TestBuilderPage({ demo = false }: { demo?: boolean }) {
   );
 
   return (
-    <div className={`tb2${grande && sel && wide ? ' tb2--grande' : ''}`} style={{ ['--tbp-w' as string]: `${pw}px`, ['--tbp-wh' as string]: `${panelWidth(vw)}px`, ['--tbp-r' as string]: `${pr}px`, ['--tb-head' as string]: `${headBottom}px` }}>
+    <div className={`tb2${(grande || achicando) && sel && wide ? ' tb2--grande' : ''}${achicando ? ' tb2--achicando' : ''}`} style={{ ['--tbp-w' as string]: `${pw}px`, ['--tbp-wh' as string]: `${panelWidth(vw)}px`, ['--tbp-r' as string]: `${pr}px`, ['--tb-head' as string]: `${headBottom}px` }}>
       <header className="tb2__head" ref={headRef}>
         <div>
           <span className="tb2__kicker">Test Builder · {PATH.length} agentes</span>
@@ -305,7 +315,7 @@ export default function TestBuilderPage({ demo = false }: { demo?: boolean }) {
 
       <div className={`tb2__stage${sel ? ' has-panel' : ''}`}>
         <AgentGalaxy states={states} selected={sel} onSelect={select} config={config} inset={sel && wide && !grande ? pw + pr + 16 : 0} head={headBox} working={working} />
-        {sel && grande && wide && <button type="button" className="tb2__dim" aria-label="Achicar el chat" onClick={() => setGrande(false)} />}
+        {sel && (grande || achicando) && wide && <button type="button" className={`tb2__dim${achicando ? ' is-out' : ''}`} aria-label="Achicar el chat" onClick={achicar} tabIndex={achicando ? -1 : 0} />}
         {lastSel && (
           <aside className="tb2__panel" aria-label={AGENT[lastSel].name} hidden={!sel}>
             <AgentPanel
@@ -315,9 +325,9 @@ export default function TestBuilderPage({ demo = false }: { demo?: boolean }) {
               conns={conns}
               tab={tab}
               setTab={setTab}
-              onClose={() => { setSel(null); setGrande(false); }}
+              onClose={() => { setSel(null); setGrande(false); setAchicando(false); }}
               grande={grande && wide}
-              onGrande={wide ? () => setGrande((g) => !g) : undefined}
+              onGrande={wide ? () => (grande ? achicar() : agrandar()) : undefined}
               trabajando={Boolean(working[lastSel])}
               onStepSaved={loadSteps}
               onConnChange={loadConns}

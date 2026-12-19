@@ -491,3 +491,16 @@
 }
 .tb2--grande .tb2__stage { z-index: 3; }
 .tb2__worktxt { display: flex; flex-direction: column; gap: 1px; } .tb2__worktxt small { color: var(--muted); font-size: 12px; }
+/* Agrandar y achicar el chat con la misma curva: al achicar, el panel vuelve a su ancho y el fondo se aclara. */
+@media (min-width: 1000px) {
+  .tb2__panel { transition: width 0.32s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .tb2--grande .tbc__log { transition: padding 0.32s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .tb2--achicando .tbc__log { padding-left: 0; padding-right: 0; }
+  .tb2--achicando .tbc > :not(.tbc__log) { width: 100%; }
+}
+.tb2__dim.is-out { animation: tb-fade-out 0.32s ease-in both; pointer-events: none; }
+@keyframes tb-fade-out { to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .tb2__panel, .tb2--grande .tbc__log { transition: none; }
+  .tb2__dim.is-out { animation: none; opacity: 0; }
+}
