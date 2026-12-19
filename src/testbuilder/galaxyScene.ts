@@ -114,6 +114,14 @@ function trace(ctx: CanvasRenderingContext2D, pts: (Pt | null)[], a: number, b: 
 export function createGalaxyScene() {
   const pos = galaxyLayout();
   const dust = galaxyDust();
+  // Caja que ocupa el camino en pantalla (sin zoom ni cámara), para acomodarlo en el lugar libre.
+  const ext = { xmin: Infinity, xmax: -Infinity, zmin: Infinity, zmax: -Infinity };
+  for (const a of PATH) {
+    const p = pos.get(a.id)!;
+    const x1 = p.x * Math.cos(YAW) + p.z * Math.sin(YAW), z1 = -p.x * Math.sin(YAW) + p.z * Math.cos(YAW);
+    ext.xmin = Math.min(ext.xmin, x1); ext.xmax = Math.max(ext.xmax, x1);
+    ext.zmin = Math.min(ext.zmin, z1); ext.zmax = Math.max(ext.zmax, z1);
+  }
   const rnd = seeded('estrella-fugaz');
   const anim = new Map<AgentId, { g: number; sel: number }>();
   const prev = new Map<AgentId, StepStatus>();
@@ -153,13 +161,19 @@ export function createGalaxyScene() {
     insCur += (input.inset - insCur) * k;
     if (Math.abs(input.inset - insCur) < 0.5) insCur = input.inset;
     const free = Math.max(w * 0.4, w - insCur);
-    // El encabezado tapa la parte de arriba: la galaxia usa la mitad de ese alto, el resto lo comparte.
-    const topOff = Math.min(input.top * 0.55, h * 0.4);
-    const avail = h - topOff;
-    const base = Math.min(w * 0.42, avail * 0.66, free * 0.42);
-    const cx = free / 2, cy = topOff + avail / 2;
     // Vista inclinada (sin perspectiva), como en el diseño.
     const cyw = Math.cos(YAW), syw = Math.sin(YAW), cp = Math.cos(PITCH), sp = Math.sin(PITCH);
+    // Las 13 estrellas con sus nombres entran enteras entre el encabezado (título, avance y selector
+    // de test) y los controles de abajo, y a lo ancho en lo que deja el chat: nada se tapa.
+    const topOff = clamp(input.top, 0, h * 0.5);
+    const kz = sp * 1.05;
+    const padTop = 48, padBot = 70, padX = Math.min(84, free * 0.12);
+    const availH = Math.max(80, h - topOff - padTop - padBot);
+    const availW = Math.max(80, free - 2 * padX);
+    const boxH = (ext.zmax - ext.zmin) * kz, boxW = ext.xmax - ext.xmin;
+    const base = Math.max(40, Math.min(w * 0.42, h * 0.66, free * 0.42, availH / boxH, availW / boxW));
+    const cx = padX - ext.xmin * base + (availW - boxW * base) / 2;
+    const cy = topOff + padTop - ext.zmin * kz * base + (availH - boxH * base) / 2;
     const P = (p: V3) => {
       const x = (p.x - lx) * zoom, y = p.y * zoom, z = (p.z - lz) * zoom;
       const x1 = x * cyw + z * syw, z1 = -x * syw + z * cyw;
