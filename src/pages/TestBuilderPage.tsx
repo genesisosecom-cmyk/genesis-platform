@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import AgentChat from '../testbuilder/AgentChat';
 import { useAnyChatBusy } from '../testbuilder/useAgentChat';
 import { STEP_SAVED, patchRun, runKey, useWorking } from '../testbuilder/runs';
@@ -22,19 +23,25 @@ const agenteGuardado = (testId: string | null): AgentId | null => {
   const id = localStorage.getItem(AGENTE_KEY(testId)) as AgentId | null;
   return id && AGENT[id] ? id : null;
 };
-const STATUS: Record<StepStatus, string> = { sin_empezar: 'Sin empezar', trabajando: 'Trabajando', esperando: 'Te espera', listo: 'Listo' };
+const STATUS: Record<StepStatus, string> = { sin_empezar: 'Sin empezar', trabajando: 'Trabajando', esperando: 'Frenado', listo: 'Listo' };
 const CONN: Record<ConnectionId, string> = { claude: 'Claude', meta: 'Meta', shopify: 'Shopify', fabrica: 'Fábrica', marca: 'Marca', fiscal: 'Fiscal' };
 const pad = (n: number) => String(n).padStart(2, '0');
 /** El chat flotante: ancho según la pantalla (en angosta se abre como hoja desde abajo). */
 const WIDE = 1000;
 const panelWidth = (w: number) => Math.round(Math.min(600, Math.max(440, w * 0.36)));
 const panelRight = (w: number) => Math.round(Math.min(48, Math.max(16, w * 0.03)));
+/** El ancho que queda para el Test Builder (la ventana menos la barra lateral). */
 function useViewport() {
-  const [w, setW] = useState(() => (typeof window === 'undefined' ? 1400 : window.innerWidth));
+  const medir = () => (typeof window === 'undefined' ? 1400 : document.querySelector('.shell__main')?.clientWidth || window.innerWidth);
+  const [w, setW] = useState(medir);
   useEffect(() => {
-    const on = () => setW(window.innerWidth);
+    const on = () => setW(medir());
+    on();
     window.addEventListener('resize', on);
-    return () => window.removeEventListener('resize', on);
+    const main = document.querySelector('.shell__main');
+    const ro = main && 'ResizeObserver' in window ? new ResizeObserver(on) : null;
+    if (main) ro?.observe(main);
+    return () => { window.removeEventListener('resize', on); ro?.disconnect(); };
   }, []);
   return w;
 }
@@ -76,7 +83,8 @@ const CFG_LABEL: Record<string, string> = {
 const DEMO_TEST: TbTest = { id: 'demo', user_id: 'demo', name: 'Test de prueba', product: 'Canela en cápsulas', niche: '', current_step: 'validador', archived: false, created_at: '', updated_at: '' };
 const DEMO_STEPS: TbStep[] = [
   { test_id: 'demo', step: 'buscador', status: 'listo', waiting_for: '', summary: '', output: {}, session_id: null, updated_at: '' },
-  { test_id: 'demo', step: 'validador', status: 'trabajando', waiting_for: '', summary: '', output: {}, session_id: null, updated_at: '' },
+  { test_id: 'demo', step: 'validador', status: 'listo', waiting_for: '', summary: '', output: {}, session_id: null, updated_at: '' },
+  { test_id: 'demo', step: 'investigador', status: 'esperando', waiting_for: 'Que pegues los comentarios de Instagram que no puedo leer', summary: '', output: {}, session_id: null, updated_at: '' },
 ];
 const DEMO_CONNS: TbConnection[] = [
   { provider: 'shopify', status: 'conectado', detail: { parts: { tienda: true } }, verified_at: null },
@@ -112,7 +120,7 @@ export default function TestBuilderPage({ demo = false }: { demo?: boolean }) {
   const [conns, setConns] = useState<TbConnection[]>(demo ? DEMO_CONNS : []);
   const [sel, setSel] = useState<AgentId | null>(demo ? (vacio ? ((q?.get('chat') as AgentId) || null) : ((q?.get('chat') as AgentId) || 'validador')) : null);
   const vw = useViewport();
-  const wide = vw >= WIDE;
+  const wide = (typeof window === 'undefined' ? vw : window.innerWidth) >= WIDE;
   // El chat se puede agrandar casi a pantalla completa, encima de la galaxia.
   const [grande, setGrande] = useState(false);
   // Al achicar, el chat vuelve a su tamaño con la misma animación que al agrandarse (y el fondo se aclara de a poco).
@@ -126,7 +134,7 @@ export default function TestBuilderPage({ demo = false }: { demo?: boolean }) {
   }, []);
   const agrandar = useCallback(() => { window.clearTimeout(achicarTimer.current); setAchicando(false); setGrande(true); }, []);
   const pr = panelRight(vw);
-  const pw = grande && vw >= WIDE ? Math.max(panelWidth(vw), vw - 2 * pr) : panelWidth(vw);
+  const pw = grande && wide ? Math.max(panelWidth(vw), vw - 2 * pr) : panelWidth(vw);
   // Alto del encabezado (miga, título, avance): la galaxia se centra en lo que queda.
   const headRef = useRef<HTMLElement>(null);
   const [headBottom, setHeadBottom] = useState(0);
@@ -199,6 +207,8 @@ export default function TestBuilderPage({ demo = false }: { demo?: boolean }) {
   const working = useWorking(testId) as Partial<Record<AgentId, string>>;
   // Agentes que trabajan sin que su chat esté a la vista: se muestran arriba para volver a ellos.
   const workingAfuera = (Object.keys(working) as AgentId[]).filter((id) => id !== 'genesis' && !(sel === id && tab === 'chat'));
+  // Pasos frenados (esperan algo): el motivo se ve arriba, sin tener que pasar el mouse por la estrella.
+  const frenados = PATH.filter((a) => !working[a.id] && !(sel === a.id && tab === 'chat') && steps.find((s) => s.step === a.id)?.status === 'esperando');
   const stepOf = (id: AgentId) => steps.find((s) => s.step === id);
   const tutorialsDone = TUTORIALS.filter((t) => partDone(conns.find((c) => c.provider === t.provider)?.detail, t.part)).length;
   const hecho = (id: string) => {
@@ -235,6 +245,16 @@ export default function TestBuilderPage({ demo = false }: { demo?: boolean }) {
     setTab(id === 'configuracion' ? 'tutoriales' : 'chat');
     if (deTest && !demo) localStorage.setItem(AGENTE_KEY(deTest), id);
   };
+
+  // Desde el buscador (Ctrl+K): /test-builder?agente=marca abre ese agente.
+  const [params, setParams] = useSearchParams();
+  const pedido = params.get('agente') as AgentId | null;
+  useEffect(() => {
+    if (!pedido || !AGENT[pedido]) return;
+    abiertoDe.current = testId;
+    select(pedido);
+    setParams((p) => { p.delete('agente'); return p; }, { replace: true });
+  }, [pedido]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Al entrar (y al cambiar de test), el panel abre en el último agente que abriste en ese test;
   // si nunca abriste uno, en el paso en que vas. Sin pasos cargados todavía, espera para no abrir el 01.
@@ -320,6 +340,20 @@ export default function TestBuilderPage({ demo = false }: { demo?: boolean }) {
                   <span className="tb2__workgo">Ver</span>
                 </button>
               ))}
+            </div>
+          )}
+          {frenados.length > 0 && (
+            <div className="tb2__working">
+              {frenados.slice(0, 2).map((a) => {
+                const motivo = steps.find((s) => s.step === a.id)?.waiting_for;
+                return (
+                  <button key={a.id} type="button" className="tb2__workbtn tb2__workbtn--stop" onClick={() => select(a.id)} title={motivo || undefined}>
+                    <span className="tb2__stopico" aria-hidden="true"><i /><i /></span>
+                    <span className="tb2__worktxt"><strong>{a.name} está frenado</strong>{motivo ? <small>Te espera: {motivo}</small> : null}</span>
+                    <span className="tb2__workgo">Ver</span>
+                  </button>
+                );
+              })}
             </div>
           )}
         </div>
@@ -483,7 +517,7 @@ function AgentPanel({
       {(isStep || a.needs.length > 0) && (
         <div className="tbp__chips">
           {trabajando && <span className="tbp__chip is-live"><span className="tb2__workdot" aria-hidden="true" />Trabajando ahora</span>}
-          {isStep && !trabajando && <span className={`tbp__chip is-${st}`}>{STATUS[st]}{st === 'esperando' && step?.waiting_for ? `: ${step.waiting_for}` : ''}</span>}
+          {isStep && !trabajando && <span className={`tbp__chip is-${st}`} title={st === 'esperando' && step?.waiting_for ? `Te espera: ${step.waiting_for}` : undefined}>{STATUS[st]}{st === 'esperando' && step?.waiting_for ? ` · Te espera: ${step.waiting_for}` : ''}</span>}
           {a.needs.map((n) => {
             if (n === 'claude') {
               if (claudeOk === null) return null;

@@ -1,8 +1,10 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { ADMIN_URL } from '../config';
-import { Logout } from './Icons';
+import { Chart, Grid, Home, Layers, Logout, Menu, Store, Target, Vault } from './Icons';
+import CommandPalette from './CommandPalette';
+import { useProgress } from '../progress/ProgressContext';
 import GenesisOrb from '../brand/GenesisOrb';
 import { useWorking } from '../testbuilder/runs';
 import { desktopVersion } from '../testbuilder/desktop';
@@ -12,18 +14,22 @@ const RUTA_KEY = 'genesis-ultima-seccion';
 const RUTA_VUELTA = 'genesis-seccion-restaurada';
 
 export const SECTIONS = [
-  { to: '/avance', label: 'Tu avance', short: 'Avance' },
-  { to: '/modulos', label: 'Módulos', short: 'Módulos' },
-  { to: '/herramientas', label: 'Baúl de herramientas', short: 'Baúl' },
-  { to: '/tienda', label: 'Mi tienda', short: 'Tienda' },
+  { to: '/avance', label: 'Tu avance', short: 'Avance', Icon: Chart },
+  { to: '/modulos', label: 'Módulos', short: 'Módulos', Icon: Layers },
+  { to: '/herramientas', label: 'Baúl de herramientas', short: 'Baúl', Icon: Vault },
+  { to: '/tienda', label: 'Mi tienda', short: 'Tienda', Icon: Store },
 ];
 
 /** Las herramientas con IA: van en la barra, separadas del programa, para llegar desde cualquier página. */
 export const AI_SECTIONS = [
-  { to: '/ia', label: 'Genesis AI', short: 'Genesis AI' },
-  { to: '/test-builder', label: 'Test Builder', short: 'Test Builder' },
-  { to: '/anuncios', label: 'Anuncios', short: 'Anuncios' },
+  { to: '/ia', label: 'Genesis AI', short: 'Genesis AI', Icon: null },
+  { to: '/test-builder', label: 'Test Builder', short: 'Test Builder', Icon: Target },
+  { to: '/anuncios', label: 'Anuncios', short: 'Anuncios', Icon: Grid },
 ];
+
+/** La barra lateral plegada se recuerda en esta compu. */
+const PLEGADA_KEY = 'genesis-barra-plegada';
+const esMac = typeof navigator !== 'undefined' && /Mac/i.test(navigator.platform || navigator.userAgent);
 
 /** Nombre de cada página para la miga de pan de arriba. */
 const TITLES: Record<string, string> = Object.fromEntries(
@@ -41,6 +47,26 @@ export default function AppLayout({ prefix = '' }: { prefix?: string }) {
   // La miga de pan va en las páginas de primer nivel (una clase ya trae su propio "volver").
   const parts = pathname.slice(prefix.length).split('/').filter(Boolean);
   const pageTitle = parts.length === 1 ? TITLES[parts[0]] : undefined;
+  const { overallPercent } = useProgress();
+  // Barra lateral: plegada o abierta (en pantallas angostas se abre encima, con el botón del menú).
+  const [plegada, setPlegada] = useState(() => localStorage.getItem(PLEGADA_KEY) === '1');
+  const [cajon, setCajon] = useState(false);
+  const [buscar, setBuscar] = useState(false);
+  const plegar = () => setPlegada((p) => { localStorage.setItem(PLEGADA_KEY, p ? '0' : '1'); return !p; });
+  useEffect(() => { setCajon(false); }, [pathname]);
+  // Ctrl+K (Cmd+K en Mac) abre el buscador desde cualquier página.
+  useEffect(() => {
+    const on = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'k') { e.preventDefault(); setBuscar((b) => !b); }
+    };
+    window.addEventListener('keydown', on);
+    return () => window.removeEventListener('keydown', on);
+  }, []);
+  // En la app de Mac, los botones de la ventana quedan arriba a la izquierda, sobre la barra lateral.
+  useEffect(() => {
+    if (desktopVersion() && esMac) document.documentElement.classList.add('app-mac');
+  }, []);
+  const atajo = esMac ? '⌘K' : 'Ctrl K';
   const goBack = () => {
     const idx = (window.history.state as { idx?: number } | null)?.idx ?? 0;
     if (idx > 0) navigate(-1);
@@ -84,42 +110,65 @@ export default function AppLayout({ prefix = '' }: { prefix?: string }) {
     navigate('/login', { replace: true });
   };
 
+  const nombre = profile?.full_name || profile?.email || '';
+  const link = (s: { to: string; label: string; Icon: ((p: Record<string, unknown>) => React.ReactElement) | null }, extra?: React.ReactNode) => (
+    <NavLink key={s.to} to={prefix + s.to} end={s.to === '/'} className="side__link" title={plegada ? s.label : undefined}>
+      <span className="side__ico" aria-hidden="true">{s.Icon ? <s.Icon width={18} height={18} /> : <GenesisOrb size={16} />}</span>
+      <span className="side__txt">{s.label}</span>
+      {extra}
+    </NavLink>
+  );
+
   return (
-    <div className="shell">
-      <header className="topbar">
-        <Link to={prefix || '/'} className="brand"><GenesisOrb size={30} /> <span className="brand__word">Campus</span></Link>
-        <nav className="topbar__nav">
-          {SECTIONS.map((s) => (
-            <NavLink key={s.to} to={prefix + s.to} className="topbar__link">
-              <span className="topbar__long">{s.label}</span>
-              <span className="topbar__short">{s.short}</span>
-            </NavLink>
-          ))}
-          <span className="topbar__sep" aria-hidden="true" />
-          {AI_SECTIONS.map((s) => (
-            <NavLink key={s.to} to={prefix + s.to} className="topbar__link topbar__link--ai">
-              {s.to === '/ia' && <GenesisOrb size={16} />}
-              <span className="topbar__long">{s.label}</span>
-              <span className="topbar__short">{s.short}</span>
-              {((s.to === '/test-builder' && nWorking > 0) || (s.to === '/ia' && genesisWorking)) && (
-                <span className="topbar__working" title={s.to === '/ia' ? 'Genesis AI está trabajando' : nWorking === 1 ? 'Un agente está trabajando' : `${nWorking} agentes están trabajando`} aria-label="Trabajando" />
-              )}
-            </NavLink>
-          ))}
+    <div className={`shell shell--side${plegada ? ' is-plegada' : ''}${cajon ? ' is-cajon' : ''}`}>
+      <aside className="side" aria-label="Menú del campus">
+        <div className="side__top">
+          <Link to={prefix || '/'} className="brand side__brand"><GenesisOrb size={28} /> <span className="brand__word side__txt">Campus</span></Link>
+          <button type="button" className="side__fold" onClick={plegar} aria-label={plegada ? 'Abrir la barra' : 'Plegar la barra'} title={plegada ? 'Abrir la barra' : 'Plegar la barra'}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3" /><path d="M9 4v16" />{plegada ? <path d="m13 10 2 2-2 2" /> : <path d="m16 10-2 2 2 2" />}</svg>
+          </button>
+        </div>
+        <button type="button" className="side__search" onClick={() => setBuscar(true)} title={plegada ? `Buscar (${atajo})` : undefined}>
+          <span className="side__ico" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg></span>
+          <span className="side__txt">Buscar</span>
+          <kbd className="side__txt">{atajo}</kbd>
+        </button>
+        <nav className="side__nav" aria-label="Secciones">
+          <span className="side__group side__txt">Programa</span>
+          {link({ to: '/', label: 'Inicio', Icon: Home })}
+          {SECTIONS.map((s) => link(s))}
+          <span className="side__group side__txt">Con IA</span>
+          {AI_SECTIONS.map((s) => link(s, ((s.to === '/test-builder' && nWorking > 0) || (s.to === '/ia' && genesisWorking)) ? (
+            <span className="topbar__working" title={s.to === '/ia' ? 'Genesis AI está trabajando' : nWorking === 1 ? 'Un agente está trabajando' : `${nWorking} agentes están trabajando`} aria-label="Trabajando" />
+          ) : null))}
           {isAdmin && ADMIN_URL && (
-            <a href={ADMIN_URL} className="topbar__link topbar__link--admin">
-              Admin
+            <a href={ADMIN_URL} className="side__link side__link--admin" title={plegada ? 'Admin' : undefined}>
+              <span className="side__ico" aria-hidden="true"><Menu width={18} height={18} /></span>
+              <span className="side__txt">Admin</span>
             </a>
           )}
         </nav>
-        <div className="topbar__user">
-          <span className="avatar" title={profile?.email}>
-            {(profile?.full_name || profile?.email || '?').charAt(0).toUpperCase()}
-          </span>
-          <button className="icon-btn" onClick={handleLogout} aria-label="Cerrar sesión" title="Cerrar sesión">
-            <Logout />
-          </button>
+        <div className="side__foot">
+          <Link to={prefix + '/avance'} className="side__avance" title={`Tu avance: ${overallPercent}%`}>
+            <span className="side__ring" style={{ ['--p' as string]: overallPercent }} aria-hidden="true"><i>{overallPercent}%</i></span>
+            <span className="side__txt side__avance-txt"><span>Tu avance</span><span className="side__bar"><i style={{ width: `${overallPercent}%` }} /></span></span>
+          </Link>
+          <div className="side__user">
+            <span className="avatar" title={profile?.email}>{(nombre || '?').charAt(0).toUpperCase()}</span>
+            <span className="side__txt side__who"><strong>{profile?.full_name || 'Tu cuenta'}</strong><small>{profile?.email}</small></span>
+            <button className="icon-btn side__txt" onClick={handleLogout} aria-label="Cerrar sesión" title="Cerrar sesión"><Logout /></button>
+          </div>
         </div>
+      </aside>
+      {cajon && <button type="button" className="side__scrim" aria-label="Cerrar el menú" onClick={() => setCajon(false)} />}
+      <div className="shell__main">
+      <header className="topbar topbar--slim">
+        <button type="button" className="icon-btn topbar__menu" onClick={() => setCajon(true)} aria-label="Abrir el menú"><Menu /></button>
+        <button type="button" className="topbar__search" onClick={() => setBuscar(true)}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+          <span>Buscá un módulo, una clase o un agente</span>
+          <kbd>{atajo}</kbd>
+        </button>
       </header>
       <main className="page">
         {pageTitle && (
@@ -134,6 +183,8 @@ export default function AppLayout({ prefix = '' }: { prefix?: string }) {
         )}
         <Outlet />
       </main>
+      </div>
+      <CommandPalette open={buscar} onClose={() => setBuscar(false)} prefix={prefix} />
     </div>
   );
 }

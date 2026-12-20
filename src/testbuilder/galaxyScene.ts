@@ -46,6 +46,17 @@ const SHORT: Partial<Record<AgentId, string>> = { buscador: 'Buscador', cotizaci
 const OR = ['rgba(255,226,190,1)', 'rgba(255,150,70,0.9)', 'rgba(240,100,31,0.25)'];
 const GR = ['rgba(225,255,235,1)', 'rgba(127,220,170,0.85)', 'rgba(127,220,170,0.2)'];
 const DIM = ['rgba(255,240,225,0.9)', 'rgba(255,190,140,0.5)', 'rgba(240,120,50,0.12)'];
+/** Frenado: el paso espera algo (del alumno o de afuera). */
+const AM = ['rgba(255,244,214,1)', 'rgba(255,210,122,0.85)', 'rgba(255,190,90,0.2)'];
+
+/** En qué está cada paso, como en un stepper: hecho, en curso, frenado o por hacer. */
+export type Fase = 'hecho' | 'curso' | 'frenado' | 'pendiente';
+export function faseDe(status: StepStatus | undefined, esActual: boolean, trabajando: boolean): Fase {
+  if (status === 'listo') return 'hecho';
+  if (status === 'esperando' && !trabajando) return 'frenado';
+  if (trabajando || status === 'trabajando' || esActual) return 'curso';
+  return 'pendiente';
+}
 
 export const homeCam = (): Cam => ({ lx: 0, lz: 0, zoom: 1 });
 
@@ -366,7 +377,8 @@ export function createGalaxyScene() {
       if (q.x < -60 || q.x > w + 60 || q.y < -60 || q.y > h + 60) return;
       const st = status(a.id);
       const sel = input.selected === a.id, hov = input.hover === a.id;
-      const done = st === 'listo', busy = st === 'trabajando' || st === 'esperando';
+      const fase = faseDe(st, i === cur, Boolean(input.working?.[a.id]));
+      const done = fase === 'hecho', busy = fase === 'curso' || fase === 'frenado';
       const target = sel ? 38 : done ? 18 : busy ? 22 : hov ? 19 : 15;
       let an = anim.get(a.id);
       if (!an) { an = { g: target, sel: sel ? 1 : 0 }; anim.set(a.id, an); }
@@ -377,7 +389,7 @@ export function createGalaxyScene() {
       const pulse = (live || st === 'trabajando') && !still ? 0.5 + 0.5 * Math.sin(t * (live ? 0.009 : 0.006)) : 0;
       const z = clamp(Math.sqrt(zoom), 1, 1.6);
       ctx.globalCompositeOperation = 'lighter';
-      glow(q.x, q.y, an.g * z * pop * (1 + pulse * 0.12), busy ? 0.8 + pulse * 0.2 : 1, done ? GR : sel || busy ? OR : DIM);
+      glow(q.x, q.y, an.g * z * pop * (1 + pulse * 0.12), busy ? 0.8 + pulse * 0.2 : 1, done ? GR : fase === 'frenado' ? AM : sel || busy ? OR : DIM);
       ctx.globalCompositeOperation = 'source-over';
       ctx.globalAlpha = appear;
       // Paso en curso: ondas que salen de la estrella, como un radar.
@@ -431,7 +443,7 @@ export function createGalaxyScene() {
         ctx.arc(q.x, q.y, 11 * z * pop, 0, TAU);
         ctx.stroke();
       }
-      if (st === 'esperando') {
+      if (fase === 'frenado') {
         const sp0 = still ? 0 : t * 0.001;
         ctx.strokeStyle = 'rgba(255,210,122,0.8)';
         ctx.setLineDash([2, 3]);
@@ -442,23 +454,50 @@ export function createGalaxyScene() {
       }
       // Nombre en una pastilla, que entra subiendo un poco
       const dots = live && !still ? '.'.repeat(1 + (Math.floor(t / 450) % 3)).padEnd(3, ' ') : '';
-      const label = `${pad(i + 1)}  ${SHORT[a.id] ?? a.name}${live ? `  · trabajando${still ? '…' : dots}` : ''}`;
+      const label = `${pad(i + 1)}  ${SHORT[a.id] ?? a.name}${live ? `  · trabajando${still ? '…' : dots}` : fase === 'frenado' ? '  · frenado' : ''}`;
       ctx.font = `500 ${fs}px Geist, "DM Sans", system-ui, sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'alphabetic';
       const lift = 20 + 10 * an.sel;
       const ty = q.y - lift * z + (1 - appear) * 8;
-      const tw = ctx.measureText(label).width + 18;
+      // La pastilla lleva adelante la marca del estado (tilde, punto, pausa o círculo), como un stepper.
+      const ico = 14;
+      const tw = ctx.measureText(label).width + 18 + ico;
       ctx.globalAlpha = appear;
       ctx.fillStyle = 'rgba(14,10,8,0.72)';
-      ctx.strokeStyle = sel || live ? 'rgba(255,106,26,0.8)' : hov ? 'rgba(255,170,110,0.45)' : 'rgba(255,255,255,0.12)';
+      ctx.strokeStyle = sel || live ? 'rgba(255,106,26,0.8)' : fase === 'frenado' ? 'rgba(255,210,122,0.55)' : hov ? 'rgba(255,170,110,0.45)' : 'rgba(255,255,255,0.12)';
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.roundRect(q.x - tw / 2, ty - 15, tw, 22, 11);
       ctx.fill();
       ctx.stroke();
-      ctx.fillStyle = sel || live ? '#ff8a45' : done ? '#7fdcaa' : '#f3ece6';
-      ctx.fillText(label, q.x, ty);
+      const ix = q.x - tw / 2 + 13, iy = ty - 4;
+      if (fase === 'hecho') {
+        ctx.strokeStyle = '#7fdcaa';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(ix - 3.5, iy);
+        ctx.lineTo(ix - 1, iy + 2.6);
+        ctx.lineTo(ix + 4, iy - 2.8);
+        ctx.stroke();
+      } else if (fase === 'frenado') {
+        ctx.fillStyle = '#ffd27a';
+        ctx.fillRect(ix - 3, iy - 3.5, 2, 7);
+        ctx.fillRect(ix + 1, iy - 3.5, 2, 7);
+      } else if (fase === 'curso') {
+        ctx.fillStyle = '#ff8a45';
+        ctx.beginPath();
+        ctx.arc(ix, iy, 3 + (still ? 0 : 0.8 * (0.5 + 0.5 * Math.sin(t * 0.006))), 0, TAU);
+        ctx.fill();
+      } else {
+        ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(ix, iy, 3, 0, TAU);
+        ctx.stroke();
+      }
+      ctx.fillStyle = sel || live ? '#ff8a45' : done ? '#7fdcaa' : fase === 'frenado' ? '#ffd27a' : '#f3ece6';
+      ctx.fillText(label, q.x + ico / 2, ty);
       if (appear > 0.6) {
         H.push({ id: a.id, x: q.x, y: q.y, r: 22 * z });
         H.push({ id: a.id, x: q.x, y: ty - 4, r: Math.max(14, tw / 2) });

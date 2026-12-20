@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { animate, fitCanvas, reducedMotion } from '../brand/canvas';
-import { AGENT, type AgentId } from './agents';
-import { PITCH, YAW, ZMAX, ZMIN, clamp, createGalaxyScene, homeCam, type CamState, type Hit, type StarState } from './galaxyScene';
+import { AGENT, PATH, type AgentId } from './agents';
+import { PITCH, YAW, ZMAX, ZMIN, clamp, createGalaxyScene, faseDe, homeCam, type CamState, type Fase, type Hit, type StarState } from './galaxyScene';
 
 export type { StarState };
+const FASE: Record<Fase, string> = { hecho: 'Hecho', curso: 'En curso', frenado: 'Frenado', pendiente: 'Por hacer' };
 export type ConfigItem = { label: string; done: boolean };
 
 /**
@@ -234,6 +235,8 @@ export default function AgentGalaxy({
   };
   const hoverAgent = hover ? AGENT[hover.id] : null;
   const hoverState = hover ? states[hover.id] : undefined;
+  const actual = PATH.find((a) => states[a.id]?.status !== 'listo')?.id;
+  const hoverFase: Fase | null = hover ? faseDe(hoverState?.status, hover.id === actual, Boolean(working[hover.id])) : null;
   const cfgSel = selected === 'configuracion';
 
   return (
@@ -251,8 +254,17 @@ export default function AgentGalaxy({
       </button>
       {hover && hoverAgent && hover.id !== 'genesis' && (
         <div className="tbg__tip" style={{ left: hover.x, top: hover.y }}>
-          <strong>{hoverAgent.name}</strong>
-          <span>{hoverState?.status === 'esperando' && hoverState.waiting ? `Te espera: ${hoverState.waiting}` : hoverAgent.tagline}</span>
+          <span className="tbg__tip-top">
+            <strong>{hoverAgent.name}</strong>
+            {hoverFase && <em className={`tbg__fase is-${hoverFase}`}>{working[hover.id] ? 'Trabajando ahora' : FASE[hoverFase]}</em>}
+          </span>
+          {hoverFase === 'frenado' && hoverState?.waiting ? (
+            <span className="tbg__motivo">Te espera: {hoverState.waiting}</span>
+          ) : working[hover.id] ? (
+            <span>{working[hover.id]}</span>
+          ) : (
+            <span>{hoverAgent.tagline}</span>
+          )}
         </div>
       )}
       <div className="tbg__controls">
@@ -264,6 +276,7 @@ export default function AgentGalaxy({
       <p className="tbg__legend" aria-hidden="true">
         <span><i className="is-ok" />Hecho</span>
         <span><i className="is-on" />En curso</span>
+        <span><i className="is-stop" />Frenado</span>
         <span><i />Por hacer</span>
       </p>
     </div>

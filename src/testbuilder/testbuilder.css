@@ -584,3 +584,26 @@
   .tba__list li, .tba__spin, .tba__orb { animation: none; }
   .tba__chev { transition: none; }
 }
+
+/* ---------- Estados de cada paso en la galaxia (lógica de stepper: hecho, en curso, frenado, por hacer) ---------- */
+.tbg__tip { max-width: 300px; gap: 4px; }
+.tbg__tip-top { display: flex; align-items: center; gap: 8px; }
+.tbg__fase { font-style: normal; font-size: 11px; padding: 1px 8px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.14); color: var(--muted); white-space: nowrap; }
+.tbg__fase.is-hecho { color: #7fdcaa; border-color: rgba(127, 220, 170, 0.45); }
+.tbg__fase.is-curso { color: #ff8a45; border-color: rgba(255, 106, 26, 0.5); }
+.tbg__fase.is-frenado { color: #ffd27a; border-color: rgba(255, 210, 122, 0.5); }
+.tbg__tip .tbg__motivo { color: #ffe2a6; }
+.tbg__legend i.is-stop { background: #ffd27a; }
+.tb2__workbtn--stop { border-color: rgba(255, 210, 122, 0.35); background: rgba(255, 210, 122, 0.06); }
+.tb2__workbtn--stop:hover { border-color: rgba(255, 210, 122, 0.6); }
+.tb2__stopico { flex: none; display: inline-flex; gap: 2px; width: 10px; justify-content: center; }
+.tb2__stopico i { width: 3px; height: 10px; border-radius: 1px; background: #ffd27a; }
+.tb2__worktxt { min-width: 0; }
+.tb2__worktxt small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Un "te espera" largo no parte la barra del chat en dos renglones: se corta y se lee entero al pasar el mouse. */
+.tbp__bar .tbp__chip { max-width: 340px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Pestañas y estado en un solo renglón: el estado largo se corta antes de bajar de línea. */
+.tbp__bar { flex-wrap: nowrap; }
+.tbp__bar .tbp__chips { flex: 1 1 0; min-width: 0; flex-wrap: nowrap; }
+.tbp__bar .tbp__chip { flex: 0 1 auto; min-width: 0; }
+.tbp__bar .tbp__chip.is-ok { flex: none; }
