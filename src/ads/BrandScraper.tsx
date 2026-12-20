@@ -10,11 +10,14 @@ const pageName = (u: string) => {
   try {
     const segs = new URL(u).pathname.split('/').filter(Boolean);
     if (!segs.length) return 'Página de inicio';
+    const fijo: Record<string, string> = { cart: 'Carrito', checkout: 'Checkout', checkouts: 'Checkout', thank_you: 'Página de gracias', 'thank-you': 'Página de gracias' };
+    const ultimo = segs[segs.length - 1].toLowerCase();
+    if (fijo[ultimo] || fijo[segs[0].toLowerCase()]) return fijo[ultimo] || fijo[segs[0].toLowerCase()];
     const s = decodeURIComponent(segs[segs.length - 1]).replace(/\.(html?|php|aspx?)$/i, '').replace(/[-_+]+/g, ' ').trim();
     return s ? s.charAt(0).toUpperCase() + s.slice(1) : 'Página de inicio';
   } catch { return u; }
 };
-const pct = (n: number) => `${n.toLocaleString('es-AR', { maximumFractionDigits: 1 })} %`;
+const pct = (n: number) => `${n.toLocaleString('es-AR', { maximumFractionDigits: n < 10 ? 2 : 1 })} %`;
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
 
 function Logo({ src, name, size = 40 }: { src: string; name: string; size?: number }) {
@@ -180,6 +183,7 @@ function FunnelRow({ f, brandId, i, maxAds }: { f: Funnel; brandId: number; i: n
           {lead && (lead.title || lead.body) ? (
             <figure className="fn__offer">
               <blockquote>{lead.title || lead.body.slice(0, 140)}</blockquote>
+              {lead.title && lead.body && lead.body !== lead.title && <p className="fn__body">{lead.body}</p>}
               <figcaption>
                 <span>El anuncio con mejor rendimiento</span>
                 {lead.cta && <span className="fn__cta">{lead.cta}</span>}
