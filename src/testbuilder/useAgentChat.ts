@@ -147,6 +147,11 @@ async function startRun(agent: AgentId, test: TbTest | null, prompt: string, ret
   }
   const sKey = sessionKey(await currentUserId().catch(() => 'anon'), agent, threadTest);
   let sessionId: string | undefined = localStorage.getItem(sKey) ?? undefined;
+  // Conversación nueva de Claude (por ejemplo, porque cambiaron las instrucciones): el agente no arrastra lo que leyó
+  // antes, pero sí lo que el alumno le contó de su negocio en este chat (solo sus mensajes, no las respuestas).
+  const previos = sessionId ? [] : await listMessages(threadTest, agent)
+    .then((ms) => ms.filter((m) => m.role === 'user').map((m) => sinMarca(m.content).texto.trim()).filter((t) => t && t !== prompt).slice(-20).map((t) => t.slice(0, 1500)))
+    .catch(() => [] as string[]);
   if (isStep && test && !retried) {
     const st = (await listSteps(test.id).catch(() => [])).find((s) => s.step === agent);
     if (!st || st.status === 'sin_empezar') await saveStep(test.id, agent, { status: 'trabajando' }).catch(() => {});
@@ -265,7 +270,7 @@ async function startRun(agent: AgentId, test: TbTest | null, prompt: string, ret
       web: AGENT[agent].web,
       prompt,
       sessionId,
-      context: { alumno: o.context ?? {}, test: test ? { nombre: test.name, producto: test.product || undefined, paso_actual: test.current_step } : null, pantalla: `Test Builder · ${AGENT[agent].name}`, ...(o.pendientes?.length ? { conexiones_pendientes: o.pendientes } : {}) },
+      context: { alumno: o.context ?? {}, test: test ? { nombre: test.name, producto: test.product || undefined, paso_actual: test.current_step } : null, pantalla: `Test Builder · ${AGENT[agent].name}`, ...(previos.length ? { lo_que_conto_el_alumno: previos } : {}), ...(o.pendientes?.length ? { conexiones_pendientes: o.pendientes } : {}) },
       actions: actionsFor(agent).map((a) => ({ name: a.name, description: a.description })),
       ...(AGENT[agent].fabrica ? { fabrica: AGENT[agent].fabrica } : {}),
       // Meta por el conector oficial de la Claude del alumno, solo lectura (la app lo ignora si no está).
