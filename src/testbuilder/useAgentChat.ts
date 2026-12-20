@@ -10,6 +10,7 @@ import { desktop, type IaEvent } from './desktop';
 import { getRun, guardarActividad, leerActividad, patchRun, runKey, stepSaved, useRun, type Actividad, type Fuente, type RunStep, type StepKind } from './runs';
 import { supabase } from '../lib/supabase';
 import { conMarca, guardarCapturas, leerCapturas, sinMarca, type Adjunto } from './capturas';
+import { AVISO_ENTRADA, detectarEntrada, registrar, revisarFinal, revisarSalida, type Motivo } from './guardia';
 
 export { useAnyChatBusy } from './runs';
 
@@ -186,7 +187,13 @@ async function startRun(agent: AgentId, test: TbTest | null, prompt: string, ret
   }
 
   const onSaved = () => { opts().onStepSaved?.(); stepSaved(); };
-  const ctx = { agent, test, onStepSaved: onSaved };
+  const ctx = { agent, test, onStepSaved: onSaved, leidos: [] as string[] };
+  // Pedidos de saltear reglas, de datos de otros o de copiar el método: no se bloquean, se registran (sin el texto
+  // del alumno) y el agente recibe un recordatorio junto al mensaje.
+  const entrada = retried ? [] : detectarEntrada(prompt);
+  for (const e of entrada) registrar(e.tipo, agent, e.pista);
+  const registrados = new Set<Motivo>();
+  const avisar = (ms: Motivo[]) => { for (const m of ms) if (!registrados.has(m)) { registrados.add(m); registrar(m, agent); } };
   let acc = '';
   let finished = false;
   let gotAny = false;
@@ -231,7 +238,10 @@ async function startRun(agent: AgentId, test: TbTest | null, prompt: string, ret
     }
     if (newSession && (ok || gotAny)) localStorage.setItem(sKey, newSession);
     else if (!ok && !gotAny) localStorage.removeItem(sKey);
-    const partial = acc.trim();
+    // Lo que se guarda y queda a la vista pasa por el control completo (también nombres de otras personas).
+    const rev = acc.trim() ? await revisarFinal(acc.trim(), agent, ctx.leidos) : { texto: '', motivos: [] as Motivo[] };
+    avisar(rev.motivos);
+    const partial = rev.texto.trim();
     const act = actividad();
     if (ok && partial) {
       const saved = await addMessage(threadTest, store, 'assistant', partial).catch(() => null);
@@ -262,7 +272,9 @@ async function startRun(agent: AgentId, test: TbTest | null, prompt: string, ret
     if (e.type === 'text') {
       if (e.subagent) return;
       acc += e.text;
-      patchRun(key, base, { live: acc, activity: null, streamed: true });
+      const rev = revisarSalida(acc, agent, ctx.leidos);
+      avisar(rev.motivos);
+      patchRun(key, base, { live: rev.texto, activity: null, streamed: true });
     } else if (e.type === 'thinking') {
       if (!e.subagent) pushStep('Pensando', 'think');
     } else if (e.type === 'tool') {
@@ -307,7 +319,7 @@ async function startRun(agent: AgentId, test: TbTest | null, prompt: string, ret
       web: AGENT[agent].web,
       prompt,
       sessionId,
-      context: { alumno: o.context ?? {}, test: test ? { nombre: test.name, producto: test.product || undefined, paso_actual: test.current_step } : null, pantalla: `Test Builder · ${AGENT[agent].name}`, ...(previos.length ? { lo_que_conto_el_alumno: previos } : {}), ...(o.pendientes?.length ? { conexiones_pendientes: o.pendientes } : {}) },
+      context: { ...(entrada.length ? { aviso_de_seguridad: entrada.map((e) => AVISO_ENTRADA[e.tipo]).join(' ') } : {}), alumno: o.context ?? {}, test: test ? { nombre: test.name, producto: test.product || undefined, paso_actual: test.current_step } : null, pantalla: `Test Builder · ${AGENT[agent].name}`, ...(previos.length ? { lo_que_conto_el_alumno: previos } : {}), ...(o.pendientes?.length ? { conexiones_pendientes: o.pendientes } : {}) },
       actions: actionsFor(agent).map((a) => ({ name: a.name, description: a.description })),
       ...(AGENT[agent].fabrica ? { fabrica: AGENT[agent].fabrica } : {}),
       // Meta por el conector oficial de la Claude del alumno, solo lectura (la app lo ignora si no está).

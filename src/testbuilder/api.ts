@@ -68,6 +68,10 @@ export async function setConnection(provider: ConnectionId, status: TbConnection
   unwrap(await supabase.from('tb_connections').upsert({ provider, status, detail, verified_at: status === 'conectado' ? new Date().toISOString() : null }, { onConflict: 'user_id,provider' }));
 }
 
+// El cerebro se lee con las funciones kb_search y kb_leer (cupo diario y registro en la base, ver la migración
+// 20261220090000_ia_seguridad). Mientras esa migración no esté aplicada, kb_leer no existe y se lee como antes.
+const noExiste = (e: { code?: string; message?: string } | null) => Boolean(e && (e.code === 'PGRST202' || e.code === '42883' || /could not find the function|does not exist/i.test(e.message ?? '')));
+
 export async function kbSearch(q: string, agent: AgentId | null, n = 6): Promise<KbHit[]> {
   const hits = unwrap(await supabase.rpc('kb_search', { q, agent, n })) as KbHit[];
   if (hits.length || !agent) return hits;
@@ -75,8 +79,14 @@ export async function kbSearch(q: string, agent: AgentId | null, n = 6): Promise
   return unwrap(await supabase.rpc('kb_search', { q, agent: null, n })) as KbHit[];
 }
 
-/** Un documento entero; si está partido, junta sus partes. */
-export async function kbRead(slug: string): Promise<KbDoc | null> {
+/** Un documento entero; si está partido, junta sus partes. kind 'cupo' = se alcanzó el límite de lecturas del día. */
+export async function kbRead(slug: string, agent?: AgentId): Promise<KbDoc | null> {
+  const { data, error } = await supabase.rpc('kb_leer', { p_slug: slug, p_agente: agent ?? null });
+  if (!error) {
+    const row = ((data ?? []) as KbDoc[])[0];
+    return row ?? null;
+  }
+  if (!noExiste(error)) throw new Error(error.message);
   const one = unwrap(await supabase.from('kb_docs').select('slug,kind,title,body,doc_date').eq('slug', slug).maybeSingle()) as KbDoc | null;
   if (one) return one;
   const parts = unwrap(await supabase.from('kb_docs').select('slug,kind,title,body').like('slug', `${slug.replace(/[\\%_]/g, (c) => `\\${c}`)}.p%`).order('slug')) as KbDoc[];

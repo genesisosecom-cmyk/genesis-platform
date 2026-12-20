@@ -11,7 +11,19 @@ import { judgeAll, KPI, kpiFlags, mergeDayRows, parseName, VERDICT, type Metrics
 import { calcularOferta } from './calc';
 import { SHOPIFY_FN } from '../lib/functions';
 
-export type ActionCtx = { agent: AgentId; test: TbTest | null; onStepSaved?: () => void };
+export type ActionCtx = {
+  agent: AgentId;
+  test: TbTest | null;
+  onStepSaved?: () => void;
+  /** Lo que leyó del método en este pedido: el control de salida lo usa para no dejar copiar documentos enteros. */
+  leidos?: string[];
+};
+
+// Tope por pedido, aparte del cupo diario de la base: una respuesta no necesita leer medio cerebro.
+const MAX_LECTURAS_POR_PEDIDO = 12;
+const MAX_BUSQUEDAS_POR_PEDIDO = 25;
+const usos = new WeakMap<ActionCtx, { leer: number; buscar: number }>();
+const uso = (ctx: ActionCtx) => { let u = usos.get(ctx); if (!u) { u = { leer: 0, buscar: 0 }; usos.set(ctx, u); } return u; };
 type Args = Record<string, unknown>;
 type Action = { name: string; description: string; run: (args: Args, ctx: ActionCtx) => Promise<unknown> };
 
@@ -84,16 +96,22 @@ const COMMON: Action[] = [
     async run(a, ctx) {
       const q = s(a.q, 300);
       if (!q) throw new Error('Falta q.');
-      const hits = (await kbSearch(q, ctx.agent === 'genesis' ? null : ctx.agent, 8)).filter((h) => !PRIVADO.has(h.kind)).slice(0, 6);
+      if (++uso(ctx).buscar > MAX_BUSQUEDAS_POR_PEDIDO) return { aviso: 'Ya buscaste mucho en este pedido. Respondé con lo que encontraste.' };
+      const todos = await kbSearch(q, ctx.agent === 'genesis' ? null : ctx.agent, 8);
+      if (todos.some((h) => h.kind === 'cupo')) return { aviso: 'Por hoy se alcanzó el límite de búsquedas en el método. Respondé con lo que ya sabés y avisale al alumno que mañana podés buscar de nuevo.' };
+      const hits = todos.filter((h) => !PRIVADO.has(h.kind)).slice(0, 6);
       return hits.length ? hits.map((h) => ({ slug: h.slug, tipo: tipoDe(h.kind), titulo: h.title, fragmento: h.snippet.replace(/<\/?b>/g, '') })) : { aviso: 'No encontré nada con esas palabras. Probá con otras.' };
     },
   },
   {
     name: 'conocimiento_leer',
     description: 'Lee un documento entero del cerebro de Genesis. Args: { slug }. El slug y el título son de uso interno: no se le muestran al alumno.',
-    async run(a) {
-      const doc = await kbRead(s(a.slug, 160));
+    async run(a, ctx) {
+      if (++uso(ctx).leer > MAX_LECTURAS_POR_PEDIDO) return { aviso: 'Ya leíste muchos documentos en este pedido. Respondé con lo que leíste.' };
+      const doc = await kbRead(s(a.slug, 160), ctx.agent);
+      if (doc?.kind === 'cupo') return { aviso: 'Por hoy se alcanzó el límite de lecturas del método. Respondé con lo que ya sabés y avisale al alumno que mañana podés leer de nuevo.' };
       if (!doc || PRIVADO.has(doc.kind)) return { aviso: 'Ese documento no está en el cerebro.' };
+      ctx.leidos?.push(doc.body.slice(0, MAX_TEXT));
       const cut = doc.body.length > MAX_TEXT;
       return { slug: doc.slug, titulo: doc.title, tipo: tipoDe(doc.kind), texto: cut ? `${doc.body.slice(0, MAX_TEXT)}\n[…recortado]` : doc.body };
     },
