@@ -12,7 +12,7 @@ import * as fabrica from './fabrica.js';
 import * as conectores from './conectores.js';
 import * as subidaMeta from './subida-meta.js';
 import * as shopifyCli from './shopify-cli.js';
-import { alCambiar, buscarAhora, estadoActual, iniciarActualizaciones, reiniciarYActualizar } from './updater.js';
+import { alCambiar, alVolverALaApp, buscarAhora, estadoActual, iniciarActualizaciones, reiniciarYActualizar } from './updater.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const preload = path.join(here, 'preload.cjs');
@@ -140,6 +140,8 @@ function createCampusWindow() {
   win.webContents.on('did-navigate', (_e, url) => guardCampusUrl(win, url));
   win.webContents.on('did-navigate-in-page', (_e, url) => guardCampusUrl(win, url));
   shortcuts(win);
+  // Al volver a la app se fija si salió una versión nueva (sin esperar al próximo turno de 15 minutos).
+  win.on('focus', () => alVolverALaApp());
   win.loadURL(CAMPUS_START_URL);
   return win;
 }

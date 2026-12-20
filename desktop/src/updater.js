@@ -1,6 +1,7 @@
 // Actualización automática de la app de escritorio.
 //
-// Al abrir (y después cada 4 horas) busca si hay una versión nueva. Si hay, la baja en segundo
+// Al abrir, cada 15 minutos y al volver a la ventana (como mucho cada 5 minutos) busca si hay una
+// versión nueva. Si hay, la baja en segundo
 // plano y lo muestra en una ventana con el diseño del campus (src/actualizacion/): primero el
 // avance de la descarga y, cuando termina, "Reiniciar ahora" o "Después". Si el alumno elige
 // "Después", se instala sola al cerrar la app. Así nadie tiene que volver a bajar el instalador.
@@ -15,8 +16,10 @@ import electronUpdater from 'electron-updater';
 import { UPDATE_URL } from './config.js';
 
 const { autoUpdater } = electronUpdater;
-const CADA = 4 * 60 * 60 * 1000;
+const CADA = 15 * 60 * 1000;
+const AL_VOLVER = 5 * 60 * 1000;
 let timer = null;
+let ultimaBusqueda = 0;
 let activo = false;
 
 /**
@@ -25,6 +28,7 @@ let activo = false;
  *     version?, actual, porcentaje?, transferido?, total?, mensaje? }
  */
 let estado = { fase: 'al-dia', actual: app.getVersion() };
+let buscarAlVolver = () => {};
 let avisar = () => {};
 
 function log(...args) {
@@ -79,10 +83,23 @@ export function iniciarActualizaciones({ forzar = false } = {}) {
   });
   autoUpdater.on('update-downloaded', (info) => cambiar({ fase: 'lista', version: info.version, porcentaje: 100 }));
 
-  const buscar = () => autoUpdater.checkForUpdates().catch((e) => log('error al buscar:', e?.message || e));
+  const buscar = () => {
+    // Mientras baja o ya está lista no hace falta buscar de nuevo.
+    if (estado.fase === 'bajando' || estado.fase === 'lista') return;
+    ultimaBusqueda = Date.now();
+    autoUpdater.checkForUpdates().catch((e) => log('error al buscar:', e?.message || e));
+  };
+  buscarAlVolver = () => {
+    if (Date.now() - ultimaBusqueda >= AL_VOLVER) buscar();
+  };
   setTimeout(buscar, 10_000);
   timer = setInterval(buscar, CADA);
   app.on('before-quit', () => clearInterval(timer));
+}
+
+/** Cuando el alumno vuelve a la ventana del campus. */
+export function alVolverALaApp() {
+  buscarAlVolver();
 }
 
 /** "Buscar actualizaciones" desde el menú o el cuadro de la IA. */
