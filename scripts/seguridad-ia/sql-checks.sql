@@ -2,12 +2,12 @@
 -- deshace. Correr con el editor SQL de Supabase o con la herramienta de SQL, después de cada migración.
 -- Reemplazar :alumno por el id de una cuenta de alumno de prueba y :equipo por una del equipo.
 
--- 1. Un alumno no ve llamadas ni (con 20261220090000 aplicada) el cerebro directo.
+-- 1. Un alumno no ve llamadas ni el cerebro directo.
 begin;
 select set_config('request.jwt.claims', json_build_object('sub', ':alumno', 'role', 'authenticated')::text, true);
 set local role authenticated;
 select 'llamadas visibles (esperado 0)' chequeo, count(*) from public.kb_docs where kind = 'llamada';
-select 'cerebro directo (esperado 0 con la migración, 840 aprox. sin ella)' chequeo, count(*) from public.kb_docs;
+select 'cerebro directo (esperado 0)' chequeo, count(*) from public.kb_docs;
 select 'búsqueda trae llamadas (esperado 0)' chequeo, count(*) from public.kb_search('escalar campañas presupuesto', null, 12) where kind = 'llamada';
 select 'tests de otros (esperado 0)' chequeo, count(*) from public.tb_tests where user_id <> ':alumno';
 select 'mensajes de otros (esperado 0)' chequeo, count(*) from public.tb_messages where user_id <> ':alumno';

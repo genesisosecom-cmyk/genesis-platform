@@ -69,7 +69,7 @@ export async function setConnection(provider: ConnectionId, status: TbConnection
 }
 
 // El cerebro se lee con las funciones kb_search y kb_leer (cupo diario y registro en la base, ver la migración
-// 20261220090000_ia_seguridad). Mientras esa migración no esté aplicada, kb_leer no existe y se lee como antes.
+// 20261220090000_ia_seguridad). Si kb_leer no está en la base, se lee como antes.
 const noExiste = (e: { code?: string; message?: string } | null) => Boolean(e && (e.code === 'PGRST202' || e.code === '42883' || /could not find the function|does not exist/i.test(e.message ?? '')));
 
 export async function kbSearch(q: string, agent: AgentId | null, n = 6): Promise<KbHit[]> {

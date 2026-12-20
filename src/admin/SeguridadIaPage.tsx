@@ -34,7 +34,7 @@ const fecha = (iso: string) => new Date(iso).toLocaleString('es-AR', { day: '2-d
 async function cargar(horas: number): Promise<Resumen | null> {
   const { data, error } = await supabase.rpc('ia_resumen_seguridad', { p_horas: horas });
   if (error) {
-    // La migración todavía no está aplicada: la página lo dice en vez de fallar.
+    // Si la función no está en la base, la página lo dice en vez de fallar.
     if (error.code === 'PGRST202' || /could not find the function|does not exist/i.test(error.message)) return null;
     throw new Error(error.message);
   }
