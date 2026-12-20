@@ -2500,7 +2500,8 @@ a.ad-card__thumb { color: inherit; text-decoration: none; border-radius: 20px 20
 @media (prefers-reduced-motion: reduce) { .ads__panel { animation: none; } }
 
 /* ===== Anuncios: Explorar (estilo GetHookd) y Brand Scraper ===== */
-.ads { width: min(1460px, calc(100vw - 48px)); margin-left: calc(50% - min(730px, calc(50vw - 24px))); }
+/* Anuncios usa más ancho que el resto, pero solo el que deja la barra lateral (abierta o plegada). */
+.ads { --area: calc(100vw - var(--side-w, 0px)); width: min(1460px, calc(var(--area) - 48px)); margin-left: calc(50% - min(730px, calc(var(--area) / 2 - 24px))); }
 .ex__morebtn { height: 32px; padding: 0 12px; border: 0; background: none; color: var(--accent); font: inherit; font-size: 13px; cursor: pointer; }
 .ads__modes { display: flex; justify-content: center; gap: 6px; margin: 4px auto 22px; padding: 5px; width: fit-content; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.08); background: rgba(14, 10, 8, 0.6); }
 .ads__mode { display: inline-flex; align-items: center; gap: 8px; padding: 9px 18px; border: 0; border-radius: 999px; background: none; color: var(--muted); font: inherit; font-size: 14px; cursor: pointer; }

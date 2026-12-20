@@ -128,11 +128,6 @@ export default function AppLayout({ prefix = '' }: { prefix?: string }) {
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3" /><path d="M9 4v16" />{plegada ? <path d="m13 10 2 2-2 2" /> : <path d="m16 10-2 2 2 2" />}</svg>
           </button>
         </div>
-        <button type="button" className="side__search" onClick={() => setBuscar(true)} title={plegada ? `Buscar (${atajo})` : undefined}>
-          <span className="side__ico" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg></span>
-          <span className="side__txt">Buscar</span>
-          <kbd className="side__txt">{atajo}</kbd>
-        </button>
         <nav className="side__nav" aria-label="Secciones">
           <span className="side__group side__txt">Programa</span>
           {link({ to: '/', label: 'Inicio', Icon: Home })}

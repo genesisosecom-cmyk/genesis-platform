@@ -17,6 +17,8 @@ export default function AdCard({ ad, onBrand }: { ad: Ad; onBrand?: (id: number)
   const [play, setPlay] = useState(false);
   const [more, setMore] = useState(false);
   const [copied, setCopied] = useState(false);
+  // Algunas miniaturas vencen o no se dejan mostrar desde otro sitio: en ese caso, el fondo liso con el play.
+  const [sinImagen, setSinImagen] = useState(false);
   const copy = async () => {
     try { await navigator.clipboard.writeText([ad.title, ad.body].filter(Boolean).join('\n\n')); setCopied(true); setTimeout(() => setCopied(false), 1600); } catch { /* sin permiso */ }
   };
@@ -42,7 +44,7 @@ export default function AdCard({ ad, onBrand }: { ad: Ad; onBrand?: (id: number)
           <video src={ad.video} poster={ad.thumb || undefined} controls autoPlay playsInline />
         ) : (
           <>
-            {ad.thumb ? <img src={ad.thumb} alt="" loading="lazy" /> : <div className="adc__noimg">{ad.video ? '' : ad.format || 'Anuncio'}</div>}
+            {ad.thumb && !sinImagen ? <img src={ad.thumb} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setSinImagen(true)} /> : <div className="adc__noimg">{ad.video ? '' : ad.format || 'Anuncio'}</div>}
             {ad.video && (
               <button type="button" className="adc__play" onClick={() => setPlay(true)} aria-label="Reproducir el video">
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
