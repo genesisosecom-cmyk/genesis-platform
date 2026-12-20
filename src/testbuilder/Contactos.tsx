@@ -64,6 +64,19 @@ export default function Contactos({ demo = false }: { demo?: boolean }) {
   // ?contactos=1 lo deja abierto en la demo.
   useEffect(() => { if (demo && new URLSearchParams(window.location.search).has('contactos')) setAbierto(true); }, [demo]);
 
+  // La lista no pasa del borde de abajo de la ventana: el alto que queda debajo del botón.
+  const [maxAlto, setMaxAlto] = useState<number | null>(null);
+  useEffect(() => {
+    if (!abierto) return;
+    const medir = () => {
+      const b = boxRef.current?.getBoundingClientRect();
+      if (b) setMaxAlto(Math.max(260, Math.min(560, window.innerHeight - b.bottom - 24)));
+    };
+    medir();
+    window.addEventListener('resize', medir);
+    return () => window.removeEventListener('resize', medir);
+  }, [abierto]);
+
   // Escape o un clic afuera lo cierran.
   useEffect(() => {
     if (!abierto) return;
@@ -104,7 +117,7 @@ export default function Contactos({ demo = false }: { demo?: boolean }) {
       </button>
 
       {abierto && (
-        <div className="tbc__pop" id={panelId} role="region" aria-label="Contactos de Genesis">
+        <div className="tbc__pop" id={panelId} role="region" aria-label="Contactos de Genesis" style={maxAlto ? { ['--tbc-max' as string]: `${maxAlto}px` } : undefined}>
           <p className="tbc__intro">Los contactos con los que trabaja Genesis. Tocá <strong>Reclamar</strong> y te mostramos los datos; el equipo ve qué contacto pediste y cuándo.</p>
           {error && <p className="ia__notice" role="status">{error} <button type="button" className="tbc__retry" onClick={refrescar}>Reintentar</button></p>}
           {!lista && !error && <ul className="tbc__list" aria-busy="true">{Array.from({ length: 4 }, (_, i) => <li key={i} className="tbc__item is-skel" />)}</ul>}
