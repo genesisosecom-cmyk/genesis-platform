@@ -26,6 +26,7 @@
 // borrador y publicar el tema, activar productos y sacar la contraseña quedan para el alumno.
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2.45.4';
 import { addDays, dayIn, summarize, WINDOW_DAYS, type Dashboard } from './summary.ts';
+import { faltan, separar, tienePermiso } from './permisos.ts';
 
 const API_VERSION = '2026-10';
 const CACHE_MINUTES = 30;
@@ -214,10 +215,10 @@ async function patchConn(db: SupabaseClient, userId: string, patch: Partial<Conn
 /** Lo que el navegador puede ver de la conexión (nunca credenciales). */
 function publicConn(c: Conn | null) {
   if (!c) return { conectada: false };
-  const missing = REQUIRED_SCOPES.filter((s) => !c.scopes.includes(s));
+  const missing = faltan(c.scopes, REQUIRED_SCOPES);
   return {
     conectada: true,
-    faltan_permisos_armado: BUILD_SCOPES.filter((s) => !c.scopes.includes(s)),
+    faltan_permisos_armado: faltan(c.scopes, BUILD_SCOPES),
     tienda: { dominio: c.shop_domain, nombre: c.shop_name, moneda: c.currency, zona: c.timezone },
     estado: c.status,
     error: c.last_error,
@@ -234,7 +235,7 @@ async function tokenFor(db: SupabaseClient, c: Conn): Promise<string> {
   }
   try {
     const t = await requestToken(c.shop_domain, c.client_id, await decrypt(c.client_secret_enc));
-    const scopes = t.scope.split(',').map((s) => s.trim()).filter(Boolean);
+    const scopes = await permisosEfectivos(c.shop_domain, t.access_token, separar(t.scope));
     await patchConn(db, c.user_id, {
       access_token_enc: await encrypt(t.access_token),
       token_expires_at: new Date(Date.now() + t.expires_in * 1000).toISOString(),
@@ -269,6 +270,38 @@ async function withToken<T>(db: SupabaseClient, c: Conn, run: (token: string) =>
 
 const SHOP_QUERY = `{ shop { name currencyCode ianaTimezone myshopifyDomain } }`;
 
+/** Lecturas mínimas para comprobar un permiso de lectura con una consulta real (sin traer datos de nadie). */
+const PRUEBA_LECTURA: Record<string, string> = {
+  read_products: `{ products(first: 1) { nodes { id } } }`,
+  read_orders: `{ orders(first: 1) { nodes { id } } }`,
+};
+
+/**
+ * Los permisos que la tienda le dio de verdad a la instalación: los del token más los de
+ * currentAppInstallation.accessScopes. Si igual falta uno de lectura obligatorio, se prueba con una lectura
+ * real: si Shopify la deja pasar, el permiso está (no se valida de menos); si la rechaza, falta de verdad.
+ */
+async function permisosEfectivos(shop: string, token: string, delToken: string[]): Promise<string[]> {
+  const todos = new Set(delToken);
+  try {
+    const r = await gql<{ currentAppInstallation: { accessScopes: { handle: string }[] } }>(shop, token, `{ currentAppInstallation { accessScopes { handle } } }`);
+    for (const a of r.currentAppInstallation?.accessScopes ?? []) if (a?.handle) todos.add(String(a.handle));
+  } catch (e) {
+    console.error('shopify: no se pudieron leer los permisos de la instalación:', (e as Error).message);
+  }
+  for (const s of REQUIRED_SCOPES) {
+    if (tienePermiso([...todos], s) || !PRUEBA_LECTURA[s]) continue;
+    try {
+      await gql(shop, token, PRUEBA_LECTURA[s]);
+      todos.add(s);
+      console.log(`shopify: ${shop} ${s} no vino en la lista pero la lectura real anduvo`);
+    } catch {
+      // Shopify no dejó leer: el permiso falta de verdad.
+    }
+  }
+  return [...todos];
+}
+
 async function connect(db: SupabaseClient, userId: string, body: Record<string, unknown>) {
   const shop = normalizeShop(body.shop) ?? (await resolveCustomDomain(body.shop));
   if (!shop) throw new ShopifyError('No encontramos una tienda Shopify con ese dominio. Usá el que termina en .myshopify.com: está en el admin de Shopify, en Configuración → Dominios.');
@@ -281,11 +314,16 @@ async function connect(db: SupabaseClient, userId: string, body: Record<string, 
   const { data: other } = await db.from('shopify_connections').select('user_id').eq('shop_domain', shop).neq('user_id', userId).maybeSingle();
   if (other) throw new ShopifyError('Esta tienda ya está conectada a otra cuenta del campus. Escribile al equipo si es tuya.');
 
+  // Siempre un token nuevo al conectar: así trae los permisos de la versión que esté aprobada hoy en la tienda.
   const t = await requestToken(shop, clientId, secret);
-  const scopes = t.scope.split(',').map((s) => s.trim()).filter(Boolean);
-  const missing = REQUIRED_SCOPES.filter((s) => !scopes.includes(s));
+  const scopes = await permisosEfectivos(shop, t.access_token, separar(t.scope));
+  const missing = faltan(scopes, REQUIRED_SCOPES);
   if (missing.length) {
-    throw new ShopifyError(`A la app le faltan permisos: ${missing.join(', ')}. Agregalos en la versión de la app en el Dev Dashboard, publicá la versión y volvé a intentar.`);
+    throw new ShopifyError(
+      `A la app le faltan permisos en esta tienda: ${missing.join(', ')}. Agregalos en la versión de la app en el Dev Dashboard y publicala. ` +
+        'Si ya están en la versión, falta aprobarlos en la tienda: en el Dev Dashboard, Distribución, generá el link de instalación para esta tienda, ' +
+        'abrilo y aprobá la actualización de permisos. Después volvé a conectar.',
+    );
   }
   const info = await gql<{ shop: { name: string; currencyCode: string; ianaTimezone: string } }>(shop, t.access_token, SHOP_QUERY);
 
@@ -525,9 +563,9 @@ async function build(db: SupabaseClient, c: Conn, op: unknown, input: unknown) {
   if (!isObj(input ?? {})) throw new ShopifyError('input tiene que ser un objeto.');
   if (JSON.stringify(input ?? {}).length > MAX_BUILD_BYTES) throw new ShopifyError('Es demasiado para una sola vez: mandalo en partes.');
   // Si faltan permisos con un token guardado, se pide uno nuevo: trae los permisos que el alumno haya agregado.
-  if (BUILD_SCOPES.some((s) => !c.scopes.includes(s))) { c.access_token_enc = null; c.token_expires_at = null; }
+  if (faltan(c.scopes, BUILD_SCOPES).length) { c.access_token_enc = null; c.token_expires_at = null; }
   return withToken(db, c, async (token) => {
-    const missing = BUILD_SCOPES.filter((s) => !c.scopes.includes(s));
+    const missing = faltan(c.scopes, BUILD_SCOPES);
     if (missing.length) {
       throw new ShopifyError(`Para armar la tienda, la app de Shopify necesita estos permisos: ${missing.join(', ')}. Agregalos en la versión de la app en el Dev Dashboard, publicá la versión y probá de nuevo.`);
     }
