@@ -50,13 +50,13 @@ export async function getCost(testId: string): Promise<TbCost | null> {
   return unwrap(await supabase.from('tb_costs').select('test_id,unit_cost,currency,units_note,set_at').eq('test_id', testId).maybeSingle());
 }
 
-export async function listMessages(testId: string | null, agent: AgentId, limit = 200): Promise<TbMessage[]> {
+export async function listMessages(testId: string | null, agent: AgentId | string, limit = 200): Promise<TbMessage[]> {
   let q = supabase.from('tb_messages').select('id,test_id,agent,role,content,created_at').eq('user_id', await me()).eq('agent', agent).order('created_at', { ascending: true }).limit(limit);
   q = testId ? q.eq('test_id', testId) : q.is('test_id', null);
   return (unwrap(await q) ?? []) as TbMessage[];
 }
 
-export async function addMessage(testId: string | null, agent: AgentId, role: 'user' | 'assistant', content: string) {
+export async function addMessage(testId: string | null, agent: AgentId | string, role: 'user' | 'assistant', content: string) {
   return unwrap(await supabase.from('tb_messages').insert({ test_id: testId, agent, role, content: content.slice(0, 200_000) }).select('id,test_id,agent,role,content,created_at').single()) as TbMessage;
 }
 

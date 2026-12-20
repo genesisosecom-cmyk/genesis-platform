@@ -8,7 +8,7 @@ export type RunLine = { id: string | number; role: 'user' | 'assistant'; content
 /** La actividad de cada respuesta se guarda en esta compu (no en la base), por id de mensaje. */
 const ACT_KEY = (id: string | number) => `genesis-actividad:${id}`;
 export function guardarActividad(id: string | number, a: Actividad) {
-  try { localStorage.setItem(ACT_KEY(id), JSON.stringify({ ms: a.ms, steps: a.steps.slice(-30) })); } catch { /* sin lugar: no pasa nada */ }
+  try { localStorage.setItem(ACT_KEY(id), JSON.stringify({ ms: a.ms, steps: a.steps.slice(-30), ...(a.fuentes?.length ? { fuentes: a.fuentes.slice(0, 30) } : {}) })); } catch { /* sin lugar: no pasa nada */ }
 }
 export function leerActividad(id: string | number): Actividad | undefined {
   try {
@@ -21,7 +21,9 @@ export function leerActividad(id: string | number): Actividad | undefined {
 export type StepKind = 'think' | 'search' | 'read' | 'save' | 'calc' | 'tool';
 export type RunStep = { id?: number; label: string; at: number; done: boolean; kind?: StepKind; meta?: string; end?: number };
 /** Lo que hizo el agente para una respuesta: queda plegado arriba de esa respuesta. */
-export type Actividad = { ms: number; steps: { label: string; kind?: StepKind; meta?: string }[] };
+export type Actividad = { ms: number; steps: { label: string; kind?: StepKind; meta?: string }[]; fuentes?: Fuente[] };
+/** Lo que consultó para responder, dicho de forma genérica (sin nombres de documentos, llamadas ni personas). */
+export type Fuente = { tipo: string; detalle?: string; n?: number };
 
 export type Run = {
   key: string;
@@ -35,6 +37,8 @@ export type Run = {
   live: string;
   activity: string | null;
   steps: RunStep[];
+  /** Lo que fue consultando (genérico). */
+  fuentes?: Fuente[];
   /** El mensaje del alumno de este pedido y la respuesta ya guardada (para sumarlas al chat). */
   userLine: RunLine | null;
   savedLine: RunLine | null;
@@ -53,7 +57,8 @@ const runs = new Map<string, Run>();
 const listeners = new Set<() => void>();
 const emit = () => { for (const fn of listeners) fn(); };
 
-export const runKey = (agent: AgentId, testId: string | null) => `${agent}:${testId ?? 'general'}`;
+/** `agent` puede ser también una conversación de Genesis AI ("genesis-…"). */
+export const runKey = (agent: AgentId | string, testId: string | null) => `${agent}:${testId ?? 'general'}`;
 
 export function getRun(key: string) {
   return runs.get(key);

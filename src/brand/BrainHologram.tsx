@@ -23,6 +23,8 @@ const VERT = /* glsl */ `
   uniform float uAct;
   uniform float uSize;
   uniform float uPx;
+  uniform vec3 uBurstPos;
+  uniform float uBurstAge;
   varying float vGlow;
   varying float vRim;
   varying float vLit;
@@ -42,6 +44,9 @@ const VERT = /* glsl */ `
     float w3 = sin(dot(position, vec3(0.2, -0.6, 0.9)) * 9.0 - uPhase * 2.3 + 0.6);
     float w4 = sin(length(position - vec3(0.3, 0.2, -0.2)) * 14.0 - uPhase * 3.1);
     pulse += uAct * (pow(max(0.0, w3), 22.0) * 0.55 + pow(max(0.0, w4), 26.0) * 0.6);
+    // Una zona que se activa (cuando la IA usa una herramienta): una onda que sale de un punto y se apaga.
+    float bd = length(position - uBurstPos);
+    pulse += exp(-uBurstAge * 1.4) * pow(max(0.0, sin(bd * 11.0 - uBurstAge * 5.5)), 10.0) * smoothstep(0.9, 0.0, bd) * 1.1;
     float tw = 0.55 + 0.45 * sin(uTime * (0.8 + seed * 2.2) + seed * 40.0);
     // Neuronas que se disparan: pocas en calma, muchas cuando piensa
     float fireRate = 3.0 + uAct * 9.0;
@@ -133,7 +138,29 @@ async function loadPoints(url: string) {
   return { N, pos, nrm, seg };
 }
 
-export default function BrainHologram({ className = '', active = false }: { className?: string; active?: boolean }) {
+/**
+ * Cómo se integra el cerebro en Genesis AI (opcional; sin esto se ve como siempre).
+ * Lo escribe la página y lo lee el cuadro de animación: cambiarlo no vuelve a dibujar React ni reinicia nada.
+ */
+export type BrainState = 'idle' | 'thinking' | 'tool' | 'streaming' | 'error' | 'off';
+export type BrainLook = {
+  /** 0 = protagonista (inicio), 1 = de fondo (conversación). Se llega de a poco. */
+  ambient: number;
+  state: BrainState;
+  /** Sube cada vez que la IA usa una herramienta: se activa una zona del cerebro. */
+  burst: number;
+  /** Dónde va en el inicio: centro (px desde arriba) y medio ancho (px). */
+  hero: { cy: number; bw: number } | null;
+  /** Dónde va de fondo. */
+  back: { cy: number; bw: number } | null;
+  /** Lo que se está mostrando ahora (lo leen las capas de la órbita). */
+  out: { cy: number; bw: number; gain: number; fx: number; amb: number };
+};
+export function newLook(): BrainLook {
+  return { ambient: 0, state: 'idle', burst: 0, hero: null, back: null, out: { cy: 0, bw: 0, gain: 1, fx: 1, amb: 0 } };
+}
+
+export default function BrainHologram({ className = '', active = false, look }: { className?: string; active?: boolean; look?: React.MutableRefObject<BrainLook> }) {
   const host = useRef<HTMLDivElement>(null);
   const act = useRef(active);
   act.current = active;
@@ -153,7 +180,7 @@ export default function BrainHologram({ className = '', active = false }: { clas
 
     const base = new THREE.Color('#ff5a0a');
     const hot = new THREE.Color('#ffc08a');
-    const uniforms = { uTime: { value: 0 }, uPhase: { value: 0 }, uAct: { value: 0 }, uSize: { value: 0.012 }, uPx: { value: 800 }, uBase: { value: base }, uHot: { value: hot } };
+    const uniforms = { uTime: { value: 0 }, uPhase: { value: 0 }, uAct: { value: 0 }, uSize: { value: 0.012 }, uPx: { value: 800 }, uBase: { value: base }, uHot: { value: hot }, uBurstPos: { value: new THREE.Vector3(9, 9, 9) }, uBurstAge: { value: 99 } };
     const lineUniforms = { uPhase: uniforms.uPhase, uAct: uniforms.uAct, uBase: { value: base } };
 
     const composer = new EffectComposer(renderer);
@@ -162,11 +189,13 @@ export default function BrainHologram({ className = '', active = false }: { clas
     composer.addPass(bloom);
     composer.addPass(new OutputPass());
     // Brillo → alfa (color premultiplicado): el negro queda transparente y la luz se suma a la página.
-    composer.addPass(new ShaderPass({
-      uniforms: { tDiffuse: { value: null } },
+    // uGain: cuánta luz llega a la página (1 = como siempre; Genesis AI la baja cuando el cerebro queda de fondo).
+    const toAlpha = new ShaderPass({
+      uniforms: { tDiffuse: { value: null }, uGain: { value: 1 } },
       vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: 'uniform sampler2D tDiffuse; varying vec2 vUv; void main() { vec3 c = texture2D(tDiffuse, vUv).rgb; float a = clamp(max(c.r, max(c.g, c.b)), 0.0, 1.0); gl_FragColor = vec4(c, a); }',
-    }));
+      fragmentShader: 'uniform sampler2D tDiffuse; uniform float uGain; varying vec2 vUv; void main() { vec3 c = texture2D(tDiffuse, vUv).rgb * uGain; float a = clamp(max(c.r, max(c.g, c.b)), 0.0, 1.0); gl_FragColor = vec4(c, a); }',
+    });
+    composer.addPass(toAlpha);
 
     // Núcleo: un brillo suave adentro
     const glowTex = (() => {
@@ -185,8 +214,10 @@ export default function BrainHologram({ className = '', active = false }: { clas
     core.scale.set(2.2, 1.6, 1);
     group.add(core);
 
+    let pointsPos: Float32Array | null = null;
     loadPoints('/brand/cerebro-points.bin').then(({ N, pos, nrm, seg }) => {
       if (disposed) return;
+      pointsPos = pos;
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
       g.setAttribute('normal2', new THREE.BufferAttribute(nrm, 3));
@@ -230,6 +261,14 @@ export default function BrainHologram({ className = '', active = false }: { clas
     }).catch(() => {});
 
     let w = 0, h = 0;
+    const tanHalf = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    /** Pone el cerebro con medio ancho BW píxeles y el centro a cy píxeles del borde de arriba. */
+    const place = (BW: number, cy: number) => {
+      if (!h || BW <= 0) return;
+      camera.position.set(0, 0, (h / 2) / (BW * tanHalf));
+      camera.lookAt(0, 0, 0);
+      group.position.y = (h / 2 - cy) / BW;
+    };
     const resize = () => {
       w = el.clientWidth; h = el.clientHeight;
       if (!w || !h) return;
@@ -237,14 +276,12 @@ export default function BrainHologram({ className = '', active = false }: { clas
       composer.setSize(w, h);
       bloom.resolution.set(w, h);
       camera.aspect = w / h;
-      // Mismo tamaño que la órbita de GenesisBrain: medio ancho del cerebro = BW píxeles, centro al 45 % del alto
-      const BW = Math.min(w * (w < 600 ? 0.4 : 0.3), h * 0.5);
-      const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-      camera.position.set(0, 0, (h / 2) / (BW * t));
-      camera.lookAt(0, 0, 0);
-      group.position.y = (h * 0.05) / BW;
       uniforms.uPx.value = h;
       camera.updateProjectionMatrix();
+      if (look) return; // Con `look`, el tamaño y la posición se calculan en cada cuadro.
+      // Mismo tamaño que la órbita de GenesisBrain: medio ancho del cerebro = BW píxeles, centro al 45 % del alto
+      const BW = Math.min(w * (w < 600 ? 0.4 : 0.3), h * 0.5);
+      place(BW, h * 0.45);
     };
     const ro = new ResizeObserver(resize);
     ro.observe(el);
@@ -263,22 +300,67 @@ export default function BrainHologram({ className = '', active = false }: { clas
 
     const clock = new THREE.Clock();
     let spin = 0;
+    // Con `look`: lo que se ve ahora, que se acerca de a poco a lo que pide la página.
+    const cur = { amb: look?.current.ambient ?? 0, gain: 1, cy: 0, bw: 0, burst: look?.current.burst ?? 0, state: 'idle' as BrainState, still: 0, frame: 0, px: 0 };
+    const reduce = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
     const loop = () => {
       raf = requestAnimationFrame(loop);
       if (!visible || document.hidden) { clock.getDelta(); return; }
+      const L = look?.current;
+      // De fondo y en calma, la mitad de los cuadros alcanza: menos GPU mientras leés y hacés scroll.
+      cur.frame++;
+      if (L && cur.amb > 0.97 && cur.state === 'idle' && uniforms.uAct.value < 0.02 && cur.frame % 2) return;
       const dt = Math.min(clock.getDelta(), 0.05);
       const t = clock.elapsedTime;
+      // Qué tan activo está: pensando a pleno, usando herramientas y escribiendo un poco menos.
+      let target = act.current ? 1 : 0;
+      if (L) {
+        if (L.state !== cur.state && L.state === 'error') { cur.burst = -1; }
+        cur.state = L.state;
+        target = { idle: 0, thinking: 1, tool: 0.8, streaming: 0.55, error: 0, off: 0 }[L.state];
+        const k = 1 - Math.exp(-dt / (reduce ? 0.01 : 0.22));
+        cur.amb += (L.ambient - cur.amb) * k;
+        // Luz: protagonista a pleno; de fondo muy baja pero con los detalles; sin conexión, baja energía.
+        const gainT = (0.84 - Math.max(cur.amb, L.ambient * 0.6) * 0.69) * (L.state === 'off' ? 0.45 : L.state === 'error' ? 0.8 : 1) + uniforms.uAct.value * (0.05 + cur.amb * 0.09);
+        cur.gain += (gainT - cur.gain) * (1 - Math.exp(-dt / 0.3));
+        toAlpha.uniforms.uGain.value = cur.gain;
+        const hero = L.hero ?? { cy: h * 0.45, bw: Math.min(w * (w < 600 ? 0.4 : 0.3), h * 0.5) };
+        const back = L.back ?? { cy: h * 0.5, bw: hero.bw * 2 };
+        const e = cur.amb * cur.amb * (3 - 2 * cur.amb);
+        cur.cy = hero.cy + (back.cy - hero.cy) * e;
+        cur.bw = hero.bw + (back.bw - hero.bw) * e;
+        // Respiración suave
+        const breath = reduce ? 1 : 1 + Math.sin(t * 0.9) * 0.008;
+        place(cur.bw * breath, cur.cy);
+        // Una herramienta nueva: una zona del cerebro se activa (un punto real de la superficie).
+        if (L.burst !== cur.burst && pointsPos) {
+          const n = pointsPos.length / 3;
+          const i = Math.floor(Math.random() * n) * 3;
+          uniforms.uBurstPos.value.set(pointsPos[i], pointsPos[i + 1], pointsPos[i + 2]);
+          uniforms.uBurstAge.value = 0;
+          cur.burst = L.burst;
+        }
+        uniforms.uBurstAge.value += dt;
+        // Detalle de fondo: menos densidad de píxeles cuando está de fondo (se nota poco y libera la GPU).
+        const px = Math.min(window.devicePixelRatio, cur.amb > 0.6 ? 1.25 : 1.75);
+        if (px !== cur.px) { cur.px = px; renderer.setPixelRatio(px); renderer.setSize(w, h, false); composer.setPixelRatio(px); composer.setSize(w, h); }
+        L.out = { cy: cur.cy, bw: cur.bw, gain: cur.gain, fx: Math.max(0, 1 - cur.amb * 1.15) * (L.state === 'off' ? 0.5 : 1), amb: cur.amb };
+      }
       // Se enciende rápido y se apaga despacio
       const a = uniforms.uAct.value;
-      uniforms.uAct.value = a + ((act.current ? 1 : 0) - a) * (act.current ? 0.06 : 0.018);
+      uniforms.uAct.value = a + (target - a) * (target > a ? 0.06 : 0.018);
       const A = uniforms.uAct.value;
       uniforms.uTime.value = t;
-      uniforms.uPhase.value += dt * (1 + A * 2.2);
-      spin += dt * (0.22 + A * 0.35);
+      // De fondo gira a un tercio de la velocidad; sin conexión, más lento todavía.
+      const slow = L ? (1 - cur.amb * 0.7) * (L.state === 'off' ? 0.5 : 1) * (reduce ? 0.2 : 1) : 1;
+      uniforms.uPhase.value += dt * (1 + A * 2.2) * (L ? 0.6 + slow * 0.4 : 1);
+      spin += dt * (0.22 + A * 0.35) * slow;
       bloom.strength = 0.62 + A * 0.16;
       core.material.color.setScalar(1 + A * 0.6);
-      mouse.x += (mouse.tx - mouse.x) * 0.04;
-      mouse.y += (mouse.ty - mouse.y) * 0.04;
+      // El mouse lo mueve solo cuando es protagonista.
+      const follow = L ? 1 - cur.amb : 1;
+      mouse.x += (mouse.tx * follow - mouse.x) * 0.04;
+      mouse.y += (mouse.ty * follow - mouse.y) * 0.04;
       group.rotation.y = spin + mouse.x * 0.25;
       group.rotation.x = -0.12 + mouse.y * 0.12;
       group.position.x = 0;

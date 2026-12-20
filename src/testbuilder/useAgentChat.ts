@@ -7,7 +7,7 @@ import { AGENT, systemFor, type AgentId } from './agents';
 import { actionsFor, runAction } from './actions';
 import { addMessage, listMessages, listSteps, saveStep, type TbMessage, type TbTest } from './api';
 import { desktop, type IaEvent } from './desktop';
-import { getRun, guardarActividad, leerActividad, patchRun, runKey, stepSaved, useRun, type Actividad, type RunStep, type StepKind } from './runs';
+import { getRun, guardarActividad, leerActividad, patchRun, runKey, stepSaved, useRun, type Actividad, type Fuente, type RunStep, type StepKind } from './runs';
 import { supabase } from '../lib/supabase';
 import { conMarca, guardarCapturas, leerCapturas, sinMarca, type Adjunto } from './capturas';
 
@@ -77,6 +77,26 @@ function actionResult(action: string, result: unknown): { label?: string; meta?:
   return {};
 }
 
+/**
+ * Lo que consultó, dicho de forma genérica para mostrarlo como fuente: el tipo de material del método
+ * (nunca el nombre del documento), la página web por su sitio, la Biblioteca de anuncios. Las llamadas
+ * grupales no llegan nunca (las acciones las filtran) y acá tampoco se aceptarían.
+ */
+function fuenteDeAccion(action: string, result: unknown): Fuente | null {
+  if (action !== 'conocimiento_leer') return null;
+  const r = result as { tipo?: unknown } | null;
+  const tipo = r && typeof r.tipo === 'string' ? r.tipo.split(' ')[0].toLowerCase() : '';
+  if (!tipo || tipo === 'llamada') return null;
+  return { tipo: `metodo:${tipo}` };
+}
+function fuenteDeHerramienta(name: string, detail?: string): Fuente | null {
+  const short = name.split('__').at(-1) ?? name;
+  if (short === 'WebFetch' && detail) return { tipo: 'web', detalle: detail.replace(/^www\./, '').slice(0, 80) };
+  if (short === 'ads_library_search') return { tipo: 'biblioteca-meta' };
+  if (short.startsWith('gethookd')) return { tipo: 'gethookd' };
+  return null;
+}
+
 function toolLabel(name: string) {
   const short = name.split('__').at(-1) ?? name;
   if (short === 'campus') return null;
@@ -104,13 +124,18 @@ function huella(text: string) {
   for (let i = 0; i < text.length; i++) h = ((h << 5) + h + text.charCodeAt(i)) | 0;
   return (h >>> 0).toString(36);
 }
-const sessionKey = (userId: string, agent: AgentId, testId: string | null) => `genesis-tb-session:${userId}:${agent}:${testId ?? 'general'}:${huella(systemFor(agent))}`;
+/** `store` es el agente o, en Genesis AI, la conversación ("genesis-…"); la huella sale de las instrucciones del agente. */
+const sessionKey = (userId: string, agent: AgentId, testId: string | null, store: string = agent) => `genesis-tb-session:${userId}:${store}:${testId ?? 'general'}:${huella(systemFor(agent))}`;
 
 async function currentUserId() {
   return (await supabase.auth.getSession()).data.session?.user.id ?? 'anon';
 }
 
-type Opts = { onStepSaved?: () => void; context?: Record<string, unknown>; chrome?: boolean; pendientes?: string[] };
+type Opts = {
+  onStepSaved?: () => void; context?: Record<string, unknown>; chrome?: boolean; pendientes?: string[];
+  /** Genesis AI: la conversación (se guarda como agente "genesis-…"; sin esto, la de siempre). */
+  hilo?: string;
+};
 // Lo último que pasó cada chat montado (para el pedido que sigue corriendo cuando el chat ya no está).
 const optsOf = new Map<string, Opts>();
 // Cómo cortar del lado del campus un pedido que no contesta después de Detener.
@@ -126,11 +151,13 @@ async function claudeConectada() {
 }
 
 /** Corre un pedido. Vive fuera de React: sigue aunque el chat se desmonte. */
-async function startRun(agent: AgentId, test: TbTest | null, prompt: string, retried = false, adjuntos: Adjunto[] = []): Promise<void> {
+async function startRun(agent: AgentId, test: TbTest | null, prompt: string, retried = false, adjuntos: Adjunto[] = [], hilo?: string): Promise<void> {
   const ia = desktop();
   const testId = test?.id ?? null;
   const threadTest = agent === 'genesis' ? null : testId;
-  const key = runKey(agent, threadTest);
+  // Dónde se guarda la conversación: el agente, o una conversación propia de Genesis AI.
+  const store = agent === 'genesis' && hilo ? hilo : agent;
+  const key = runKey(store, threadTest);
   const base = { agent, testId: threadTest };
   const isStep = AGENT[agent].order > 0;
   if (!ia) { patchRun(key, base, { error: 'Los agentes corren con tu Claude en la app de escritorio de Genesis. Abrí el campus desde la app.' }); return; }
@@ -138,18 +165,18 @@ async function startRun(agent: AgentId, test: TbTest | null, prompt: string, ret
   const opts = () => optsOf.get(key) ?? {};
 
   if (!retried) {
-    patchRun(key, base, (r) => ({ seq: r.seq + 1, busy: true, startedAt: Date.now(), live: '', activity: 'Pensando', steps: [], userLine: null, savedLine: null, tail: null, error: null, requestId: null, streamed: false, cancelPedido: false }));
-    const userMsg = await addMessage(threadTest, agent, 'user', conMarca(prompt, adjuntos.length)).catch(() => null);
+    patchRun(key, base, (r) => ({ seq: r.seq + 1, busy: true, startedAt: Date.now(), live: '', activity: 'Pensando', steps: [], fuentes: [], userLine: null, savedLine: null, tail: null, error: null, requestId: null, streamed: false, cancelPedido: false }));
+    const userMsg = await addMessage(threadTest, store, 'user', conMarca(prompt, adjuntos.length)).catch(() => null);
     const urls = adjuntos.map((a) => a.url);
     const uid = userMsg?.id ?? `u${Date.now()}`;
     void guardarCapturas(uid, urls);
     patchRun(key, base, { userLine: { id: uid, role: 'user', content: prompt, images: urls.length ? urls : undefined, capturas: urls.length || undefined } });
   }
-  const sKey = sessionKey(await currentUserId().catch(() => 'anon'), agent, threadTest);
+  const sKey = sessionKey(await currentUserId().catch(() => 'anon'), agent, threadTest, store);
   let sessionId: string | undefined = localStorage.getItem(sKey) ?? undefined;
   // Conversación nueva de Claude (por ejemplo, porque cambiaron las instrucciones): el agente no arrastra lo que leyó
   // antes, pero sí lo que el alumno le contó de su negocio en este chat (solo sus mensajes, no las respuestas).
-  const previos = sessionId ? [] : await listMessages(threadTest, agent)
+  const previos = sessionId ? [] : await listMessages(threadTest, store)
     .then((ms) => ms.filter((m) => m.role === 'user').map((m) => sinMarca(m.content).texto.trim()).filter((t) => t && t !== prompt).slice(-20).map((t) => t.slice(0, 1500)))
     .catch(() => [] as string[]);
   if (isStep && test && !retried) {
@@ -179,11 +206,17 @@ async function startRun(agent: AgentId, test: TbTest | null, prompt: string, ret
     });
     return id;
   };
+  const addFuente = (f: Fuente) => patchRun(key, base, (r) => {
+    const prev = r.fuentes ?? [];
+    const i = prev.findIndex((x) => x.tipo === f.tipo && x.detalle === f.detalle);
+    if (i >= 0) return { fuentes: prev.map((x, j) => (j === i ? { ...x, n: (x.n ?? 1) + 1 } : x)) };
+    return { fuentes: [...prev, { ...f, n: 1 }].slice(0, 30) };
+  });
   const patchStep = (id: number, p: Partial<RunStep>) => patchRun(key, base, (r) => ({ steps: r.steps.map((s) => (s.id === id ? { ...s, ...p } : s)) }));
   const actividad = (): Actividad | undefined => {
     const r = getRun(key);
     if (!r?.steps.length) return undefined;
-    return { ms: Date.now() - r.startedAt, steps: r.steps.map((s) => ({ label: s.label, kind: s.kind, meta: s.meta })) };
+    return { ms: Date.now() - r.startedAt, steps: r.steps.map((s) => ({ label: s.label, kind: s.kind, meta: s.meta })), ...(r.fuentes?.length ? { fuentes: r.fuentes } : {}) };
   };
 
   const finish = async (ok: boolean, newSession?: string, errMsg?: string, code?: string) => {
@@ -194,14 +227,14 @@ async function startRun(agent: AgentId, test: TbTest | null, prompt: string, ret
     // La sesión se venció o se abrió justo antes: si la app dice que ya está conectada, se prueba una vez más sola.
     if (!ok && code === 'authentication_failed' && !gotAny && !retried && (await claudeConectada())) {
       patchRun(key, base, { activity: 'Reconectando con tu Claude' });
-      return startRun(agent, test, prompt, true, adjuntos);
+      return startRun(agent, test, prompt, true, adjuntos, hilo);
     }
     if (newSession && (ok || gotAny)) localStorage.setItem(sKey, newSession);
     else if (!ok && !gotAny) localStorage.removeItem(sKey);
     const partial = acc.trim();
     const act = actividad();
     if (ok && partial) {
-      const saved = await addMessage(threadTest, agent, 'assistant', partial).catch(() => null);
+      const saved = await addMessage(threadTest, store, 'assistant', partial).catch(() => null);
       const id = saved?.id ?? `a${Date.now()}`;
       if (act && saved?.id) guardarActividad(saved.id, act);
       patchRun(key, base, (r) => ({ busy: false, activity: null, live: '', requestId: null, steps: r.steps.map((s) => ({ ...s, done: true })), seq: r.seq + 1, savedLine: { id, role: 'assistant', content: partial, actividad: act } }));
@@ -235,6 +268,8 @@ async function startRun(agent: AgentId, test: TbTest | null, prompt: string, ret
     } else if (e.type === 'tool') {
       const label = toolStep(e.name, e.detail);
       if (label) pushStep(label, kindOf(e.name));
+      const f = fuenteDeHerramienta(e.name, e.detail);
+      if (f) addFuente(f);
     } else if (e.type === 'action') {
       const stepId = pushStep(actionStep(e.action, e.args ?? {}), kindOf(e.action));
       // Entre párrafos de texto separados por herramientas, un corte de línea
@@ -242,6 +277,8 @@ async function startRun(agent: AgentId, test: TbTest | null, prompt: string, ret
       runAction(e.action, e.args, ctx).then((result) => {
         const extra = actionResult(e.action, result);
         if (extra.label || extra.meta) patchStep(stepId, extra);
+        const f = fuenteDeAccion(e.action, result);
+        if (f) addFuente(f);
         ia.respondAction(e.callId, result);
       });
     } else if (e.type === 'session') {
@@ -290,7 +327,8 @@ async function startRun(agent: AgentId, test: TbTest | null, prompt: string, ret
 export function useAgentChat(agent: AgentId, test: TbTest | null, opts: Opts = {}) {
   const testId = test?.id ?? null;
   const threadTest = agent === 'genesis' ? null : testId;
-  const key = runKey(agent, threadTest);
+  const store = agent === 'genesis' && opts.hilo ? opts.hilo : agent;
+  const key = runKey(store, threadTest);
   optsOf.set(key, opts);
   const run = useRun(key);
   const [db, setDb] = useState<ChatLine[]>([]);
@@ -303,7 +341,7 @@ export function useAgentChat(agent: AgentId, test: TbTest | null, opts: Opts = {
     setLoading(true);
     setDb([]);
     setLoadError(null);
-    listMessages(threadTest, agent)
+    listMessages(threadTest, store)
       .then((ms: TbMessage[]) => {
         if (cancel) return;
         const parsed: ChatLine[] = ms.map((m) => { const { texto, cantidad } = sinMarca(m.content); return { id: m.id, role: m.role, content: texto, capturas: cantidad || undefined, actividad: m.role === 'assistant' ? leerActividad(m.id) : undefined }; });
@@ -317,7 +355,7 @@ export function useAgentChat(agent: AgentId, test: TbTest | null, opts: Opts = {
       .catch((e) => !cancel && setLoadError(e.message))
       .finally(() => !cancel && setLoading(false));
     return () => { cancel = true; };
-  }, [agent, threadTest]);
+  }, [agent, threadTest, store]);
 
   // Lo que pasó en el pedido (aunque haya sido mientras el chat no estaba en pantalla) se suma al chat.
   useEffect(() => {
@@ -333,8 +371,8 @@ export function useAgentChat(agent: AgentId, test: TbTest | null, opts: Opts = {
   const send = useCallback(async (text: string, adjuntos: Adjunto[] = []) => {
     const prompt = text.trim() || (adjuntos.length > 1 ? 'Mirá estas capturas.' : adjuntos.length ? 'Mirá esta captura.' : '');
     if (!prompt || getRun(key)?.busy) return;
-    await startRun(agent, test, prompt, false, adjuntos);
-  }, [agent, test, key]);
+    await startRun(agent, test, prompt, false, adjuntos, store === agent ? undefined : store);
+  }, [agent, test, key, store]);
 
   const cancel = useCallback(() => {
     const r = getRun(key);
@@ -353,6 +391,7 @@ export function useAgentChat(agent: AgentId, test: TbTest | null, opts: Opts = {
     activity: run?.busy ? run.activity : null,
     steps: run?.busy ? run.steps : [],
     startedAt: run?.busy ? run.startedAt : 0,
+    fuentes: run?.busy ? run.fuentes ?? [] : [],
     error: run?.error ?? loadError,
     send,
     cancel,
