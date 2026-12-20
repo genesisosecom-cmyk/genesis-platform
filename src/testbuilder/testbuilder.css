@@ -504,3 +504,49 @@
   .tb2__panel, .tb2--grande .tbc__log { transition: none; }
   .tb2__dim.is-out { animation: none; opacity: 0; }
 }
+
+/* ---------- Chat de los agentes: la conversación se queda con el alto (estructura tomada de Agent Chat de 21st) ---------- */
+/* Una sola barra con las pestañas a la izquierda y el estado del paso a la derecha. */
+.tbp__bar { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; padding: 0 18px 0 14px; border-bottom: 1px solid rgba(255, 255, 255, 0.07); min-height: 44px; }
+.tbp__bar .tbp__tabs { border-bottom: 0; padding: 0; margin-right: auto; }
+.tbp__bar .tbp__tabs button { padding: 12px 10px; margin-bottom: 0; }
+.tbp__bar .tbp__chips { padding: 8px 0; border-bottom: 0; margin-left: auto; justify-content: flex-end; }
+.tbp__bar:not(:has(.tbp__tabs)) .tbp__chips { margin-left: 6px; justify-content: flex-start; }
+.tbp__bar:not(:has(> *)) { display: none; }
+.tbp__head { padding-top: 16px; padding-bottom: 14px; }
+.tbp__body { padding-top: 0; }
+.tbc { gap: 10px; }
+/* La lista ocupa todo el alto libre y es lo único que se desplaza; la caja de texto queda fija abajo. */
+.tbc__log { flex: 1 1 auto; min-height: 0; padding-top: 16px; padding-right: 6px; scroll-padding-bottom: 16px; }
+.tbc__col { display: flex; flex-direction: column; gap: 16px; width: 100%; max-width: 760px; margin: 0 auto; min-height: min-content; }
+.tbc__col > .ia__msg { min-width: 0; }
+/* La respuesta del agente va como texto, sin caja, para que entre más; lo tuyo sigue en burbuja. */
+.tbc .ia__msg--assistant { align-self: stretch; max-width: 100%; padding: 0 2px; border: 0; border-radius: 0; background: none; }
+.tbc .ia__msg--user { max-width: 80%; }
+.tbc .ia__msg--assistant .md__table { max-width: 100%; }
+/* Lo que hacés vos en este paso: una fila plegable arriba de la conversación. */
+.tbc__tarea { border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 14px; background: rgba(255, 255, 255, 0.025); }
+.tbc__tarea.is-open { border-color: rgba(255, 138, 69, 0.28); }
+.tbc__tarea-head { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 14px; border: 0; background: none; color: var(--text); font: inherit; font-size: 13px; text-align: left; cursor: pointer; border-radius: 14px; }
+.tbc__tarea-head:hover { background: rgba(255, 255, 255, 0.03); }
+.tbc__tarea-head:focus-visible { outline: 2px solid rgba(255, 138, 69, 0.6); outline-offset: 2px; }
+.tbc__tarea-dot { width: 7px; height: 7px; border-radius: 50%; flex: none; background: #ffd27a; box-shadow: 0 0 8px rgba(255, 210, 122, 0.6); }
+.tbc__tarea-txt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tbc__tarea.is-open .tbc__tarea-txt { white-space: normal; }
+.tbc__tarea-chev { flex: none; color: var(--muted); transition: transform 0.2s ease; }
+.tbc__tarea.is-open .tbc__tarea-chev { transform: rotate(180deg); }
+.tbc__tarea-body { padding: 0 12px 12px; animation: tbc-in 0.22s ease-out both; }
+.tbc__tarea-body .tbt { margin: 0; }
+/* Claude in Chrome: un botón chico dentro de la caja de texto, no una fila aparte. */
+.ia__tool { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 30px; margin-bottom: 4px; padding: 0 10px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.1); background: none; color: var(--muted); font: inherit; font-size: 12px; cursor: pointer; transition: color 0.2s, border-color 0.2s, background 0.2s; }
+.ia__tool:hover:not(:disabled) { color: var(--text); border-color: rgba(255, 255, 255, 0.2); }
+.ia__tool.is-on { color: #ffb27a; border-color: rgba(255, 138, 69, 0.5); background: rgba(255, 106, 26, 0.12); }
+.ia__tool:disabled { opacity: 0.5; cursor: default; }
+/* Agrandado: la columna de lectura y la caja de texto con el mismo ancho, sin rellenos extra. */
+.tb2--grande .tbc__log { padding-left: 0; padding-right: 6px; }
+.tb2--grande .tbc__col { max-width: 860px; }
+.tb2--grande .tbc > :not(.tbc__log) { width: min(860px, 100%); }
+@media (prefers-reduced-motion: reduce) {
+  .tbc__tarea-body, .tbc__tarea-chev { animation: none; transition: none; }
+}
+.tbc__tarea-body .tbt--paso { padding: 0; margin: 0; border: 0; background: none; max-height: none; overflow: visible; }

@@ -110,7 +110,7 @@ export default function TestBuilderPage({ demo = false }: { demo?: boolean }) {
     });
   }, [demo]); // eslint-disable-line react-hooks/exhaustive-deps
   const [conns, setConns] = useState<TbConnection[]>(demo ? DEMO_CONNS : []);
-  const [sel, setSel] = useState<AgentId | null>(demo ? (vacio ? ((q?.get('chat') as AgentId) || null) : 'validador') : null);
+  const [sel, setSel] = useState<AgentId | null>(demo ? (vacio ? ((q?.get('chat') as AgentId) || null) : ((q?.get('chat') as AgentId) || 'validador')) : null);
   const vw = useViewport();
   const wide = vw >= WIDE;
   // El chat se puede agrandar casi a pantalla completa, encima de la galaxia.
@@ -158,8 +158,8 @@ export default function TestBuilderPage({ demo = false }: { demo?: boolean }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [sel, grande, achicar]);
   // Los chats abiertos quedan montados (ocultos) para que una respuesta en curso no se pierda al cambiar de estrella o de pestaña.
-  const [visited, setVisited] = useState<AgentId[]>(demo && !vacio ? ['validador'] : []);
-  const [lastSel, setLastSel] = useState<AgentId | null>(demo ? (vacio ? ((q?.get('chat') as AgentId) || null) : 'validador') : null);
+  const [visited, setVisited] = useState<AgentId[]>(demo && !vacio ? [((q?.get('chat') as AgentId) || 'validador')] : []);
+  const [lastSel, setLastSel] = useState<AgentId | null>(demo ? (vacio ? ((q?.get('chat') as AgentId) || null) : ((q?.get('chat') as AgentId) || 'validador')) : null);
   const [tab, setTab] = useState<Tab>('chat');
   const [error, setError] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
@@ -363,10 +363,11 @@ export default function TestBuilderPage({ demo = false }: { demo?: boolean }) {
                   <div key={`${id}:${step ? test?.id ?? 'sin-test' : 'general'}`} className="tbp__chatwrap" hidden={!(id === lastSel && tab === 'chat')}>
                     <AgentChat agent={id} test={step ? test : null} onStepSaved={loadSteps} active={id === lastSel && tab === 'chat' && Boolean(sel)}
                       pendientes={delPaso(id).frenan.map((x) => tutorial(x)?.title ?? x)}
-                      header={!demo && delPaso(id).mostrar.length > 0 ? (
-                        <ConfigTutorials key={delPaso(id).mostrar.join(',')} connections={conns} onChange={loadConns} ids={delPaso(id).mostrar}
-                          titulo={delPaso(id).frenan.length ? 'Para este paso, primero conectá esto:' : 'Lo que hacés vos en este paso:'} />
+                      header={delPaso(id).mostrar.length > 0 ? (
+                        <ConfigTutorials key={delPaso(id).mostrar.join(',')} connections={conns} onChange={loadConns} ids={delPaso(id).mostrar} />
                       ) : null}
+                      headerAbierto={delPaso(id).frenan.length > 0}
+                      headerResumen={`${delPaso(id).frenan.length ? 'Para este paso, primero conectá' : 'Lo que hacés vos en este paso'}: ${delPaso(id).mostrar.map((x) => tutorial(x)?.title ?? x).join(' · ')}`}
                       footer={step && test ? <StepActions agent={id} step={stepOf(id)} onGo={select} onShow={setTab} /> : null} />
                   </div>
                 );
@@ -423,13 +424,8 @@ function StepActions({ agent, step, onGo, onShow }: { agent: AgentId; step?: TbS
       </div>
     );
   }
-  return (
-    <div className="tbp__actions">
-      <div className="tbp__btns">
-        <button type="button" onClick={() => onShow(entrega ? 'entrega' : 'paso')}>{entrega ? 'Ver la entrega' : 'Ver el paso'}</button>
-      </div>
-    </div>
-  );
+  // Mientras el paso sigue, la entrega y el paso están en las pestañas de arriba: el chat no pierde alto.
+  return null;
 }
 
 function AgentPanel({
@@ -476,6 +472,14 @@ function AgentPanel({
         )}
         <button type="button" className="tbp__close" onClick={onClose} aria-label="Cerrar">×</button>
       </header>
+      <div className="tbp__bar">
+      {tabs.length > 1 && (
+        <div className="tbp__tabs" role="tablist">
+          {tabs.map((t) => (
+            <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} className={tab === t.id ? 'is-on' : ''} onClick={() => setTab(t.id)}>{t.label}</button>
+          ))}
+        </div>
+      )}
       {(isStep || a.needs.length > 0) && (
         <div className="tbp__chips">
           {trabajando && <span className="tbp__chip is-live"><span className="tb2__workdot" aria-hidden="true" />Trabajando ahora</span>}
@@ -490,14 +494,8 @@ function AgentPanel({
           })}
         </div>
       )}
+      </div>
       {isStep && !test && <p className="ia__notice tbp__pad">{sinTests ? 'Primero creá tu test arriba, en Arrancá tu primer test: ponele un nombre y tocá Crear test. Después trabajás acá con este agente.' : 'Elegí un test arriba para trabajar con este agente.'}</p>}
-      {tabs.length > 1 && (
-        <div className="tbp__tabs" role="tablist">
-          {tabs.map((t) => (
-            <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} className={tab === t.id ? 'is-on' : ''} onClick={() => setTab(t.id)}>{t.label}</button>
-          ))}
-        </div>
-      )}
       <div className="tbp__body">
         {chats}
         {tab === 'tutoriales' && <ResumenConexiones filas={resumen} onIr={(id) => onGo(id as AgentId)} />}

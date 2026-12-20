@@ -7,8 +7,10 @@ import { MAX_ADJUNTOS, type useAdjuntos } from './capturas';
  * Con `adjuntos`, se pueden sumar capturas con el clip, pegándolas (Ctrl+V) o arrastrándolas.
  */
 export default function ChatBox({
-  value, onChange, onSend, busy, onStop, placeholder, ariaLabel, maxLength = 8000, sendLabel = 'Mandar', adjuntos, sinCapturas,
+  value, onChange, onSend, busy, onStop, placeholder, ariaLabel, maxLength = 8000, sendLabel = 'Mandar', adjuntos, sinCapturas, herramientas,
 }: {
+  /** Botones chicos al lado del clip (por ejemplo, usar Claude in Chrome). */
+  herramientas?: React.ReactNode;
   adjuntos?: ReturnType<typeof useAdjuntos>;
   /** Por qué no se puede adjuntar (por ejemplo, una app vieja). */
   sinCapturas?: string;
@@ -59,6 +61,7 @@ export default function ChatBox({
           </button>
         </>
       )}
+      {herramientas}
       <textarea
         ref={ref}
         rows={1}

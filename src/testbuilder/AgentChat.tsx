@@ -84,7 +84,11 @@ function WorkLog({ steps, activity, startedAt, writing }: { steps: RunStep[]; ac
 }
 
 /** El chat con un agente del Test Builder, dentro del panel de su estrella. */
-export default function AgentChat({ agent, test, onStepSaved, active = true, footer, header, pendientes }: { agent: AgentId; test: TbTest | null; onStepSaved?: () => void; active?: boolean; footer?: React.ReactNode; header?: React.ReactNode; pendientes?: string[] }) {
+export default function AgentChat({ agent, test, onStepSaved, active = true, footer, header, headerResumen, headerAbierto, pendientes }: {
+  agent: AgentId; test: TbTest | null; onStepSaved?: () => void; active?: boolean; footer?: React.ReactNode; pendientes?: string[];
+  /** Lo que hace el alumno en este paso: va arriba de la conversación, plegado cuando ya hay mensajes. */
+  header?: React.ReactNode; headerResumen?: string; headerAbierto?: boolean;
+}) {
   const { profile } = useAuth();
   const [chrome, setChrome] = useState(false);
   const chat = useAgentChat(agent, test, { onStepSaved, context: { nombre: profile?.full_name || undefined }, chrome, pendientes });
@@ -98,6 +102,9 @@ export default function AgentChat({ agent, test, onStepSaved, active = true, foo
   const lines = demo ? [...DEMO_LINES, ...chat.lines] : chat.lines;
   const loading = demo ? false : chat.loading;
   const live = chat.lines.find((l) => l.streaming);
+  // La tarjeta de lo que hacés vos: abierta si frena el paso o si todavía no hay conversación; si no, plegada.
+  const [tareaAbierta, setTareaAbierta] = useState<boolean | null>(null);
+  const abierta = tareaAbierta ?? (Boolean(headerAbierto) || (!loading && lines.length === 0));
 
   useEffect(() => {
     const el = list.current;
@@ -132,8 +139,18 @@ export default function AgentChat({ agent, test, onStepSaved, active = true, foo
       }}
     >
       {arrastrando && <div className="tbc__drop" aria-hidden="true">Soltá la captura para adjuntarla</div>}
-      {header}
       <div className="tbc__log" ref={list}>
+        <div className="tbc__col">
+        {header && (
+          <div className={`tbc__tarea${abierta ? ' is-open' : ''}`}>
+            <button type="button" className="tbc__tarea-head" onClick={() => setTareaAbierta(!abierta)} aria-expanded={abierta}>
+              <span className="tbc__tarea-dot" aria-hidden="true" />
+              <span className="tbc__tarea-txt">{headerResumen ?? 'Lo que hacés vos en este paso'}</span>
+              <svg className="tbc__tarea-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+            </button>
+            {abierta && <div className="tbc__tarea-body">{header}</div>}
+          </div>
+        )}
         {loading ? (
           <p className="muted tbc__empty">Cargando la conversación…</p>
         ) : lines.length === 0 ? (
@@ -163,6 +180,7 @@ export default function AgentChat({ agent, test, onStepSaved, active = true, foo
             );
           })
         )}
+        </div>
       </div>
       {!demo && chat.error && <p className="ia__notice" role="status">{chat.error}</p>}
       {!demo && !chat.available && !chat.error && (
@@ -175,14 +193,15 @@ export default function AgentChat({ agent, test, onStepSaved, active = true, foo
         </div>
       )}
       {!chat.busy && footer}
-      {!demo && def.chrome && chat.available && (
-        <label className="tbc__chrome">
-          <input type="checkbox" checked={chrome} onChange={(e) => setChrome(e.target.checked)} disabled={chat.busy} />
-          <span>Que {def.name} use Claude in Chrome en tu Chrome (cada sitio lo aprobás vos; contraseñas, códigos y pagos los hacés vos)</span>
-        </label>
-      )}
       {adjuntos.aviso && <p className="ia__notice" role="status">{adjuntos.aviso}</p>}
       <ChatBox value={q} onChange={setQ} onSend={() => ask(q)} busy={chat.busy} onStop={chat.cancel} adjuntos={adjuntos} sinCapturas={sinCapturas}
+        herramientas={!demo && def.chrome && chat.available ? (
+          <button type="button" className={`ia__tool${chrome ? ' is-on' : ''}`} aria-pressed={chrome} onClick={() => setChrome(!chrome)} disabled={chat.busy}
+            title={`Que ${def.name} use Claude in Chrome en tu Chrome. Cada sitio lo aprobás vos; contraseñas, códigos y pagos los hacés vos.`}>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20" /></svg>
+            Chrome
+          </button>
+        ) : undefined}
         placeholder={chat.busy ? `${def.name} está trabajando…` : `Escribile ${toAgent(agent)}`} ariaLabel={`Mensaje para ${def.name}`} />
     </div>
   );
