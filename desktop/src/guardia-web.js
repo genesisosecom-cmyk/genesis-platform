@@ -1,4 +1,4 @@
-// Control de WebFetch fuera del modelo (docs/seguridad-ia/): una página con instrucciones escondidas podría
+// Control de WebFetch fuera del modelo: una página con instrucciones escondidas podría
 // pedirle al agente que "abra" un link con datos del alumno en la dirección, o que lea algo de la red de la casa
 // del alumno (el router, otra compu). Antes de cada WebFetch, la app mira la dirección y la rechaza si:
 // - no es http o https, o trae usuario y clave;

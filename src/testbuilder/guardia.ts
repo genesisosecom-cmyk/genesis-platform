@@ -1,4 +1,4 @@
-// Controles de la IA del campus que no dependen del modelo (docs/seguridad-ia/).
+// Controles de la IA del campus que no dependen del modelo.
 // - Salida: antes de mostrar y de guardar lo que escribe un agente se tapan rutas internas del cerebro,
 //   links que pueden llevarse datos, párrafos copiados de las instrucciones y copias largas de documentos.
 //   Al final, la base tapa nombres y marcas de otras personas (ia_revisar_salida).

@@ -1,19 +1,13 @@
--- Seguridad de la IA del campus: el cerebro se lee solo por funciones con cupo y registro,
--- y un control de salida tapa datos de otras personas aunque el modelo se equivoque.
--- PREPARADA, SIN APLICAR EN PRODUCCIÓN: espera el sí de Santi (ver docs/seguridad-ia/README.md).
---
--- Antes: cualquier cuenta logueada podía bajar las 840 fichas del cerebro (todo el método) con la API
--- de Supabase, sin pasar por la IA y sin límite. Después:
---   1. kb_docs se lee directo solo el equipo. Alumnos y agentes leen con kb_search y kb_leer.
---   2. kb_search y kb_leer exigen cuenta activa, nunca devuelven llamadas a alumnos, tienen cupo por
---      24 horas y dejan registro (sin contenido) en ia_eventos.
---   3. ia_revisar_salida tapa nombres y marcas de otros alumnos e invitados en lo que escribe la IA.
---   4. ia_registrar deja registro de lo que detecta el campus (intentos de inyección, links quitados...).
+-- Seguridad de la IA del campus: el cerebro se lee con funciones que tienen cupo por cuenta y dejan registro,
+-- y un control de salida tapa datos de otras personas en lo que escribe la IA.
+--   1. kb_docs se lee directo solo el equipo; alumnos y agentes usan kb_search y kb_leer.
+--   2. kb_search y kb_leer exigen cuenta activa, no devuelven llamadas a alumnos, tienen cupo por 24 horas y
+--      dejan registro (sin contenido) en ia_eventos.
+--   3. ia_revisar_salida tapa nombres y marcas de otros alumnos e invitados.
+--   4. ia_registrar deja registro de lo que detecta el campus.
 --   5. ia_resumen_seguridad alimenta el Centro de seguridad del admin (solo equipo).
--- Nada de esto guarda texto de las conversaciones.
---
--- El campus de prueba funciona con y sin esta migración: si las funciones no existen, usa la lectura
--- directa de antes (src/testbuilder/api.ts).
+-- Nada de esto guarda texto de las conversaciones. El campus funciona con y sin esta migración
+-- (src/testbuilder/api.ts). Se aplica a mano, con el visto bueno del equipo.
 
 -- ---------- 1. Registro ----------
 

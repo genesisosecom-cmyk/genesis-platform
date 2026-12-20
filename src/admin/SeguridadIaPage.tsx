@@ -3,7 +3,7 @@ import { useAsync } from '../lib/useAsync';
 import { supabase } from '../lib/supabase';
 import { Kpi, Pill, State } from './ui';
 
-// Centro de seguridad de la IA del campus (docs/seguridad-ia/): qué está leyendo cada cuenta del método de
+// Centro de seguridad de la IA del campus : qué está leyendo cada cuenta del método de
 // Genesis y qué intentos detectaron los controles. No guarda ni muestra texto de las conversaciones.
 // Los datos salen de ia_resumen_seguridad (migración 20261220090000_ia_seguridad, solo equipo).
 
