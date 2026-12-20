@@ -6,7 +6,8 @@ export type IaStatus = { mode: 'cuenta' | 'apiKey'; hasApiKey: boolean; installe
 export type IaEvent =
   | { requestId: string; type: 'session'; sessionId: string }
   | { requestId: string; type: 'text'; text: string; subagent: string | null }
-  | { requestId: string; type: 'tool'; name: string; subagent: string | null }
+  | { requestId: string; type: 'tool'; name: string; subagent: string | null; detail?: string }
+  | { requestId: string; type: 'thinking'; subagent: string | null }
   | { requestId: string; type: 'action'; callId: string; action: string; args: Record<string, unknown> }
   | { requestId: string; type: 'error'; code: string; message: string }
   | { requestId: string; type: 'done'; ok: boolean; sessionId?: string; result?: string; reason?: string };

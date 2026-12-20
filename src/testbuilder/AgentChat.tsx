@@ -6,11 +6,17 @@ import ChatBox from './ChatBox';
 import { useAdjuntos } from './capturas';
 import { appLeeCapturas } from './desktop';
 import Markdown from './Markdown';
+import { AgentActivityDone, AgentActivityLive } from './AgentActivity';
 import { useAgentChat } from './useAgentChat';
-import type { RunStep } from './runs';
 
 const DEMO_LINES = [
-  { id: 'd1', role: 'assistant' as const, content: 'Miré el nicho: 14 marcas escalando este producto afuera, las 3 más grandes con el mismo creativo hace más de 60 días.' },
+  { id: 'd1', role: 'assistant' as const, actividad: { ms: 38_000, steps: [
+    { label: 'Leyendo tu test', kind: 'read' as const },
+    { label: 'Buscando "validación de producto" en el método de Genesis', kind: 'search' as const, meta: '6 resultados' },
+    { label: 'Leyendo "Documento de validación"', kind: 'read' as const },
+    { label: 'Buscando "canela de ceilán" en la Biblioteca de anuncios de Meta', kind: 'search' as const },
+    { label: 'Pensando', kind: 'think' as const },
+  ] }, content: 'Miré el nicho: 14 marcas escalando este producto afuera, las 3 más grandes con el mismo creativo hace más de 60 días.' },
   { id: 'd2', role: 'assistant' as const, content: '**Checklist de validación**\n\n| Punto | Semáforo | Dato |\n|---|---|---|\n| Demanda probada | Verde | 120+ anuncios activos |\n| Margen sobre costo | Verde | 3,4x |\n| Ángulo sin saturar | Amarillo | revisar |' },
   { id: 'd3', role: 'user' as const, content: '¿Y si el ángulo está saturado qué hago?' },
   { id: 'd4', role: 'assistant' as const, content: 'Buscamos un mecanismo distinto, como enseña el método. Te paso al Investigador con lo que ya encontramos.' },
@@ -49,38 +55,6 @@ function useReveal(text: string, on: boolean) {
 function Reveal({ text, animate }: { text: string; animate: boolean }) {
   const shown = useReveal(text, animate);
   return <Markdown text={shown} />;
-}
-
-function elapsed(ms: number) {
-  const s = Math.max(0, Math.floor(ms / 1000));
-  return s < 60 ? `${s} s` : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} min`;
-}
-
-/** Lo que va haciendo el agente: cada paso con su tilde, el actual con pulso y el tiempo. */
-function WorkLog({ steps, activity, startedAt, writing }: { steps: RunStep[]; activity: string | null; startedAt: number; writing: boolean }) {
-  const [now, setNow] = useState(Date.now());
-  useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(t);
-  }, []);
-  return (
-    <div className="tbc__work" aria-live="polite">
-      <div className="tbc__work-head">
-        <span className="tbc__orb" aria-hidden="true" />
-        <span>{writing ? 'Escribiendo la respuesta' : activity ?? 'Pensando'}</span>
-        <span className="tbc__time">{elapsed(now - startedAt)}</span>
-      </div>
-      {steps.length > 0 && (
-        <ol className="tbc__steps">
-          {steps.map((s, i) => (
-            <li key={`${s.label}-${i}`} className={s.done || writing ? 'is-done' : 'is-on'}>
-              <i aria-hidden="true">{s.done || writing ? '✓' : ''}</i>{s.label}
-            </li>
-          ))}
-        </ol>
-      )}
-    </div>
-  );
 }
 
 /** El chat con un agente del Test Builder, dentro del panel de su estrella. */
@@ -172,10 +146,15 @@ export default function AgentChat({ agent, test, onStepSaved, active = true, foo
                   </>
                 ) : streaming ? (
                   <>
-                    <WorkLog steps={chat.steps} activity={chat.activity} startedAt={chat.startedAt} writing={Boolean(l.content) && !chat.activity} />
+                    <AgentActivityLive steps={chat.steps} activity={chat.activity} startedAt={chat.startedAt} writing={Boolean(l.content) && !chat.activity} />
                     {l.content ? <Reveal text={l.content} animate /> : null}
                   </>
-                ) : <Reveal text={l.content} animate={fresh} />}
+                ) : (
+                  <>
+                    {'actividad' in l && l.actividad ? <AgentActivityDone actividad={l.actividad} /> : null}
+                    <Reveal text={l.content} animate={fresh} />
+                  </>
+                )}
               </div>
             );
           })

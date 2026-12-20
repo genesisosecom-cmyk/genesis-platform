@@ -3,8 +3,25 @@
 import { useEffect, useState } from 'react';
 import type { AgentId } from './agents';
 
-export type RunLine = { id: string | number; role: 'user' | 'assistant'; content: string; images?: string[]; capturas?: number };
-export type RunStep = { label: string; at: number; done: boolean };
+export type RunLine = { id: string | number; role: 'user' | 'assistant'; content: string; images?: string[]; capturas?: number; actividad?: Actividad };
+
+/** La actividad de cada respuesta se guarda en esta compu (no en la base), por id de mensaje. */
+const ACT_KEY = (id: string | number) => `genesis-actividad:${id}`;
+export function guardarActividad(id: string | number, a: Actividad) {
+  try { localStorage.setItem(ACT_KEY(id), JSON.stringify({ ms: a.ms, steps: a.steps.slice(-30) })); } catch { /* sin lugar: no pasa nada */ }
+}
+export function leerActividad(id: string | number): Actividad | undefined {
+  try {
+    const raw = localStorage.getItem(ACT_KEY(id));
+    const a = raw ? (JSON.parse(raw) as Actividad) : null;
+    return a && Array.isArray(a.steps) && a.steps.length ? a : undefined;
+  } catch { return undefined; }
+}
+/** Un paso de lo que hace el agente: qué tipo de cosa es, cuándo empezó y terminó y un dato corto (por ejemplo, "6 resultados"). */
+export type StepKind = 'think' | 'search' | 'read' | 'save' | 'calc' | 'tool';
+export type RunStep = { id?: number; label: string; at: number; done: boolean; kind?: StepKind; meta?: string; end?: number };
+/** Lo que hizo el agente para una respuesta: queda plegado arriba de esa respuesta. */
+export type Actividad = { ms: number; steps: { label: string; kind?: StepKind; meta?: string }[] };
 
 export type Run = {
   key: string;

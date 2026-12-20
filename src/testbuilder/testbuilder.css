@@ -550,3 +550,37 @@
   .tbc__tarea-body, .tbc__tarea-chev { animation: none; transition: none; }
 }
 .tbc__tarea-body .tbt--paso { padding: 0; margin: 0; border: 0; background: none; max-height: none; overflow: visible; }
+
+/* ---------- Actividad del agente en vivo (estructura tomada de Agent Activity de 21st) ---------- */
+.tba { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+.tba__head { display: flex; align-items: center; gap: 10px; font-size: 13.5px; }
+.tba__orb { position: relative; width: 12px; height: 12px; border-radius: 50%; flex: none; background: radial-gradient(circle, #fff1de 0, #ff8a45 45%, rgba(255, 106, 26, 0.25) 75%); box-shadow: 0 0 12px 2px rgba(255, 106, 26, 0.55); animation: tbc-orb 1.4s ease-in-out infinite; }
+.tba__shine { background: linear-gradient(90deg, #ffcfa8 0%, #ffcfa8 40%, #fff6ec 50%, #ffcfa8 60%, #ffcfa8 100%); background-size: 220% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: tba-shine 2.2s linear infinite; }
+@keyframes tba-shine { from { background-position: 110% 0; } to { background-position: -110% 0; } }
+.tba__time { margin-left: auto; font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.tba__list { list-style: none; margin: 0; padding: 2px 0 2px 6px; display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; color: var(--muted); border-left: 1px solid rgba(255, 255, 255, 0.08); max-height: 208px; overflow-y: auto; scrollbar-width: none; }
+.tba__list::-webkit-scrollbar { display: none; }
+.tba__list.is-live { -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 22px); mask-image: linear-gradient(to bottom, transparent 0, #000 22px); }
+.tba__list li { display: flex; align-items: center; gap: 8px; padding-left: 8px; min-width: 0; animation: tba-in 0.3s ease-out both; }
+@keyframes tba-in { from { opacity: 0; transform: translateY(6px); } }
+.tba__ico { width: 16px; height: 16px; flex: none; display: grid; place-items: center; }
+.tba__list li.is-done { color: rgba(255, 255, 255, 0.6); }
+.tba__list li.is-done .tba__ico { color: #7fdcaa; }
+.tba__list li.is-on { color: var(--text); }
+.tba__label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tba__meta { flex: none; margin-left: auto; padding-left: 8px; font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.tba__spin { width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid rgba(255, 138, 69, 0.3); border-top-color: #ff8a45; animation: tba-spin 0.8s linear infinite; }
+@keyframes tba-spin { to { transform: rotate(360deg); } }
+.tba.is-done { margin-bottom: 8px; gap: 6px; }
+.tba__sum { align-self: flex-start; display: inline-flex; align-items: center; gap: 7px; padding: 4px 10px 4px 8px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.08); background: rgba(255, 255, 255, 0.03); color: var(--muted); font: inherit; font-size: 12px; cursor: pointer; transition: color 0.2s, border-color 0.2s; }
+.tba__sum > svg:first-child { color: #7fdcaa; }
+.tba__sum:hover { color: var(--text); border-color: rgba(255, 255, 255, 0.16); }
+.tba__sum:focus-visible { outline: 2px solid rgba(255, 138, 69, 0.6); outline-offset: 2px; }
+.tba__chev { transition: transform 0.2s ease; }
+.tba.is-open .tba__chev { transform: rotate(180deg); }
+.tba.is-done .tba__list { max-height: 260px; }
+@media (prefers-reduced-motion: reduce) {
+  .tba__shine { animation: none; background: none; color: #ffcfa8; }
+  .tba__list li, .tba__spin, .tba__orb { animation: none; }
+  .tba__chev { transition: none; }
+}

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../auth/AuthContext';
 import Markdown from '../testbuilder/Markdown';
+import { AgentActivityDone, AgentActivityLive } from '../testbuilder/AgentActivity';
 import { useAgentChat } from '../testbuilder/useAgentChat';
 import ChatBox from '../testbuilder/ChatBox';
 import { useAdjuntos } from '../testbuilder/capturas';
@@ -86,7 +87,7 @@ export default function IaSection() {
           <div className="ia__log" ref={list} aria-live="polite">
             {chat.lines.map((l) => (
               <div key={l.id} className={`ia__msg ia__msg--${l.role}`}>
-                {l.role === 'user' ? (<>{l.images?.length ? <div className="ia__msg-imgs">{l.images.map((u, j) => <a key={j} href={u} target="_blank" rel="noreferrer"><img src={u} alt={`Captura ${j + 1}`} /></a>)}</div> : l.capturas ? <p className="ia__msg-cap">Adjuntaste {l.capturas === 1 ? 'una captura' : `${l.capturas} capturas`}</p> : null}<p>{l.content}</p></>) : l.content ? <Markdown text={l.content} /> : <p className="ia__msg-wait">{chat.activity ?? 'Pensando'}<span className="ia__dots" aria-hidden="true"><i /><i /><i /></span></p>}
+                {l.role === 'user' ? (<>{l.images?.length ? <div className="ia__msg-imgs">{l.images.map((u, j) => <a key={j} href={u} target="_blank" rel="noreferrer"><img src={u} alt={`Captura ${j + 1}`} /></a>)}</div> : l.capturas ? <p className="ia__msg-cap">Adjuntaste {l.capturas === 1 ? 'una captura' : `${l.capturas} capturas`}</p> : null}<p>{l.content}</p></>) : (<>{l.streaming ? <AgentActivityLive steps={chat.steps} activity={chat.activity} startedAt={chat.startedAt} writing={Boolean(l.content) && !chat.activity} /> : l.actividad ? <AgentActivityDone actividad={l.actividad} /> : null}{l.content ? <Markdown text={l.content} /> : null}</>)}
               </div>
             ))}
           </div>

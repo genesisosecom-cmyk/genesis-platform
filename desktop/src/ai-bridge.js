@@ -20,6 +20,18 @@ const running = new Map(); // requestId -> AbortController
 const pendingActions = new Map(); // callId -> { resolve, timer }
 
 /** La ventana contesta una acción que pidió Claude. */
+/** Un dato corto de lo que hace una herramienta, para mostrarle al alumno (la búsqueda, el sitio). */
+function toolDetail(name, input) {
+  const i = input && typeof input === 'object' ? input : {};
+  const short = String(name).split('__').at(-1);
+  let d = '';
+  if (short === 'WebSearch') d = i.query;
+  else if (short === 'WebFetch') { try { d = new URL(i.url).hostname.replace(/^www\./, ''); } catch { d = ''; } }
+  else if (short === 'ads_library_search') d = i.search_terms ?? i.q ?? i.query;
+  else if (short === 'Agent' || short === 'Task') d = i.description;
+  return typeof d === 'string' && d.trim() ? d.trim().slice(0, 80) : undefined;
+}
+
 export function resolveAction(callId, result) {
   const p = pendingActions.get(callId);
   if (!p) return;
@@ -206,11 +218,13 @@ export async function run({ requestId, request, env, workspace, send, aprobarSit
         const e = m.event;
         if (e.type === 'content_block_delta' && e.delta?.type === 'text_delta') {
           send({ requestId, type: 'text', text: e.delta.text, subagent: m.parent_tool_use_id ?? null });
+        } else if (e.type === 'content_block_start' && (e.content_block?.type === 'thinking' || e.content_block?.type === 'redacted_thinking')) {
+          send({ requestId, type: 'thinking', subagent: m.parent_tool_use_id ?? null });
         }
       } else if (m.type === 'assistant') {
         if (m.error) send({ requestId, type: 'error', code: m.error, message: errorMessage(m.error) });
         for (const block of m.message?.content ?? []) {
-          if (block.type === 'tool_use') send({ requestId, type: 'tool', name: block.name, subagent: m.parent_tool_use_id ?? null });
+          if (block.type === 'tool_use') send({ requestId, type: 'tool', name: block.name, detail: toolDetail(block.name, block.input), subagent: m.parent_tool_use_id ?? null });
         }
       } else if (m.type === 'result') {
         finished = true;

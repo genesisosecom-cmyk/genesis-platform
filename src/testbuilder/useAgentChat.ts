@@ -7,13 +7,13 @@ import { AGENT, systemFor, type AgentId } from './agents';
 import { actionsFor, runAction } from './actions';
 import { addMessage, listMessages, listSteps, saveStep, type TbMessage, type TbTest } from './api';
 import { desktop, type IaEvent } from './desktop';
-import { getRun, patchRun, runKey, stepSaved, useRun, type RunStep } from './runs';
+import { getRun, guardarActividad, leerActividad, patchRun, runKey, stepSaved, useRun, type Actividad, type RunStep, type StepKind } from './runs';
 import { supabase } from '../lib/supabase';
 import { conMarca, guardarCapturas, leerCapturas, sinMarca, type Adjunto } from './capturas';
 
 export { useAnyChatBusy } from './runs';
 
-export type ChatLine = { id: string | number; role: 'user' | 'assistant'; content: string; streaming?: boolean; fresh?: boolean; images?: string[]; capturas?: number };
+export type ChatLine = { id: string | number; role: 'user' | 'assistant'; content: string; streaming?: boolean; fresh?: boolean; images?: string[]; capturas?: number; actividad?: Actividad };
 
 const TOOL_LABEL: Record<string, string> = {
   test_leer: 'Leyendo tu test',
@@ -38,6 +38,44 @@ const TOOL_LABEL: Record<string, string> = {
   WebFetch: 'Leyendo una página',
   Agent: 'Repartiendo el trabajo',
 };
+
+/** De qué tipo es cada acción, para el ícono de la lista de actividad. */
+const KIND: Record<string, StepKind> = {
+  test_leer: 'read', paso_leer: 'read', conocimiento_leer: 'read', gethookd_marca: 'read', tracker_leer: 'read', WebFetch: 'read',
+  conocimiento_buscar: 'search', gethookd_anuncios: 'search', gethookd_marcas: 'search', ads_library_search: 'search', WebSearch: 'search',
+  paso_guardar: 'save', tracker_cargar: 'save', tracker_conjunto: 'save',
+  oferta_calcular: 'calc',
+};
+const kindOf = (name: string): StepKind => KIND[name.split('__').at(-1) ?? name] ?? 'tool';
+const comillas = (t: string) => `"${t.length > 60 ? `${t.slice(0, 57)}…` : t}"`;
+
+/** La herramienta, dicha como lo que está haciendo el agente (con la búsqueda o el sitio cuando la app los manda). */
+function toolStep(name: string, detail?: string) {
+  const short = name.split('__').at(-1) ?? name;
+  if (short === 'campus') return null;
+  if (detail && short === 'WebSearch') return `Buscando ${comillas(detail)} en la web`;
+  if (detail && short === 'WebFetch') return `Leyendo ${detail}`;
+  if (detail && short === 'ads_library_search') return `Buscando ${comillas(detail)} en la Biblioteca de anuncios de Meta`;
+  if (detail && (short === 'Agent' || short === 'Task')) return `Repartiendo el trabajo: ${detail.charAt(0).toLowerCase()}${detail.slice(1)}`;
+  return toolLabel(name);
+}
+
+/** Lo que hace una acción del campus, con lo que pidió el agente (por ejemplo, qué buscó). */
+function actionStep(action: string, args: Record<string, unknown>) {
+  const q = typeof args.q === 'string' ? args.q.trim() : '';
+  if (action === 'conocimiento_buscar' && q) return `Buscando ${comillas(q)} en el método de Genesis`;
+  return TOOL_LABEL[action] ?? 'Trabajando';
+}
+
+/** Con el resultado, el paso dice qué encontró: el título del documento, cuántos resultados. */
+function actionResult(action: string, result: unknown): { label?: string; meta?: string } {
+  const r = result as Record<string, unknown> | unknown[] | null;
+  if (!r || typeof r !== 'object') return {};
+  if (action === 'conocimiento_leer' && !Array.isArray(r) && typeof r.titulo === 'string') return { label: `Leyendo ${comillas(r.titulo)}` };
+  if (action === 'conocimiento_buscar') return { meta: Array.isArray(r) ? `${r.length} ${r.length === 1 ? 'resultado' : 'resultados'}` : 'sin resultados' };
+  if (action === 'paso_guardar' && !Array.isArray(r) && r.ok) return { label: r.estado === 'listo' ? 'Guardando el paso como listo' : 'Guardando el avance' };
+  return {};
+}
 
 function toolLabel(name: string) {
   const short = name.split('__').at(-1) ?? name;
@@ -115,12 +153,26 @@ async function startRun(agent: AgentId, test: TbTest | null, prompt: string, ret
   let gotAny = false;
   let reqId: string | null = null;
   const early: IaEvent[] = [];
-  const pushStep = (label: string) => patchRun(key, base, (r) => {
-    const steps: RunStep[] = r.steps.map((s) => ({ ...s, done: true }));
-    if (steps.at(-1)?.label === label) steps[steps.length - 1] = { ...steps[steps.length - 1], done: false };
-    else steps.push({ label, at: Date.now(), done: false });
-    return { steps: steps.slice(-12), activity: label };
-  });
+  let stepSeq = 0;
+  // Un paso nuevo cierra el anterior; si es el mismo (por ejemplo, dos búsquedas seguidas), se suma al que está.
+  const pushStep = (label: string, kind: StepKind = 'tool'): number => {
+    const id = ++stepSeq;
+    patchRun(key, base, (r) => {
+      const now = Date.now();
+      const steps: RunStep[] = r.steps.map((s) => (s.done ? s : { ...s, done: true, end: now }));
+      const last = steps.at(-1);
+      if (last && last.label === label && kind === 'think') steps[steps.length - 1] = { ...last, done: false, end: undefined };
+      else steps.push({ id, label, kind, at: now, done: false });
+      return { steps: steps.slice(-40), activity: label };
+    });
+    return id;
+  };
+  const patchStep = (id: number, p: Partial<RunStep>) => patchRun(key, base, (r) => ({ steps: r.steps.map((s) => (s.id === id ? { ...s, ...p } : s)) }));
+  const actividad = (): Actividad | undefined => {
+    const r = getRun(key);
+    if (!r?.steps.length) return undefined;
+    return { ms: Date.now() - r.startedAt, steps: r.steps.map((s) => ({ label: s.label, kind: s.kind, meta: s.meta })) };
+  };
 
   const finish = async (ok: boolean, newSession?: string, errMsg?: string, code?: string) => {
     if (finished) return;
@@ -135,14 +187,17 @@ async function startRun(agent: AgentId, test: TbTest | null, prompt: string, ret
     if (newSession && (ok || gotAny)) localStorage.setItem(sKey, newSession);
     else if (!ok && !gotAny) localStorage.removeItem(sKey);
     const partial = acc.trim();
+    const act = actividad();
     if (ok && partial) {
       const saved = await addMessage(threadTest, agent, 'assistant', partial).catch(() => null);
-      patchRun(key, base, (r) => ({ busy: false, activity: null, live: '', requestId: null, steps: r.steps.map((s) => ({ ...s, done: true })), seq: r.seq + 1, savedLine: { id: saved?.id ?? `a${Date.now()}`, role: 'assistant', content: partial } }));
+      const id = saved?.id ?? `a${Date.now()}`;
+      if (act && saved?.id) guardarActividad(saved.id, act);
+      patchRun(key, base, (r) => ({ busy: false, activity: null, live: '', requestId: null, steps: r.steps.map((s) => ({ ...s, done: true })), seq: r.seq + 1, savedLine: { id, role: 'assistant', content: partial, actividad: act } }));
     } else if (code === 'cancelado') {
       // Detenido por el alumno: lo que alcanzó a escribir queda a la vista y el aviso dice que puede seguir.
       patchRun(key, base, (r) => ({
         busy: false, activity: null, live: '', requestId: null, seq: r.seq + 1, cancelPedido: false,
-        tail: partial ? { id: `t${Date.now()}`, role: 'assistant', content: partial } : null,
+        tail: partial ? { id: `t${Date.now()}`, role: 'assistant', content: partial, actividad: act } : null,
         error: STOPPED,
       }));
     } else {
@@ -158,19 +213,25 @@ async function startRun(agent: AgentId, test: TbTest | null, prompt: string, ret
   };
 
   const handle = (e: IaEvent) => {
-    if (e.type === 'session' || e.type === 'text' || e.type === 'tool' || e.type === 'action') gotAny = true;
+    if (e.type === 'session' || e.type === 'text' || e.type === 'tool' || e.type === 'action' || e.type === 'thinking') gotAny = true;
     if (e.type === 'text') {
       if (e.subagent) return;
       acc += e.text;
       patchRun(key, base, { live: acc, activity: null, streamed: true });
+    } else if (e.type === 'thinking') {
+      if (!e.subagent) pushStep('Pensando', 'think');
     } else if (e.type === 'tool') {
-      const label = toolLabel(e.name);
-      if (label) pushStep(label);
+      const label = toolStep(e.name, e.detail);
+      if (label) pushStep(label, kindOf(e.name));
     } else if (e.type === 'action') {
-      pushStep(TOOL_LABEL[e.action] ?? 'Trabajando');
+      const stepId = pushStep(actionStep(e.action, e.args ?? {}), kindOf(e.action));
       // Entre párrafos de texto separados por herramientas, un corte de línea
       if (acc && !acc.endsWith('\n')) acc += '\n\n';
-      runAction(e.action, e.args, ctx).then((result) => ia.respondAction(e.callId, result));
+      runAction(e.action, e.args, ctx).then((result) => {
+        const extra = actionResult(e.action, result);
+        if (extra.label || extra.meta) patchStep(stepId, extra);
+        ia.respondAction(e.callId, result);
+      });
     } else if (e.type === 'session') {
       sessionId = e.sessionId;
     } else if (e.type === 'error') {
@@ -233,7 +294,7 @@ export function useAgentChat(agent: AgentId, test: TbTest | null, opts: Opts = {
     listMessages(threadTest, agent)
       .then((ms: TbMessage[]) => {
         if (cancel) return;
-        const parsed: ChatLine[] = ms.map((m) => { const { texto, cantidad } = sinMarca(m.content); return { id: m.id, role: m.role, content: texto, capturas: cantidad || undefined }; });
+        const parsed: ChatLine[] = ms.map((m) => { const { texto, cantidad } = sinMarca(m.content); return { id: m.id, role: m.role, content: texto, capturas: cantidad || undefined, actividad: m.role === 'assistant' ? leerActividad(m.id) : undefined }; });
         setDb((d) => [...parsed, ...d].reduce<ChatLine[]>((acc, l) => mergeLine(acc, l), []));
         // Las capturas de esta compu se buscan aparte (no están en la base).
         for (const l of parsed) {
