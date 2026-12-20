@@ -4,6 +4,7 @@ import AgentChat from '../testbuilder/AgentChat';
 import { useAnyChatBusy } from '../testbuilder/useAgentChat';
 import { STEP_SAVED, patchRun, runKey, useWorking } from '../testbuilder/runs';
 import AgentGalaxy, { type ConfigItem, type StarState } from '../testbuilder/AgentGalaxy';
+import { faseDe, type Fase } from '../testbuilder/galaxyScene';
 import { AGENT, PATH, toAgent, type AgentId, type ConnectionId } from '../testbuilder/agents';
 import { createTest, listConnections, listSteps, listTests, type StepStatus, type TbConnection, type TbStep, type TbTest } from '../testbuilder/api';
 import ConfigTutorials from '../testbuilder/ConfigTutorials';
@@ -26,6 +27,8 @@ const agenteGuardado = (testId: string | null): AgentId | null => {
 const STATUS: Record<StepStatus, string> = { sin_empezar: 'Sin empezar', trabajando: 'Trabajando', esperando: 'Frenado', listo: 'Listo' };
 const CONN: Record<ConnectionId, string> = { claude: 'Claude', meta: 'Meta', shopify: 'Shopify', fabrica: 'Fábrica', marca: 'Marca', fiscal: 'Fiscal' };
 const pad = (n: number) => String(n).padStart(2, '0');
+const FASE_TXT: Record<Fase, string> = { hecho: 'hecho', curso: 'en curso', frenado: 'frenado, te espera', pendiente: 'por hacer' };
+const FASE_RESUMEN: Record<Fase, [string, string]> = { hecho: ['hecho', 'hechos'], curso: ['en curso', 'en curso'], frenado: ['frenado', 'frenados'], pendiente: ['por hacer', 'por hacer'] };
 /** El chat flotante: ancho según la pantalla (en angosta se abre como hoja desde abajo). */
 const WIDE = 1000;
 const panelWidth = (w: number) => Math.round(Math.min(600, Math.max(440, w * 0.36)));
@@ -233,9 +236,12 @@ export default function TestBuilderPage({ demo = false }: { demo?: boolean }) {
   }, [steps, tutorialsDone]);
 
   const next = PATH.find((a) => stepOf(a.id)?.status !== 'listo');
-  const doneCount = PATH.filter((a) => stepOf(a.id)?.status === 'listo').length;
-  // En qué paso vas: el primero sin terminar (o el último si terminaste todos).
-  const at = next ? PATH.indexOf(next) + 1 : PATH.length;
+  // El estado de cada paso, igual que en la galaxia: hecho, en curso, frenado o por hacer.
+  const fases = Object.fromEntries(PATH.map((a) => [a.id, faseDe(stepOf(a.id)?.status, a.id === next?.id, Boolean(working[a.id]))])) as Record<AgentId, Fase>;
+  const resumen = (['hecho', 'curso', 'frenado', 'pendiente'] as Fase[])
+    .map((f) => ({ f, n: PATH.filter((a) => fases[a.id] === f).length, txt: FASE_RESUMEN[f] }))
+    .filter((r) => r.n > 0)
+    .map((r) => ({ ...r, txt: r.n === 1 ? r.txt[0] : r.txt[1] }));
   const config: ConfigItem[] = TUTORIALS.map((t) => ({ label: CFG_LABEL[t.id] ?? t.title, done: hecho(t.id) }));
 
   const select = (id: AgentId, deTest: string | null = testId) => {
@@ -296,11 +302,79 @@ export default function TestBuilderPage({ demo = false }: { demo?: boolean }) {
 
   return (
     <div className={`tb2${(grande || achicando) && sel && wide ? ' tb2--grande' : ''}${achicando ? ' tb2--achicando' : ''}`} style={{ ['--tbp-w' as string]: `${pw}px`, ['--tbp-wh' as string]: `${panelWidth(vw)}px`, ['--tbp-r' as string]: `${pr}px`, ['--tb-head' as string]: `${headBottom}px` }}>
-      <header className="tb2__head" ref={headRef}>
-        <div>
-          <span className="tb2__kicker">Test Builder · {PATH.length} agentes</span>
-          <h1 className="tb2__title">Tu test, paso a paso</h1>
-          <p className="tb2__lead">Cada estrella es un agente que hace un paso del método con vos. Tocá una para abrir su chat.</p>
+      <header className="tb2__head tbh" ref={headRef}>
+        <div className="tbh__card">
+          <div className="tbh__top">
+            <div className="tbh__titles">
+              <span className="tb2__kicker">Test Builder · {PATH.length} agentes</span>
+              <h1 className="tbh__title">Tu test, paso a paso</h1>
+            </div>
+            {tests && tests.length > 0 && (
+              <div className="tbh__picker">
+                <select className="field" value={testId ?? ''} onChange={(e) => setTestId(e.target.value)} disabled={chatBusy} aria-label="Test" title={chatBusy ? 'Esperá a que el agente termine de responder' : test ? `${test.name}${test.product ? ` · ${test.product}` : ''}` : undefined}>
+                  {tests.map((t) => <option key={t.id} value={t.id}>{t.name}{t.product ? ` · ${t.product}` : ''}</option>)}
+                </select>
+                <button type="button" className="btn btn--ghost btn--sm" onClick={() => setNewOpen((v) => !v)} disabled={chatBusy}>{newOpen ? 'Cancelar' : 'Nuevo test'}</button>
+              </div>
+            )}
+          </div>
+          {newOpen && tests && tests.length > 0 && newForm}
+          {tests && tests.length === 0 && !error && (
+            <div className="tb2__start">
+              <p><strong>Arrancá tu primer test:</strong> ponele un nombre y tocá Crear test.</p>
+              {newForm}
+            </div>
+          )}
+          {!(tests && tests.length === 0) && (
+            <div className="tbh__prog">
+              {/* Un segmento por paso, con el mismo estado que su estrella: tocás uno y se abre ese agente. */}
+              <ol className="tbh__steps" aria-label="Avance del test">
+                {PATH.map((a) => {
+                  const f = fases[a.id];
+                  return (
+                    <li key={a.id}>
+                      <button type="button" className={`tbh__seg is-${f}${sel === a.id ? ' is-sel' : ''}`} onClick={() => select(a.id)}
+                        title={`${pad(a.order)} ${a.name}: ${FASE_TXT[f]}`} aria-label={`${pad(a.order)} ${a.name}: ${FASE_TXT[f]}`} />
+                    </li>
+                  );
+                })}
+              </ol>
+              <p className="tbh__sum">
+                {resumen.map((r, k) => <span key={r.f} className={`is-${r.f}`}>{k > 0 && <i aria-hidden="true">·</i>}{r.n} {r.txt}</span>)}
+              </p>
+            </div>
+          )}
+          {(workingAfuera.length > 0 || frenados.length > 0) && (
+            <ul className="tbh__alerts">
+              {workingAfuera.map((id) => (
+                <li key={id}>
+                  <button type="button" className="tbh__alert is-live" onClick={() => { select(id); setTab('chat'); }} title={working[id] || undefined}>
+                    <span className="tb2__workdot" aria-hidden="true" />
+                    <span className="tbh__alert-txt"><strong>{AGENT[id].name}</strong> está trabajando{working[id] ? `: ${working[id]}` : ''}</span>
+                    <span className="tbh__go">Ver</span>
+                  </button>
+                </li>
+              ))}
+              {frenados.slice(0, 3).map((a) => {
+                const motivo = steps.find((s) => s.step === a.id)?.waiting_for;
+                return (
+                  <li key={a.id}>
+                    <button type="button" className="tbh__alert is-stop" onClick={() => select(a.id)} title={motivo ? `Te espera: ${motivo}` : undefined}>
+                      <span className="tb2__stopico" aria-hidden="true"><i /><i /></span>
+                      <span className="tbh__alert-txt"><strong>{a.name}</strong> te espera{motivo ? `: ${motivo}` : ''}</span>
+                      <span className="tbh__go">Ver</span>
+                    </button>
+                  </li>
+                );
+              })}
+              {frenados.length > 3 && <li className="tbh__more">y {frenados.length - 3} pasos más frenados</li>}
+            </ul>
+          )}
+          <button type="button" className={`tbh__cfg${sel === 'configuracion' ? ' is-sel' : ''}`} onClick={() => select('configuracion')}>
+            <span className={`tbh__cfg-dot${tutorialsDone === TUTORIALS.length ? ' is-ok' : ''}`} aria-hidden="true" />
+            <span>Conexiones: <strong>{tutorialsDone} de {TUTORIALS.length}</strong> listas</span>
+            <span className="tbh__go">Ver</span>
+          </button>
           {(error || claudeOk === false || (!desktop() && !demo)) && (
             <div className="tb2__avisos">
               {error && <p className="ia__notice" role="status">{error}</p>}
@@ -308,52 +382,6 @@ export default function TestBuilderPage({ demo = false }: { demo?: boolean }) {
               {!desktop() && !demo && (
                 <p className="ia__notice">Los agentes trabajan con tu Claude desde la app de escritorio de Genesis. Acá podés ver tu avance y los tutoriales; para hablar con los agentes, abrí el campus desde la app.</p>
               )}
-            </div>
-          )}
-        </div>
-        <div className="tb2__side">
-          {!(tests && tests.length === 0) && <div className="tb2__prog" title={`${doneCount} de ${PATH.length} pasos listos`} aria-label={`Vas por el paso ${at} de ${PATH.length}; ${doneCount} listos`}>
-            <div className="tb2__bar"><span style={{ width: `${Math.max(4, (doneCount / PATH.length) * 100)}%` }} /></div>
-            Paso {at} de {PATH.length}
-          </div>}
-          {tests && tests.length > 0 && (
-            <div className="tb2__picker">
-              <select className="field" value={testId ?? ''} onChange={(e) => setTestId(e.target.value)} disabled={chatBusy} aria-label="Test" title={chatBusy ? 'Esperá a que el agente termine de responder' : undefined}>
-                {tests.map((t) => <option key={t.id} value={t.id}>{t.name}{t.product ? ` · ${t.product}` : ''}</option>)}
-              </select>
-              <button type="button" className="btn btn--ghost btn--sm" onClick={() => setNewOpen((v) => !v)} disabled={chatBusy}>{newOpen ? 'Cancelar' : 'Nuevo test'}</button>
-            </div>
-          )}
-          {tests && tests.length === 0 && !error && (
-            <div className="tb2__start">
-              <p><strong>Arrancá tu primer test:</strong> ponele un nombre y tocá Crear test.</p>
-              {newForm}
-            </div>
-          )}
-          {newOpen && tests && tests.length > 0 && newForm}
-          {workingAfuera.length > 0 && (
-            <div className="tb2__working" role="status">
-              {workingAfuera.map((id) => (
-                <button key={id} type="button" className="tb2__workbtn" onClick={() => { select(id); setTab('chat'); }}>
-                  <span className="tb2__workdot" aria-hidden="true" />
-                  <span className="tb2__worktxt"><strong>{AGENT[id].name} está trabajando</strong>{working[id] ? <small>{working[id]}</small> : null}</span>
-                  <span className="tb2__workgo">Ver</span>
-                </button>
-              ))}
-            </div>
-          )}
-          {frenados.length > 0 && (
-            <div className="tb2__working">
-              {frenados.slice(0, 2).map((a) => {
-                const motivo = steps.find((s) => s.step === a.id)?.waiting_for;
-                return (
-                  <button key={a.id} type="button" className="tb2__workbtn tb2__workbtn--stop" onClick={() => select(a.id)} title={motivo || undefined}>
-                    <span className="tb2__stopico" aria-hidden="true"><i /><i /></span>
-                    <span className="tb2__worktxt"><strong>{a.name} está frenado</strong>{motivo ? <small>Te espera: {motivo}</small> : null}</span>
-                    <span className="tb2__workgo">Ver</span>
-                  </button>
-                );
-              })}
             </div>
           )}
         </div>

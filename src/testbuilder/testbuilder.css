@@ -607,3 +607,51 @@
 .tbp__bar .tbp__chips { flex: 1 1 0; min-width: 0; flex-wrap: nowrap; }
 .tbp__bar .tbp__chip { flex: 0 1 auto; min-width: 0; }
 .tbp__bar .tbp__chip.is-ok { flex: none; }
+
+/* ---------- Encabezado del Test Builder en una sola tarjeta compacta (20/12) ---------- */
+.tbh { display: block; }
+.tbh__card { width: min(460px, 100%); display: flex; flex-direction: column; gap: 14px; padding: 16px 18px; border-radius: 20px; border: 1px solid rgba(255, 255, 255, 0.08); background: rgba(14, 10, 8, 0.62); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35); }
+.tbh__top { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px 14px; flex-wrap: wrap; }
+.tbh__titles { min-width: 0; }
+.tbh__title { margin: 4px 0 0; font-size: 24px; font-weight: 400; letter-spacing: -0.02em; line-height: 1.1; }
+.tbh__picker { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1 1 220px; justify-content: flex-end; }
+.tbh__picker select { min-width: 0; flex: 1 1 auto; max-width: 240px; height: auto; padding: 8px 30px 8px 12px; line-height: 1.3; font-size: 13px; text-overflow: ellipsis; }
+.tbh__picker .btn { white-space: nowrap; }
+.tbh__card .tb2__new { width: 100%; }
+/* Avance: un segmento por paso, con el color de su estado */
+.tbh__prog { display: flex; flex-direction: column; gap: 8px; }
+.tbh__steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(13, minmax(0, 1fr)); gap: 4px; }
+.tbh__seg { display: block; width: 100%; height: 8px; padding: 0; border: 0; border-radius: 4px; background: rgba(255, 255, 255, 0.1); cursor: pointer; transition: transform 0.15s, box-shadow 0.15s; }
+.tbh__seg:hover { transform: scaleY(1.4); }
+.tbh__seg:focus-visible { outline: 2px solid rgba(255, 138, 69, 0.7); outline-offset: 2px; }
+.tbh__seg.is-hecho { background: #7fdcaa; }
+.tbh__seg.is-curso { background: #ff8a45; box-shadow: 0 0 10px rgba(255, 106, 26, 0.6); }
+.tbh__seg.is-frenado { background: #ffd27a; }
+.tbh__seg.is-sel { box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.7); }
+.tbh__sum { margin: 0; display: flex; flex-wrap: wrap; gap: 4px; font-size: 12.5px; color: var(--muted); }
+.tbh__sum i { font-style: normal; margin-right: 4px; opacity: 0.5; }
+.tbh__sum .is-hecho { color: #7fdcaa; }
+.tbh__sum .is-curso { color: #ff8a45; }
+.tbh__sum .is-frenado { color: #ffd27a; }
+/* Lo que te espera o está trabajando: una fila por paso, el texto entero al pasar el mouse */
+.tbh__alerts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.tbh__alert { width: 100%; display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; font: inherit; font-size: 12.5px; color: var(--muted); text-align: left; cursor: pointer; border: 1px solid transparent; transition: border-color 0.2s, background 0.2s; }
+.tbh__alert.is-stop { background: rgba(255, 210, 122, 0.07); border-color: rgba(255, 210, 122, 0.22); }
+.tbh__alert.is-live { background: rgba(255, 106, 26, 0.08); border-color: rgba(255, 106, 26, 0.25); }
+.tbh__alert:hover { border-color: rgba(255, 255, 255, 0.25); }
+.tbh__alert strong { color: var(--text); font-weight: 500; }
+.tbh__alert-txt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tbh__go { flex: none; font-size: 12px; color: #ffb27a; }
+.tbh__more { font-size: 12px; color: var(--muted); padding-left: 10px; }
+/* Conexiones: una sola fila (antes era una tarjeta encima de la galaxia) */
+.tbh__cfg { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 10px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.08); background: rgba(255, 255, 255, 0.03); color: var(--muted); font: inherit; font-size: 12.5px; text-align: left; cursor: pointer; transition: border-color 0.2s; }
+.tbh__cfg:hover, .tbh__cfg.is-sel { border-color: rgba(170, 180, 255, 0.45); }
+.tbh__cfg strong { color: var(--text); font-weight: 500; }
+.tbh__cfg > span:nth-child(2) { flex: 1; }
+.tbh__cfg-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: #aab4ff; box-shadow: 0 0 8px rgba(150, 160, 255, 0.6); }
+.tbh__cfg-dot.is-ok { background: #7fdcaa; box-shadow: 0 0 8px rgba(127, 220, 170, 0.6); }
+.tbh .tb2__avisos { display: flex; flex-direction: column; gap: 8px; }
+.tbh .tb2__start { display: flex; flex-direction: column; gap: 8px; }
+/* La tarjeta de Configuración que flotaba sobre la galaxia ya no hace falta: está en el encabezado. */
+.tb2 .tbg__cfg { display: none; }
+@media (prefers-reduced-motion: reduce) { .tbh__seg { transition: none; } }
