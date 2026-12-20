@@ -1,6 +1,6 @@
 import { useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { useAsync } from '../lib/useAsync';
-import { adminApprove, adminCallSettings, adminListCalls, adminListTests, adminRevoke, adminSetCall, adminSetCallAuto, adminSetCallRule, adminSetCost, adminSyncCalls, kbStats, kbUpload, parseKbFile, type AdminTestRow, type CallRow } from '../testbuilder/api';
+import { adminApprove, adminCallSettings, adminListCalls, adminListTests, adminRegenerarAprendizajes, adminRevoke, adminSetCall, adminSetCallAuto, adminSetCallRule, adminSetCost, adminSyncCalls, kbStats, kbUpload, parseKbFile, type AdminTestRow, type CallRow } from '../testbuilder/api';
 import Markdown from '../testbuilder/Markdown';
 import { Field, Modal, Pill, State } from './ui';
 import '../testbuilder/testbuilder.css';
@@ -250,6 +250,7 @@ function CallsLoader() {
     try { await fn(); if (done) setMsg(done); calls.reload(); settings.reload(); } catch (e) { setMsg(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); }
   };
   const sync = () => act(async () => { const n = await adminSyncCalls(); setMsg(`Listo: ${n} llamadas en el cerebro.`); });
+  const criterios = () => act(async () => { const r = await adminRegenerarAprendizajes(); setMsg(`Listo: ${r.criterios} criterios en ${r.temas} temas${r.descartados ? ` (${r.descartados} descartados por nombrar a alguien)` : ''}.`); });
   const saveRule = (e: FormEvent) => { e.preventDefault(); act(() => adminSetCallRule(ruleText), 'Regla guardada. Tocá Pasar ahora o esperá a la próxima hora.').then(() => setRule(null)); };
 
   return (
@@ -259,7 +260,7 @@ function CallsLoader() {
           <strong>Llamadas grupales en el cerebro</strong>
           <p className="muted">
             {calls.error || settings.error ? `No pude leer las llamadas: ${calls.error || settings.error}` : cfg
-              ? `${inBrain} llamadas en el cerebro${cfg.last_calls_sync_at ? ` · última pasada el ${new Date(cfg.last_calls_sync_at).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' })}` : ''}. Se pasan solas cada hora; los nombres de los alumnos quedan como "Alumno".`
+              ? `${inBrain} llamadas en el cerebro${cfg.last_calls_sync_at ? ` · última pasada el ${new Date(cfg.last_calls_sync_at).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' })}` : ''}. Se pasan solas cada hora y las ve solo el equipo. A los alumnos les llegan como criterios del método, sin nombres, marcas ni fechas (se rehacen los sábados).`
               : 'Cargando…'}
           </p>
           {msg && <p className="muted" role="status">{msg}</p>}
@@ -267,6 +268,7 @@ function CallsLoader() {
         <div className="tba-calls__actions">
           <button type="button" className="btn btn--ghost btn--sm" onClick={() => setOpen((o) => !o)}>{open ? 'Cerrar' : 'Elegir llamadas'}</button>
           <button type="button" className="btn btn--ghost btn--sm" onClick={sync} disabled={busy}>Pasar ahora</button>
+          <button type="button" className="btn btn--ghost btn--sm" onClick={criterios} disabled={busy} title="Rehace con Claude los criterios que leen los alumnos (1 o 2 minutos)">Rehacer criterios</button>
         </div>
       </div>
       {open && (

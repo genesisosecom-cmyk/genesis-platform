@@ -22,6 +22,12 @@ const needTest = (ctx: ActionCtx) => {
   return ctx.test;
 };
 
+// Las llamadas grupales enteras (con alumnos, marcas y números de cada uno) son solo del equipo: la base ya no se
+// las da a un alumno, y si alguna llega igual, acá no pasa al agente. Lo que sirve de ellas entra como criterios
+// del método (kind 'aprendizaje'), sin datos de nadie.
+const PRIVADO = new Set(['llamada']);
+const tipoDe = (kind: string) => (kind === 'aprendizaje' ? 'criterio actualizado (manda sobre clases y fichas)' : kind);
+
 const COMMON: Action[] = [
   {
     name: 'test_leer',
@@ -74,22 +80,22 @@ const COMMON: Action[] = [
   },
   {
     name: 'conocimiento_buscar',
-    description: 'Busca en el cerebro de Genesis (clases, skills, SOPs, fichas, reglas y llamadas grupales con fecha). Args: { q: palabras clave en español }. Devuelve los documentos que mejor responden con un fragmento.',
+    description: 'Busca en el cerebro de Genesis (clases, skills, SOPs, fichas, reglas y criterios actualizados del método). Args: { q: palabras clave en español }. Devuelve los documentos que mejor responden con un fragmento. El slug y el título son de uso interno: no se le muestran al alumno.',
     async run(a, ctx) {
       const q = s(a.q, 300);
       if (!q) throw new Error('Falta q.');
-      const hits = await kbSearch(q, ctx.agent === 'genesis' ? null : ctx.agent, 6);
-      return hits.length ? hits.map((h) => ({ slug: h.slug, tipo: h.kind, titulo: h.title, ...(h.doc_date ? { fecha: h.doc_date } : {}), fragmento: h.snippet.replace(/<\/?b>/g, '') })) : { aviso: 'No encontré nada con esas palabras. Probá con otras.' };
+      const hits = (await kbSearch(q, ctx.agent === 'genesis' ? null : ctx.agent, 8)).filter((h) => !PRIVADO.has(h.kind)).slice(0, 6);
+      return hits.length ? hits.map((h) => ({ slug: h.slug, tipo: tipoDe(h.kind), titulo: h.title, fragmento: h.snippet.replace(/<\/?b>/g, '') })) : { aviso: 'No encontré nada con esas palabras. Probá con otras.' };
     },
   },
   {
     name: 'conocimiento_leer',
-    description: 'Lee un documento entero del cerebro de Genesis. Args: { slug }.',
+    description: 'Lee un documento entero del cerebro de Genesis. Args: { slug }. El slug y el título son de uso interno: no se le muestran al alumno.',
     async run(a) {
       const doc = await kbRead(s(a.slug, 160));
-      if (!doc) return { aviso: 'Ese documento no está en el cerebro.' };
+      if (!doc || PRIVADO.has(doc.kind)) return { aviso: 'Ese documento no está en el cerebro.' };
       const cut = doc.body.length > MAX_TEXT;
-      return { slug: doc.slug, titulo: doc.title, tipo: doc.kind, ...(doc.doc_date ? { fecha: doc.doc_date } : {}), texto: cut ? `${doc.body.slice(0, MAX_TEXT)}\n[…recortado]` : doc.body };
+      return { slug: doc.slug, titulo: doc.title, tipo: tipoDe(doc.kind), texto: cut ? `${doc.body.slice(0, MAX_TEXT)}\n[…recortado]` : doc.body };
     },
   },
 ];

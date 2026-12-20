@@ -185,12 +185,12 @@ export async function kbUpload(docs: KbUpload[], onProgress: (done: number) => v
   const keep = new Set(docs.map((d) => d.slug));
   const existing: { slug: string }[] = [];
   for (let from = 0; ; from += 1000) {
-    const page = (unwrap(await supabase.from('kb_docs').select('slug').neq('kind', 'llamada').order('slug').range(from, from + 999)) ?? []) as { slug: string }[];
+    const page = (unwrap(await supabase.from('kb_docs').select('slug').not('kind', 'in', '(llamada,aprendizaje)').order('slug').range(from, from + 999)) ?? []) as { slug: string }[];
     existing.push(...page);
     if (page.length < 1000) break;
   }
   const stale = existing.map((e) => e.slug).filter((s) => !keep.has(s));
-  for (let i = 0; i < stale.length; i += 100) unwrap(await supabase.from('kb_docs').delete().neq('kind', 'llamada').in('slug', stale.slice(i, i + 100)));
+  for (let i = 0; i < stale.length; i += 100) unwrap(await supabase.from('kb_docs').delete().not('kind', 'in', '(llamada,aprendizaje)').in('slug', stale.slice(i, i + 100)));
   return { uploaded: docs.length, removed: stale.length };
 }
 
@@ -243,6 +243,14 @@ export async function adminSetCall(id: string, included: boolean | null, label =
 
 export async function adminSetCallRule(text: string) {
   unwrap(await supabase.from('kb_sync_settings').update({ call_title_contains: text.trim().slice(0, 80) }).eq('id', 1));
+}
+
+/** Rehace con Claude los criterios del método que salen de las llamadas (sin alumnos, marcas ni fechas). Tarda 1 o 2 minutos. */
+export async function adminRegenerarAprendizajes(): Promise<{ temas: number; criterios: number; descartados: number }> {
+  const { data, error } = await supabase.functions.invoke('cerebro-aprendizajes', { body: { action: 'regenerar' } });
+  if (error) throw new Error('No se pudieron rehacer los criterios. Probá de nuevo en un rato.');
+  if (data?.ok === false) throw new Error(String(data.error ?? 'No se pudieron rehacer los criterios.'));
+  return { temas: Number(data?.temas) || 0, criterios: Number(data?.criterios) || 0, descartados: Number(data?.descartados) || 0 };
 }
 
 /** Pasa ya las llamadas elegidas al cerebro (sola corre cada hora). */

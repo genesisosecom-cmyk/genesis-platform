@@ -71,7 +71,7 @@ function actionStep(action: string, args: Record<string, unknown>) {
 function actionResult(action: string, result: unknown): { label?: string; meta?: string } {
   const r = result as Record<string, unknown> | unknown[] | null;
   if (!r || typeof r !== 'object') return {};
-  if (action === 'conocimiento_leer' && !Array.isArray(r) && typeof r.titulo === 'string') return { label: `Leyendo ${comillas(r.titulo)}` };
+  // Qué documento leyó no se muestra: los nombres de las fichas y archivos del cerebro son internos.
   if (action === 'conocimiento_buscar') return { meta: Array.isArray(r) ? `${r.length} ${r.length === 1 ? 'resultado' : 'resultados'}` : 'sin resultados' };
   if (action === 'paso_guardar' && !Array.isArray(r) && r.ok) return { label: r.estado === 'listo' ? 'Guardando el paso como listo' : 'Guardando el avance' };
   return {};

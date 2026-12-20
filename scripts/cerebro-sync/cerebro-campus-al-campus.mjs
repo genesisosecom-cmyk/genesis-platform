@@ -143,7 +143,7 @@ if (mode === '--json') {
   // Lo que ya no está en la carpeta se borra (las llamadas de Fathom no: esas las maneja la base).
   const existing = [];
   for (let from = 0; ; from += 1000) {
-    const r = await fetch(`${url}/rest/v1/kb_docs?select=slug&kind=neq.llamada&order=slug`, { headers: { ...headers, Range: `${from}-${from + 999}` } });
+    const r = await fetch(`${url}/rest/v1/kb_docs?select=slug&kind=not.in.(llamada,aprendizaje)&order=slug`, { headers: { ...headers, Range: `${from}-${from + 999}` } });
     if (!r.ok) throw new Error(`Supabase respondió ${r.status} al listar`);
     const page = await r.json();
     existing.push(...page.map((d) => d.slug));
@@ -152,7 +152,7 @@ if (mode === '--json') {
   const stale = existing.filter((s) => !slugs.has(s));
   for (let i = 0; i < stale.length; i += 100) {
     const inList = stale.slice(i, i + 100).map((s) => `"${s}"`).join(',');
-    const d = await fetch(`${url}/rest/v1/kb_docs?kind=neq.llamada&slug=in.(${encodeURIComponent(inList)})`, { method: 'DELETE', headers });
+    const d = await fetch(`${url}/rest/v1/kb_docs?kind=not.in.(llamada,aprendizaje)&slug=in.(${encodeURIComponent(inList)})`, { method: 'DELETE', headers });
     if (!d.ok) throw new Error(`Supabase respondió ${d.status} al borrar`);
   }
   console.log(`Subidos ${docs.length}; borrados ${stale.length} que ya no estaban en cerebro-campus.`);
