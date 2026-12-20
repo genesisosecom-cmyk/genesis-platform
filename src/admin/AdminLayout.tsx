@@ -122,6 +122,8 @@ const GROUPS: { title: string; items: Item[] }[] = [
       { to: '/admin/test-builder', label: 'Test Builder', icon: Rocket },
       // Qué lee cada cuenta del método y qué intentos frenaron los controles de la IA.
       { to: '/admin/seguridad-ia', label: 'Seguridad de la IA', icon: Vault },
+      // Los contactos que brinda Genesis en el Test Builder y quién pidió cada uno.
+      { to: '/admin/contactos', label: 'Contactos', icon: Phone },
     ],
   },
   {

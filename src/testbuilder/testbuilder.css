@@ -655,3 +655,60 @@
 /* La tarjeta de Configuración que flotaba sobre la galaxia ya no hace falta: está en el encabezado. */
 .tb2 .tbg__cfg { display: none; }
 @media (prefers-reduced-motion: reduce) { .tbh__seg { transition: none; } }
+
+/* Contactos de Genesis: fila en el encabezado que despliega la lista; los datos se ven al reclamar */
+.tbc { position: relative; }
+.tbc__btn:hover, .tbc__btn.is-sel { border-color: rgba(255, 138, 69, 0.45); }
+.tbc__ico { flex: none; display: grid; place-items: center; width: 18px; height: 18px; color: #ffb27a; }
+.tbc__chev { flex: none; display: grid; place-items: center; color: #ffb27a; transition: transform 0.2s var(--ease); }
+.tbc__chev.is-open { transform: rotate(180deg); }
+.tbc__pop { position: absolute; z-index: 30; top: calc(100% + 8px); left: 0; width: max(100%, 340px); max-height: min(68vh, 560px); overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 16px; border: 1px solid rgba(255, 255, 255, 0.1); background: rgba(16, 11, 8, 0.96); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55); scrollbar-width: thin; }
+.tbc__intro { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--muted); }
+.tbc__intro strong { color: var(--text); font-weight: 500; }
+.tbc__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.tbc__item { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.07); background: rgba(255, 255, 255, 0.025); transition: border-color 0.2s, background 0.2s; }
+.tbc__item:hover { border-color: rgba(255, 255, 255, 0.14); }
+.tbc__item.is-ok { border-color: rgba(127, 220, 170, 0.22); background: rgba(54, 186, 120, 0.05); }
+.tbc__item.is-skel { height: 58px; background: linear-gradient(90deg, rgba(255, 255, 255, 0.03), rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.03)); background-size: 200% 100%; }
+.tbc__row { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.tbc__av { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; font-size: 11.5px; font-weight: 600; letter-spacing: 0.02em; color: #ffb27a; background: rgba(255, 106, 26, 0.12); border: 1px solid rgba(255, 106, 26, 0.25); }
+.tbc__item.is-ok .tbc__av { color: #7fdcaa; background: rgba(54, 186, 120, 0.12); border-color: rgba(127, 220, 170, 0.3); }
+.tbc__txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.tbc__name { font-size: 13.5px; color: var(--text); font-weight: 500; }
+.tbc__desc { font-size: 12px; line-height: 1.4; color: var(--muted); }
+.tbc__claim { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px; border: 1px solid rgba(255, 106, 26, 0.5); background: rgba(255, 106, 26, 0.14); color: #ffd2b3; font: inherit; font-size: 12.5px; font-weight: 500; cursor: pointer; transition: background 0.2s, border-color 0.2s, transform 0.15s; }
+.tbc__claim:hover:not(:disabled) { background: rgba(255, 106, 26, 0.26); border-color: rgba(255, 138, 69, 0.8); }
+.tbc__claim:active:not(:disabled) { transform: scale(0.97); }
+.tbc__claim:focus-visible, .tbc__act:focus-visible, .tbc__retry:focus-visible { outline: 2px solid rgba(255, 138, 69, 0.7); outline-offset: 2px; }
+.tbc__claim:disabled { opacity: 0.6; cursor: default; }
+.tbc__spin { width: 11px; height: 11px; border-radius: 50%; border: 2px solid rgba(255, 210, 179, 0.3); border-top-color: #ffd2b3; animation: tbc-spin 0.7s linear infinite; }
+@keyframes tbc-spin { to { transform: rotate(360deg); } }
+.tbc__soon { flex: none; padding: 5px 10px; border-radius: 999px; font-size: 11.5px; color: var(--muted); border: 1px dashed rgba(255, 255, 255, 0.16); }
+.tbc__done { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; font-size: 12px; color: #0d1a12; background: #7fdcaa; }
+.tbc__mask { margin-left: 42px; padding: 7px 10px; border-radius: 8px; background: rgba(0, 0, 0, 0.25); border: 1px solid rgba(255, 255, 255, 0.05); font-size: 13px; letter-spacing: 0.12em; color: rgba(255, 255, 255, 0.28); user-select: none; }
+.tbc__err { margin: 0 0 0 42px; font-size: 12px; color: #ff9b8a; }
+.tbc__datos { margin-left: 42px; display: flex; flex-direction: column; gap: 6px; }
+.tbc__who { margin: 0; font-size: 12.5px; color: var(--text); }
+.tbc__line { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding: 7px 10px; border-radius: 8px; background: rgba(0, 0, 0, 0.28); border: 1px solid rgba(255, 255, 255, 0.06); }
+.tbc__val { min-width: 0; font-size: 13px; color: var(--text); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; user-select: text; }
+.tbc__acts { display: flex; gap: 6px; flex: none; }
+.tbc__act { padding: 3px 9px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.14); background: transparent; color: var(--muted); font: inherit; font-size: 11.5px; text-decoration: none; cursor: pointer; transition: color 0.2s, border-color 0.2s; }
+.tbc__act:hover { color: var(--text); border-color: rgba(255, 255, 255, 0.3); }
+.tbc__act.is-wa { color: #7fdcaa; border-color: rgba(127, 220, 170, 0.35); }
+.tbc__notas { margin: 0; font-size: 12px; line-height: 1.45; color: var(--muted); }
+.tbc__when { margin: 0; font-size: 11px; color: rgba(168, 160, 154, 0.75); }
+.tbc__retry { margin-left: 6px; padding: 0; border: 0; background: none; color: #ffb27a; font: inherit; text-decoration: underline; cursor: pointer; }
+.tbc__empty { margin: 0; font-size: 12.5px; }
+@media (max-width: 560px) {
+  .tbc__pop { width: 100%; }
+  .tbc__mask, .tbc__datos, .tbc__err { margin-left: 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tbc__pop { animation: tbc-in 0.22s var(--ease); transform-origin: top left; }
+  .tbc__item.is-new .tbc__datos { animation: tbc-reveal 0.4s var(--ease); }
+  .tbc__item.is-skel { animation: tbc-shimmer 1.2s linear infinite; }
+}
+@keyframes tbc-in { from { opacity: 0; transform: translateY(-6px) scale(0.98); } to { opacity: 1; transform: none; } }
+@keyframes tbc-reveal { from { opacity: 0; transform: translateY(-4px); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes tbc-shimmer { to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .tbc__chev, .tbc__claim { transition: none; } .tbc__spin { animation-duration: 1.6s; } }

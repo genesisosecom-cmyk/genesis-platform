@@ -13,6 +13,7 @@ import Markdown from '../testbuilder/Markdown';
 import TrackerView from '../testbuilder/TrackerView';
 import FabricaView from '../testbuilder/FabricaView';
 import { LoginClaude, useClaudeOk, ResumenConexiones } from '../testbuilder/Conexiones';
+import Contactos from '../testbuilder/Contactos';
 import { PASO_CONEXIONES, PASO_DE, TUTORIALS, partDone, tutorial } from '../testbuilder/tutorials';
 import '../testbuilder/testbuilder.css';
 
@@ -376,6 +377,8 @@ export default function TestBuilderPage({ demo = false }: { demo?: boolean }) {
             <span>Conexiones: <strong>{tutorialsDone} de {TUTORIALS.length}</strong> listas</span>
             <span className="tbh__go">Ver</span>
           </button>
+          {/* Los contactos que brinda Genesis: se ven al tocar Reclamar y el pedido queda registrado. */}
+          <Contactos demo={demo} />
           {(error || claudeOk === false || (!desktop() && !demo)) && (
             <div className="tb2__avisos">
               {error && <p className="ia__notice" role="status">{error}</p>}

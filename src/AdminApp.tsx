@@ -26,6 +26,7 @@ import ContentAdminPage from './admin/ContentAdminPage';
 import ToolsAdminPage from './admin/ToolsAdminPage';
 import TestBuilderAdminPage from './admin/TestBuilderAdminPage';
 import SeguridadIaPage from './admin/SeguridadIaPage';
+import ContactosAdminPage from './admin/ContactosAdminPage';
 import FinancePage from './admin/finance/FinancePage';
 import LeadsPage from './admin/leads/LeadsPage';
 import AgendasPage from './admin/agendas/AgendasPage';
@@ -115,6 +116,7 @@ export default function AdminApp() {
           <Route path="herramientas" element={<ToolsAdminPage />} />
           <Route path="test-builder" element={<TestBuilderAdminPage />} />
           <Route path="seguridad-ia" element={<SeguridadIaPage />} />
+          <Route path="contactos" element={<ContactosAdminPage />} />
           <Route path="clientes" element={<ClientsPage />} />
           <Route path="clientes/:clientId" element={<ClientDetailPage />} />
           <Route path="onboarding" element={<OnboardingAdminPage />} />
