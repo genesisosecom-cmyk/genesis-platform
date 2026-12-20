@@ -15,6 +15,7 @@ import { resolveClaude } from './claude.js';
 import * as chrome from './chrome.js';
 import * as conectores from './conectores.js';
 import * as fabrica from './fabrica.js';
+import { hookWebFetch } from './guardia-web.js';
 
 const running = new Map(); // requestId -> AbortController
 const pendingActions = new Map(); // callId -> { resolve, timer }
@@ -203,6 +204,8 @@ export async function run({ requestId, request, env, workspace, send, aprobarSit
         },
         ...(r.subagents ? { agents: r.subagents } : {}),
         ...(r.sessionId ? { resume: r.sessionId } : {}),
+        // WebFetch peligrosos (red local, datos en la dirección) se rechazan acá, no los decide el modelo.
+        hooks: { PreToolUse: [hookWebFetch] },
         includePartialMessages: true,
         maxTurns: def.maxTurns,
         abortController: abort,
