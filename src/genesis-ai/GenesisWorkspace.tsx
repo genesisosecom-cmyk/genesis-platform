@@ -5,7 +5,7 @@ import GenesisOrb from '../brand/GenesisOrb';
 import { newLook, type BrainLook, type BrainState } from '../brand/BrainHologram';
 import { useAdjuntos } from '../testbuilder/capturas';
 import { useClaudeOk } from '../testbuilder/Conexiones';
-import { appLeeCapturas } from '../testbuilder/desktop';
+import { appLeeCapturas, desktopVersion } from '../testbuilder/desktop';
 import type { RunStep } from '../testbuilder/runs';
 import { useAgentChat, type ChatLine } from '../testbuilder/useAgentChat';
 import Composer, { type ComposerHandle } from './Composer';
@@ -29,6 +29,8 @@ const CATEGORIAS: Categoria[] = [
 ];
 
 const DETENIDO = 'Detuviste';
+// En la app de escritorio, los botones de la ventana van encima del contenido: arriba a la derecha en Windows, a la izquierda en Mac.
+const ES_MAC = typeof navigator !== 'undefined' && /Mac/i.test(navigator.platform || navigator.userAgent);
 const MOVE_MS = 800;
 
 /** El estado real de Genesis AI, para que el cerebro lo muestre (nada simulado: sale de los eventos de la app). */
@@ -226,7 +228,7 @@ export default function GenesisWorkspace() {
   return (
     <div
       ref={root}
-      className={`gai gai--${fase}${moviendo ? ' is-moving' : ''} gai--${estado}`}
+      className={`gai gai--${fase}${moviendo ? ' is-moving' : ''} gai--${estado}${desktopVersion() || params.has('app') ? (ES_MAC || params.get('app') === 'mac' ? ' is-app-mac' : ' is-app-win') : ''}`}
       onDragOver={(e) => {
         if (!puedeArrastrar || !Array.from(e.dataTransfer.types).includes('Files')) return;
         e.preventDefault();

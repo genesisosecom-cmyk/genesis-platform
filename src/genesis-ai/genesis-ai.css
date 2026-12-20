@@ -74,7 +74,14 @@ body:has(.gai) { overflow: hidden; }
   display: flex; align-items: center; justify-content: space-between; gap: 16px;
   padding: 0 18px 0 22px;
 }
-.gai--chat .gai__head { background: linear-gradient(to bottom, rgba(10, 10, 11, 0.92) 55%, rgba(10, 10, 11, 0)); }
+.gai--chat .gai__head { background: var(--g-bg); }
+/* Debajo del encabezado, la conversación se desvanece (el texto nunca cruza los botones). */
+.gai--chat .gai__head::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 28px; pointer-events: none; background: linear-gradient(to bottom, var(--g-bg), rgba(10, 10, 11, 0)); }
+/* App de escritorio: el encabezado mueve la ventana y deja libre el lugar de sus botones. */
+.gai.is-app-win .gai__head, .gai.is-app-mac .gai__head { -webkit-app-region: drag; }
+.gai.is-app-win .gai__head button, .gai.is-app-mac .gai__head button, .gai.is-app-win .gai__head a, .gai.is-app-mac .gai__head a { -webkit-app-region: no-drag; }
+.gai.is-app-win .gai__head { padding-right: 160px; }
+@media (max-width: 899px) { .gai.is-app-mac .gai__head { padding-left: 84px; } }
 .gai__id { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .gai__name { margin: 0; font-size: 17px; font-weight: 500; letter-spacing: -0.01em; white-space: nowrap; }
 .gai__tools { display: flex; align-items: center; gap: 6px; }
@@ -397,3 +404,4 @@ body:has(.gai) { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .gai *, .gai *::before, .gai *::after { animation: none !important; transition: none !important; }
 }
+.gai.is-app-win .gai-hist { padding-top: 44px; }
