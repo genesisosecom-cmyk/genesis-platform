@@ -97,7 +97,14 @@ function errorText(code: string | undefined, message: string) {
 }
 
 // La sesión de Claude vive en la compu del alumno: se guarda por compu y por usuario, no en la base.
-const sessionKey = (userId: string, agent: AgentId, testId: string | null) => `genesis-tb-session:${userId}:${agent}:${testId ?? 'general'}`;
+/** Huella de las instrucciones del agente: si cambian (por ejemplo, reglas nuevas de privacidad), la conversación de Claude
+ * arranca de cero y no arrastra lo que el agente leyó o dijo con las reglas viejas. El historial visible del chat queda igual. */
+function huella(text: string) {
+  let h = 5381;
+  for (let i = 0; i < text.length; i++) h = ((h << 5) + h + text.charCodeAt(i)) | 0;
+  return (h >>> 0).toString(36);
+}
+const sessionKey = (userId: string, agent: AgentId, testId: string | null) => `genesis-tb-session:${userId}:${agent}:${testId ?? 'general'}:${huella(systemFor(agent))}`;
 
 async function currentUserId() {
   return (await supabase.auth.getSession()).data.session?.user.id ?? 'anon';
