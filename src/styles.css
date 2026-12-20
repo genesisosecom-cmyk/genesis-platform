@@ -2730,6 +2730,8 @@ button.adc__brand:hover { color: var(--accent); }
 
 .fn__thumbs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .fn__thumb { position: relative; aspect-ratio: 9 / 14; border-radius: 10px; overflow: hidden; background: #0a0705 center / cover; text-decoration: none; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06); transition: transform .2s var(--ease), box-shadow .2s; }
+button.fn__thumb { padding: 0; border: 0; font: inherit; cursor: pointer; }
+.fn__thumb:focus-visible { outline: 2px solid var(--accent-line); outline-offset: 2px; }
 .fn__thumb:hover { transform: translateY(-2px); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2); }
 .fn__play { position: absolute; top: 6px; left: 6px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: rgba(0, 0, 0, 0.6); color: #fff; }
 .fn__len { position: absolute; right: 6px; bottom: 6px; padding: 1px 5px; border-radius: 5px; background: rgba(0, 0, 0, 0.65); color: #fff; font-size: 12px; font-variant-numeric: tabular-nums; }

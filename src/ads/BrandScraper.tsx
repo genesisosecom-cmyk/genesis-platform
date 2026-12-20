@@ -142,18 +142,16 @@ function FunnelRow({ f, brandId, i, maxAds }: { f: Funnel; brandId: number; i: n
           <span className="fn__label"><b>1</b>Los anuncios</span>
           {thumbs.length > 0 ? (
             <div className="fn__thumbs">
-              {thumbs.map((a, k) => (
-                <a key={a.id} href={a.share || a.meta || undefined} target="_blank" rel="noreferrer" className="fn__thumb" title={a.title || a.body.slice(0, 80)} style={a.thumb ? { backgroundImage: `url("${a.thumb}")` } : undefined}>
-                  {k === thumbs.length - 1 && extra > 0 ? (
-                    <span className="fn__more">+{nf.format(extra)}</span>
-                  ) : (
-                    <>
-                      {a.video && <span className="fn__play" aria-hidden="true"><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg></span>}
-                      {a.length != null && <span className="fn__len">{mmss(a.length)}</span>}
-                    </>
-                  )}
+              {thumbs.map((a, k) => (k === thumbs.length - 1 && extra > 0 ? (
+                <button key={a.id} type="button" className="fn__thumb" onClick={open} disabled={busy} aria-label={`Ver los ${nf.format(f.ads ?? 0)} anuncios de este funnel`} style={a.thumb ? { backgroundImage: `url("${a.thumb}")` } : undefined}>
+                  <span className="fn__more">+{nf.format(extra)}</span>
+                </button>
+              ) : (
+                <a key={a.id} href={a.share || a.meta || undefined} target="_blank" rel="noreferrer" className="fn__thumb" title={a.title || a.body.slice(0, 80)} aria-label={`Abrir el anuncio ${k + 1}${a.title ? `: ${a.title}` : ''}`} style={a.thumb ? { backgroundImage: `url("${a.thumb}")` } : undefined}>
+                  {a.video && <span className="fn__play" aria-hidden="true"><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg></span>}
+                  {a.length != null && <span className="fn__len">{mmss(a.length)}</span>}
                 </a>
-              ))}
+              )))}
             </div>
           ) : <p className="fn__empty">Sin miniaturas de estos anuncios.</p>}
           {(formato || dias > 0) && (
