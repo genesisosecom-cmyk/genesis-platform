@@ -2874,3 +2874,41 @@ button.adc__brand:hover { color: var(--accent); }
   .side, .shell__main, .cmdk, .cmdk__box { transition: none; animation: none; }
 }
 @keyframes side-fade { from { opacity: 0; } }
+
+/* ---------- Genesis AI en modo chat (estructura tomada de Agent Chat de 21st, como el chat de los agentes) ---------- */
+.ia__chat { position: relative; }
+.ia__chat.is-drop::after { content: ''; position: absolute; inset: 0; border: 2px dashed rgba(255, 138, 69, 0.7); border-radius: inherit; background: rgba(255, 106, 26, 0.06); pointer-events: none; }
+.ia.is-chat .ia__chat { min-height: 420px; }
+.ia.is-chat .ia__log { flex: 1 1 auto; min-height: 0; max-height: none; overflow-y: auto; padding-right: 6px; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.14) transparent; }
+.ia.is-chat .ia__log::-webkit-scrollbar { width: 6px; }
+.ia.is-chat .ia__log::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.14); border-radius: 6px; }
+.ia__col { display: flex; flex-direction: column; gap: 18px; width: 100%; max-width: 760px; margin: 0 auto; }
+.ia.is-chat .ia__msg { min-width: 0; font-size: 14.5px; line-height: 1.6; }
+.ia.is-chat .ia__msg p { margin: 0; }
+.ia.is-chat .ia__msg--assistant { align-self: stretch; max-width: 100%; padding: 0 2px; background: none; border: 0; border-radius: 0; }
+.ia.is-chat .ia__msg--user { align-self: flex-end; max-width: 80%; padding: 11px 16px; border-radius: 16px 16px 4px 16px; background: rgba(255, 106, 26, 0.12); border: 1px solid rgba(255, 106, 26, 0.3); }
+.ia.is-chat .ia__msg.is-in { animation: tba-in 0.3s ease-out both; }
+.ia__tobottom { position: absolute; left: 50%; bottom: 96px; transform: translateX(-50%); z-index: 2; display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(20, 14, 10, 0.92); color: var(--text); font: inherit; font-size: 12.5px; cursor: pointer; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4); animation: tba-in 0.2s ease-out both; }
+.ia__tobottom:hover { border-color: rgba(255, 138, 69, 0.5); }
+.ia__tobottom:focus-visible { outline: 2px solid rgba(255, 138, 69, 0.6); outline-offset: 2px; }
+/* En modo chat el encabezado queda chico y las tarjetas de abajo se esconden: la conversación manda. */
+.ia.is-chat .ia__lead, .ia.is-chat .ia__points, .ia.is-chat .ia__features { display: none; }
+.ia.is-chat .ia__hero { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 10px 14px; margin: 0 0 16px; text-align: left; }
+.ia.is-chat .ia__title { font-size: clamp(26px, 2.4vw, 34px); order: -1; }
+@media (min-width: 961px) {
+  /* La conversación se lleva la mayor parte del ancho; el cerebro queda al costado, más chico. */
+  .iap .ia.is-chat { grid-template-rows: auto auto; grid-template-columns: minmax(0, 1.5fr) minmax(0, 0.8fr); column-gap: clamp(24px, 3vw, 48px); }
+  .iap .ia.is-chat .ia__hero { margin: 0 0 16px; }
+  .iap .ia.is-chat .ia__chat { padding: 18px 22px 20px; gap: 14px; }
+  .iap .ia.is-chat .ia__log { max-height: none; }
+  .iap .ia.is-chat .ia__stage { height: clamp(420px, calc(100vh - 140px), 760px); }
+}
+@media (max-width: 960px) {
+  .ia.is-chat .ia__chat { height: min(78vh, 720px); }
+  /* En pantallas angostas, con conversación, el cerebro queda chico arriba para no empujar el chat. */
+  .iap .ia.is-chat .ia__stage { height: 240px; margin: 0 -16px; }
+  .iap .ia.is-chat .ia__chip { font-size: 11.5px; padding: 5px 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ia.is-chat .ia__msg.is-in, .ia__tobottom { animation: none; }
+}

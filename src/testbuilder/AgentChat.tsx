@@ -52,7 +52,7 @@ function useReveal(text: string, on: boolean) {
   return t;
 }
 
-function Reveal({ text, animate }: { text: string; animate: boolean }) {
+export function Reveal({ text, animate }: { text: string; animate: boolean }) {
   const shown = useReveal(text, animate);
   return <Markdown text={shown} />;
 }
