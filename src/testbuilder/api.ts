@@ -72,11 +72,25 @@ export async function setConnection(provider: ConnectionId, status: TbConnection
 // 20261220090000_ia_seguridad). Si kb_leer no está en la base, se lee como antes.
 const noExiste = (e: { code?: string; message?: string } | null) => Boolean(e && (e.code === 'PGRST202' || e.code === '42883' || /could not find the function|does not exist/i.test(e.message ?? '')));
 
+/** Las palabras que pesan de una búsqueda, unidas con "or": la búsqueda normal pide que estén todas juntas. */
+function conAlguna(q: string): string | null {
+  const vistas = new Set<string>();
+  const ws = (q.toLowerCase().match(/[a-záéíóúüñ0-9]{4,}/g) ?? []).filter((w) => !vistas.has(w) && vistas.add(w)).slice(0, 8);
+  return ws.length > 1 ? ws.join(' or ') : null;
+}
+
 export async function kbSearch(q: string, agent: AgentId | null, n = 6): Promise<KbHit[]> {
-  const hits = unwrap(await supabase.rpc('kb_search', { q, agent, n })) as KbHit[];
-  if (hits.length || !agent) return hits;
+  const buscar = async (texto: string, ag: AgentId | null) => unwrap(await supabase.rpc('kb_search', { q: texto, agent: ag, n })) as KbHit[];
+  let hits = await buscar(q, agent);
   // Sin resultados en lo del agente: se busca en todo el cerebro
-  return unwrap(await supabase.rpc('kb_search', { q, agent: null, n })) as KbHit[];
+  if (!hits.length && agent) hits = await buscar(q, null);
+  if (hits.length) return hits;
+  // Con todas las palabras juntas no hubo nada (pasa con búsquedas largas): alcanza con que esté alguna.
+  const alguna = conAlguna(q);
+  if (!alguna) return hits;
+  hits = await buscar(alguna, agent);
+  if (!hits.length && agent) hits = await buscar(alguna, null);
+  return hits;
 }
 
 /** Un documento entero; si está partido, junta sus partes. kind 'cupo' = se alcanzó el límite de lecturas del día. */

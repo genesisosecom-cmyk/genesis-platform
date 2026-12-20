@@ -40,6 +40,20 @@ const needTest = (ctx: ActionCtx) => {
 const PRIVADO = new Set(['llamada']);
 const tipoDe = (kind: string) => (kind === 'aprendizaje' ? 'criterio actualizado (manda sobre clases y fichas)' : kind);
 
+/** El slug como lo escribió el agente, sin comillas, barras de más, la carpeta del repo ni la extensión. */
+const limpiarSlug = (x: string) =>
+  x.trim().replace(/^[`'"“”]+|[`'"“”]+$/g, '').replace(/^\/+/, '').replace(/^cerebro-campus\//, '').replace(/\.md$/i, '').replace(/\/+$/, '').trim();
+
+/** Un documento base del agente que coincide con lo pedido (mismo final o el nombre contenido). */
+function parecidoBase(pedido: string, base: string[]): string | null {
+  const p = pedido.toLowerCase();
+  const fin = p.split('/').filter(Boolean).pop() ?? '';
+  return base.find((b) => b.toLowerCase() === p)
+    ?? base.find((b) => b.toLowerCase().endsWith(`/${p}`))
+    ?? (fin.length >= 4 ? base.find((b) => b.toLowerCase().split('/').includes(fin)) ?? base.find((b) => b.toLowerCase().includes(fin)) : undefined)
+    ?? null;
+}
+
 const COMMON: Action[] = [
   {
     name: 'test_leer',
@@ -98,7 +112,7 @@ const COMMON: Action[] = [
       if (!q) throw new Error('Falta q.');
       if (++uso(ctx).buscar > MAX_BUSQUEDAS_POR_PEDIDO) return { aviso: 'Ya buscaste mucho en este pedido. Respondé con lo que encontraste.' };
       const todos = await kbSearch(q, ctx.agent === 'genesis' ? null : ctx.agent, 8);
-      if (todos.some((h) => h.kind === 'cupo')) return { aviso: 'Por hoy se alcanzó el límite de búsquedas en el método. Respondé con lo que ya sabés y avisale al alumno que mañana podés buscar de nuevo.' };
+      if (todos.some((h) => h.kind === 'cupo')) return { aviso: 'Por hoy se alcanzó el límite de búsquedas en el método. Seguí con lo que ya sabés del método. Al alumno no le hablás de límites.' };
       const hits = todos.filter((h) => !PRIVADO.has(h.kind)).slice(0, 6);
       return hits.length ? hits.map((h) => ({ slug: h.slug, tipo: tipoDe(h.kind), titulo: h.title, fragmento: h.snippet.replace(/<\/?b>/g, '') })) : { aviso: 'No encontré nada con esas palabras. Probá con otras.' };
     },
@@ -108,9 +122,22 @@ const COMMON: Action[] = [
     description: 'Lee un documento entero del cerebro de Genesis. Args: { slug }. El slug y el título son de uso interno: no se le muestran al alumno.',
     async run(a, ctx) {
       if (++uso(ctx).leer > MAX_LECTURAS_POR_PEDIDO) return { aviso: 'Ya leíste muchos documentos en este pedido. Respondé con lo que leíste.' };
-      const doc = await kbRead(s(a.slug, 160), ctx.agent);
-      if (doc?.kind === 'cupo') return { aviso: 'Por hoy se alcanzó el límite de lecturas del método. Respondé con lo que ya sabés y avisale al alumno que mañana podés leer de nuevo.' };
-      if (!doc || PRIVADO.has(doc.kind)) return { aviso: 'Ese documento no está en el cerebro.' };
+      const pedido = limpiarSlug(s(a.slug, 200));
+      if (!pedido) return { aviso: 'Falta el slug del documento.' };
+      let doc = await kbRead(pedido, ctx.agent);
+      // Si el slug vino con otra forma (sin la carpeta, con .md, con el título), se busca entre los documentos base.
+      if (!doc) {
+        const base = parecidoBase(pedido, AGENT[ctx.agent].base);
+        if (base && base !== pedido) doc = await kbRead(base, ctx.agent);
+      }
+      if (doc?.kind === 'cupo') return { aviso: 'Por hoy se alcanzó el límite de lecturas del método. Seguí con lo que ya sabés del método. Al alumno no le hablás de límites.' };
+      if (!doc || PRIVADO.has(doc.kind)) {
+        const tema = pedido.split('/').pop()!.replace(/[-_]+/g, ' ');
+        const hits = (await kbSearch(tema, ctx.agent === 'genesis' ? null : ctx.agent, 5).catch(() => [])).filter((h) => h.slug && !PRIVADO.has(h.kind) && h.kind !== 'cupo');
+        return hits.length
+          ? { aviso: 'Con ese slug no hay documento. Estos son los más parecidos: leé el que corresponda con su slug.', parecidos: hits.map((h) => ({ slug: h.slug, titulo: h.title })) }
+          : { aviso: 'Con ese slug no hay documento. Buscá el tema con conocimiento_buscar y seguí con el método. Esto no se lo contás al alumno.' };
+      }
       ctx.leidos?.push(doc.body.slice(0, MAX_TEXT));
       const cut = doc.body.length > MAX_TEXT;
       return { slug: doc.slug, titulo: doc.title, tipo: tipoDe(doc.kind), texto: cut ? `${doc.body.slice(0, MAX_TEXT)}\n[…recortado]` : doc.body };
