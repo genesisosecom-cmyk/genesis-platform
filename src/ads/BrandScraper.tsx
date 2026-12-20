@@ -102,6 +102,11 @@ function FunnelRow({ f, brandId, i, maxAds }: { f: Funnel; brandId: number; i: n
   const nombre = pageName(f.url);
   const host = hostOf(f.url);
   const conCaptura = Boolean(f.preview) && !sinCaptura;
+  // Lo que se puede decir de los anuncios que trae el reporte (los mejores de este funnel).
+  const videos = f.top.filter((a) => a.video).length;
+  const estaticos = f.top.length - videos;
+  const formato = [videos ? `${videos} ${videos === 1 ? 'video' : 'videos'}` : '', estaticos ? `${estaticos} ${estaticos === 1 ? 'estático' : 'estáticos'}` : ''].filter(Boolean).join(' y ');
+  const dias = Math.max(0, ...f.top.map((a) => a.days ?? 0));
 
   return (
     <article className="fn" id={`fn-${i + 1}`}>
@@ -151,6 +156,12 @@ function FunnelRow({ f, brandId, i, maxAds }: { f: Funnel; brandId: number; i: n
               ))}
             </div>
           ) : <p className="fn__empty">Sin miniaturas de estos anuncios.</p>}
+          {(formato || dias > 0) && (
+            <dl className="fn__facts">
+              {formato && <div><dt>{f.top.length === 1 ? 'El mejor' : `Los ${f.top.length} mejores`}</dt><dd>{formato}</dd></div>}
+              {dias > 0 && <div><dt>El que más corre</dt><dd>{dias} {dias === 1 ? 'día' : 'días'} activo</dd></div>}
+            </dl>
+          )}
           <button type="button" className="fn__toggle" onClick={open} disabled={busy} aria-expanded={!!ads}>
             {busy ? 'Cargando…' : ads ? 'Ocultar los anuncios' : f.ads != null && f.ads > 1 ? `Ver los ${nf.format(f.ads)} anuncios` : 'Ver el anuncio'}
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true" className={ads ? 'is-up' : ''}><path d="m6 9 6 6 6-6" /></svg>
