@@ -15,20 +15,28 @@ export default function AdsLibraryPage({ embedded = false }: { embedded?: boolea
   const openBrand = (id: number | null) => go({ modo: 'marcas', marca: id ? String(id) : null });
 
   return (
-    <div className={embedded ? 'ads' : 'ads fade-in'}>
-      <header className={`page__header page__header--center${embedded ? ' page__header--embedded' : ''}`}>
-        <span className="badge badge--soon">En vivo · GetHookd</span>
-        {embedded ? <h2 className="page__title page__title--sm">Anuncios que están escalando</h2> : <h1 className="page__title">Anuncios que están escalando</h1>}
+    <div className={embedded ? 'ads ads--embedded' : 'ads fade-in'}>
+      <header className="ads__hero">
+        <div className="ads__hero-txt">
+          <span className="ads__live"><i aria-hidden="true" />En vivo · GetHookd</span>
+          {embedded ? <h2 className="ads__title">Anuncios que están escalando</h2> : <h1 className="ads__title">Anuncios que están escalando</h1>}
+          <p className="ads__lead">
+            {mode === 'explorar'
+              ? 'Buscá entre los anuncios activos de Meta y filtrá por nicho, formato y rendimiento.'
+              : 'Buscá una marca y mirá sus funnels: qué anuncios corre, a qué página manda y qué promete.'}
+          </p>
+        </div>
+        <div className="ads__modes" role="tablist" aria-label="Herramientas de anuncios">
+          <button type="button" role="tab" aria-selected={mode === 'explorar'} className={`ads__mode${mode === 'explorar' ? ' is-on' : ''}`} onClick={() => go({ modo: null, marca: null })}>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5" /><rect x="14" y="3" width="7" height="5" rx="1.5" /><rect x="14" y="12" width="7" height="9" rx="1.5" /><rect x="3" y="16" width="7" height="5" rx="1.5" /></svg>
+            Explorar anuncios
+          </button>
+          <button type="button" role="tab" aria-selected={mode === 'marcas'} className={`ads__mode${mode === 'marcas' ? ' is-on' : ''}`} onClick={() => go({ modo: 'marcas' })}>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 4h18l-7 8.5V19l-4 2v-8.5z" /></svg>
+            Brand Scraper <span className="ads__mode-tag">Funnel Hacking</span>
+          </button>
+        </div>
       </header>
-
-      <div className="ads__modes" role="tablist" aria-label="Herramientas de anuncios">
-        <button type="button" role="tab" aria-selected={mode === 'explorar'} className={`ads__mode${mode === 'explorar' ? ' is-on' : ''}`} onClick={() => go({ modo: null, marca: null })}>
-          Explorar anuncios
-        </button>
-        <button type="button" role="tab" aria-selected={mode === 'marcas'} className={`ads__mode${mode === 'marcas' ? ' is-on' : ''}`} onClick={() => go({ modo: 'marcas' })}>
-          Brand Scraper <span className="ads__mode-tag">Funnel Hacking</span>
-        </button>
-      </div>
 
       {mode === 'explorar' ? <Explore onBrand={(id) => openBrand(id)} /> : <BrandScraper brandId={brandId} onPick={openBrand} />}
     </div>
