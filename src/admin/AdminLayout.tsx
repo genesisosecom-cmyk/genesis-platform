@@ -35,6 +35,7 @@ import {
   Team,
   Trend,
   Trophy,
+  Vault,
   User,
   UserCheck,
   Wallet,
@@ -119,6 +120,8 @@ const GROUPS: { title: string; items: Item[] }[] = [
       { to: '/admin/herramientas', label: 'Herramientas', icon: Wrench },
       // Los tests de los alumnos (visto bueno y costo opcionales).
       { to: '/admin/test-builder', label: 'Test Builder', icon: Rocket },
+      // Qué lee cada cuenta del método y qué intentos frenaron los controles de la IA.
+      { to: '/admin/seguridad-ia', label: 'Seguridad de la IA', icon: Vault },
     ],
   },
   {
