@@ -120,7 +120,8 @@ export default function TestBuilderPage({ demo = false }: { demo?: boolean }) {
       ],
     });
   }, [demo]); // eslint-disable-line react-hooks/exhaustive-deps
-  const [conns, setConns] = useState<TbConnection[]>(demo ? DEMO_CONNS : []);
+  // ?sinshopify=1 deja la demo sin Shopify conectado, para probar la conexión.
+  const [conns, setConns] = useState<TbConnection[]>(demo ? DEMO_CONNS.filter((c) => !(q?.get('sinshopify') && c.provider === 'shopify')) : []);
   const [sel, setSel] = useState<AgentId | null>(demo ? (vacio ? ((q?.get('chat') as AgentId) || null) : ((q?.get('chat') as AgentId) || 'validador')) : null);
   const vw = useViewport();
   const wide = (typeof window === 'undefined' ? vw : window.innerWidth) >= WIDE;

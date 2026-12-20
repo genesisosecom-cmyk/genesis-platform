@@ -121,6 +121,12 @@ function createCampusWindow() {
     if (isCampus(win.webContents.getURL())) win.webContents.insertCSS(CAMPUS_CSS);
   });
   win.webContents.setWindowOpenHandler(({ url }) => {
+    // Un link al mismo campus abierto "en otra pestaña" se queda en la app: en el navegador sería la
+    // vista previa de Vercel, que pide iniciar sesión. Lo del equipo (admin) sigue yendo al navegador.
+    if (isCampus(url) && !isBlockedPath(new URL(url).pathname) && !isWebOnlyPath(new URL(url).pathname)) {
+      win.loadURL(url);
+      return { action: 'deny' };
+    }
     if (url.startsWith('https://') || url.startsWith('mailto:')) shell.openExternal(url);
     return { action: 'deny' };
   });
@@ -543,7 +549,7 @@ function registerIpc() {
     if (!fromCampus(event)) throw new Error('No permitido');
     return unaVez('shopify', () => shopifyCli.iniciarSesion((a) => {
       // El link de inicio de sesión de Shopify se abre en el navegador del alumno, solo si es de Shopify.
-      if (a.paso === 'login' && /^https:\/\/accounts\.shopify\.com\//.test(a.url)) shell.openExternal(a.url);
+      if (a.paso === 'login' && !a.abierto && /^https:\/\/accounts\.shopify\.com\//.test(a.url)) shell.openExternal(a.url);
       avisarConexiones({ origen: 'shopify', ...a });
     }));
   });

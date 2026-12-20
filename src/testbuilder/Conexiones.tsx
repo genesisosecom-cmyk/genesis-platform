@@ -236,7 +236,10 @@ export function ShopifyAuto({ onConectada }: { onConectada: () => Promise<void> 
     try {
       await fn();
     } catch (e) {
-      setMsg(limpio(e));
+      const m = limpio(e);
+      // Versiones de la app anteriores a la 0.4.12 pedían el inicio de sesión de forma que Shopify lo cortaba.
+      setMsg(/Authorization is required to continue/i.test(m) ? 'Tu app necesita la última actualización para conectar Shopify. Cerrala y abrila de nuevo, y tocá Conectar Shopify otra vez.' : m);
+      setPaso((p) => (p === 'login' ? 'inicio' : p));
     } finally {
       setBusy(false);
     }
@@ -280,13 +283,21 @@ export function ShopifyAuto({ onConectada }: { onConectada: () => Promise<void> 
           <button type="button" className="btn btn--primary btn--sm" onClick={() => void login()} disabled={busy}>Conectar Shopify</button>
         </>
       )}
-      {paso === 'login' && (
-        <TeToca>
-          Iniciá sesión en la página de Shopify que se abrió en tu navegador.
-          {avance?.paso === 'login' && avance.codigo ? ` Si te pide un código, es ${avance.codigo}.` : ''}
-          {avance?.paso === 'instalando' ? ` ${avance.detalle ?? ''}` : ''}
-        </TeToca>
-      )}
+      {paso === 'login' && (avance?.paso === 'login' && avance.url ? (
+        <>
+          <TeToca>
+            Iniciá sesión en la página de Shopify que se abrió en tu navegador.
+            {avance.codigo ? ` Si te pide un código, es ${avance.codigo}.` : ''} Cuando termines, volvé acá: la app sigue sola.
+          </TeToca>
+          <div className="tbt__actions">
+            <button type="button" className="btn btn--ghost btn--sm" onClick={() => { if (avance?.url) window.open(avance.url, '_blank'); }}>No se abrió, abrir Shopify</button>
+          </div>
+        </>
+      ) : (
+        <p className="tbt__msg" role="status">
+          {avance?.paso === 'instalando' ? avance.detalle : 'Preparando la conexión con Shopify…'} Cuando esté lista se abre Shopify en tu navegador.
+        </p>
+      ))}
       {paso === 'elegir' && (
         <form className="tbm__row" onSubmit={(e) => { e.preventDefault(); void crear(); }}>
           <select className="field" value={org} onChange={(e) => setOrg(e.target.value)} aria-label="Organización de Shopify">

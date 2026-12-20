@@ -91,7 +91,7 @@ export async function instalar(aviso = () => {}) {
   mkdirSync(carpetaCli(), { recursive: true });
   const pkg = path.join(carpetaCli(), 'package.json');
   if (!existsSync(pkg)) writeFileSync(pkg, JSON.stringify({ name: 'genesis-shopify-cli', private: true }, null, 2));
-  aviso({ paso: 'instalando', detalle: 'Bajando la herramienta oficial de Shopify.' });
+  aviso({ paso: 'instalando', detalle: 'Preparando la herramienta oficial de Shopify. La primera vez tarda uno o dos minutos.' });
   await correr([npm, 'install', `@shopify/cli@${VERSION_CLI}`, '--no-audit', '--no-fund', '--omit=dev'], { cwd: carpetaCli() });
   if (!instalada()) throw new Error('No se pudo instalar la herramienta de Shopify.');
 }
@@ -105,7 +105,10 @@ const cli = (args, o) => correr([binCli(), ...args], o);
 export async function iniciarSesion(aviso = () => {}) {
   await instalar(aviso);
   let visto = false;
-  await cli(['auth', 'login', '--alias', ALIAS, '--no-input'], {
+  // Sin --no-input: con esa opción la CLI corta antes de dar el link ("Authorization is required to
+  // continue, but the current environment does not support interactive prompts") y el alumno nunca ve
+  // la página de Shopify. El inicio de sesión no pregunta nada en la terminal: solo da el link y espera.
+  await cli(['auth', 'login', '--alias', ALIAS], {
     timeout: 15 * 60_000,
     alSalir: (t) => {
       const limpio = limpiar(t);
@@ -113,7 +116,8 @@ export async function iniciarSesion(aviso = () => {}) {
       const codigo = /\b([A-Z0-9]{4}-[A-Z0-9]{4})\b/.exec(limpio)?.[1];
       if (url && !visto) {
         visto = true;
-        aviso({ paso: 'login', url, codigo: codigo ?? null });
+        // "Opened link": la CLI ya abrió el navegador sola; si no pudo ("Open this link"), lo abre la app.
+        aviso({ paso: 'login', url, codigo: codigo ?? null, abierto: /Opened link/i.test(limpio) });
       }
     },
   });

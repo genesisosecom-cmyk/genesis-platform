@@ -1,11 +1,23 @@
 import { Fragment, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
+
+/** Un link al mismo campus ("/tienda" o la dirección completa del campus) se abre adentro, no en el navegador. */
+function rutaInterna(href: string): string | null {
+  if (href.startsWith('/') && !href.startsWith('//')) return href;
+  try {
+    const u = new URL(href);
+    return u.origin === window.location.origin ? u.pathname + u.search + u.hash : null;
+  } catch {
+    return null;
+  }
+}
 
 // Markdown mínimo y seguro para las respuestas de los agentes (sin HTML crudo):
 // títulos, párrafos, listas, tablas, citas, bloques de código, negrita, cursiva, código y links.
 
 function inline(text: string, key: string): ReactNode[] {
   const out: ReactNode[] = [];
-  const re = /(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\((https?:\/\/[^)\s]+)\)|\*[^*\s][^*]*\*|_[^_\s][^_]*_)/g;
+  const re = /(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\(((?:https?:\/\/|\/(?!\/))[^)\s]+)\)|\*[^*\s][^*]*\*|_[^_\s][^_]*_)/g;
   let last = 0;
   let m: RegExpExecArray | null;
   let i = 0;
@@ -17,7 +29,8 @@ function inline(text: string, key: string): ReactNode[] {
     else if (t.startsWith('`')) out.push(<code key={k}>{t.slice(1, -1)}</code>);
     else if (t.startsWith('[')) {
       const label = t.slice(1, t.indexOf(']'));
-      out.push(<a key={k} href={m[2]} target="_blank" rel="noreferrer noopener">{label}</a>);
+      const ruta = rutaInterna(m[2]);
+      out.push(ruta ? <Link key={k} to={ruta}>{label}</Link> : <a key={k} href={m[2]} target="_blank" rel="noreferrer noopener">{label}</a>);
     } else out.push(<em key={k}>{t.slice(1, -1)}</em>);
     last = m.index + t.length;
   }
