@@ -2589,6 +2589,9 @@ button.adc__brand:hover { color: var(--accent); }
 
 /* ===== Anuncios: encabezado, pestañas, Brand Scraper y Funnel Hacking ===== */
 .ads { container-type: inline-size; container-name: ads; }
+/* La miga de pan arranca donde arranca la pantalla (Anuncios usa más ancho que el resto). */
+.page:has(> .ads:not(.ads--embedded)) > .crumbs { --area: calc(100vw - var(--side-w, 0px)); width: min(1460px, calc(var(--area) - 48px)); margin-left: calc(50% - min(730px, calc(var(--area) / 2 - 24px))); }
+@media (max-width: 600px) { .page:has(> .ads:not(.ads--embedded)) > .crumbs { width: auto; margin-left: 0; } }
 
 .ads__hero { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px 24px; margin: 0 0 22px; }
 .ads__hero-txt { flex: 1 1 440px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
