@@ -48,6 +48,7 @@ export default function App() {
         <Route path="/demo" element={<AppLayout prefix="/demo" />}>
           <Route path="test-builder" element={<TestBuilderPage demo />} />
           <Route path="ia" element={<IaPage />} />
+          <Route path="anuncios" element={<AdsLibraryPage />} />
         </Route>
         <Route
           element={

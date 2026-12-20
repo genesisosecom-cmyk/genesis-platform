@@ -18,6 +18,11 @@ export type BrandHit = { id: number; name: string; logo: string; domain: string;
 
 /** Llama a la función del servidor y devuelve el error ya en español. */
 export async function hookd<T>(body: Record<string, unknown>): Promise<{ data?: T & Record<string, unknown>; error?: string; extra?: Record<string, unknown> }> {
+  // /demo/anuncios (rama de prueba): datos de ejemplo, sin llamar a GetHookd.
+  if (window.location.pathname.startsWith('/demo/')) {
+    const { demoHookd } = await import('./demo');
+    return { data: (await demoHookd(body)) as T & Record<string, unknown> };
+  }
   const { data, error } = await supabase.functions.invoke('gethookd', { body });
   if (error || !data) {
     let msg = 'No se pudo conectar con la biblioteca. Probá de nuevo.';
