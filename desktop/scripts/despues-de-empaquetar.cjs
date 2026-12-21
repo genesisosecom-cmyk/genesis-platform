@@ -15,9 +15,9 @@ exports.default = async function despuesDeEmpaquetar(context) {
   const destino = path.join(resources, 'npm');
   rmSync(destino, { recursive: true, force: true });
   cpSync(origen, destino, { recursive: true });
-  // Las carpetas node_modules/.bin son accesos directos que npm no usa para arrancar. En Mac rompían la versión
-  // universal (los enlaces quedaban distintos entre Intel y Apple Silicon), así que se sacan, junto con cualquier
-  // otro enlace simbólico suelto.
+  // Solo en Mac: las carpetas node_modules/.bin son accesos directos que npm no usa para arrancar y rompían la
+  // versión universal (los enlaces quedaban distintos entre Intel y Apple Silicon), así que se sacan, junto con
+  // cualquier otro enlace simbólico suelto. En Windows queda todo como estaba.
   const limpiar = (dir) => {
     for (const nombre of readdirSync(dir)) {
       const ruta = path.join(dir, nombre);
@@ -26,6 +26,6 @@ exports.default = async function despuesDeEmpaquetar(context) {
       else if (info.isDirectory()) limpiar(ruta);
     }
   };
-  limpiar(destino);
+  if (context.electronPlatformName === 'darwin') limpiar(destino);
   console.log(`  • npm copiado entero a ${path.relative(context.appOutDir, destino)}`);
 };
