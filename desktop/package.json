@@ -10,7 +10,7 @@
     "start": "electron .",
     "check": "node scripts/check.mjs",
     "dist:win": "node scripts/empaquetar-fabrica.mjs && electron-builder --win nsis",
-    "dist:mac": "node scripts/empaquetar-fabrica.mjs && electron-builder --mac dmg zip",
+    "dist:mac": "node scripts/empaquetar-fabrica.mjs && electron-builder --mac",
     "dist:win:dir": "node scripts/empaquetar-fabrica.mjs && electron-builder --win dir --x64",
     "fabrica": "node scripts/empaquetar-fabrica.mjs",
     "probar": "node --test pruebas/conexiones.test.mjs"
@@ -59,11 +59,27 @@
     },
     "mac": {
       "target": [
-        "dmg",
-        "zip"
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "universal"
+          ]
+        }
       ],
       "category": "public.app-category.education",
-      "icon": "build/icon.png"
+      "icon": "build/icon.png",
+      "artifactName": "Genesis-Campus-${version}-${arch}-mac.${ext}",
+      "hardenedRuntime": true,
+      "gatekeeperAssess": false,
+      "entitlements": "build/entitlements.mac.plist",
+      "entitlementsInherit": "build/entitlements.mac.plist",
+      "notarize": false
     },
     "publish": [
       {
@@ -80,6 +96,9 @@
         ]
       }
     ],
-    "afterPack": "./scripts/despues-de-empaquetar.cjs"
+    "afterPack": "./scripts/despues-de-empaquetar.cjs",
+    "dmg": {
+      "artifactName": "Genesis-Campus-${version}-${arch}.${ext}"
+    }
   }
 }

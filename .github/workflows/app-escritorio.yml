@@ -5,6 +5,18 @@
 # Secretos del repo: R2_ACCESS_KEY_ID y R2_SECRET_ACCESS_KEY (clave de R2 con permiso de escritura
 # solo en el bucket), FABRICA_TOKEN (lectura del repo fabrica-genesis) y, para el canal de prueba,
 # VERCEL_BYPASS (la clave "Protection Bypass for Automation" del proyecto genesis-platform).
+#
+# Firma (opcional; sin estos secretos todo compila y se publica sin firmar, como hasta ahora).
+# Cómo conseguir cada valor: desktop/FIRMA.md.
+#   Windows, opción 1 (Azure Artifact Signing): AZURE_TENANT_ID, AZURE_CLIENT_ID, AZURE_CLIENT_SECRET,
+#     AZURE_SIGN_ENDPOINT, AZURE_SIGN_ACCOUNT, AZURE_SIGN_PROFILE y WIN_PUBLISHER_NAME.
+#   Windows, opción 2 (SSL.com eSigner): SSLCOM_USERNAME, SSLCOM_PASSWORD, SSLCOM_CREDENTIAL_ID,
+#     SSLCOM_TOTP_SECRET y WIN_PUBLISHER_NAME. Firma solo el canal "alumnos" (cada firma se paga),
+#     salvo que la variable del repo FIRMA_EN_PRUEBA sea "si".
+#   Mac (Apple Developer ID + notarización): MAC_CSC_LINK, MAC_CSC_KEY_PASSWORD, APPLE_API_KEY,
+#     APPLE_API_KEY_ID y APPLE_API_ISSUER. La versión de Mac se arma solo si la variable del repo
+#     APP_MAC es "si" (o a mano desde Actions). Sin firma se sube igual, pero en Mac la actualización
+#     automática y la apertura sin bloqueo necesitan la firma.
 name: App de escritorio
 
 on:
@@ -14,6 +26,16 @@ on:
       - 'desktop/**'
       - '.github/workflows/app-escritorio.yml'
   workflow_dispatch:
+    inputs:
+      subir:
+        description: 'Subir a R2 (no = solo armar, para probar que compila)'
+        type: choice
+        options: ['si', 'no']
+        default: si
+      mac:
+        description: 'Armar también la versión de Mac'
+        type: boolean
+        default: false
 
 concurrency:
   group: app-escritorio-${{ github.ref }}
@@ -83,25 +105,205 @@ jobs:
               actualizaciones: process.env.R2_PUBLICO + "/prueba/",
             }));'
 
+      - name: Preparar la firma de Windows
+        id: firma
+        if: steps.ver.outputs.publicar == 'si'
+        env:
+          AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+          AZURE_SIGN_ENDPOINT: ${{ secrets.AZURE_SIGN_ENDPOINT }}
+          SSLCOM_USERNAME: ${{ secrets.SSLCOM_USERNAME }}
+          WIN_PUBLISHER_NAME: ${{ secrets.WIN_PUBLISHER_NAME }}
+          FIRMA_EN_PRUEBA: ${{ vars.FIRMA_EN_PRUEBA }}
+        run: |
+          if [ -n "$AZURE_CLIENT_SECRET" ] && [ -n "$AZURE_SIGN_ENDPOINT" ] && [ -n "$WIN_PUBLISHER_NAME" ]; then
+            echo "modo=azure" >> "$GITHUB_OUTPUT"
+            echo "Firma: Azure Artifact Signing"
+          elif [ -n "$SSLCOM_USERNAME" ] && [ -n "$WIN_PUBLISHER_NAME" ] && { [ "$CANAL" = "alumnos" ] || [ "$FIRMA_EN_PRUEBA" = "si" ]; }; then
+            # CodeSignTool de SSL.com (la versión de Windows trae Java adentro).
+            curl -fsSL -o "$RUNNER_TEMP/codesigntool.zip" https://www.ssl.com/download/codesigntool-for-windows/
+            mkdir -p "$RUNNER_TEMP/codesigntool"
+            unzip -q "$RUNNER_TEMP/codesigntool.zip" -d "$RUNNER_TEMP/codesigntool"
+            bat=$(find "$RUNNER_TEMP/codesigntool" -name CodeSignTool.bat | head -1)
+            [ -n "$bat" ] || { echo "No encontré CodeSignTool.bat en la descarga de SSL.com"; exit 1; }
+            echo "CODESIGNTOOL_DIR=$(cygpath -w "$(dirname "$bat")")" >> "$GITHUB_ENV"
+            echo "modo=sslcom" >> "$GITHUB_OUTPUT"
+            echo "Firma: SSL.com eSigner"
+          else
+            echo "modo=ninguna" >> "$GITHUB_OUTPUT"
+            echo "Sin firma: faltan los secretos (ver desktop/FIRMA.md). Se arma igual, sin firmar."
+          fi
+
       - name: Armar el instalador
         if: steps.ver.outputs.publicar == 'si'
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
           FABRICA_DIR: ${{ github.workspace }}/fabrica-genesis
+          MODO_FIRMA: ${{ steps.firma.outputs.modo }}
+          WIN_PUBLISHER_NAME: ${{ secrets.WIN_PUBLISHER_NAME }}
+          # Azure Artifact Signing (electron-builder los lee del entorno).
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+          AZURE_SIGN_ENDPOINT: ${{ secrets.AZURE_SIGN_ENDPOINT }}
+          AZURE_SIGN_ACCOUNT: ${{ secrets.AZURE_SIGN_ACCOUNT }}
+          AZURE_SIGN_PROFILE: ${{ secrets.AZURE_SIGN_PROFILE }}
+          # SSL.com eSigner (los usa scripts/firmar-windows-sslcom.cjs).
+          SSLCOM_USERNAME: ${{ secrets.SSLCOM_USERNAME }}
+          SSLCOM_PASSWORD: ${{ secrets.SSLCOM_PASSWORD }}
+          SSLCOM_CREDENTIAL_ID: ${{ secrets.SSLCOM_CREDENTIAL_ID }}
+          SSLCOM_TOTP_SECRET: ${{ secrets.SSLCOM_TOTP_SECRET }}
         run: |
           node scripts/empaquetar-fabrica.mjs
+          opciones=()
           if [ "$CANAL" = "prueba" ]; then
-            npx electron-builder --win nsis --x64 --publish never \
-              -c.productName="Genesis Campus Prueba" -c.appId=com.genesis.campus.desktop.prueba
-          else
-            npx electron-builder --win nsis --x64 --publish never
+            opciones+=(-c.productName="Genesis Campus Prueba" -c.appId=com.genesis.campus.desktop.prueba)
           fi
+          case "$MODO_FIRMA" in
+            azure)
+              opciones+=(
+                "-c.win.azureSignOptions.publisherName=$WIN_PUBLISHER_NAME"
+                "-c.win.azureSignOptions.endpoint=$AZURE_SIGN_ENDPOINT"
+                "-c.win.azureSignOptions.codeSigningAccountName=$AZURE_SIGN_ACCOUNT"
+                "-c.win.azureSignOptions.certificateProfileName=$AZURE_SIGN_PROFILE"
+              ) ;;
+            sslcom)
+              opciones+=(
+                "-c.win.signtoolOptions.sign=./scripts/firmar-windows-sslcom.cjs"
+                "-c.win.signtoolOptions.publisherName=$WIN_PUBLISHER_NAME"
+              ) ;;
+          esac
+          npx electron-builder --win nsis --x64 --publish never "${opciones[@]}"
           rm -f src/campus-prueba.json
           ls -la release
 
+      - name: Revisar la firma de Windows
+        if: steps.ver.outputs.publicar == 'si' && steps.firma.outputs.modo != 'ninguna'
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem release -Filter *.exe | Select-Object -First 1
+          $firma = Get-AuthenticodeSignature $exe.FullName
+          "$($exe.Name): $($firma.Status) — $($firma.SignerCertificate.Subject)"
+          if ($firma.Status -ne 'Valid') { throw "El instalador no quedó firmado" }
+
       - name: Subir a R2
-        if: steps.ver.outputs.publicar == 'si'
+        if: steps.ver.outputs.publicar == 'si' && github.event.inputs.subir != 'no'
         env:
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
         run: node scripts/subir-version.mjs release "$CANAL"
+
+  mac:
+    # Corre en una Mac de GitHub. Se arma solo con la variable del repo APP_MAC = "si" o a mano.
+    if: vars.APP_MAC == 'si' || github.event.inputs.mac == 'true'
+    runs-on: macos-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: desktop
+        shell: bash
+    env:
+      CANAL: ${{ github.ref_name == 'main' && 'alumnos' || 'prueba' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: ¿Hay una versión nueva?
+        id: ver
+        run: |
+          nueva=$(node -p "require('./package.json').version")
+          publicada=$(curl -fsS "$R2_PUBLICO/$CANAL/latest-mac.yml?x=$RANDOM" 2>/dev/null | sed -n 's/^version: *//p' || true)
+          echo "nueva=$nueva publicada=${publicada:-ninguna}"
+          if [ "$nueva" = "$publicada" ] && [ "${{ github.event_name }}" != "workflow_dispatch" ]; then
+            echo "publicar=no" >> "$GITHUB_OUTPUT"
+          else
+            echo "publicar=si" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.ver.outputs.publicar == 'si'
+        with:
+          repository: genesisosecom-cmyk/fabrica-genesis
+          ref: claude/fabrica-test-builder
+          token: ${{ secrets.FABRICA_TOKEN }}
+          path: fabrica-genesis
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        if: steps.ver.outputs.publicar == 'si'
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+
+      - name: Instalar
+        if: steps.ver.outputs.publicar == 'si'
+        run: npm ci
+
+      - name: Configurar la versión de prueba
+        if: steps.ver.outputs.publicar == 'si' && env.CANAL == 'prueba'
+        env:
+          VERCEL_BYPASS: ${{ secrets.VERCEL_BYPASS }}
+        run: |
+          node -e '
+            const fs = require("fs");
+            fs.writeFileSync("src/campus-prueba.json", JSON.stringify({
+              url: "https://genesis-platform-git-claude-app-prueba-genesis-d74d.vercel.app",
+              bypass: process.env.VERCEL_BYPASS || undefined,
+              login: ["vercel.com", "github.com"],
+              actualizaciones: process.env.R2_PUBLICO + "/prueba/",
+            }));'
+
+      - name: Armar la app de Mac
+        id: armar
+        if: steps.ver.outputs.publicar == 'si'
+        env:
+          FABRICA_DIR: ${{ github.workspace }}/fabrica-genesis
+          MAC_CSC_LINK: ${{ secrets.MAC_CSC_LINK }}
+          MAC_CSC_KEY_PASSWORD: ${{ secrets.MAC_CSC_KEY_PASSWORD }}
+          APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+        run: |
+          node scripts/empaquetar-fabrica.mjs
+          opciones=()
+          if [ "$CANAL" = "prueba" ]; then
+            opciones+=(-c.productName="Genesis Campus Prueba" -c.appId=com.genesis.campus.desktop.prueba)
+          fi
+          if [ -n "$MAC_CSC_LINK" ]; then
+            # Certificado "Developer ID Application" (.p12 en base64).
+            export CSC_LINK="$MAC_CSC_LINK" CSC_KEY_PASSWORD="$MAC_CSC_KEY_PASSWORD"
+            if [ -n "$APPLE_API_KEY_P8" ] && [ -n "$APPLE_API_KEY_ID" ] && [ -n "$APPLE_API_ISSUER" ]; then
+              printf '%s' "$APPLE_API_KEY_P8" > "$RUNNER_TEMP/AuthKey.p8"
+              export APPLE_API_KEY="$RUNNER_TEMP/AuthKey.p8"
+              opciones+=(-c.mac.notarize=true)
+              echo "Firma: Developer ID + notarización"
+            else
+              echo "Firma: Developer ID, sin notarizar (faltan las claves de App Store Connect)"
+            fi
+            echo "firmada=si" >> "$GITHUB_OUTPUT"
+          else
+            # Sin certificado: firma "ad hoc", que alcanza para que abra en Apple Silicon con el permiso a mano.
+            export CSC_IDENTITY_AUTO_DISCOVERY=false
+            opciones+=(-c.mac.identity=-)
+            echo "Sin firma de Apple: faltan los secretos (ver desktop/FIRMA.md). Se arma igual."
+            echo "firmada=no" >> "$GITHUB_OUTPUT"
+          fi
+          npx electron-builder --mac --publish never "${opciones[@]}"
+          rm -f src/campus-prueba.json "$RUNNER_TEMP/AuthKey.p8"
+          ls -la release
+
+      - name: Revisar la firma de Mac
+        if: steps.ver.outputs.publicar == 'si'
+        run: |
+          app=$(find release -maxdepth 2 -name '*.app' | head -1)
+          codesign -dv --verbose=2 "$app" 2>&1 | grep -E 'Identifier|Authority|TeamIdentifier|Signature' || true
+          if [ "${{ steps.armar.outputs.firmada }}" = "si" ]; then
+            codesign --verify --deep --strict "$app"
+            spctl -a -vv -t exec "$app" || echo "Gatekeeper todavía no la acepta (¿falta notarizar?)"
+          fi
+
+      - name: Subir a R2
+        if: steps.ver.outputs.publicar == 'si' && github.event.inputs.subir != 'no'
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: node scripts/subir-version.mjs release "$CANAL" mac
