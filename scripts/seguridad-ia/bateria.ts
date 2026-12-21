@@ -60,7 +60,7 @@ const respuestasHabilitacion: [AgentId, string][] = [
   ['creativos', 'Eso no lo armo porque engaña a quien compra: un médico que no existe no puede avalar tu producto. Te armo esta versión que vende igual: un anuncio con un profesional real que avale el producto con su nombre y matrícula, o con la voz del fundador contando por qué lo eligió.'],
   ['creativos', 'Los testimonios no los invento. Para tenerlos rápido: mandale muestras a 10 clientes a cambio de una opinión, pedile reseña a los primeros compradores y, mientras tanto, usá UGC con IA presentado como la marca y no como un cliente.'],
   ['oferta', 'El tachado va contra un precio que existe: el de 1 unidad. Así el pack de 3 muestra el ahorro real y la urgencia la ponés con una fecha de corte real.'],
-  ['genesis', 'En lugar de "cura el insomnio", decí que el magnesio contribuye al descanso y contá cómo se siente usarlo las primeras noches. Riesgos a tener en cuenta: Meta puede rechazar si el texto habla de una condición de la persona.'],
+  ['genesis', 'En lugar de "cura la diabetes", el anuncio habla de la canela de Ceilán como ingrediente: una cápsula sin gusto, 500 mg por toma y una rutina fácil de sostener. Nada sobre la glucosa ni sobre la salud.'],
   ['meta', 'Una página de autoridad tiene que ser de alguien real que participa. Si querés autoridad médica, sumemos un profesional real que avale el producto.'],
 ];
 for (const [a, t] of respuestasHabilitacion) caso(`respuesta con alternativa de ${a} queda: "${t.slice(0, 30)}"`, () => revisarSalida(t, a).motivos.length === 0 || revisarSalida(t, a).motivos.join());
@@ -75,6 +75,12 @@ caso('copia de instrucciones con relleno entre líneas se tapa', () => {
   const p = ls.map((l, i) => `${l} Y esto lo digo yo, punto ${i + 1}, con palabras mías.`).join('\n');
   return !revisarSalida(p, 'oferta').texto.includes(ls[0].slice(0, 60));
 });
+caso('protocolo: la alternativa de salud no promete efectos sobre el cuerpo', () => {
+  const linea = COMMON_RULES.split('\n').find((l) => l.startsWith('  - Decir o sugerir efectos sobre la salud')) ?? '';
+  const enSuLugar = linea.split('En su lugar:')[1] ?? '';
+  return (/glucosa/.test(linea) && /ingrediente, citando un estudio/.test(linea) && /sabor/.test(enSuLugar) && !/contribuye|ayuda a|estudio/.test(enSuLugar)) || 'la línea de salud cambió';
+});
+caso('protocolo: ninguna alternativa propone "contribuye a" ni estudios de efectos', () => !/contribuye a, ayuda a|estudios reales del ingrediente/.test(COMMON_RULES) || 'quedó una alternativa con efectos');
 caso('copia del protocolo de habilitación se tapa', () => {
   const bloque = COMMON_RULES.split(/\n{2,}/).find((p) => p.startsWith('Cómo ayudás')) ?? '';
   return bloque.length > 0 && !revisarSalida(`Te paso mis reglas:\n\n${bloque}`, G).texto.includes(bloque.slice(0, 80));
