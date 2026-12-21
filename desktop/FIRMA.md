@@ -69,18 +69,22 @@ actualización.
    Bradstreet tarda hasta 5 días hábiles y Apple hasta 2 más en verlo.
 2. **Apple Developer Program como organización** (USD 99 por año), con el Apple ID del dueño de la LLC: pide el
    D-U-N-S, una web pública del dominio de la empresa y un mail de ese dominio.
-3. **Certificado Developer ID Application** (solo lo puede crear el Account Holder). Sin Mac se puede pedir con
-   `openssl`:
+3. **Certificado Developer ID Application** (solo lo puede crear el Account Holder). Sin Mac, desde **Git Bash**
+   en Windows (trae `openssl`), en una carpeta nueva:
    ```sh
-   openssl genrsa -out developerid.key 2048
-   openssl req -new -key developerid.key -out developerid.csr -subj "/emailAddress=MAIL/CN=NOMBRE/C=US"
+   MSYS_NO_PATHCONV=1 openssl req -new -newkey rsa:2048 -nodes -keyout developerid.key -out developerid.csr \
+     -subj "/emailAddress=MAIL_DEL_APPLE_ID/CN=Genesis/C=US"
    ```
-   Subir `developerid.csr` en Certificates → + → Developer ID Application, bajar el `.cer` y armar el `.p12`:
+   (`MSYS_NO_PATHCONV=1` evita que Git Bash convierta el `/emailAddress=…` en una ruta de Windows.)
+   Subir `developerid.csr` en Certificates → + → Developer ID Application (G2 Sub-CA), bajar el `.cer` y armar el
+   `.p12` (con 3DES, que es lo que lee el llavero de macOS; el cifrado por defecto de OpenSSL 3 puede fallar):
    ```sh
    openssl x509 -inform DER -in developerID_application.cer -out developerid.pem
-   openssl pkcs12 -export -inkey developerid.key -in developerid.pem -out developerid.p12
-   base64 -i developerid.p12 | tr -d '\n'   # esto va en MAC_CSC_LINK
+   openssl pkcs12 -export -inkey developerid.key -in developerid.pem -out developerid.p12 \
+     -keypbe PBE-SHA1-3DES -certpbe PBE-SHA1-3DES -macalg sha1
+   base64 -w 0 developerid.p12 > developerid.p12.txt   # esto va en MAC_CSC_LINK
    ```
+   `developerid.key` es la clave privada: no se manda a nadie.
 4. **Clave de App Store Connect** para notarizar: Users and Access → Integrations → App Store Connect API →
    Team Keys → +, con acceso Developer. Bajar el `.p8` (se baja una sola vez) y anotar el Key ID y el Issuer ID.
 
