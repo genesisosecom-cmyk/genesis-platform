@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Test Builder · video</title>
-<meta name="claude:search" content="Página de video de venta del Test Builder de Genesis: titular, reproductor del video, botón debajo, tres datos del método, maqueta de la app, planes de 49 y 78 dólares cada 4 semanas y preguntas frecuentes. Diseño oscuro con naranja.">
+<meta name="claude:search" content="Página de video de venta del Test Builder de Genesis: titular, reproductor del video (dos VSL, con el cerebro de Genesis AI de portada), botón debajo, tres datos del método, maqueta de la app con la galaxia de agentes, planes de 49 y 78 dólares cada 4 semanas y preguntas frecuentes. Diseño oscuro con naranja.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -62,6 +62,16 @@ p{margin:0}
 .rm{font-size:13px;color:var(--mut)}
 .tag{font-size:12px;color:var(--mut);margin-top:10px;text-align:right}
 @media(max-width:640px){.body{grid-template-columns:1fr}.side{display:flex;gap:4px;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line)}.side div{flex:none;white-space:nowrap}}
+/* galaxia del Test Builder (el mismo dibujo de la app: /lp/galaxia/galaxia.js) */
+.app .body.gx{grid-template-columns:1fr}
+.gal{position:relative;height:clamp(300px,34vw,400px);border-bottom:1px solid var(--line);background:radial-gradient(ellipse 55% 60% at 50% 55%,rgba(255,106,26,.16),transparent 70%),#0b0806;overflow:hidden}
+.gal canvas{position:absolute;inset:0;width:100%;height:100%;display:block;-webkit-mask-image:radial-gradient(ellipse 80% 85% at 50% 50%,#000 62%,transparent 100%);mask-image:radial-gradient(ellipse 80% 85% at 50% 50%,#000 62%,transparent 100%)}
+.gal span{position:absolute;left:14px;bottom:10px;font-size:12px;color:var(--mut)}
+/* cerebro de Genesis AI (el mismo holograma de la app: /lp/galaxia/cerebro.js) */
+.brain{position:absolute;inset:0}
+.brain__fx{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+.brain__holo{position:absolute;inset:0;pointer-events:none;-webkit-mask-image:radial-gradient(ellipse 50% 50% at 50% 46%,#000 62%,transparent 100%);mask-image:radial-gradient(ellipse 50% 50% at 50% 46%,#000 62%,transparent 100%)}
+.brain__holo canvas{display:block;width:100%!important;height:100%!important}
 /* oferta */
 .offer{border:1px solid var(--accl);border-radius:20px;padding:clamp(20px,4vw,36px);background:linear-gradient(180deg,rgba(255,106,26,.08),rgba(255,106,26,0) 60%),var(--card)}
 .plans{display:grid;gap:12px;margin:22px 0}
@@ -109,10 +119,16 @@ footer a{color:var(--mut)}
 .vtop h1{font-size:clamp(32px,4.8vw,52px)}
 .vtop .lead{margin:18px auto 0;max-width:700px}
 .video{position:relative;aspect-ratio:16/9;margin:34px auto 0;max-width:960px;border-radius:18px;overflow:hidden;border:1px solid var(--line);background:radial-gradient(ellipse 60% 70% at 50% 40%,rgba(255,106,26,.28),transparent 70%),#0f0b08;display:grid;place-items:center}
-.video .play{width:clamp(72px,10vw,104px);aspect-ratio:1;border-radius:50%;background:var(--acc);display:grid;place-items:center;box-shadow:0 0 0 14px rgba(255,106,26,.15)}
+.video .cere{position:absolute;inset:0;pointer-events:none}
+.video .go{position:absolute;inset:0;display:grid;place-items:center;padding:0;border:0;background:none;cursor:pointer;color:inherit;font:inherit}
+.video .go:focus-visible{outline:2px solid var(--acc);outline-offset:-6px;border-radius:18px}
+.video .go:hover .play{transform:scale(1.05)}
+.video iframe,.video video{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;background:#000}
+.video.is-on .cere,.video.is-on .go,.video.is-on .cap,.video.is-on .note{display:none}
+.video .play{position:relative;z-index:1;width:clamp(72px,10vw,104px);aspect-ratio:1;border-radius:50%;background:var(--acc);display:grid;place-items:center;box-shadow:0 0 0 14px rgba(255,106,26,.15),0 0 60px 10px rgba(255,106,26,.35);transition:transform .2s}
 .video .play::after{content:"";margin-left:8px;border-style:solid;border-width:18px 0 18px 30px;border-color:transparent transparent transparent #160700}
-.video .cap{position:absolute;left:0;right:0;bottom:0;padding:16px 20px;font-size:15px;color:var(--mut);background:linear-gradient(transparent,rgba(0,0,0,.6))}
-.video .note{position:absolute;top:14px;left:14px;font-size:13px;color:var(--mut);border:1px dashed var(--line);border-radius:8px;padding:4px 10px}
+.video .cap{position:absolute;z-index:1;pointer-events:none;left:0;right:0;bottom:0;padding:16px 20px;font-size:15px;color:var(--mut);background:linear-gradient(transparent,rgba(0,0,0,.6))}
+.video .note{position:absolute;z-index:1;pointer-events:none;top:14px;left:14px;font-size:13px;color:var(--mut);border:1px dashed var(--line);border-radius:8px;padding:4px 10px}
 .under{display:flex;flex-direction:column;align-items:center;gap:12px;margin-top:28px}
 .three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:34px}
 .three div{border:1px solid var(--line);border-radius:16px;padding:22px;background:var(--card)}
@@ -130,6 +146,8 @@ footer a{color:var(--mut)}
  if(!o.includes(t))t=o[Math.floor(Math.random()*3)];
  try{localStorage.setItem('lp_t',t)}catch(e){}
  document.documentElement.dataset.t=t;
+ /* video: ?v=1 (VSL 1) o ?v=2 (VSL 2); sin parámetro, el 1 */
+ document.documentElement.dataset.v=new URLSearchParams(location.search).get('v')==='2'?'v2':'v1';
 }
 </script>
 </head>
@@ -141,7 +159,8 @@ footer a{color:var(--mut)}
   <h1 data-t="t1">Tu marca lista para testear en menos de un día</h1><h1 data-t="t2">Validá tu producto en 4 días y sabé por qué vendés o por qué no</h1><h1 data-t="t3">Cómo validamos un producto en 4 días sin adivinar si va a ser ganador</h1>
   <p class="lead">Si apagaste testeos sin saber por qué, en este video vas a ver el método completo y la IA que lo hace con vos.</p>
  </div>
- <div class="video" role="img" aria-label="Lugar del video de venta"><span class="note">Acá va el video</span><span class="play"></span><span class="cap">Activá el sonido</span></div>
+ <!-- Los 2 VSL: pegá el link de cada video en data-v1 y data-v2 (YouTube, Vimeo, Wistia o un .mp4). -->
+ <div class="video" id="video" data-v1="" data-v2=""><div class="cere" data-cerebro aria-hidden="true"></div><button class="go" type="button" aria-label="Ver el video"><span class="play"></span></button><span class="note">Acá va el video <b data-vn>1</b></span><span class="cap">Activá el sonido</span></div>
  <div class="under"><a class="btn" href="#oferta" data-ir>Quiero empezar</a><span class="mut" style="font-size:14px">Desde USD 49 cada 4 semanas · $5.000.000 en 45 días o te devolvemos el dinero</span></div>
 </div></section>
 
@@ -156,12 +175,10 @@ footer a{color:var(--mut)}
 
 <section class="band"><div class="wrap split">
  <div><div class="kick">Test Builder</div><h2>Un agente de IA por cada paso, del producto a la campaña en pausa</h2><p class="lead" style="margin-top:18px">Busca y valida el producto, investiga el mercado con frases reales de clientes, arma la marca, la tienda, la oferta y los creativos, y deja la campaña lista. Vos aprobás y prendés.</p></div>
- <div class="app" role="img" aria-label="Pantalla del Test Builder con el veredicto del día 4 de tres conceptos">
+ <div class="app" role="img" aria-label="Pantalla del Test Builder: la galaxia con los 13 agentes y el veredicto del día 4 de tres conceptos">
  <div class="bar"><i></i><i></i><i></i><b>Test Builder</b><em>Día 4 de 4</em></div>
- <div class="body">
-  <div class="side">
-   <div>Páginas y calentamiento</div><div>Búsqueda de producto</div><div>Validación</div><div>Documento fundacional</div><div>Oferta y números</div><div>Marca y packaging</div><div>Tienda</div><div>Creativos de testeo</div><div>Campaña de lanzamiento</div><div class="now">Lectura y veredicto</div>
-  </div>
+ <div class="body gx">
+  <div class="gal"><canvas data-galaxia aria-hidden="true"></canvas><span>Los 13 agentes · el Analista lee el veredicto</span></div>
   <div class="main">
    <h4>Veredicto del testeo</h4>
    <small>CPA de equilibrio: USD 20 · 1 CPA por conjunto por día</small>
@@ -203,9 +220,9 @@ footer a{color:var(--mut)}
  let s='';try{s=localStorage.getItem('lp_s')||''}catch(e){}
  if(!s){s=(crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)+Date.now()).replace(/-/g,'');try{localStorage.setItem('lp_s',s)}catch(e){}}
  const q=new URLSearchParams(location.search),utm={};K.forEach(k=>{if(q.get(k))utm[k]=q.get(k)});
- const T=document.documentElement.dataset.t||null;
- const send=(event,plan)=>{const b=JSON.stringify({landing:L,event,session:s,plan,utm,titular:T});try{if(!(navigator.sendBeacon&&navigator.sendBeacon(API+'/evento',new Blob([b],{type:'application/json'}))))fetch(API+'/evento',{method:'POST',body:b,keepalive:true,headers:{'Content-Type':'application/json'}})}catch(e){}};
- const link=plan=>API+'/checkout?'+new URLSearchParams({landing:L,plan,session:s,...(T?{titular:T}:{}),...utm});
+ const T=document.documentElement.dataset.t||null,V=document.documentElement.dataset.v||'v1';
+ const send=(event,plan)=>{const b=JSON.stringify({landing:L,event,session:s,plan,utm,titular:T,video:V});try{if(!(navigator.sendBeacon&&navigator.sendBeacon(API+'/evento',new Blob([b],{type:'application/json'}))))fetch(API+'/evento',{method:'POST',body:b,keepalive:true,headers:{'Content-Type':'application/json'}})}catch(e){}};
+ const link=plan=>API+'/checkout?'+new URLSearchParams({landing:L,plan,session:s,...(T?{titular:T}:{}),video:V,...utm});
  self.LP={send,link};send('visita');
 }
 </script>
@@ -222,6 +239,40 @@ footer a{color:var(--mut)}
  document.querySelectorAll('[data-ir]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();document.getElementById('oferta').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})}));
 
 }
+</script>
+<script>
+{
+ /* reproductor: el VSL que toca (1 o 2), recién cuando tocan play */
+ const box=document.getElementById('video'),vk=document.documentElement.dataset.v||'v1',url=(box.dataset[vk]||'').trim();
+ const n=box.querySelector('[data-vn]');if(n)n.textContent=vk==='v2'?'2':'1';
+ if(url)box.querySelector('.note').remove();
+ const embed=u=>{let m;
+  if(m=u.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([\w-]{6,})/))return{f:'https://www.youtube-nocookie.com/embed/'+m[1]+'?autoplay=1&rel=0&modestbranding=1&playsinline=1'};
+  if(m=u.match(/vimeo\.com\/(?:video\/)?(\d+)/))return{f:'https://player.vimeo.com/video/'+m[1]+'?autoplay=1&title=0&byline=0&portrait=0'};
+  if(m=u.match(/wistia\.(?:com|net)\/(?:medias|embed\/iframe)\/(\w+)/))return{f:'https://fast.wistia.net/embed/iframe/'+m[1]+'?autoPlay=true'};
+  if(/\.(mp4|webm|mov|m3u8)(\?|$)/i.test(u))return{v:u};
+  return{f:u}};
+ box.querySelector('.go').addEventListener('click',()=>{
+  if(!url){box.querySelector('.note').animate?.([{transform:'scale(1)'},{transform:'scale(1.08)'},{transform:'scale(1)'}],{duration:400});return}
+  const e=embed(url);let el;
+  if(e.v){el=document.createElement('video');el.src=e.v;el.controls=true;el.autoplay=true;el.playsInline=true}
+  else{el=document.createElement('iframe');el.src=e.f;el.allow='autoplay; fullscreen; picture-in-picture; encrypted-media';el.allowFullscreen=true;el.title='Video de venta'}
+  box.append(el);box.classList.add('is-on');
+ });
+}
+</script>
+<script type="module">
+/* La galaxia y el cerebro son los mismos dibujos de la app (landing/galaxia). Se cargan después de la
+   página, así no frenan el titular ni el botón. Sin WebGL o con ahorro de datos, queda el brillo de siempre. */
+const idle=f=>(self.requestIdleCallback||(g=>setTimeout(g,200)))(f,{timeout:2500});
+const after=f=>document.readyState==='complete'?idle(f):addEventListener('load',()=>idle(f),{once:true});
+const near=(el,f)=>{if(!('IntersectionObserver' in self))return f();const io=new IntersectionObserver(es=>{if(es.some(x=>x.isIntersecting)){io.disconnect();f()}},{rootMargin:'600px 0px'});io.observe(el)};
+const gl=(()=>{try{const c=document.createElement('canvas');return!!(c.getContext('webgl2')||c.getContext('webgl'))}catch(e){return false}})();
+const save=navigator.connection&&navigator.connection.saveData;
+after(()=>{
+ const g=document.querySelector('[data-galaxia]');if(g)near(g,()=>import('/lp/galaxia/galaxia.js'));
+ if(gl&&!save&&!document.getElementById('video').classList.contains('is-on'))import('/lp/galaxia/cerebro.js');
+});
 </script>
 </body>
 </html>
