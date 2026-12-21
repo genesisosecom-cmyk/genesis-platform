@@ -1,6 +1,6 @@
 // electron-builder (afterPack): copia npm entero a resources/npm.
 // Como extraResources, electron-builder le saca las carpetas node_modules y npm no arranca sin ellas.
-const { cpSync, existsSync, rmSync } = require('node:fs');
+const { cpSync, existsSync, lstatSync, readdirSync, rmSync } = require('node:fs');
 const path = require('node:path');
 
 exports.default = async function despuesDeEmpaquetar(context) {
@@ -15,5 +15,17 @@ exports.default = async function despuesDeEmpaquetar(context) {
   const destino = path.join(resources, 'npm');
   rmSync(destino, { recursive: true, force: true });
   cpSync(origen, destino, { recursive: true });
+  // Las carpetas node_modules/.bin son accesos directos que npm no usa para arrancar. En Mac rompían la versión
+  // universal (los enlaces quedaban distintos entre Intel y Apple Silicon), así que se sacan, junto con cualquier
+  // otro enlace simbólico suelto.
+  const limpiar = (dir) => {
+    for (const nombre of readdirSync(dir)) {
+      const ruta = path.join(dir, nombre);
+      const info = lstatSync(ruta);
+      if (info.isSymbolicLink() || (nombre === '.bin' && info.isDirectory())) rmSync(ruta, { recursive: true, force: true });
+      else if (info.isDirectory()) limpiar(ruta);
+    }
+  };
+  limpiar(destino);
   console.log(`  • npm copiado entero a ${path.relative(context.appOutDir, destino)}`);
 };
