@@ -64,6 +64,7 @@ p{margin:0}
 @media(max-width:640px){.body{grid-template-columns:1fr}.side{display:flex;gap:4px;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line)}.side div{flex:none;white-space:nowrap}}
 /* galaxia del Test Builder (el mismo dibujo de la app: /lp/galaxia/galaxia.js) */
 .app .body.gx{grid-template-columns:1fr}
+@media(min-width:861px){.split.tb{grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr)}}
 .gal{position:relative;height:clamp(300px,34vw,400px);border-bottom:1px solid var(--line);background:radial-gradient(ellipse 55% 60% at 50% 55%,rgba(255,106,26,.16),transparent 70%),#0b0806;overflow:hidden}
 .gal canvas{position:absolute;inset:0;width:100%;height:100%;display:block;-webkit-mask-image:radial-gradient(ellipse 80% 85% at 50% 50%,#000 62%,transparent 100%);mask-image:radial-gradient(ellipse 80% 85% at 50% 50%,#000 62%,transparent 100%)}
 .gal span{position:absolute;left:14px;bottom:10px;font-size:12px;color:var(--mut)}
@@ -173,7 +174,7 @@ footer a{color:var(--mut)}
  </div>
 </div></section>
 
-<section class="band"><div class="wrap split">
+<section class="band"><div class="wrap split tb">
  <div><div class="kick">Test Builder</div><h2>Un agente de IA por cada paso, del producto a la campaña en pausa</h2><p class="lead" style="margin-top:18px">Busca y valida el producto, investiga el mercado con frases reales de clientes, arma la marca, la tienda, la oferta y los creativos, y deja la campaña lista. Vos aprobás y prendés.</p></div>
  <div class="app" role="img" aria-label="Pantalla del Test Builder: la galaxia con los 13 agentes y el veredicto del día 4 de tres conceptos">
  <div class="bar"><i></i><i></i><i></i><b>Test Builder</b><em>Día 4 de 4</em></div>
