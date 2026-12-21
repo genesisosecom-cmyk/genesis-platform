@@ -14,6 +14,10 @@ function mount(cv: HTMLCanvasElement) {
   animate(cv, (t) => {
     const { ctx, w, h } = fitCanvas(cv);
     if (!w || !h) return;
+    // En la app la galaxia tiene toda la pantalla; acá entra en una tarjeta: se aleja la cámara
+    // para que los nombres de los 13 pasos no se corten en los bordes.
+    const zoom = Math.max(0.5, Math.min(1, (w - 40) / 700));
+    cam.cur.zoom = cam.to.zoom = zoom;
     scene.paint(ctx, w, h, t, cam, { states, selected: null, hover: null, inset: 0, head, working, still: reducedMotion() });
   });
 }
