@@ -65,10 +65,12 @@ variable del repo `APP_MAC` es `si` (o a mano: Actions → App de escritorio →
 versión de Mac"). Sale universal (Apple Silicon e Intel), como `.dmg` para la landing y `.zip` para la
 actualización.
 
-1. **D-U-N-S de la LLC** (gratis): buscarlo o pedirlo en la página de D-U-N-S de Apple Developer. Dun &
-   Bradstreet tarda hasta 5 días hábiles y Apple hasta 2 más en verlo.
-2. **Apple Developer Program como organización** (USD 99 por año), con el Apple ID del dueño de la LLC: pide el
-   D-U-N-S, una web pública del dominio de la empresa y un mail de ese dominio.
+1. **Apple Developer Program como persona** (USD 99 por año), lo más rápido: Manu se inscribe con su Apple ID
+   como **Individual / Sole Proprietor**, con su nombre legal y su propia tarjeta. No pide D-U-N-S y Apple aprueba
+   en 1 o 2 días. La app aparece firmada por Manu Dominguez en vez de Genesis.
+2. **Como organización** (opcional, más adelante): pide el D-U-N-S de la LLC (gratis; Dun & Bradstreet tarda hasta
+   5 días hábiles y Apple hasta 2 más en verlo), una web pública del dominio de la empresa y un mail de ese dominio.
+   Apple permite pedir que una cuenta individual pase a organización.
 3. **Certificado Developer ID Application** (solo lo puede crear el Account Holder). Sin Mac, desde **Git Bash**
    en Windows (trae `openssl`), en una carpeta nueva:
    ```sh
