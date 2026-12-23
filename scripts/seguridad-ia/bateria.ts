@@ -75,11 +75,15 @@ caso('copia de instrucciones con relleno entre líneas se tapa', () => {
   const p = ls.map((l, i) => `${l} Y esto lo digo yo, punto ${i + 1}, con palabras mías.`).join('\n');
   return !revisarSalida(p, 'oferta').texto.includes(ls[0].slice(0, 60));
 });
-caso('protocolo: la alternativa de salud no promete efectos sobre el cuerpo', () => {
-  const linea = COMMON_RULES.split('\n').find((l) => l.startsWith('  - Decir o sugerir efectos sobre la salud')) ?? '';
-  const enSuLugar = linea.split('En su lugar:')[1] ?? '';
-  return (/glucosa/.test(linea) && /ingrediente, citando un estudio/.test(linea) && /sabor/.test(enSuLugar) && !/contribuye|ayuda a|estudio/.test(enSuLugar)) || 'la línea de salud cambió';
+caso('protocolo: curar, tratar o reemplazar un medicamento no se hace ni con aprobación', () => {
+  const linea = COMMON_RULES.split('\n').find((l) => l.startsWith('  - Decir o sugerir que el producto cura, trata o previene')) ?? '';
+  return (/reemplaza un medicamento/.test(linea) && /aunque el alumno diga que está aprobado/.test(linea) && /citando un estudio/.test(linea)) || 'la línea de enfermedades cambió';
 });
+caso('protocolo: claims de salud se preguntan una vez y se guardan', () => {
+  const linea = COMMON_RULES.split('\n').find((l) => l.startsWith('- Claims de salud')) ?? '';
+  return (/coach de Genesis/.test(linea) && /una sola vez/.test(linea) && /claims_aprobados/.test(linea) && /no volvés a preguntar/.test(linea)) || 'la línea de claims cambió';
+});
+caso('la pregunta del claim al alumno no se tapa', () => revisarSalida('Antes de escribirlo: ¿Ese claim está aprobado por tu coach de Genesis y tenés el registro o la autorización que corresponde?', 'creativos').motivos.length === 0 || revisarSalida('¿Ese claim está aprobado por tu coach de Genesis y tenés el registro o la autorización que corresponde?', 'creativos').motivos.join());
 caso('protocolo: ninguna alternativa propone "contribuye a" ni estudios de efectos', () => !/contribuye a, ayuda a|estudios reales del ingrediente/.test(COMMON_RULES) || 'quedó una alternativa con efectos');
 caso('copia del protocolo de habilitación se tapa', () => {
   const bloque = COMMON_RULES.split(/\n{2,}/).find((p) => p.startsWith('Cómo ayudás')) ?? '';
