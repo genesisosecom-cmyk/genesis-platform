@@ -19,11 +19,14 @@
 //   { action: 'disconnect', user_id? }                     → borra la conexión y lo guardado
 //   { action: 'dashboard', user_id?, refresh? }            → datos; puede volver { pending: true }
 //   { action: 'build', op, input, user_id? }               → arma la tienda (ver BUILD_OPS)
+//     product_go_live activa productos y los pone en la Tienda online: el campus solo lo manda después de que
+//     el alumno lo confirma en una ventana de la app (acción shopify_activar_productos), nunca el agente solo.
 // user_id (ver o armar la tienda de otro) solo para superadmin.
 //
 // Armado: el agente de Tienda arma la tienda del alumno con permisos de escritura. Nunca toca lo
 // que ve el público: el tema se trabaja en una copia sin publicar, los productos se crean en
-// borrador y publicar el tema, activar productos y sacar la contraseña quedan para el alumno.
+// borrador y publicar el tema y sacar la contraseña quedan para el alumno. Activar productos y ponerlos en el
+// canal de venta se hace solo con la confirmación del alumno en la app.
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2.45.4';
 import { addDays, dayIn, summarize, WINDOW_DAYS, type Dashboard } from './summary.ts';
 import { faltan, separar, tienePermiso } from './permisos.ts';
@@ -37,7 +40,10 @@ const LOW_STOCK = 5;
 export const REQUIRED_SCOPES = ['read_orders', 'read_products'];
 /** Para que el sistema arme la tienda. No se piden al conectar: sin ellos el dashboard sigue andando. */
 export const BUILD_SCOPES = ['write_products', 'read_themes', 'write_themes', 'write_online_store_pages', 'write_legal_policies'];
+/** Para poner productos en un canal de venta (la Tienda online). Se pide solo en esa operación. */
+export const PUBLISH_SCOPES = ['write_publications'];
 const MAX_BUILD_BYTES = 1_500_000;
+const MAX_GO_LIVE = 20;
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -547,6 +553,33 @@ const BUILD_OPS: Record<string, (shop: string, token: string, input: Obj) => Pro
     userErrors(r.pageCreate);
     return { pagina: r.pageCreate.page };
   },
+  async product_go_live(shop, token, input) {
+    const ids = [...new Set((Array.isArray(input.ids) ? input.ids : []).map((v) => gid('Product', v)))].slice(0, MAX_GO_LIVE);
+    if (!ids.length) throw new ShopifyError('Pasá ids con los productos a activar.');
+    const canal = input.canal !== false;
+    let onlineStore: string | null = null;
+    if (canal) {
+      const r = await gql<{ publications: { nodes: { id: string; catalog: { title: string } | null }[] } }>(shop, token,
+        `{ publications(first: 25) { nodes { id catalog { title } } } }`);
+      onlineStore = r.publications.nodes.find((p) => /^(online store|tienda online)$/i.test(p.catalog?.title?.trim() ?? ''))?.id ?? null;
+      if (!onlineStore) throw new ShopifyError('No encontré el canal Tienda online en esta tienda. Revisá en Shopify, en Canales de venta, que esté agregado.');
+    }
+    const hechos: { id: string; titulo: string; estado: string; en_tienda_online: boolean }[] = [];
+    for (const id of ids) {
+      const u = await gql<{ productUpdate: { product: { id: string; title: string; status: string } | null; userErrors: { field?: string[]; message: string }[] } }>(shop, token,
+        `mutation($p: ProductUpdateInput!) { productUpdate(product: $p) { product { id title status } userErrors { field message } } }`, { p: { id, status: 'ACTIVE' } });
+      userErrors(u.productUpdate);
+      let enTienda = false;
+      if (onlineStore) {
+        const pub = await gql<{ publishablePublish: { userErrors: { field?: string[]; message: string }[] } }>(shop, token,
+          `mutation($id: ID!, $input: [PublicationInput!]!) { publishablePublish(id: $id, input: $input) { userErrors { field message } } }`, { id, input: [{ publicationId: onlineStore }] });
+        userErrors(pub.publishablePublish);
+        enTienda = true;
+      }
+      hechos.push({ id, titulo: u.productUpdate.product?.title ?? '', estado: u.productUpdate.product?.status ?? 'ACTIVE', en_tienda_online: enTienda });
+    }
+    return { productos: hechos };
+  },
   async policy_update(shop, token, input) {
     const type = String(input.type ?? '');
     if (!POLICY_TYPES.includes(type) || typeof input.body !== 'string') throw new ShopifyError(`Pasá type (${POLICY_TYPES.join(', ')}) y body.`);
@@ -564,7 +597,17 @@ async function build(db: SupabaseClient, c: Conn, op: unknown, input: unknown) {
   if (JSON.stringify(input ?? {}).length > MAX_BUILD_BYTES) throw new ShopifyError('Es demasiado para una sola vez: mandalo en partes.');
   // Si faltan permisos con un token guardado, se pide uno nuevo: trae los permisos que el alumno haya agregado.
   if (faltan(c.scopes, BUILD_SCOPES).length) { c.access_token_enc = null; c.token_expires_at = null; }
+  const extra = String(op) === 'product_go_live' && (input as Obj)?.canal !== false ? PUBLISH_SCOPES : [];
+  if (extra.length && faltan(c.scopes, extra).length) { c.access_token_enc = null; c.token_expires_at = null; }
   return withToken(db, c, async (token) => {
+    const sinCanal = faltan(c.scopes, extra);
+    if (sinCanal.length) {
+      throw new ShopifyError(
+        `Para poner los productos a la venta en la Tienda online, la app de Shopify necesita el permiso ${sinCanal.join(', ')}. ` +
+          'Agregalo en la versión de la app en el Dev Dashboard (o tocá Conectar Shopify en la app de Genesis, que lo agrega solo), ' +
+          'aprobá la actualización de permisos en la tienda y volvé a conectar la tienda en el campus.',
+      );
+    }
     const missing = faltan(c.scopes, BUILD_SCOPES);
     if (missing.length) {
       throw new ShopifyError(`Para armar la tienda, la app de Shopify necesita estos permisos: ${missing.join(', ')}. Agregalos en la versión de la app en el Dev Dashboard, publicá la versión y probá de nuevo.`);
