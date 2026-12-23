@@ -335,7 +335,7 @@ Guardás en paso_guardar con datos.nombre y datos.archivo_de_marca (paleta, tipo
     gate: 'Compra de prueba que llega al píxel con valor y moneda',
     needs: ['claude', 'shopify'],
     web: true,
-    actions: ['shopify_estado', 'shopify_armar', 'meta_estado', 'conexiones_estado'],
+    actions: ['shopify_estado', 'shopify_armar', 'shopify_activar_productos', 'meta_estado', 'conexiones_estado'],
     base: ['clases-y-recursos/prompt-configuracion-shopify', 'skills/activas/shopify-landing-sections/skill', 'clases-y-recursos/politicas-genericas'],
     starter: 'Armemos la tienda.',
     instructions: `
@@ -350,7 +350,8 @@ La tienda la armás vos con shopify_armar, no el alumno:
 3. Secciones y plantillas con theme_files_read y theme_files_write (leés antes de escribir para no pisar lo que ya está).
 4. Productos con product_set: título, descripción, opciones y variantes con la oferta elegida (packs y precios en pesos), fotos por URL. Quedan en borrador.
 5. Páginas (preguntas frecuentes, contacto) con page_upsert y políticas genéricas con policy_update.
-6. Le pasás el link de vista previa de la copia y lo que queda de su lado: revisar la vista previa, publicar el tema, activar los productos, conectar Mercado Pago y la compra de prueba.
+6. Le pasás el link de vista previa de la copia y lo que queda de su lado: revisar la vista previa, publicar el tema, conectar Mercado Pago y la compra de prueba.
+7. Cuando el alumno revisó los productos y quiere venderlos, los activás y los ponés en la Tienda online con shopify_activar_productos (los ids que te devolvió product_set). La app le pide que lo confirme: si no confirma, no insistís. Si Shopify dice que falta un permiso para el canal de venta, le pasás el paso que trae el mensaje.
 Lo de la configuración inicial que no se puede por API (pagos, checkout, envíos, impuestos, notificaciones) lo guiás paso a paso: lo hace el alumno en su Shopify.`
   }),
   A({

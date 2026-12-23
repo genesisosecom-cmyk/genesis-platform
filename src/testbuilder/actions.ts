@@ -197,12 +197,29 @@ const SPECIFIC: Action[] = [
   },
   {
     name: 'shopify_armar',
-    description: 'Arma la tienda Shopify del alumno. Args: { op, input }. Operaciones: theme_list {}; theme_duplicate { theme_id, name? } (copia sin publicar del tema); theme_files_read { theme_id, files: ["templates/product.json"] }; theme_files_write { theme_id, files: [{ filename, content }] } (nunca en el tema publicado); product_set { product: ProductSetInput de Shopify (title, descriptionHtml, productOptions, variants con price, files con originalSource) } (lo nuevo queda en borrador); page_upsert { id?, title, body (HTML), handle? }; policy_update { type: REFUND_POLICY | PRIVACY_POLICY | TERMS_OF_SERVICE | SHIPPING_POLICY | CONTACT_INFORMATION, body }. Publicar el tema y activar productos lo hace el alumno.',
+    description: 'Arma la tienda Shopify del alumno. Args: { op, input }. Operaciones: theme_list {}; theme_duplicate { theme_id, name? } (copia sin publicar del tema); theme_files_read { theme_id, files: ["templates/product.json"] }; theme_files_write { theme_id, files: [{ filename, content }] } (nunca en el tema publicado); product_set { product: ProductSetInput de Shopify (title, descriptionHtml, productOptions, variants con price, files con originalSource) } (lo nuevo queda en borrador); page_upsert { id?, title, body (HTML), handle? }; policy_update { type: REFUND_POLICY | PRIVACY_POLICY | TERMS_OF_SERVICE | SHIPPING_POLICY | CONTACT_INFORMATION, body }. Publicar el tema lo hace el alumno; activar productos, con shopify_activar_productos.',
     async run(a) {
       const op = s(a.op, 40);
       if (!op) throw new Error('Falta op.');
+      // Activar y poner a la venta pasa siempre por la confirmación del alumno (shopify_activar_productos).
+      if (op === 'product_go_live') return { ok: false, error: 'Para activar productos usá shopify_activar_productos: la app le pide la confirmación al alumno.' };
       const input = a.input && typeof a.input === 'object' && !Array.isArray(a.input) ? a.input : {};
       const { data, error } = await supabase.functions.invoke(SHOPIFY_FN, { body: { action: 'build', op, input } });
+      if (error) return { ok: false, error: 'No se pudo hablar con Shopify desde el campus. Probá de nuevo en un rato.' };
+      return data;
+    },
+  },
+  {
+    name: 'shopify_activar_productos',
+    description: 'Pasa productos de borrador a activos y los pone a la venta en la Tienda online. La app le pide la confirmación al alumno en una ventana antes de hacerlo; si no confirma, no se toca nada. Args: { ids: [ids de producto que devolvió product_set], canal_de_venta?: boolean (por defecto true) }.',
+    async run(a) {
+      const ids = (Array.isArray(a.ids) ? a.ids : []).map((v) => s(v, 80)).filter(Boolean).slice(0, 20);
+      if (!ids.length) return { ok: false, error: 'Faltan los ids de los productos.' };
+      const canal = a.canal_de_venta !== false;
+      const cuantos = ids.length === 1 ? 'el producto' : `los ${ids.length} productos`;
+      const ok = window.confirm(`Shopify: ¿Activar ${cuantos}${canal ? ' y ponerlos a la venta en la Tienda online' : ''}?\n\nVan a quedar visibles para tus clientes.`);
+      if (!ok) return { ok: false, aviso: 'El alumno no confirmó. No se activó nada.' };
+      const { data, error } = await supabase.functions.invoke(SHOPIFY_FN, { body: { action: 'build', op: 'product_go_live', input: { ids, canal } } });
       if (error) return { ok: false, error: 'No se pudo hablar con Shopify desde el campus. Probá de nuevo en un rato.' };
       return data;
     },

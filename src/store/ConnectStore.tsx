@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { connectStore, type StoreResponse } from './api';
 
 // Lectura para el dashboard; escritura para que el agente de Tienda arme la tienda (en una copia del tema y con productos en borrador).
-const SCOPES = 'read_orders,read_products,read_inventory,write_products,read_themes,write_themes,write_online_store_pages,write_legal_policies';
+const SCOPES = 'read_orders,read_products,read_inventory,write_products,read_themes,write_themes,write_online_store_pages,write_legal_policies,read_publications,write_publications';
 
 function Copy({ text }: { text: string }) {
   const [done, setDone] = useState(false);
