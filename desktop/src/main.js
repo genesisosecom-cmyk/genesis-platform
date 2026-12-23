@@ -290,9 +290,14 @@ function buildMenu() {
   );
 }
 
+/** La última respuesta buena de Claude Code: si una revisión no contesta, no se muestra "desconectado" por eso. */
+let ultimoLoggedIn = null;
+
 async function iaStatus() {
   const mode = store.getMode();
   const status = await authStatus(store.claudeEnv());
+  if (status.error) status.loggedIn = ultimoLoggedIn === true;
+  else if (status.installed) ultimoLoggedIn = status.loggedIn;
   return {
     mode,
     hasApiKey: store.hasApiKey(),

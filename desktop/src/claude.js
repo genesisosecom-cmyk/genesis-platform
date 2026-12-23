@@ -58,7 +58,8 @@ export function authStatus(env) {
     execFile(
       claude.path,
       ['auth', 'status', '--json'],
-      { timeout: 15_000, windowsHide: true, env },
+      // En Windows el primer arranque después de una actualización puede tardar (lo revisa el antivirus).
+      { timeout: 30_000, windowsHide: true, env },
       (_err, stdout) => {
         // Sin sesión sale con código 1, pero igual imprime el JSON.
         try {

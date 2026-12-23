@@ -67,6 +67,19 @@ export const META_NUNCA = [
 ];
 
 const CACHE_MS = 5 * 60_000;
+
+/**
+ * Cuánto vive como mínimo la sesión de la revisión antes de cerrarla.
+ *
+ * Si el acceso de Claude venció (pasa a las pocas horas), Claude Code lo renueva al arrancar y
+ * Anthropic le da una llave de renovación nueva y anula la anterior. Si la app corta el proceso
+ * antes de que guarde la nueva, en la compu queda la anulada y la próxima vez Claude Code no puede
+ * renovar y cierra la sesión del alumno. Por eso la revisión ya no corta el proceso apenas tiene el
+ * estado: lo deja vivir un rato y después lo cierra por las buenas.
+ */
+const VIDA_MINIMA_MS = 30_000;
+/** Si después de cerrarle la entrada no termina solo, recién ahí se corta. */
+const ESPERA_CIERRE_MS = 15_000;
 let cache = null; // { at, value }
 
 /**
@@ -94,6 +107,7 @@ async function revisarConectores({ env, workspace } = {}) {
   const cwd = path.join(workspace, 'conectores');
   mkdirSync(cwd, { recursive: true });
   const abort = new AbortController();
+  const inicio = Date.now();
   let soltar;
   const espera = new Promise((r) => (soltar = r));
   // Entrada en modo streaming que no manda nada: alcanza para las preguntas de control.
@@ -116,8 +130,8 @@ async function revisarConectores({ env, workspace } = {}) {
       abortController: abort,
     },
   });
-  // El iterador no se usa, pero se lee para que el corte del final no quede como error suelto.
-  (async () => {
+  // El iterador no se usa, pero se lee para saber cuándo terminó el proceso y para que un corte no quede como error suelto.
+  const termino = (async () => {
     try {
       for await (const _ of q) {
         /* nada */
@@ -144,11 +158,21 @@ async function revisarConectores({ env, workspace } = {}) {
       : { estado: 'error', mensaje: String(err?.message || err).slice(0, 300) };
   } finally {
     clearTimeout(corte);
-    soltar();
-    abort.abort();
+    // El resultado vuelve ya; el proceso se cierra después, sin cortarlo en medio de una renovación.
+    void cerrarSinCortar({ inicio, soltar, termino, abort });
   }
   if (value.estado !== 'error') cache = { at: Date.now(), clave: claveDe(env), value };
   return value;
+}
+
+/** Cierra la sesión de la revisión por las buenas: espera la vida mínima, le cierra la entrada y solo la corta si no termina. */
+async function cerrarSinCortar({ inicio, soltar, termino, abort }) {
+  if (abort.signal.aborted) return; // ya se cortó por tardar demasiado
+  const falta = VIDA_MINIMA_MS - (Date.now() - inicio);
+  if (falta > 0) await new Promise((r) => setTimeout(r, falta));
+  soltar();
+  const ok = await Promise.race([termino.then(() => true), new Promise((r) => setTimeout(() => r(false), ESPERA_CIERRE_MS))]);
+  if (!ok) abort.abort();
 }
 
 export function olvidar() {
