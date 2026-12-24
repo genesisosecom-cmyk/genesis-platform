@@ -195,7 +195,9 @@ jobs:
   mac:
     # Corre en una Mac de GitHub. Se arma solo con la variable del repo APP_MAC = "si" o a mano.
     if: vars.APP_MAC == 'si' || github.event.inputs.mac == 'true'
-    runs-on: macos-latest
+    # Mac Intel: las Mac con Apple Silicon de GitHub a veces no tienen lugar y el trabajo se cancela sin arrancar.
+    # La app sale universal igual. Para usar otra máquina, crear la variable del repo MAC_RUNNER (ej. macos-latest).
+    runs-on: ${{ vars.MAC_RUNNER || 'macos-15-intel' }}
     timeout-minutes: 60
     defaults:
       run:
@@ -298,7 +300,9 @@ jobs:
           codesign -dv --verbose=2 "$app" 2>&1 | grep -E 'Identifier|Authority|TeamIdentifier|Signature' || true
           if [ "${{ steps.armar.outputs.firmada }}" = "si" ]; then
             codesign --verify --deep --strict "$app"
-            spctl -a -vv -t exec "$app" || echo "Gatekeeper todavía no la acepta (¿falta notarizar?)"
+            # Con firma, solo se publica si Gatekeeper la acepta (firmada y notarizada).
+            spctl -a -vv -t exec "$app"
+            xcrun stapler validate "$app"
           fi
 
       - name: Subir a R2
@@ -306,4 +310,8 @@ jobs:
         env:
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-        run: node scripts/subir-version.mjs release "$CANAL" mac
+        run: |
+          node scripts/subir-version.mjs release "$CANAL" mac
+          dmg=$(cd release && ls *.dmg | head -1)
+          echo "Descarga: $R2_PUBLICO/$CANAL/$dmg"
+          curl -fsSI "$R2_PUBLICO/$CANAL/$dmg" | head -5
