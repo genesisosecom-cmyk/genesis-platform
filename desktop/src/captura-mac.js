@@ -1,5 +1,6 @@
-// Mac: desde macOS 15 las apps nuevas de captura no respetan la protección que usa Electron. Esto usa
-// la misma función del sistema que usa Chrome (native/captura-mac.c, se compila al armar la app de Mac).
+// Mac: segunda protección, además de la de Electron, que según su documentación no vale para todas las
+// versiones de macOS. Es la misma función del sistema que usa Chrome (native/captura-mac.c, se compila al
+// armar la app de Mac).
 // Si falta el archivo o el sistema no tiene la función, queda solo la protección de Electron.
 import { createRequire } from 'node:module';
 import path from 'node:path';

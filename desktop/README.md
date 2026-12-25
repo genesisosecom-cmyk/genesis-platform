@@ -20,6 +20,12 @@ El instalador no trae Claude Code adentro: usa el que instalaste con el instalad
 
 En la app, el menú **IA → Conectar la IA…** muestra si está conectada y deja elegir entre tu cuenta de Claude Code o una API key.
 
+## Módulos sin capturas ni grabación
+
+En `/modulos` la ventana no sale en capturas, grabaciones ni pantalla compartida; en el resto del campus sí.
+Lo decide la app por la dirección (`src/proteccion.js`), sin funciones nuevas en el puente. En Mac suma
+`native/captura-mac.c`, que se compila al armar la app (`scripts/armar-captura-mac.mjs`).
+
 ## Cómo la usa el campus
 
 Adentro de la app existe `window.genesisDesktop` (en el navegador no). Los tipos están en `types/genesis-desktop.d.ts`.
