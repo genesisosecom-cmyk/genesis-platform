@@ -12,6 +12,7 @@ import * as fabrica from './fabrica.js';
 import * as conectores from './conectores.js';
 import * as subidaMeta from './subida-meta.js';
 import * as shopifyCli from './shopify-cli.js';
+import { esModulos, protegerModulos, protegerVentana, saleDelVideo } from './proteccion.js';
 import { alCambiar, alVolverALaApp, buscarAhora, estadoActual, iniciarActualizaciones, reiniciarYActualizar } from './updater.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -115,12 +116,16 @@ function createCampusWindow() {
     icon,
     backgroundColor: BG,
     ...frame,
-    webPreferences: secure,
+    // Sin video flotante (picture in picture): es otra ventana, afuera de la protección de Módulos.
+    webPreferences: { ...secure, disableBlinkFeatures: 'PictureInPictureAPI,DocumentPictureInPictureAPI' },
   });
+  protegerModulos(win, CAMPUS_ORIGIN);
+  const enModulos = () => esModulos(win.webContents.getURL(), CAMPUS_ORIGIN);
   win.webContents.on('dom-ready', () => {
     if (isCampus(win.webContents.getURL())) win.webContents.insertCSS(CAMPUS_CSS);
   });
-  win.webContents.setWindowOpenHandler(({ url }) => {
+  win.webContents.setWindowOpenHandler(({ url, referrer }) => {
+    if (enModulos() && saleDelVideo(url, referrer?.url, CAMPUS_ORIGIN)) return { action: 'deny' };
     // Un link al mismo campus abierto "en otra pestaña" se queda en la app: en el navegador sería la
     // vista previa de Vercel, que pide iniciar sesión. Lo del equipo (admin) sigue yendo al navegador.
     if (isCampus(url) && !isBlockedPath(new URL(url).pathname) && !isWebOnlyPath(new URL(url).pathname)) {
@@ -133,6 +138,7 @@ function createCampusWindow() {
   win.webContents.on('will-navigate', (event, url) => {
     if (!isCampus(url) && !isLogin(url)) {
       event.preventDefault();
+      if (enModulos() && saleDelVideo(url, event.initiator?.url, CAMPUS_ORIGIN)) return;
       if (url.startsWith('https://') || url.startsWith('mailto:')) shell.openExternal(url);
     }
   });
@@ -149,6 +155,11 @@ function createCampusWindow() {
 /** Le avisa al campus que cambió la conexión de la IA. */
 function notifyIaChanged() {
   if (campusWindow && !campusWindow.isDestroyed()) campusWindow.webContents.send('genesis:ia:changed');
+}
+
+/** Las ventanas que se abren encima llevan una foto del campus de fondo: en Módulos se protegen igual. */
+function protegerSiModulos(win, parent) {
+  if (parent && esModulos(parent.webContents.getURL(), CAMPUS_ORIGIN)) protegerVentana(win, true);
 }
 
 /** Foto de la ventana del campus para el fondo desenfocado del modal de la IA. */
@@ -190,6 +201,7 @@ async function openSettings() {
   };
   parent?.on('move', follow);
   parent?.on('resize', follow);
+  protegerSiModulos(settingsWindow, parent);
   settingsWindow.once('ready-to-show', () => settingsWindow?.show());
   settingsWindow.on('closed', () => {
     parent?.removeListener('move', follow);
@@ -247,6 +259,7 @@ async function openActualizacion() {
   };
   parent?.on('move', follow);
   parent?.on('resize', follow);
+  protegerSiModulos(actualizacionWindow, parent);
   actualizacionWindow.once('ready-to-show', () => actualizacionWindow?.show());
   actualizacionWindow.on('closed', () => {
     parent?.removeListener('move', follow);

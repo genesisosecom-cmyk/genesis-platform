@@ -266,6 +266,7 @@ jobs:
           APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
         run: |
           node scripts/empaquetar-fabrica.mjs
+          node scripts/armar-captura-mac.mjs
           opciones=()
           if [ "$CANAL" = "prueba" ]; then
             opciones+=(-c.productName="Genesis Campus Prueba" -c.appId=com.genesis.campus.desktop.prueba)
