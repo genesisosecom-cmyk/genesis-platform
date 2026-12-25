@@ -56,6 +56,19 @@ export function protegerVentana(win, activa) {
   capturaMac.excluir(win, activa);
 }
 
+/**
+ * Sin video flotante (picture in picture): es otra ventana, que quedaría afuera de la protección. Se
+ * apaga con el permiso del documento, que también vale para el reproductor de adentro.
+ */
+export function sinVideoFlotante(sesion, origen) {
+  sesion.webRequest.onHeadersReceived({ urls: [`${origen}/*`], types: ['mainFrame'] }, (d, cb) => {
+    const responseHeaders = { ...d.responseHeaders };
+    const nombre = Object.keys(responseHeaders).find((k) => k.toLowerCase() === 'permissions-policy') ?? 'Permissions-Policy';
+    responseHeaders[nombre] = [...(responseHeaders[nombre] ?? []), 'picture-in-picture=()'];
+    cb({ responseHeaders });
+  });
+}
+
 /** Sigue a la ventana del campus y la protege solo en Módulos. */
 export function protegerModulos(win, origen, { proteger = protegerVentana, margen = MARGEN_AL_SALIR } = {}) {
   let activa = false;

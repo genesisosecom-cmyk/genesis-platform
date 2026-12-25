@@ -12,7 +12,7 @@ import * as fabrica from './fabrica.js';
 import * as conectores from './conectores.js';
 import * as subidaMeta from './subida-meta.js';
 import * as shopifyCli from './shopify-cli.js';
-import { esModulos, protegerModulos, protegerVentana, saleDelVideo } from './proteccion.js';
+import { esModulos, protegerModulos, protegerVentana, saleDelVideo, sinVideoFlotante } from './proteccion.js';
 import { alCambiar, alVolverALaApp, buscarAhora, estadoActual, iniciarActualizaciones, reiniciarYActualizar } from './updater.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -116,8 +116,7 @@ function createCampusWindow() {
     icon,
     backgroundColor: BG,
     ...frame,
-    // Sin video flotante (picture in picture): es otra ventana, afuera de la protección de Módulos.
-    webPreferences: { ...secure, disableBlinkFeatures: 'PictureInPictureAPI,DocumentPictureInPictureAPI' },
+    webPreferences: secure,
   });
   protegerModulos(win, CAMPUS_ORIGIN);
   const enModulos = () => esModulos(win.webContents.getURL(), CAMPUS_ORIGIN);
@@ -670,6 +669,7 @@ app.whenReady().then(() => {
       cb({ requestHeaders: { ...d.requestHeaders, 'x-vercel-protection-bypass': VERCEL_BYPASS } });
     });
   }
+  sinVideoFlotante(session.defaultSession, CAMPUS_ORIGIN);
   registerIpc();
   buildMenu();
   campusWindow = createCampusWindow();
