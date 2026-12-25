@@ -1,6 +1,8 @@
 // Corre la app de verdad y deja manejar la ventana y ver qué links salen al navegador.
 import http from 'node:http';
 import { BrowserWindow, shell } from 'electron';
+// Solo para medir el refuerzo de Mac por separado.
+if (process.env.SIN_ELECTRON) BrowserWindow.prototype.setContentProtection = () => {};
 const abiertos = [];
 shell.openExternal = async (u) => { abiertos.push(u); };
 http.createServer((q, r) => {

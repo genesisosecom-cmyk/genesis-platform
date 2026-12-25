@@ -5,9 +5,19 @@ on:
 permissions:
   contents: read
 jobs:
-  control:
-    # Mac sin el refuerzo: solo la protección de Electron.
-    runs-on: macos-15-intel
+  probar:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { nombre: links 15, os: macos-15-intel, parte: c, refuerzo: 'si' }
+          - { nombre: links 26, os: macos-26, parte: c, refuerzo: 'si' }
+          - { nombre: solo Electron 26, os: macos-26, parte: d }
+          - { nombre: solo refuerzo 26, os: macos-26, parte: d, refuerzo: 'si', sin: '1' }
+          - { nombre: solo refuerzo 15, os: macos-15-intel, parte: d, refuerzo: 'si', sin: '1' }
+          - { nombre: solo Electron 14, os: macos-14, parte: d }
+    name: ${{ matrix.nombre }}
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     defaults: { run: { working-directory: desktop, shell: bash } }
     steps:
@@ -16,22 +26,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: npm ci
-      - run: node pruebas/captura/probar.mjs a || true
-  probar:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [windows-latest, macos-15-intel, macos-26]
-        parte: [a, b, c]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 25
-    defaults: { run: { working-directory: desktop, shell: bash } }
-    steps:
-      - uses: actions/checkout@v4
-        with: { persist-credentials: false }
-      - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm, cache-dependency-path: desktop/package-lock.json }
-      - run: npm ci
-      - run: npm run check && npm run probar
-      - run: node scripts/armar-captura-mac.mjs && (file build/captura-mac/captura.node || true)
+      - if: matrix.refuerzo == 'si'
+        run: node scripts/armar-captura-mac.mjs
       - run: node pruebas/captura/probar.mjs ${{ matrix.parte }}
+        env: { SIN_ELECTRON: '${{ matrix.sin }}' }

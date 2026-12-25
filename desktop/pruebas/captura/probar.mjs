@@ -10,6 +10,8 @@ const electron = createRequire(import.meta.url)('electron');
 const aca = import.meta.dirname, desktop = path.resolve(aca, '..', '..');
 const tmp = mkdtempSync(path.join(os.tmpdir(), 'cap-'));
 const mac = process.platform === 'darwin';
+const corre = (c, a, o = {}) => { try { return execFileSync(c, a, { encoding: 'utf8', timeout: 90000, ...o }); } catch (e) { return `error ${e.message.slice(0, 300)} ${e.stdout || ''}`; } };
+if (mac) console.log(corre('swiftc', [path.join(aca, 'sck.swift'), '-o', path.join(tmp, 'sck')], { timeout: 300000 }));
 const PAG = `<!doctype html><title>campus</title><body style="margin:0;background:#ff00b4;height:100vh"><div id=v style="background:#ff00b4;width:300px;height:200px"></div><iframe id=f src="http://127.0.0.1:8765/externo" allow="fullscreen; picture-in-picture" style="border:0;width:200px;height:80px"></iframe>`;
 http.createServer((q, r) => { r.setHeader('content-type', 'text/html'); r.end(q.url === '/externo' ? '<body style="background:#ff00b4">x' : PAG); }).listen(8765, '0.0.0.0');
 const ud = path.join(tmp, 'ud');
@@ -28,8 +30,6 @@ function bmp(f) {
   let c = 0; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = off + y * fila + x * bpp; if (b[i + 2] > 170 && b[i + 1] < 120 && b[i] > 110) c++; }
   return +(c / (w * h)).toFixed(3);
 }
-const corre = (c, a, o = {}) => { try { return execFileSync(c, a, { encoding: 'utf8', timeout: 90000, ...o }); } catch (e) { return `error ${e.message.slice(0, 300)} ${e.stdout || ''}`; } };
-if (mac) console.log(corre('swiftc', [path.join(aca, 'sck.swift'), '-o', path.join(tmp, 'sck')], { timeout: 300000 }));
 const fallas = [];
 async function medir(nombre, protegido) {
   await esperar(1500);
@@ -49,9 +49,11 @@ async function medir(nombre, protegido) {
   console.log(`${ok ? 'OK  ' : 'FALLA'} ${nombre} [${protegido ? 'protegido' : 'normal'}] captura=${r.captura} ${r.sck || ''} ${r.grab}`);
 }
 const ir = (r) => js(`history.pushState({},'','${r}');location.href`);
+for (let i = 0; i < 40 && !(await js(`document.title==='campus'&&document.readyState==='complete'`)); i++) await esperar(500);
+const parte = process.argv[2];
+if (parte === 'd') { await medir('inicio', false); await ir('/modulos/a/1'); await medir('clase', true); }
 console.log('sistema', os.release(), corre(mac ? 'sw_vers' : 'cmd', mac ? [] : ['/c', 'ver']).trim());
 console.log('pip', await js(`document.pictureInPictureEnabled+' '+('documentPictureInPicture' in window)+' '+('requestPictureInPicture' in HTMLVideoElement.prototype)`));
-const parte = process.argv[2];
 if (parte === 'a') {
 await medir('inicio', false);
 await ir('/modulos'); await medir('entrar a Módulos', true);
