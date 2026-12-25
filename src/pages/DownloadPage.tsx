@@ -185,10 +185,15 @@ export default function DownloadPage() {
               </div>
             )}
             {info && !build && (
-              <div>
-                <h2 className="dl__card-title">La app para {OS_NAME[os]} todavía no está publicada</h2>
-                <p className="muted">Te avisamos apenas salga. Mientras tanto, las clases están en el campus.</p>
-              </div>
+              <>
+                <div>
+                  <h2 className="dl__card-title">La app para {OS_NAME[os]} todavía no está publicada</h2>
+                  <p className="muted">Cuando salga, la bajás desde esta misma página. Mientras tanto, las clases están en el campus.</p>
+                </div>
+                <Link className="btn btn--lg btn--primary" to="/modulos">
+                  Ir a las clases <ArrowRight width={16} height={16} />
+                </Link>
+              </>
             )}
             {info && build && (
               <>
@@ -249,9 +254,11 @@ export default function DownloadPage() {
           </section>
           )}
 
-          <Link className="dl__skip" to="/modulos">
-            Ir a las clases desde el navegador <ArrowRight width={14} height={14} />
-          </Link>
+          {(!info || build) && (
+            <Link className="dl__skip" to="/modulos">
+              Ir a las clases desde el navegador <ArrowRight width={14} height={14} />
+            </Link>
+          )}
         </>
       )}
     </main>
