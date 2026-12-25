@@ -72,6 +72,8 @@ export default function DownloadPage() {
     setLoadError(false);
     fetch(`${API}${canal ? '?canal=prueba' : ''}`, { headers: { Authorization: `Bearer ${token}` } })
       .then(async (r) => {
+        // Si la función todavía no tiene la ruta de descarga, es lo mismo que no tener app publicada.
+        if (r.status === 404) return alive && setInfo({ win: null, mac: null, minutos: 10 });
         if (!r.ok) throw new Error();
         const d = (await r.json()) as Info;
         if (alive) setInfo(d);
