@@ -10,14 +10,15 @@ type Row = { landing: string; visitas: number; oferta: number; clics: number; ve
 type Cell = { landing: string; titular: string | null; visitas: number; oferta: number; clics: number; ventas: number; ingresos: number };
 type Sale = { id: number; whop_id: string; at: string; landing: string | null; titular: string | null; plan: string | null; amount: number | null; currency: string | null; email: string | null; utm: Record<string, string> };
 
-const NAMES: Record<string, string> = { digital: 'Producto digital', producto: 'Página de producto', vsl: 'VSL' };
-// Los 3 titulares que se reparten en las 3 landings. Mismo texto que TITULARES en el build de las landings (cerebro).
+const NAMES: Record<string, string> = { digital: 'Producto digital', producto: 'Página de producto', vsl: 'VSL', vsl2: 'VSL con galaxia' };
+// Los 3 titulares que se reparten en las landings. Mismo texto que TITULARES en el build de las landings (cerebro).
 const TITULARES: [string, string][] = [
   ['t1', 'Tu marca lista para testear en menos de un día'],
   ['t2', 'Validá tu producto en 4 días y sabé por qué vendés o por qué no'],
   ['t3', 'Cómo validamos un producto en 4 días sin adivinar si va a ser ganador'],
 ];
-const LANDS = ['digital', 'producto', 'vsl'];
+// Las que están publicadas hoy. Las anteriores (digital, producto) siguen en la tabla de arriba mientras tengan datos.
+const LANDS = ['vsl', 'vsl2'];
 const RANGES = [
   ['7', 'Últimos 7 días'],
   ['30', 'Últimos 30 días'],
@@ -95,7 +96,7 @@ export default function LandingsPage() {
   return (
     <>
       <div className="toolbar">
-        <p className="muted">Las tres landings del Fast Roadmap + Test Builder. Cada visita, llegada a la oferta y clic se cuenta una vez por persona; las ventas llegan del webhook de Whop con la landing de donde vino el comprador.</p>
+        <p className="muted">Las landings del Fast Roadmap + Test Builder. Cada visita, llegada a la oferta y clic se cuenta una vez por persona; las ventas llegan del webhook de Whop con la landing de donde vino el comprador.</p>
         <div className="toolbar__right">
           <div className="seg" role="tablist" aria-label="Período">
             {RANGES.map(([k, l]) => (
@@ -148,7 +149,7 @@ export default function LandingsPage() {
 
         <h3 style={{ margin: '28px 0 6px' }}>Titulares × landings</h3>
         <p className="muted" style={{ marginBottom: 10 }}>
-          Cada visitante recibe uno de los 3 titulares al azar y lo mantiene en las tres landings (con ?t=1, ?t=2 o ?t=3 en el link se fija uno). Cada celda es la conversión en ventas por visita; mientras no haya ventas, el mejor se marca por clics en comprar.
+          Cada visitante recibe uno de los 3 titulares al azar y lo mantiene en todas las landings (con ?t=1, ?t=2 o ?t=3 en el link se fija uno). Cada celda es la conversión en ventas por visita; mientras no haya ventas, el mejor se marca por clics en comprar.
         </p>
         <div className="glass table-wrap">
           <table className="table">
