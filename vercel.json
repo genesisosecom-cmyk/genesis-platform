@@ -1,8 +1,25 @@
 {
+  "git": {
+    "deploymentEnabled": {
+      "claude/app-oficial*": false
+    }
+  },
   "rewrites": [
-    { "source": "/api/public/:event", "destination": "https://zanwrwysbmvgytfzymaz.supabase.co/functions/v1/ingest/:event" },
-    { "source": "/api/lp/:route", "destination": "https://zanwrwysbmvgytfzymaz.supabase.co/functions/v1/lp/:route" },
-    { "source": "/lp/:name", "destination": "/lp/:name.html" },
-    { "source": "/(.*)", "destination": "/index.html" }
+    {
+      "source": "/api/public/:event",
+      "destination": "https://zanwrwysbmvgytfzymaz.supabase.co/functions/v1/ingest/:event"
+    },
+    {
+      "source": "/api/lp/:route",
+      "destination": "https://zanwrwysbmvgytfzymaz.supabase.co/functions/v1/lp/:route"
+    },
+    {
+      "source": "/lp/:name",
+      "destination": "/lp/:name.html"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
   ]
 }

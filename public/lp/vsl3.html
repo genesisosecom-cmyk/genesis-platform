@@ -7,7 +7,7 @@
 <meta name="claude:search" content="Variante 3 de la landing del VSL del low ticket de Genesis (26/12): nuestras secciones con una línea de diseño limpia y mucho aire (una sola barra flotante, títulos grandes con degradé, etiquetas con punto, tarjetas suaves, preguntas numeradas, marca gigante al pie), paleta de Genesis y texto en la voz de Manu.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500&family=Geist:wght@300..600&family=Geist+Mono:wght@400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..600&family=Geist+Mono:wght@400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#0c0907;--card:#17110d;--card2:#1e1611;--ink:#f7f0ea;--mut:#b3a69c;--dim:#83766c;--line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.15);--acc:#ff6a1a;--btn:#e8590c;--btn-d:#7a2a03;--acc2:rgba(255,106,26,.14);--accl:rgba(255,106,26,.45);--amber:#ffb547;--good:#7fdcaa;--grad:linear-gradient(90deg,#ff6a1a 0%,#ff9446 45%,#ffc99c 100%);--h:Inter,system-ui,-apple-system,Segoe UI,sans-serif}
 *{box-sizing:border-box;min-width:0}
@@ -594,7 +594,7 @@ html{scroll-padding-top:90px}
 .stack figure>p{font-size:15px;color:var(--mut);margin-bottom:16px}
 .stack figure>p b{color:var(--ink);font-weight:500}
 /* resultados */
-.hand{font-family:Caveat,cursive;font-size:clamp(28px,3vw,36px);color:#ffb27a;letter-spacing:0;margin-bottom:10px;transform:rotate(-1.5deg)}
+.hand{font-family:Inter,system-ui,sans-serif;font-size:13px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--mut);margin-bottom:14px}
 .big{font-family:Inter,sans-serif;font-weight:500;letter-spacing:-.06em}
 .big-sub{font-family:Inter,sans-serif;font-weight:500;letter-spacing:-.02em;color:var(--ink)}
 .res{border-radius:16px}
@@ -949,6 +949,59 @@ small,.hero-sub small{text-wrap:balance}
  .flow span{min-width:190px;text-align:center}
  .ft-links{display:grid;grid-template-columns:1fr 1fr;gap:12px 20px}
 }
+
+/* portada: botón debajo del video y botón fijo abajo */
+.hero .hero-cta{margin-top:22px;display:flex;justify-content:center}
+.hero-sub{margin-top:16px}
+@media(max-width:700px){.hero .hero-cta .mbtn{width:100%}}
+.fixcta{position:fixed;left:0;right:0;bottom:0;z-index:35;display:flex;justify-content:center;padding:12px 14px calc(12px + env(safe-area-inset-bottom,0px));background:linear-gradient(180deg,rgba(9,7,5,0),rgba(9,7,5,.88) 34%,rgba(9,7,5,.97));transform:translateY(115%);transition:transform .35s cubic-bezier(.2,.8,.2,1);pointer-events:none}
+.fixcta.on{transform:none;pointer-events:auto}
+.fixcta .mbtn{width:100%;max-width:520px;min-height:54px;font-size:17px}
+@media(min-width:861px){.fixcta{padding:14px 24px calc(16px + env(safe-area-inset-bottom,0px));background:linear-gradient(180deg,rgba(9,7,5,0),rgba(9,7,5,.8) 45%,rgba(9,7,5,.92))}.fixcta .mbtn{max-width:420px;min-height:52px;font-size:16px}}
+@media(prefers-reduced-motion:reduce){.fixcta{transition:none}}
+
+/* Bloques de herramientas: cada uno con principio y fin (26/12) */
+.xs{padding:clamp(72px,9vw,128px) 0}
+.xs.lite{padding:clamp(72px,9vw,128px) 0}
+.xs.alt{background:linear-gradient(180deg,rgba(255,255,255,.028),rgba(255,255,255,.014));border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.tools-intro+.xs{padding-top:clamp(56px,6vw,88px)}
+.xh{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding-bottom:16px;border-bottom:1px solid var(--line2);margin-bottom:clamp(30px,4vw,52px)}
+.xh .xn{font-family:'Geist Mono',ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;color:var(--acc);letter-spacing:.06em}
+.xh b{font-family:Inter,system-ui,sans-serif;font-size:15px;font-weight:600;color:var(--ink);letter-spacing:-.005em}
+.xh .xsub{font-size:14px;color:var(--dim)}
+.xh .xsub::before{content:"\00B7";margin-right:12px;color:var(--dim)}
+.xh .pro-tag{margin-left:auto}
+.xt h2{margin-top:0}
+.xt p:first-of-type{margin-top:20px}
+@media(max-width:900px){.xg{gap:30px}}
+@media(max-width:700px){
+ .xs,.xs.lite{padding:64px 0}
+ .tools-intro+.xs{padding-top:44px}
+ .xh{margin-bottom:26px;padding-bottom:14px}
+ .xh .xsub{flex-basis:100%;order:3;font-size:13px}
+ .xh .xsub::before{content:none}
+ .xg{gap:28px}
+}
+/* Tanda 2: textos en dos columnas en compu, capturas de alumnos, campo del Test Builder y lista del curso */
+.cases figcaption b{min-height:2.6em}
+.cases{--ph:300px;grid-auto-columns:auto;align-items:stretch}
+.cases figure{width:clamp(250px,calc(var(--r) * var(--ph) + 24px),620px);max-width:88vw}
+.cases .pic{flex:none;height:var(--ph);min-height:0;padding:12px}
+.cases .pic img{max-height:100%;max-width:100%;width:auto;height:auto}
+@media(max-width:700px){.cases{--ph:240px}}
+@media(min-width:1100px){
+ #test-builder .xt,#ad-radar .xt,#funnel-hacking .xt,#fast-roadmap .xt{max-width:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:clamp(48px,6vw,96px);align-items:start}
+ #test-builder .xt>h2,#ad-radar .xt>h2,#funnel-hacking .xt>h2,#fast-roadmap .xt>h2{grid-column:1;grid-row:1/span 6}
+ #test-builder .xt>p,#ad-radar .xt>p,#funnel-hacking .xt>p,#fast-roadmap .xt>p{grid-column:2}
+ #test-builder .xt>p:nth-of-type(1),#ad-radar .xt>p:nth-of-type(1),#funnel-hacking .xt>p:nth-of-type(1),#fast-roadmap .xt>p:nth-of-type(1){grid-row:1;margin-top:6px}
+ #test-builder .xt>p:nth-of-type(2),#ad-radar .xt>p:nth-of-type(2),#funnel-hacking .xt>p:nth-of-type(2),#fast-roadmap .xt>p:nth-of-type(2){grid-row:2}
+ #test-builder .xt>p:nth-of-type(3),#ad-radar .xt>p:nth-of-type(3),#funnel-hacking .xt>p:nth-of-type(3),#fast-roadmap .xt>p:nth-of-type(3){grid-row:3}
+}
+@media(max-width:700px){
+ .lp-tb .ia__input--area textarea{font-size:13px}
+ .lp-tb .ia__input--area textarea::placeholder{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
+#fast-roadmap .lp-group__list>li:nth-child(n+7){display:none}
 </style>
 <script>
 /* titular (?t=1, 2 o 3 fija la versión; sin parámetro, una al azar que queda fija para esa persona en esta landing) y video (?v=1 o 2; sin parámetro, el 1) */
@@ -983,13 +1036,11 @@ small,.hero-sub small{text-wrap:balance}
  <h1 data-t="t2">13 agentes de IA arman tu ecommerce <span class="grad">con el método con el que facturé más de 5&nbsp;millones de&nbsp;dólares</span></h1>
  <h1 data-t="t3">Arrancá tu ecommerce desde cero en menos de 14&nbsp;días, <span class="grad">sin pagar miles de dólares por una&nbsp;mentoría</span></h1>
   <p class="lead">Si no facturás $5.000.000 de pesos en 45&nbsp;días, te devolvemos la&nbsp;plata.</p>
-  <div class="cta"><a class="mbtn" href="#oferta" data-ir>Quiero entrar a Genesis <svg><use href="#arrow"/></svg></a></div>
  </div>
  <!-- Los 2 VSL: pegá el link de cada video en data-v1 y data-v2 (YouTube, Vimeo, Wistia o un .mp4). -->
  <div class="vframe"><div class="video" id="video" data-v1="" data-v2=""><div class="cere" data-cerebro aria-hidden="true"></div><button class="go" type="button" aria-label="Ver el video"><span class="play"></span></button><span class="note">Acá va el video <b data-vn>1</b></span><span class="cap">Dale play para empezar</span></div></div>
+ <div class="cta hero-cta"><a class="mbtn" href="#oferta" data-ir>Quiero entrar a Genesis <svg><use href="#arrow"/></svg></a></div>
  <div class="hero-sub">
-  <span class="eb"><b>Garantía</b>$5.000.000 de pesos en 45 días o te devuelvo la plata</span>
-  <div class="hl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg>Suplementos, cosmética y consumibles</div>
   <small>Desde USD 49 · Cancelás cuando quieras · Acceso inmediato · Pago seguro por Whop</small>
  </div>
 </div></section>
@@ -1029,9 +1080,10 @@ small,.hero-sub small{text-wrap:balance}
 </div></section>
 
 <!-- 5a. Genesis AI: el cerebro a la izquierda, el texto a la derecha -->
-<section class="xs vl" id="genesis-ai"><div class="wrap xg">
+<section class="xs vl" id="genesis-ai"><div class="wrap">
+ <div class="xh"><span class="xn">01</span><b>Genesis AI</b><span class="xsub">Mi cerebro, en una IA</span><span class="pro-tag">Plan completo</span></div>
+ <div class="xg">
  <div class="xt">
-  <div class="xk"><span class="eb"><b>Genesis AI</b>Mi cerebro, en una IA</span><span class="pro-tag">Plan completo</span></div>
   <h2>Genesis AI: <span class="grad">todo mi conocimiento</span></h2>
   <p>Metí en una IA todo lo que aplico en mis marcas y las fichas de las mentorías que pagué: <b>más de USD 55.000 invertidos</b>, en más de 800 fichas.</p>
   <p>Le preguntás como me preguntarías a mí. Conoce tu marca y tu testeo, así que te contesta sobre lo tuyo y no en general. Trabaja con tu cuenta de Claude, a cualquier hora.</p>
@@ -1039,60 +1091,71 @@ small,.hero-sub small{text-wrap:balance}
   <ul class="xpts"><li>Lee tus métricas</li><li>Escribe con tus clientes</li><li>Responde con el método</li></ul>
  </div>
  <div class="xv lp-gai" aria-hidden="true"><div class="lp-gai__app lp-app" data-gai-app></div></div>
+</div>
 </div></section>
 
 <!-- 5b. Test Builder: el texto a la izquierda, los agentes a la derecha -->
-<section class="xs" id="test-builder"><div class="wrap xg">
+<section class="xs alt" id="test-builder"><div class="wrap">
+ <div class="xh"><span class="xn">02</span><b>Test Builder</b><span class="xsub">13 agentes de IA</span></div>
+ <div class="xg">
  <div class="xt">
-  <div class="xk"><span class="eb"><b>Test Builder</b>13 agentes de IA</span></div>
   <h2>Cada producto deja de <span class="grad">arrancar de cero</span></h2>
   <p>Armé el Test Builder para que no tengas que hacer todo a mano como lo hice yo al principio. Son 13 agentes, uno por paso: cada uno hace su parte, te la muestra y se la pasa al siguiente.</p>
   <p>Lo que antes te llevaba semanas, ahora te lo arma la IA en <b>menos de un día</b>.</p>
   <p>Nada que gaste plata se hace sin tu ok. La campaña te queda en pausa y la prendés vos.</p>
  </div>
  <div class="xv lp-tb" aria-hidden="true"><div class="lp-tb__app lp-app" data-tb-app></div></div>
+</div>
 </div></section>
 
 <!-- 5c. Ad Radar -->
-<section class="xs vl" id="ad-radar"><div class="wrap xg">
+<section class="xs vl" id="ad-radar"><div class="wrap">
+ <div class="xh"><span class="xn">03</span><b>Ad Radar</b><span class="xsub">Lo que escala afuera</span><span class="pro-tag">Plan completo</span></div>
+ <div class="xg">
  <div class="xt">
-  <div class="xk"><span class="eb"><b>Ad Radar</b>Lo que escala afuera</span><span class="pro-tag">Plan completo</span></div>
   <h2>Ad Radar: <span class="grad">lo que ya se vende</span></h2>
   <p>Buscás un producto o un problema y ves los anuncios que están escalando en varios países a la vez, con cuántos días llevan activos y cuántas versiones tienen.</p>
   <p><b>24 anuncios por búsqueda y 15 búsquedas por día.</b> Así sabés qué funciona antes de poner un peso.</p>
  </div>
  <div class="xv lp-ap lp-ap--sigue" aria-hidden="true"><div class="lp-ap__app lp-app" data-ar-app></div></div>
+</div>
 </div></section>
 
 <!-- 5d. Funnel Hacking -->
-<section class="xs" id="funnel-hacking"><div class="wrap xg">
+<section class="xs alt" id="funnel-hacking"><div class="wrap">
+ <div class="xh"><span class="xn">04</span><b>Funnel Hacking</b><span class="xsub">El embudo de una marca</span><span class="pro-tag">Plan completo</span></div>
+ <div class="xg">
  <div class="xt">
-  <div class="xk"><span class="eb"><b>Funnel Hacking</b>El embudo de una marca</span><span class="pro-tag">Plan completo</span></div>
   <h2>Funnel Hacking: <span class="grad">cómo vende el que gana</span></h2>
   <p>Ponés el nombre de una marca y la desarmás: qué anuncios corre, a qué página manda cada uno y con qué oferta vende.</p>
   <p>Así ves cómo lo vende el que ya está ganando, antes de armar lo tuyo.</p>
  </div>
  <div class="xv lp-ap lp-ap--sigue" aria-hidden="true"><div class="lp-ap__app lp-app" data-fh-app></div></div>
+</div>
 </div></section>
 
 <!-- 5e. Fast Roadmap (más liviana) -->
-<section class="xs vl lite" id="fast-roadmap"><div class="wrap xg">
+<section class="xs vl lite" id="fast-roadmap"><div class="wrap">
+ <div class="xh"><span class="xn">05</span><b>Fast Roadmap</b><span class="xsub">El curso</span></div>
+ <div class="xg">
  <div class="xt">
-  <div class="xk"><span class="eb"><b>Fast Roadmap</b>El curso</span></div>
   <h2>Fast Roadmap: <span class="grad">mis 21 clases, en orden</span></h2>
   <p>Desde elegir el producto hasta leer el resultado. ¿Arrancás de cero? Mejor: empieza en la búsqueda del producto y no da nada por sabido.</p>
  </div>
  <div class="xv lp-ap" aria-hidden="true"><div class="lp-ap__app lp-app" data-fr-app></div></div>
+</div>
 </div></section>
 
 <!-- 5f. Contactos (más liviana) -->
-<section class="xs lite" id="contactos"><div class="wrap xg">
+<section class="xs lite alt" id="contactos"><div class="wrap">
+ <div class="xh"><span class="xn">06</span><b>Contactos</b><span class="xsub">Para fabricar y registrar</span></div>
+ <div class="xg">
  <div class="xt">
-  <div class="xk"><span class="eb"><b>Contactos</b>Para fabricar y registrar</span></div>
   <h2>Contactos: <span class="grad">los mismos que uso yo</span></h2>
   <p>Para fabricar, importar y registrar tu producto sin buscar a ciegas.</p>
  </div>
  <div class="xv lp-ct" aria-hidden="true"><div class="lp-ap__app lp-app" data-ct-app></div></div>
+</div>
 </div></section>
 
 <!-- 14. Capturas de alumnos -->
@@ -1160,6 +1223,9 @@ small,.hero-sub small{text-wrap:balance}
 </div></section>
 </main>
 
+<!-- Botón fijo abajo: aparece cuando el botón de la portada sale de la pantalla y se oculta en precio, cierre y pie -->
+<div class="fixcta" id="fixcta"><a class="mbtn" href="#oferta" data-ir tabindex="-1">Quiero entrar a Genesis <svg><use href="#arrow"/></svg></a></div>
+
 <footer>
  <div class="ft-top">
   <nav class="ft-links" aria-label="Pie"><a href="#herramientas">Herramientas</a><a href="#alumnos">Alumnos</a><a href="#oferta">Precio</a><a href="#faq">Preguntas</a></nav>
@@ -1197,6 +1263,13 @@ small,.hero-sub small{text-wrap:balance}
  pick();
  const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
  document.querySelectorAll('[data-ir]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();of.scrollIntoView({behavior:still?'auto':'smooth',block:'start'})}));
+ /* botón fijo abajo */
+ (function(){const fx=document.getElementById('fixcta'),top=document.querySelector('.hero-cta');if(!fx||!top||!('IntersectionObserver' in self))return;
+  const zonas=[of,document.querySelector('.fin'),document.querySelector('footer')].filter(Boolean),vis=new Set();let pasado=false;
+  const pinta=()=>{const on=pasado&&vis.size===0;fx.classList.toggle('on',on);fx.querySelector('a').tabIndex=on?0:-1};
+  let rq=0;const mide=()=>{rq=0;pasado=top.getBoundingClientRect().bottom<0;pinta()};addEventListener('scroll',()=>{if(!rq)rq=requestAnimationFrame(mide)},{passive:true});addEventListener('resize',mide);mide();
+  const io=new IntersectionObserver(es=>{es.forEach(x=>x.isIntersecting?vis.add(x.target):vis.delete(x.target));pinta()},{rootMargin:'0px 0px -60px 0px'});zonas.forEach(z=>io.observe(z));
+ })();
  /* contador grande */
  const c=document.querySelector('[data-count]');
  if(c&&!still&&'IntersectionObserver' in self){const to=+c.dataset.count,pre=c.dataset.pre,suf=c.dataset.suf;c.textContent=pre+'0'+suf;
