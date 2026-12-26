@@ -38,7 +38,13 @@ const PATCH = {
   'pages/TestBuilderPage.tsx': [
     ["document.querySelector('.shell__main')?.clientWidth || window.innerWidth", "document.querySelector('[data-tb-app]')?.clientWidth || window.innerWidth"],
     ["(typeof window === 'undefined' ? vw : window.innerWidth) >= WIDE", 'vw >= WIDE'],
+    // En la app la pantalla arranca arriba; en la landing eso tiraba la página entera al principio al llegar a la sección.
+    ['useEffect(() => { window.scrollTo(0, 0); }, []);', ''],
   ],
+  // La vuelta de ejemplo cambia de marca sola: que no mueva la página de la landing hasta el informe.
+  'ads/BrandScraper.tsx': [["    top.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });\n", '']],
+  // El campo de Genesis AI toma el foco sin mover la página.
+  'genesis-ai/Composer.tsx': [['focus: () => area.current?.focus()', 'focus: () => area.current?.focus({ preventScroll: true })']],
   // Anuncios con los datos de ejemplo de su demo (app/src/ads/demo.ts), sin llamar a GetHookd.
   'ads/api.ts': [["if (window.location.pathname.startsWith('/demo/')) {", 'if (true) {']],
   // Contactos abierto, como la demo de la app con ?contactos=1.
@@ -46,6 +52,16 @@ const PATCH = {
   // La conversación de ejemplo de la app es del Validador: en la landing se ve solo en el Validador.
   'testbuilder/AgentChat.tsx': [["const demo = test?.id === 'demo';", "const demo = test?.id === 'demo' && agent === 'validador';"]],
   'genesis-ai/GenesisWorkspace.tsx': [["typeof window !== 'undefined' && window.location.pathname.startsWith('/demo')", 'true']],
+  // Galaxia en la landing: los nombres de los agentes no se pisan entre sí ni tapan otras estrellas.
+  'testbuilder/galaxyScene.ts': [
+    ["    const kk = ease(0.8);\n    PATH.forEach((a, i) => {", "    const kk = ease(0.8);\n    const LB: { x: number; y: number; w: number; pr: number; sx: number; sy: number; draw: (ox: number, oy: number) => void }[] = [];\n    PATH.forEach((a, i) => {"],
+    ["      const ty = q.y - lift * z + (1 - appear) * 8;", "      const ty0 = q.y - lift * z + (1 - appear) * 8;"],
+    ["      const tw = ctx.measureText(label).width + 18 + ico;\n      ctx.globalAlpha = appear;", "      const tw = ctx.measureText(label).width + 18 + ico;\n      LB.push({ x: q.x, y: ty0, w: tw, pr: live ? 3 : sel ? 2 : busy ? 1 : 0, sx: q.x, sy: q.y, draw: (ox: number, oy: number) => {\n      const qx = q.x + ox, ty = ty0 + oy;\n      ctx.font = `500 ${fs}px Geist, \"DM Sans\", system-ui, sans-serif`;\n      ctx.textAlign = 'center';\n      ctx.textBaseline = 'alphabetic';\n      ctx.globalAlpha = appear;"],
+    ["      ctx.roundRect(q.x - tw / 2, ty - 15, tw, 22, 11);", "      ctx.roundRect(qx - tw / 2, ty - 15, tw, 22, 11);"],
+    ["      const ix = q.x - tw / 2 + 13, iy = ty - 4;", "      const ix = qx - tw / 2 + 13, iy = ty - 4;"],
+    ["      ctx.fillText(label, q.x + ico / 2, ty);\n      if (appear > 0.6) {", "      ctx.fillText(label, qx + ico / 2, ty);\n      } });\n      if (appear > 0.6) {"],
+    ["        H.push({ id: a.id, x: q.x, y: ty - 4, r: Math.max(14, tw / 2) });\n      }\n    });\n", "        H.push({ id: a.id, x: q.x, y: ty0 - 4, r: Math.max(14, tw / 2) });\n      }\n    });\n    // Landing: cada nombre busca un lugar libre (arriba, abajo o al costado de su estrella) para que ninguno pise a otro.\n    {\n      const pad = 3;\n      const rects: { l: number; t: number; r: number; b: number }[] = [];\n      const hit = (k: number, l: number, t: number, r: number, b: number) => {\n        let s = 0;\n        for (const q of rects) { const x = Math.min(r, q.r) - Math.max(l, q.l), y = Math.min(b, q.b) - Math.max(t, q.t); if (x > 0 && y > 0) s += x * y; }\n        LB.forEach((p, j) => { if (j !== k && p.sx > l - 9 && p.sx < r + 9 && p.sy > t - 9 && p.sy < b + 9) s += 400; });\n        return s;\n      };\n      const order = LB.map((_, k) => k).sort((a, b) => LB[b].pr - LB[a].pr);\n      ctx.globalCompositeOperation = 'source-over';\n      for (const k of order) {\n        const o = LB[k];\n        const up = o.y, dn = o.sy + (o.sy - o.y) + 14, side = o.sy + 4;\n        const cands: [number, number][] = [[0, up], [0, dn], [o.w / 2 + 16, side], [-(o.w / 2 + 16), side], [0, up - 26], [0, dn + 26]];\n        let bx = o.x, byy = up, bs = Infinity;\n        for (const [dx, cy] of cands) {\n          const cx = Math.min(Math.max(o.x + dx, o.w / 2 + 4), w - o.w / 2 - 4);\n          const l = cx - o.w / 2 - pad, r = cx + o.w / 2 + pad, t = cy - 15 - pad, b = cy + 7 + pad;\n          const sc = hit(k, l, t, r, b) + (t < 2 || b > h - 2 ? 1e6 : 0);\n          if (sc < bs) { bs = sc; bx = cx; byy = cy; if (sc === 0) break; }\n        }\n        rects.push({ l: bx - o.w / 2 - pad, t: byy - 15 - pad, r: bx + o.w / 2 + pad, b: byy + 7 + pad });\n        o.draw(bx - o.x, byy - o.y);\n      }\n      ctx.globalAlpha = 1;\n    }\n"],
+  ],
   'genesis-ai/genesis-ai.css': [['body:has(.gai) { overflow: hidden; }', '']],
   'brand/BrainHologram.tsx': [["'/brand/cerebro-points.bin'", "'/lp/galaxia/cerebro-points.bin'"]],
   'genesis-ai/demo.ts': [
