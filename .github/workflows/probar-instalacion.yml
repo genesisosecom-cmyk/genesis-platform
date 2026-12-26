@@ -7,6 +7,7 @@ permissions:
   contents: read
 jobs:
   web:
+    if: ${{ !contains(github.event.head_commit.message, 'solo actualizar') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env: { VITE_SUPABASE_URL: 'https://ejemplo.supabase.co', VITE_SUPABASE_ANON_KEY: ejemplo }
@@ -50,3 +51,11 @@ jobs:
       - name: Nombre viejo guardado, prueba corregida y las dos juntas
         shell: pwsh
         run: ../.github/probar/convivencia.ps1 -Dir "$env:RUNNER_TEMP\i"
+  actualizar:
+    if: contains(github.event.head_commit.message, 'actualizar')
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - shell: pwsh
+        run: ./.github/probar/actualizar.ps1
