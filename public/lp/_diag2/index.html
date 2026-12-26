@@ -1,0 +1,30 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><title>diag portada</title>
+<style>body{margin:0;background:#111;color:#eee;font:12px monospace}#out{white-space:pre-wrap;padding:6px}.row{display:flex;gap:12px;align-items:flex-start;padding:6px}iframe{border:1px solid #555;background:#000}</style></head>
+<body><div id="out">midiendo…</div><div class="row" id="row"></div>
+<script>
+const q=new URLSearchParams(location.search);
+const W=+(q.get('w')||390),H=+(q.get('h')||744),T=(q.get('t')||'1,2,3').split(',');
+const row=document.getElementById('row'),out=document.getElementById('out'),log=[];
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+(async()=>{
+ for(const t of T){
+  const f=document.createElement('iframe');f.width=W;f.height=H;f.src='/lp/vsl3?t='+t+'';row.appendChild(f);
+  await new Promise(r=>f.onload=r);await sleep(2500);
+  const d=f.contentDocument,w=f.contentWindow,de=d.documentElement;
+  const h1=[...d.querySelectorAll('.hero h1')].find(e=>getComputedStyle(e).display!=='none');
+  const lh=parseFloat(getComputedStyle(h1).lineHeight)||1;
+  // líneas del titular y palabras de la última línea
+  const r=d.createRange();r.selectNodeContents(h1);const rects=[...r.getClientRects()].filter(x=>x.width>1);
+  const tops=[...new Set(rects.map(x=>Math.round(x.top)))].sort((a,b)=>a-b);
+  const lastTop=tops[tops.length-1];
+  const words=[];const tw=d.createTreeWalker(h1,NodeFilter.SHOW_TEXT);let n;
+  while(n=tw.nextNode()){const re=/\S+/g;let m;while(m=re.exec(n.data)){const rr=d.createRange();rr.setStart(n,m.index);rr.setEnd(n,m.index+m[0].length);const b=rr.getBoundingClientRect();words.push({w:m[0],top:Math.round(b.top)})}}
+  const lastWords=words.filter(x=>Math.abs(x.top-lastTop)<lh/2).map(x=>x.w).join(' ');
+  const v=d.querySelector('.vframe').getBoundingClientRect(),p=d.querySelector('.video .go').getBoundingClientRect();
+  log.push(`t=${t} ancho ${W}x${H}: clientWidth=${de.clientWidth} scrollWidth=${de.scrollWidth} | titular ${tops.length} líneas, última: "${lastWords}" | video ${Math.round(v.top)}–${Math.round(v.bottom)} (play centro ${Math.round(p.top+p.height/2)}) ${v.bottom<=H?'ENTERO':p.bottom<=H?'play visible':'NO SE VE EL PLAY'}`);
+  out.textContent=log.join('\n');
+ }
+ let ses='';try{ses=row.querySelector('iframe').contentWindow.localStorage.getItem('lp_s')}catch(e){}
+ out.textContent=log.join('\n')+'\nsesión de prueba: '+ses+'\nLISTO';
+})();
+</script></body></html>
