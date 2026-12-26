@@ -1,0 +1,36 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>diag ancho</title>
+<style>body{margin:0;background:#111;color:#eee;font:12px/1.4 monospace}#f{display:flex;gap:8px;align-items:flex-start}iframe{border:1px solid #555;background:#000;height:780px}pre{white-space:pre-wrap;padding:8px;margin:0}</style></head>
+<body><pre id="out">midiendo…</pre><div id="f"></div>
+<script>
+const P=new URLSearchParams(location.search),W=(P.get('w')||'360,390,430').split(',').map(Number),RAW=P.has('raw');
+const out=document.getElementById('out'),box=document.getElementById('f'),log=[];
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const clips=e=>{const s=getComputedStyle(e);return s.overflowX!=='visible'};
+function scan(win,doc,tag){
+ const de=doc.documentElement,cw=de.clientWidth,res=[];
+ for(const e of doc.body.querySelectorAll('*')){
+  const r=e.getBoundingClientRect();if(!r.width)continue;
+  if(r.right<=cw+0.5&&r.left>=-0.5)continue;
+  let p=e.parentElement,inside=false;while(p&&p!==doc.body){if(clips(p)){inside=true;break}p=p.parentElement}
+  if(inside)continue;
+  const pr=e.parentElement&&e.parentElement.getBoundingClientRect();
+  if(e.parentElement!==doc.body&&pr&&(pr.right>cw+0.5||pr.left<-0.5))continue;
+  const id=e.tagName.toLowerCase()+(e.id?'#'+e.id:'')+(e.className&&typeof e.className==='string'?'.'+e.className.trim().split(/\s+/).slice(0,3).join('.'):'');
+  res.push(`${id} izq=${Math.round(r.left)} der=${Math.round(r.right)} (y=${Math.round(r.top+win.scrollY)})`);
+ }
+ return {cw,sw:de.scrollWidth,bsw:doc.body.scrollWidth,res};
+}
+(async()=>{
+ for(const w of W){
+  const f=document.createElement('iframe');f.width=w;f.src='/lp/vsl3?diag='+w;box.append(f);
+  await new Promise(r=>f.onload=r);await sleep(2500);
+  const win=f.contentWindow,doc=f.contentDocument;
+  if(RAW){doc.documentElement.style.overflowX='visible';doc.body.style.overflowX='visible'}
+  const H=doc.documentElement.scrollHeight,seen=new Map();let maxsw=0;
+  for(let y=0;y<H;y+=500){win.scrollTo(0,y);await sleep(700);const s=scan(win,doc);maxsw=Math.max(maxsw,s.sw,s.bsw);for(const l of s.res){const k=l.replace(/ \(y=.*$/,'').replace(/izq=-?\d+ der=-?\d+/,'');if(!seen.has(k))seen.set(k,l)}}
+  log.push(`== ancho ${w}: clientWidth=${doc.documentElement.clientWidth} scrollWidth máx=${maxsw}${RAW?' (sin protección de html/body)':''}\n`+([...seen.values()].join('\n')||'nada se sale'));
+  out.textContent=log.join('\n\n');
+ }
+ out.textContent=log.join('\n\n')+'\n\nLISTO';
+})();
+</script></body></html>
