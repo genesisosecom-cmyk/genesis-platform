@@ -1,22 +1,17 @@
 <!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>repaso</title>
-<style>html,body{margin:0;background:#222;color:#eee;font:12px monospace}#f{display:block;border:0;background:#000}#out{white-space:pre-wrap;padding:8px;max-width:1600px}</style></head>
+<style>html,body{margin:0;background:#222;color:#eee;font:12px monospace;overflow:hidden}#f{display:block;border:0;background:#000}#out{position:fixed;left:0;bottom:0;max-height:40vh;overflow:auto;white-space:pre-wrap;padding:6px;background:rgba(0,0,0,.85);display:none}body.r #out{display:block}</style></head>
 <body><iframe id="f"></iframe><pre id="out">cargando…</pre>
 <script>
-const q=new URLSearchParams(location.search);const w=+q.get('w')||390,h=+q.get('h')||844,full=q.get('full')==='1';
+const q=new URLSearchParams(location.search);const w=+q.get('w')||390,h=+q.get('h')||844;
 const f=document.getElementById('f');f.style.width=w+'px';f.style.height=h+'px';
-f.src='/lp/vsl3'+(q.get('hash')?'#'+q.get('hash'):'');
-function txtLeaves(d){const out=[];const tw=d.createTreeWalker(d.body,NodeFilter.SHOW_TEXT);let n;while(n=tw.nextNode()){const t=n.textContent.trim();if(!t)continue;const el=n.parentElement;if(!el||el.closest('[aria-hidden="true"] svg'))continue;const cs=d.defaultView.getComputedStyle(el);if(cs.visibility==='hidden'||+cs.opacity===0)continue;const r=d.createRange();r.selectNodeContents(n);for(const rc of r.getClientRects()){if(rc.width<2||rc.height<2)continue;out.push({el,t:t.slice(0,40),r:rc});}}return out}
-function check(){const d=f.contentDocument;if(!d||!d.body)return;const W=d.documentElement.clientWidth;const sx=d.documentElement.scrollWidth;const lines=[`w=${w} clientWidth=${W} scrollWidth=${sx} height=${d.documentElement.scrollHeight}`];
- const over=[];d.querySelectorAll('body *').forEach(e=>{const r=e.getBoundingClientRect();if(r.width&&(r.right>W+1||r.left<-1)){let p=e.parentElement,clip=false;while(p&&p!==d.body){const c=d.defaultView.getComputedStyle(p);if(/(hidden|clip|auto|scroll)/.test(c.overflowX)){const pr=p.getBoundingClientRect();if(pr.right<=W+1&&pr.left>=-1){clip=true;break}}p=p.parentElement}if(!clip)over.push(`${e.tagName}.${(e.className+'').slice(0,40)} L${r.left|0} R${r.right|0}`)}});
- lines.push('FUERA DEL ANCHO: '+over.length);over.slice(0,30).forEach(x=>lines.push('  '+x));
- const L=txtLeaves(d).filter(o=>!o.el.closest('.lp-app'));const ov=[];
- for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const a=L[i],b=L[j];if(a.el===b.el||a.el.contains(b.el)||b.el.contains(a.el))continue;const x=Math.min(a.r.right,b.r.right)-Math.max(a.r.left,b.r.left),y=Math.min(a.r.bottom,b.r.bottom)-Math.max(a.r.top,b.r.top);if(x>3&&y>3)ov.push(`"${a.t}" / "${b.t}" @y${(a.r.top+d.defaultView.scrollY)|0}`)}
- lines.push('TEXTOS QUE SE PISAN (fuera de la app): '+ov.length);ov.slice(0,40).forEach(x=>lines.push('  '+x));
- const A=txtLeaves(d).filter(o=>o.el.closest('.lp-app'));const oa=[];
- for(let i=0;i<A.length;i++)for(let j=i+1;j<A.length;j++){const a=A[i],b=A[j];if(a.el===b.el||a.el.contains(b.el)||b.el.contains(a.el))continue;const x=Math.min(a.r.right,b.r.right)-Math.max(a.r.left,b.r.left),y=Math.min(a.r.bottom,b.r.bottom)-Math.max(a.r.top,b.r.top);if(x>3&&y>3)oa.push(`"${a.t}" / "${b.t}" @y${(a.r.top+d.defaultView.scrollY)|0}`)}
- lines.push('TEXTOS QUE SE PISAN (dentro de la app): '+oa.length);oa.slice(0,40).forEach(x=>lines.push('  '+x));
- document.getElementById('out').textContent=lines.join('\n');
- if(full)f.style.height=d.documentElement.scrollHeight+'px';}
-f.onload=()=>{setTimeout(check,4000)};document.addEventListener('keydown',e=>{if(e.key==='c')check()});
-window.recheck=check;
+f.src='/lp/vsl3'+(q.get('qs')?'?'+q.get('qs'):'')+(q.get('hash')?'#'+q.get('hash'):'');
+function vis(d,el,rc){let r={l:rc.left,t:rc.top,r:rc.right,b:rc.bottom};let p=el;while(p&&p!==d.documentElement){const c=d.defaultView.getComputedStyle(p);if(c.display==='none'||c.visibility==='hidden'||+c.opacity===0)return null;if(/(hidden|clip|auto|scroll)/.test(c.overflow+c.overflowX+c.overflowY)&&p!==el){const pr=p.getBoundingClientRect();r={l:Math.max(r.l,pr.left),t:Math.max(r.t,pr.top),r:Math.min(r.r,pr.right),b:Math.min(r.b,pr.bottom)};if(r.r-r.l<2||r.b-r.t<2)return null}p=p.parentElement}return r}
+function leaves(d){const out=[];const tw=d.createTreeWalker(d.body,NodeFilter.SHOW_TEXT);let n;while(n=tw.nextNode()){const t=n.textContent.trim();if(!t)continue;const el=n.parentElement;if(!el||el.closest('script,style,[aria-hidden="true"]'))continue;const rg=d.createRange();rg.selectNodeContents(n);for(const rc of rg.getClientRects()){if(rc.width<2||rc.height<2)continue;const v=vis(d,el,rc);if(v)out.push({el,t:t.slice(0,38),r:v,app:!!el.closest('.lp-app')})}}return out}
+function check(){const d=f.contentDocument;if(!d||!d.body)return;const W=d.documentElement.clientWidth,Y=d.defaultView.scrollY;const L=[`w=${w} client=${W} scrollW=${d.documentElement.scrollWidth} alto=${d.documentElement.scrollHeight} y=${Y|0}`];
+ const over=[];d.querySelectorAll('body *').forEach(e=>{const r=e.getBoundingClientRect();if(!r.width)return;const v=vis(d,e,r);if(v&&(v.r>W+1||v.l<-1))over.push(`${e.tagName}.${(e.className+'').slice(0,30)} L${v.l|0} R${v.r|0} y${(r.top+Y)|0}`)});
+ L.push('SALE DEL ANCHO: '+over.length);over.slice(0,25).forEach(x=>L.push('  '+x));
+ const T=leaves(d);const ov=[];for(let i=0;i<T.length;i++)for(let j=i+1;j<T.length;j++){const a=T[i],b=T[j];if(a.el===b.el||a.el.contains(b.el)||b.el.contains(a.el))continue;const x=Math.min(a.r.r,b.r.r)-Math.max(a.r.l,b.r.l),y=Math.min(a.r.b,b.r.b)-Math.max(a.r.t,b.r.t);if(x>3&&y>3)ov.push(`${a.app||b.app?'[app] ':''}"${a.t}" / "${b.t}" y${(a.r.t+Y)|0}`)}
+ L.push('SE PISAN (en pantalla ahora): '+ov.length);ov.slice(0,40).forEach(x=>L.push('  '+x));document.getElementById('out').textContent=L.join('\n');return L.join('\n')}
+f.onload=()=>{const d=f.contentDocument;const s=d.createElement('style');s.textContent='html{scrollbar-width:none}html::-webkit-scrollbar{display:none}';d.head.appendChild(s)};
+document.addEventListener('keydown',e=>{const cw=f.contentWindow;if(e.key==='j')cw.scrollBy(0,Math.round(h*.88));if(e.key==='k')cw.scrollBy(0,-Math.round(h*.88));if(e.key==='g')cw.scrollTo(0,0);if(e.key==='n')cw.scrollBy(0,Math.round(h*.4));if(e.key==='r'){document.body.classList.toggle('r');check()}if(e.key==='c')check()});
 </script></body></html>

@@ -726,6 +726,12 @@ html.rv-on [data-rv].in{opacity:1;filter:none;transform:none}
  .video .cap{padding:12px;font-size:11px}
  .hero::before{height:520px}
 }
+/* Celular (26/12, pedido de Santi): sin barra de navegación arriba; el video sube */
+@media(max-width:700px){
+ .nav{display:none}
+ html{scroll-padding-top:18px}
+ .hero{padding-top:22px}
+}
 
 /* Encabezado de las herramientas */
 .tools-intro{padding-bottom:0}
