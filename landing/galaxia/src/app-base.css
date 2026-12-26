@@ -1,0 +1,41 @@
+/* Reglas globales de la app (src/styles.css de claude/app-prueba) que usan sus pantallas.
+   Copiadas tal cual, limitadas a .lp-app para no tocar el resto de la landing. */
+.lp-app {
+  --accent: #ff6a1a;
+  --accent-soft: rgba(255, 106, 26, 0.14);
+  --accent-line: rgba(255, 106, 26, 0.45);
+  --bg: #090705;
+  --text: #f3ece6;
+  --muted: #a8a09a;
+  --placeholder: #81786f;
+  --good: #7fdcaa;
+  --good-soft: rgba(54, 186, 120, 0.16);
+  --good-line: rgba(127, 220, 170, 0.4);
+  --line: rgba(255, 255, 255, 0.08);
+  --glass: rgba(14, 11, 9, 0.55);
+  --glass-hover: rgba(22, 16, 12, 0.7);
+  --radius: 16px;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  color: var(--text);
+  font-family: 'Geist', 'DM Sans', system-ui, -apple-system, sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+  letter-spacing: normal;
+  -webkit-font-smoothing: antialiased;
+}
+.lp-app *, .lp-app *::before, .lp-app *::after { box-sizing: border-box; }
+.lp-app button { font: inherit; color: inherit; cursor: pointer; }
+.lp-app .btn { display: inline-flex; align-items: center; gap: 8px; padding: 11px 18px; border-radius: 10px; border: 1px solid var(--line); background: transparent; font-size: 14px; transition: all 0.3s var(--ease); }
+.lp-app .btn--primary { background: var(--accent); border-color: var(--accent); color: #140802; font-weight: 500; }
+.lp-app .btn--ghost:hover { border-color: var(--accent-line); color: var(--accent); }
+.lp-app .btn--sm { padding: 6px 12px; font-size: 12px; border-radius: 8px; }
+.lp-app .btn:disabled { opacity: 0.45; cursor: default; }
+.lp-app .orb { display: block; flex: none; }
+.lp-app .brain { position: absolute; inset: 0; }
+.lp-app .brain__fx { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+.lp-app .brain__holo { position: absolute; inset: 0; pointer-events: none; -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 46%, #000 62%, transparent 100%); mask-image: radial-gradient(ellipse 50% 50% at 50% 46%, #000 62%, transparent 100%); }
+.lp-app .brain__holo canvas { display: block; width: 100% !important; height: 100% !important; }
+.lp-app .topbar__menu { display: none; }
+.lp-app .topbar__search { display: flex; align-items: center; gap: 10px; width: min(440px, 100%); height: 38px; padding: 0 10px 0 14px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.08); background: rgba(255, 255, 255, 0.03); color: var(--muted); font: inherit; font-size: 13px; cursor: pointer; transition: border-color 0.2s, color 0.2s; }
+.lp-app .topbar__search span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@container (max-width: 899px) { .lp-app .topbar__menu { display: grid; } }
