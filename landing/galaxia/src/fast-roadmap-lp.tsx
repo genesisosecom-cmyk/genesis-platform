@@ -20,7 +20,7 @@ if (host) {
     const espera = async (ms: number) => { for (let t = 0; t < ms; t += 100) { while (!visible) await zz(250); await zz(100); } };
     (async () => {
       for (;;) {
-        for (const l of MODULO.lessons) {
+        for (const l of MODULO.lessons.slice(0, 6)) {
           fr.ir(l.id);
           await espera(2200);
           fr.marcar(l.id);

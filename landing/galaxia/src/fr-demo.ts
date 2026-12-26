@@ -7,7 +7,8 @@ import type { Module } from '../app/src/data/content';
 const TITULOS = ['Búsqueda y validación del producto', 'Investigación de mercado', 'Setup fiscal', 'Marca y packaging', 'Tienda y oferta', 'Creativos de testeo'];
 export const MODULO = {
   id: 'fast-roadmap', number: 1, title: 'Fast Roadmap', subtitle: '', published: true, sections: [],
-  lessons: TITULOS.map((title, i) => ({ id: `c${i + 1}`, title, duration: 0, resources: [], published: true })),
+  // La landing dice 21 clases: el módulo cuenta 21 y muestra solo las 6 que ya nombra la landing (el resto no se ve).
+  lessons: Array.from({ length: 21 }, (_, i) => ({ id: `c${i + 1}`, title: TITULOS[i] ?? `Clase ${i + 1}`, duration: 0, resources: [], published: true })),
 } as unknown as Module;
 
 let estado = { clase: 'c1', hechas: new Set<string>() };
