@@ -6,6 +6,7 @@
 import { createRoot } from 'react-dom/client';
 import TestBuilderPage from '../app/src/pages/TestBuilderPage';
 import { patchRun, runKey } from '../app/src/testbuilder/runs';
+import { caja } from './caja';
 import './app-base.css';
 import 'app-globals.css';
 
@@ -14,21 +15,8 @@ const PASOS = ['Leyendo tu test', 'Leyendo el método', 'Buscando anuncios que y
 const TEXTO = 'Miré la Biblioteca de anuncios de Meta en Argentina: hay **4 marcas** vendiendo canela de Ceilán, la más grande con 38 anuncios activos desde agosto.';
 const zz = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-/** Tamaño: con 1000 px o más, o en celular, la app va a su ancho real; entre 760 y 1000 px se arma a 1000 y se achica
- *  entera, para que se vea la versión de compu de la app y no una disposición que la app no tiene. */
-function medir(box: HTMLElement, host: HTMLElement) {
-  const W = box.clientWidth, H = W < 760 ? 700 : 740;
-  const ancho = W >= 1000 || W < 760 ? W : 1000, s = W / ancho;
-  host.style.width = `${ancho}px`;
-  host.style.height = `${H}px`;
-  host.style.transform = s === 1 ? '' : `scale(${s})`;
-  box.style.height = `${Math.round(H * s)}px`;
-}
-
 function mount(host: HTMLElement) {
-  const box = host.parentElement!;
-  medir(box, host);
-  new ResizeObserver(() => medir(box, host)).observe(box);
+  caja(host, (w) => (w < 760 ? 700 : 740));
   createRoot(host).render(<TestBuilderPage demo />);
   host.setAttribute('inert', '');
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;

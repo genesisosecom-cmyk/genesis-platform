@@ -1,6 +1,6 @@
 // Saca de la hoja global de la app (app/src/styles.css) solo las reglas que usan sus pantallas
 // y las limita a .lp-app, para que no toquen el resto de la landing.
-const KEEP = /\.(ia__|card\b|field\b|muted\b|btn\b|btn--|brain\b|brain__|orb\b|topbar__menu|topbar__search|tbc__drop|tb2__|tbp|tbg|tbh)/;
+const KEEP = /\.(ia__|card\b|field\b|muted\b|btn\b|btn--|brain\b|brain__|orb\b|topbar__menu|topbar__search|tbc__drop|tb2__|tbp|tbg|tbh|ads\b|ads__|ads--|adc|(?:ex|bs|fn)(?:__|--|\b))/;
 function blocks(css) {
   const out = []; let i = 0;
   while (i < css.length) {

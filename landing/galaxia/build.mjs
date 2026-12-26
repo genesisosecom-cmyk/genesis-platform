@@ -32,6 +32,8 @@ const PATCH = {
     ["document.querySelector('.shell__main')?.clientWidth || window.innerWidth", "document.querySelector('[data-tb-app]')?.clientWidth || window.innerWidth"],
     ["(typeof window === 'undefined' ? vw : window.innerWidth) >= WIDE", 'vw >= WIDE'],
   ],
+  // Anuncios con los datos de ejemplo de su demo (app/src/ads/demo.ts), sin llamar a GetHookd.
+  'ads/api.ts': [["if (window.location.pathname.startsWith('/demo/')) {", 'if (true) {']],
   // La conversación de ejemplo de la app es del Validador: en la landing se ve solo en el Validador.
   'testbuilder/AgentChat.tsx': [["const demo = test?.id === 'demo';", "const demo = test?.id === 'demo' && agent === 'validador';"]],
   'genesis-ai/GenesisWorkspace.tsx': [["typeof window !== 'undefined' && window.location.pathname.startsWith('/demo')", 'true']],
@@ -84,7 +86,9 @@ await build({
 // El Test Builder de la landing (app/src/pages/TestBuilderPage.tsx en su modo de ejemplo), aparte:
 // usa las conexiones reales de la app y el chat de ejemplo de arriba.
 await build({
-  entryPoints: { 'test-builder': 'src/test-builder-lp.tsx' },
+  entryPoints: { 'test-builder': 'src/test-builder-lp.tsx', anuncios: 'src/anuncios-lp.tsx' },
+  splitting: true,
+  chunkNames: 'c-[hash]',
   outdir: out,
   bundle: true,
   format: 'esm',
