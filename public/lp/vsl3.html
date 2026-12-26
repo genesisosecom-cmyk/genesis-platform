@@ -928,6 +928,17 @@ html.rv-on [data-rv].in{opacity:1;filter:none;transform:none}
 /* anuncios: la fila de abajo entera */
 .ar-g{-webkit-mask-image:none;mask-image:none}
 .adc5-x{flex-wrap:wrap;row-gap:6px}
+/* v5c */
+.ui-in:not(.on) .ty::after{display:none}
+.gai-stage{height:clamp(230px,21vw,270px)}
+.gai-log{height:340px}
+@media(max-width:900px){.gai-stage{height:220px}.gai-log{height:340px}}
+@media(max-width:420px){.gai-log{height:380px}}
+/* Test Builder: la galaxia entera arriba y el panel del agente asomando abajo a la derecha */
+.tbv{height:auto}
+.tbv canvas{position:relative;height:440px;-webkit-mask-image:radial-gradient(ellipse 72% 68% at 50% 50%,#000 60%,transparent 100%);mask-image:radial-gradient(ellipse 72% 68% at 50% 50%,#000 60%,transparent 100%)}
+.tbp5{position:relative;top:auto;right:auto;transform:none;width:340px;max-width:100%;margin:-110px 0 0 auto}
+@media(max-width:900px){.tbv canvas{height:340px}.tbp5{width:100%;max-width:420px;margin:-20px auto 0}}
 </style>
 <script>
 /* titular (?t=1, 2 o 3; sin parámetro, uno al azar que queda fijo) y video (?v=1 o 2; sin parámetro, el 1) */
