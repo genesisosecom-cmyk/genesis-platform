@@ -13,7 +13,11 @@ const PATCH = {
   'genesis-ai/GenesisWorkspace.tsx': [["typeof window !== 'undefined' && window.location.pathname.startsWith('/demo')", 'true']],
   'genesis-ai/genesis-ai.css': [['body:has(.gai) { overflow: hidden; }', '']],
   'brand/BrainHologram.tsx': [["'/brand/cerebro-points.bin'", "'/lp/galaxia/cerebro-points.bin'"]],
-  'genesis-ai/demo.ts': [['Buscando "oferta suscripción" en el método de Genesis', 'Buscando "hook rate conversión página" en el método de Genesis']],
+  'genesis-ai/demo.ts': [
+    ['Buscando "oferta suscripción" en el método de Genesis', 'Buscando "hook rate conversión página" en el método de Genesis'],
+    // La landing repite la vuelta: con este aviso el ejemplo vuelve a la conversación vacía.
+    ['  useEffect(() => () => timers.current.forEach((t) => window.clearTimeout(t)), []);', "  useEffect(() => () => timers.current.forEach((t) => window.clearTimeout(t)), []);\n  useEffect(() => { const f = () => setLines([]); window.addEventListener('gai-demo-reset', f); return () => window.removeEventListener('gai-demo-reset', f); }, []);"],
+  ],
 };
 const appLanding = { name: 'appLanding', setup(b) {
   b.onResolve({ filter: /(lib\/supabase|auth\/AuthContext|useAgentChat|Conexiones)$|^react-router-dom$/ }, (a) => ({ path: a.path, namespace: 'stub' }));

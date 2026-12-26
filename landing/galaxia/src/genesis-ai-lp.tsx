@@ -32,7 +32,9 @@ function mount(host: HTMLElement) {
       await zz(7000);
       await enVista();
       [...host.querySelectorAll<HTMLButtonElement>('.gai__tools .gai-btn')].find((b) => b.textContent?.includes('Nuevo chat'))?.click();
-      await zz(1400);
+      await zz(900);
+      window.dispatchEvent(new Event('gai-demo-reset'));
+      await zz(500);
     }
   })();
 }
