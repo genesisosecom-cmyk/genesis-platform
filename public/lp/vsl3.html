@@ -779,30 +779,6 @@ html.rv-on [data-rv].in{opacity:1;filter:none;transform:none}
 @media(max-width:420px){.msg{font-size:14px}}
 
 /* Test Builder: la galaxia viva y el panel del agente */
-.tbv{position:relative;height:560px}
-.tbv canvas{position:absolute;inset:0;width:100%;height:100%;display:block;-webkit-mask-image:radial-gradient(ellipse 72% 70% at 42% 50%,#000 62%,transparent 100%);mask-image:radial-gradient(ellipse 72% 70% at 42% 50%,#000 62%,transparent 100%)}
-.tbp5{position:absolute;right:0;top:50%;transform:translateY(-50%);width:300px;border-radius:22px;border:1px solid rgba(255,255,255,.09);background:rgba(16,11,8,.78);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 24px 60px rgba(0,0,0,.45);font-size:13px;overflow:hidden}
-.tbp5-h{display:flex;gap:12px;align-items:center;padding:18px 18px 14px;border-bottom:1px solid rgba(255,255,255,.07)}
-.tbp5-star{flex:none;width:32px;height:32px;border-radius:50%;background:radial-gradient(circle,#ffe2be 0,#ff9646 35%,rgba(240,100,31,.2) 70%,transparent 72%);box-shadow:0 0 24px rgba(255,106,26,.5);transition:background .4s,box-shadow .4s}
-.tbp5.ok .tbp5-star{background:radial-gradient(circle,#e1ffeb 0,#7fdcaa 35%,rgba(127,220,170,.2) 70%,transparent 72%);box-shadow:0 0 24px rgba(127,220,170,.45)}
-.tbp5-h small{display:block;color:#ff8a45;font-size:11.5px}
-.tbp5-h b{display:block;font-size:15.5px;font-weight:400;line-height:1.3;margin-top:3px;color:var(--ink)}
-.tbp5-c{display:flex;flex-wrap:wrap;gap:6px;padding:12px 18px 0}
-.tbp5-c span{font-size:11px;padding:3px 9px;border-radius:99px;border:1px solid rgba(255,255,255,.1);color:var(--mut);transition:color .3s,border-color .3s}
-.tbp5-c .on{border-color:rgba(255,106,26,.45);color:#ff8a45}
-.tbp5-c .ok{border-color:rgba(127,220,170,.4);color:#7fdcaa}
-.tbp5-t{position:relative;display:flex;gap:18px;padding:14px 18px 0;border-bottom:1px solid rgba(255,255,255,.07)}
-.tbp5-t span{padding-bottom:9px;color:var(--mut);transition:color .3s}
-.tbp5-t span.on{color:var(--ink)}
-.tbp5-t i{position:absolute;bottom:-1px;height:2px;background:#ff6a1a;transition:left .35s cubic-bezier(.22,1,.36,1),width .35s}
-.tbp5-b{position:relative;height:170px;padding:14px 18px}
-.tbp5-b .pane{position:absolute;inset:14px 18px;display:flex;flex-direction:column;gap:10px;opacity:0;transform:translateY(6px);transition:opacity .35s,transform .35s}
-.tbp5-b .pane.on{opacity:1;transform:none}
-.tbp5-b .msg{font-size:13px;padding:9px 12px}
-.tbp5-b h4{font-size:12.5px;font-weight:500;color:#ffb27a}
-.tbp5-b p{color:rgba(243,236,230,.82);line-height:1.5}
-.tbp5-sw{transition:opacity .25s}.tbp5-sw.fade{opacity:0}
-@media(max-width:900px){.tbv{height:auto}.tbv canvas{position:relative;height:340px;-webkit-mask-image:radial-gradient(ellipse 70% 70% at 50% 50%,#000 60%,transparent 100%);mask-image:radial-gradient(ellipse 70% 70% at 50% 50%,#000 60%,transparent 100%)}.tbp5{position:relative;top:auto;right:auto;transform:none;width:100%;max-width:420px;margin:-10px auto 0}}
 
 /* Ad Radar: búsqueda y anuncios que escalan */
 .ar{display:flex;flex-direction:column;gap:14px;min-height:520px}
@@ -907,9 +883,6 @@ html.rv-on [data-rv].in{opacity:1;filter:none;transform:none}
 
 
 /* panel del agente: una sola pestaña a la vista */
-.tbp5-b .pane{visibility:hidden;transition:opacity .3s,transform .3s,visibility 0s .3s}
-.tbp5-b .pane.on{visibility:visible;transition-delay:0s}
-.tbv{height:520px}
 /* anuncios: la fila de abajo entera */
 .ar-g{-webkit-mask-image:none;mask-image:none}
 .adc5-x{flex-wrap:wrap;row-gap:6px}
@@ -918,29 +891,13 @@ html.rv-on [data-rv].in{opacity:1;filter:none;transform:none}
 
 
 /* Test Builder: la galaxia entera arriba y el panel del agente asomando abajo a la derecha */
-.tbv{height:auto}
-.tbv canvas{position:relative;height:440px;-webkit-mask-image:radial-gradient(ellipse 72% 68% at 50% 50%,#000 60%,transparent 100%);mask-image:radial-gradient(ellipse 72% 68% at 50% 50%,#000 60%,transparent 100%)}
-.tbp5{position:relative;top:auto;right:auto;transform:none;width:340px;max-width:100%;margin:-110px 0 0 auto}
-@media(max-width:900px){.tbv canvas{height:340px}.tbp5{width:100%;max-width:420px;margin:-20px auto 0}}
 
-.tbp5-b .pane>*{margin:0}
-.tbp5-b{height:130px}
 
 
 
 
 
 /* v5d: la ficha del agente va suelta, sin marco ni fondo, colgada del agente activo con una línea de luz */
-.tbp5{border:0!important;background:none!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border-radius:0!important;width:100%!important;max-width:440px!important;margin:-24px auto 0!important;padding-top:34px}
-.tbp5::before{content:"";position:absolute;left:50%;top:0;width:1px;height:30px;background:linear-gradient(rgba(255,106,26,0),rgba(255,106,26,.75));box-shadow:0 0 10px rgba(255,106,26,.6)}
-.tbp5::after{content:"";position:absolute;left:50%;top:0;width:80%;height:120px;transform:translateX(-50%);background:radial-gradient(ellipse at 50% 30%,rgba(255,106,26,.09),transparent 70%);pointer-events:none;z-index:-1}
-.tbp5.ok::before{background:linear-gradient(rgba(127,220,170,0),rgba(127,220,170,.7));box-shadow:0 0 10px rgba(127,220,170,.5)}
-.tbp5-h{padding:0 0 14px!important;justify-content:center;text-align:left}
-.tbp5-c{padding:12px 0 0!important;justify-content:center}
-.tbp5-t{padding:14px 0 0!important;justify-content:center}
-.tbp5-b{padding:14px 0 0!important;height:118px!important}
-.tbp5-b .pane{inset:14px 0 0!important}
-.tbv{padding-bottom:0!important}
 
 /* v6: Genesis AI es la pantalla real de la app (landing/galaxia/app, copia de la rama de prueba) en su modo de ejemplo */
 .lp-gai{position:relative;height:clamp(560px,46vw,660px);-webkit-mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent),linear-gradient(transparent,#000 4%,#000 94%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent),linear-gradient(transparent,#000 4%,#000 94%,transparent);mask-composite:intersect}
@@ -948,6 +905,13 @@ html.rv-on [data-rv].in{opacity:1;filter:none;transform:none}
 .lp-gai__app .gai{position:absolute!important;inset:0!important;left:0!important;z-index:0}
 .lp-gai h1,.lp-gai h2,.lp-gai h3,.lp-gai h4{color:var(--g-text,#f2f2f2);padding:0;background:none;-webkit-background-clip:border-box;background-clip:border-box;-webkit-text-fill-color:currentColor;font-family:inherit;line-height:normal;text-wrap:wrap}
 .lp-gai .gai-hero__title{line-height:1.15}
+#test-builder{overflow:hidden}
+#test-builder .xg{grid-template-columns:minmax(0,.62fr) minmax(0,1.38fr)}
+.lp-tb{position:relative;height:720px;margin-right:calc(min(0px,(1140px - 100vw)/2) - max(4vw,18px));-webkit-mask-image:linear-gradient(90deg,transparent,#000 4%),linear-gradient(transparent,#000 3%,#000 97%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent,#000 4%),linear-gradient(transparent,#000 3%,#000 97%,transparent);mask-composite:intersect}
+.lp-tb__app{position:absolute;inset:0;container-type:size}
+.lp-tb h1,.lp-tb h2,.lp-tb h3,.lp-tb h4{color:var(--text,#f3ece6);padding:0;background:none;-webkit-background-clip:border-box;background-clip:border-box;-webkit-text-fill-color:currentColor;font-family:inherit;text-wrap:wrap}
+.lp-tb .tb2__head,.lp-tb .tb2__path{display:none}
+@media(max-width:900px){#test-builder .xg{grid-template-columns:1fr}.lp-tb{height:700px;margin:0 -4vw;-webkit-mask-image:linear-gradient(transparent,#000 3%,#000 97%,transparent);mask-image:linear-gradient(transparent,#000 3%,#000 97%,transparent)}}
 #genesis-ai .xg{grid-template-columns:minmax(0,1.3fr) minmax(0,.9fr)}
 @media(max-width:900px){#genesis-ai .xg{grid-template-columns:1fr}.lp-gai{height:620px;margin:0 -4vw}}
 </style>
@@ -963,6 +927,7 @@ html.rv-on [data-rv].in{opacity:1;filter:none;transform:none}
 }
 </script>
 <link rel="stylesheet" href="/lp/galaxia/genesis-ai.css">
+<link rel="stylesheet" href="/lp/galaxia/test-builder.css">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><radialGradient id="fl" cx="50%" cy="70%" r="60%"><stop offset="0" stop-color="#ffd2a8"/><stop offset=".45" stop-color="#ff6a1a"/><stop offset="1" stop-color="#7a2200"/></radialGradient><symbol id="logo" viewBox="0 0 32 32"><path d="M16 2c1.5 5-3.5 7.5-3.5 12.5 0 2 1 3.5 2.4 4.2-.6-2.6.9-4.7 3-6.2.3 3.4 4.1 4.6 4.1 8.5A6 6 0 0 1 16 27a8 8 0 0 1-8-8c0-7.5 8-9.5 8-17Z" fill="url(#fl)"/></symbol><symbol id="arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol></defs></svg>
@@ -1049,18 +1014,7 @@ html.rv-on [data-rv].in{opacity:1;filter:none;transform:none}
   <p>Lo que antes te llevaba semanas, ahora te lo arma la IA en <b>menos de un día</b>.</p>
   <p>Nada que gaste plata se hace sin tu ok. La campaña te queda en pausa y la prendés vos.</p>
  </div>
- <div class="xv tbv" data-tb aria-hidden="true">
-  <canvas data-galaxia-tb></canvas>
-  <div class="tbp5"><div class="tbp5-sw">
-   <div class="tbp5-h"><span class="tbp5-star"></span><div><small data-k>Agente 01 · Buscador de producto</small><b data-q>¿Qué producto conviene testear?</b></div></div>
-   <div class="tbp5-c"><span class="on" data-s>Trabajando</span><span class="ok">Claude conectado</span></div>
-   <div class="tbp5-t"><span class="on">Chat</span><span>Entrega</span><span>El paso</span><i></i></div>
-   <div class="tbp5-b">
-    <div class="pane on" data-p="0" data-pc><div class="msg u">Arranquemos a buscar producto.</div><div class="think">Pensando<i></i><i></i><i></i></div></div>
-    <div class="pane" data-p="2"><h4>Qué hace</h4><p data-pt>Trae 8 a 10 marcas de consumibles que ya escalan afuera.</p></div>
-   </div>
-  </div></div>
- </div>
+ <div class="xv lp-tb" aria-hidden="true"><div class="lp-tb__app lp-app" data-tb-app></div></div>
 </div></section>
 
 <!-- 5c. Ad Radar -->
@@ -1288,38 +1242,6 @@ html.rv-on [data-rv].in{opacity:1;filter:none;transform:none}
  const words=root=>{const ws=[];const walk=n=>{[...n.childNodes].forEach(c=>{if(c.nodeType===3){const f=document.createDocumentFragment();c.textContent.split(/(\s+)/).forEach(p=>{if(!p)return;if(/^\s+$/.test(p)){f.append(p);return}const s=document.createElement('span');s.className='w';s.textContent=p;ws.push(s);f.append(s)});c.replaceWith(f)}else walk(c)})};walk(root);return ws};
  const run=(el,fn)=>{if(!el)return;watch(el);if(still){fn(true);return}(async()=>{await seen(el);for(;;){try{await fn(false)}catch(e){return}}})()};
 
- /* Test Builder: el panel del agente que trabaja ahora (la galaxia avisa con "tb:step") */
- {
-  const tb=document.querySelector('[data-tb]');
-  if(tb){
-   const A=[
-    ['01','Buscador de producto','¿Qué producto conviene testear?','Arranquemos a buscar producto.','Trae 8 a 10 marcas de consumibles que ya escalan afuera.'],
-    ['02','Validador','¿Este producto se puede testear?','Validemos los candidatos que elegí.','Semáforo de los candidatos y validación completa con GO o NO-GO.'],
-    ['03','Investigador','¿Qué le duele a tu cliente y cómo se lo decís?','Armemos el Documento fundacional del producto con GO.','El Documento fundacional: la voz del cliente, avatares y ángulos.'],
-    ['04','Cotización','¿Cuánto te cuesta el producto puesto acá?','¿Cuánto me cuesta el producto puesto acá?','El equipo Genesis carga el costo real del producto.'],
-    ['05','Setup fiscal','¿Cómo vas a facturar?','¿Cómo voy a facturar?','Qué categoría de monotributo te toca y qué hace el contador.'],
-    ['06','Oferta','¿Qué oferta te deja ganar desde el primer test?','Armemos la oferta con el costo que cargó el equipo.','Los packs y el CPA de equilibrio de tu oferta.'],
-    ['07','Marca','¿Cómo se llama y cómo se ve tu marca?','Armemos la marca.','Nombre, Brand Board y el archivo de marca que leen los demás.'],
-    ['08','Tienda','¿Tu tienda está lista para vender?','Armemos la tienda.','Shopify configurado y la tienda armada en una copia del tema.'],
-    ['09','Meta y píxel','¿Tu cuenta de Meta está lista para lanzar?','¿Mi cuenta de Meta está lista para lanzar?','Estructura de Meta, píxel verificado y calentamiento de páginas.'],
-    ['10','Estratega','¿Qué conceptos vas a testear?','Armemos los conjuntos para testear.','Los conceptos y los conjuntos de anuncios que se testean.'],
-    ['11','Creativos','¿Qué anuncios hacemos para cada concepto?','Armemos los anuncios del conjunto aprobado.','La Fábrica Genesis hace estáticos, natives y videos con IA.'],
-    ['12','Lanzador','¿Está todo listo para subir a Meta?','¿Cómo subo el conjunto a Meta?','Sube cada conjunto a Meta en pausa para que lo prendas.'],
-    ['13','Analista','¿Qué apagás, qué escalás y qué iterás hoy?','¿Cómo viene mi test hoy?','Lee tus métricas cada día y te dice qué apagar, qué escalar y qué iterar.']];
-   const p=tb.querySelector('.tbp5'),sw=p.querySelector('.tbp5-sw'),k=p.querySelector('[data-k]'),q=p.querySelector('[data-q]'),st=p.querySelector('[data-s]'),tabs=[...p.querySelectorAll('.tbp5-t span')],bar=p.querySelector('.tbp5-t i'),pc=p.querySelector('[data-pc]'),pt=p.querySelector('[data-pt]'),panes=[...p.querySelectorAll('.pane')];
-   let tm=[];const later=(f,ms)=>tm.push(setTimeout(f,ms));
-   const tab=i=>{tabs.forEach((t,j)=>t.classList.toggle('on',j===i));const t=tabs[i];bar.style.left=t.offsetLeft+'px';bar.style.width=t.offsetWidth+'px';panes.forEach(x=>x.classList.toggle('on',x.dataset.p==i))};
-   const show=i=>{tm.forEach(clearTimeout);tm=[];sw.classList.add('fade');
-    later(()=>{const d=A[i];
-     if(d){k.textContent='Agente '+d[0]+' · '+d[1];q.textContent=d[2];pc.querySelector('.msg').textContent=d[3];pt.textContent=d[4];st.textContent='Trabajando';st.className='on';p.classList.remove('ok')}
-     else{k.textContent='Test Builder · 13 agentes';q.textContent='Tu test, paso a paso';pt.textContent='Paso 13 de 13. La campaña queda en pausa para que la prendas vos.';st.textContent='Listo';st.className='ok';p.classList.add('ok')}
-     pc.querySelector('.think').style.display=d?'':'none';tab(d?0:2);sw.classList.remove('fade');
-     if(d&&!still){later(()=>tab(2),1700);later(()=>{st.textContent='Listo';st.className='ok';p.classList.add('ok')},2800)}},220)};
-   tb.addEventListener('tb:step',e=>show(e.detail));
-   requestAnimationFrame(()=>tab(0));
-  }
- }
-
  /* Ad Radar: búsqueda, cantidad y los anuncios que escalan */
  run(document.querySelector('[data-ar]'),async s=>{
   const el=document.querySelector('[data-ar]'),inp=el.querySelector('.ui-in'),ty=inp.querySelector('.ty'),btn=el.querySelector('.ui-btn'),n=el.querySelector('[data-n]'),pre=[...el.querySelectorAll('.ar-pre span')],cards=[...el.querySelectorAll('.adc5')];
@@ -1383,7 +1305,7 @@ const gl=(()=>{try{const c=document.createElement('canvas');return!!(c.getContex
 const save=navigator.connection&&navigator.connection.saveData;
 after(()=>{
  const g=document.querySelector('[data-galaxia]');if(g)near(g,()=>import('/lp/galaxia/galaxia.js'));
- const gt=document.querySelector('[data-galaxia-tb]');if(gt)near(gt,()=>import('/lp/galaxia/galaxia-tb.js'));
+ const gt=document.querySelector('[data-tb-app]');if(gt)near(gt,()=>import('/lp/galaxia/test-builder.js'));
  const ga=document.querySelector('[data-gai-app]');if(ga)near(ga,()=>import('/lp/galaxia/genesis-ai.js'));
  if(gl&&!save)import('/lp/galaxia/cerebro.js');
 });

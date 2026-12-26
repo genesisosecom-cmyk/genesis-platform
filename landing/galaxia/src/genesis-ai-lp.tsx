@@ -4,6 +4,7 @@
 import { createRoot } from 'react-dom/client';
 import GenesisWorkspace from '../app/src/genesis-ai/GenesisWorkspace';
 import './app-base.css';
+import 'app-globals.css';
 
 const PREGUNTA = 'Mi hook rate ya está arriba de 30 % y casi no vendo. ¿Qué reviso?';
 const zz = (ms: number) => new Promise((r) => setTimeout(r, ms));
