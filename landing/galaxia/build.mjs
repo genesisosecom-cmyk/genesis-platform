@@ -35,6 +35,11 @@ const PATCH = {
   // La clase no tiene video en la landing: el lugar del video queda con el botón de play, sin el texto de "próximamente".
   'components/VideoPlayer.tsx': [['<span className="eyebrow">Video próximamente</span>', '']],
   // La pantalla mide su caja en la landing (no la ventana): se ve como la app en una ventana de ese tamaño.
+  // Sin WebGL el cerebro no avisa dónde está, y la órbita y la base caían en el medio de la pantalla, encima del título.
+  // En la landing siguen el lugar que ya midió la pantalla (inicio o conversación), como pasa con WebGL.
+  'brand/GenesisBrain.tsx': [
+    ['const o = look?.current.out;', 'const L0 = look?.current as any; const o = L0?.out && L0.out.bw > 0 ? L0.out : L0?.hero ? { ...(L0.ambient ? L0.back : L0.hero), fx: 1 } : undefined;'],
+  ],
   'pages/TestBuilderPage.tsx': [
     ["document.querySelector('.shell__main')?.clientWidth || window.innerWidth", "document.querySelector('[data-tb-app]')?.clientWidth || window.innerWidth"],
     ["(typeof window === 'undefined' ? vw : window.innerWidth) >= WIDE", 'vw >= WIDE'],

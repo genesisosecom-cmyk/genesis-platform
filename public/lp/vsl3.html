@@ -946,11 +946,12 @@ small,.hero-sub small{text-wrap:balance}
  #test-builder .xt>.xk,#ad-radar .xt>.xk,#funnel-hacking .xt>.xk,#fast-roadmap .xt>.xk{grid-column:1;grid-row:1}
  #test-builder .xt>h2,#ad-radar .xt>h2,#funnel-hacking .xt>h2,#fast-roadmap .xt>h2{grid-column:1;grid-row:2/span 6}
  #test-builder .xt>p,#ad-radar .xt>p,#funnel-hacking .xt>p,#fast-roadmap .xt>p{grid-column:2}
- #test-builder .xt>p:first-of-type,#ad-radar .xt>p:first-of-type,#funnel-hacking .xt>p:first-of-type,#fast-roadmap .xt>p:first-of-type{grid-row-start:2;margin-top:24px}
+ #test-builder .xt>p:nth-of-type(1),#ad-radar .xt>p:nth-of-type(1),#funnel-hacking .xt>p:nth-of-type(1),#fast-roadmap .xt>p:nth-of-type(1){grid-row:2}
+ #test-builder .xt>p:nth-of-type(2),#ad-radar .xt>p:nth-of-type(2),#funnel-hacking .xt>p:nth-of-type(2),#fast-roadmap .xt>p:nth-of-type(2){grid-row:3}
+ #test-builder .xt>p:nth-of-type(3),#ad-radar .xt>p:nth-of-type(3),#funnel-hacking .xt>p:nth-of-type(3),#fast-roadmap .xt>p:nth-of-type(3){grid-row:4}
+ #test-builder .xt>p:first-of-type,#ad-radar .xt>p:first-of-type,#funnel-hacking .xt>p:first-of-type,#fast-roadmap .xt>p:first-of-type{margin-top:24px}
 }
 @media(max-width:700px){
- .lp-gai{height:730px}
- .lp-gai .gai-hero__title{margin-top:116px}
  .lp-tb .ia__input--area textarea{font-size:13px}
  .lp-tb .ia__input--area textarea::placeholder{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 }
