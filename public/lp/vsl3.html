@@ -1270,6 +1270,9 @@ small,.hero-sub small{text-wrap:balance}
   const pinta=()=>{const on=pasado&&vis.size===0;fx.classList.toggle('on',on);fx.querySelector('a').tabIndex=on?0:-1};
   let rq=0;const mide=()=>{rq=0;pasado=top.getBoundingClientRect().bottom<0;pinta()};addEventListener('scroll',()=>{if(!rq)rq=requestAnimationFrame(mide)},{passive:true});addEventListener('resize',mide);mide();
   const io=new IntersectionObserver(es=>{es.forEach(x=>x.isIntersecting?vis.add(x.target):vis.delete(x.target));pinta()},{rootMargin:'0px 0px -60px 0px'});zonas.forEach(z=>io.observe(z));
+  /* otro botón de la página a la vista: el fijo se esconde para no taparlo ni duplicarlo */
+  const otros=[...document.querySelectorAll('main a.mbtn')].filter(x=>x!==top&&!top.contains(x)&&!x.closest('#fixcta'));
+  const io2=new IntersectionObserver(es=>{es.forEach(x=>x.isIntersecting?vis.add(x.target):vis.delete(x.target));pinta()},{rootMargin:'0px 0px 40px 0px'});otros.forEach(z=>io2.observe(z));
  })();
  /* contador grande */
  const c=document.querySelector('[data-count]');
