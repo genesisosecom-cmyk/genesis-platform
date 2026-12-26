@@ -28,6 +28,15 @@ function scan(win,doc,tag){
   if(RAW){doc.documentElement.style.overflowX='visible';doc.body.style.overflowX='visible'}
   const H=doc.documentElement.scrollHeight,seen=new Map();let maxsw=0;
   for(let y=0;y<H;y+=500){win.scrollTo(0,y);await sleep(700);const s=scan(win,doc);maxsw=Math.max(maxsw,s.sw,s.bsw);for(const l of s.res){const k=l.replace(/ \(y=.*$/,'').replace(/izq=-?\d+ der=-?\d+/,'');if(!seen.has(k))seen.set(k,l)}}
+  // Búsqueda del culpable: recorta cada hijo y mira si el ancho desplazable vuelve a la pantalla.
+  const de=doc.documentElement,over=()=>Math.max(de.scrollWidth,doc.body.scrollWidth)>de.clientWidth+1;
+  const found=[];
+  for(let y=0;y<H;y+=500){win.scrollTo(0,y);await sleep(500);if(!over())continue;
+   let root=doc.body,path=[];
+   for(let d=0;d<14;d++){let hit=null;for(const c of root.children){const o=c.style.overflowX;c.style.overflowX='clip';const ok=!over();c.style.overflowX=o;if(ok){hit=c;break}}
+    if(!hit)break;const r=hit.getBoundingClientRect();path.push((hit.tagName.toLowerCase()+(hit.id?'#'+hit.id:'')+(typeof hit.className==='string'&&hit.className?'.'+hit.className.trim().split(/\s+/).slice(0,2).join('.'):''))+`[${Math.round(r.left)}..${Math.round(r.right)}]`);root=hit}
+   const k=path.join(' > ');if(k&&!found.includes(k))found.push(k+`  (scroll y=${y})`)}
+  seen.set('__c','CULPABLE: '+(found.join('\n          ')||'no encontrado'));
   log.push(`== ancho ${w}: clientWidth=${doc.documentElement.clientWidth} scrollWidth máx=${maxsw}${RAW?' (sin protección de html/body)':''}\n`+([...seen.values()].join('\n')||'nada se sale'));
   out.textContent=log.join('\n\n');
  }
