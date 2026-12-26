@@ -1,0 +1,22 @@
+# Solo para probar (no se mergea).
+name: Probar instalación
+on:
+  push:
+    branches: [claude/app-oficial-ci]
+permissions:
+  contents: read
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env: { VITE_SUPABASE_URL: 'https://ejemplo.supabase.co', VITE_SUPABASE_ANON_KEY: ejemplo }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run build && npm run check:campus
+      - run: npm run build:admin
+      - name: Pruebas de la app
+        working-directory: desktop
+        run: npm ci && npm run check && npm run probar
