@@ -60,6 +60,21 @@ if (ia) {
 - Si no lo aprueban, la misma app funciona con la API key de cada alumno (ya está en **Conectar la IA**).
 - Firmar la app (Apple Developer en Mac, certificado en Windows) y sumar auto-update.
 
+## La oficial y la de prueba
+
+| | Genesis Campus (oficial) | Genesis Campus Prueba |
+| --- | --- | --- |
+| Rama que la publica | `main` | `claude/app-prueba` |
+| Canal en R2 | `alumnos/` | `prueba/` |
+| Abre | el campus de producción | la vista previa de `claude/app-prueba` |
+| Id de Windows | `com.genesis.campus.desktop` | `com.genesis.campus.desktop.prueba` |
+| Carpeta de datos | `Genesis Campus App` | `Genesis Campus` |
+
+- La diferencia la hace `src/campus-prueba.json`, que arma la acción solo para la de prueba. Todo lo demás es el mismo código (`src/config.js`, `src/identidad.js`).
+- El id de la ventana tiene que ser igual al `appId` del instalador: Windows saca de ahí el nombre y el ícono de la barra de tareas. `pruebas/canales.test.mjs` lo controla y la acción instala cada versión en una Windows limpia (`pruebas/instalacion.ps1`) antes de subirla.
+- Para armar y probar la oficial sin publicarla: Actions > App de escritorio > Run workflow, canal `alumnos`, subir `no`.
+- **Descarga:** los alumnos la bajan desde `/descargar`, con su cuenta. Links fijos con la última versión: `<bucket>/alumnos/Genesis-Campus-Windows.exe` y `<bucket>/alumnos/Genesis-Campus-Mac.dmg`.
+
 ## Actualización automática
 
 La app busca versiones nuevas al abrir y cada 4 horas (`src/updater.js`, con electron-updater). Si hay, la baja en segundo plano y ofrece reiniciar; si el alumno elige "Después", se instala sola al cerrar. En el modal de la IA se ve la versión y hay un "Buscar actualizaciones".
