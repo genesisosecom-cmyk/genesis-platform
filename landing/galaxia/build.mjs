@@ -7,7 +7,7 @@ const out = '../../public/lp/galaxia';
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 await build({
-  entryPoints: { galaxia: 'src/galaxia.ts', cerebro: 'src/cerebro.tsx' },
+  entryPoints: { galaxia: 'src/galaxia.ts', 'galaxia-tb': 'src/galaxia-tb.ts', cerebro: 'src/cerebro.tsx' },
   outdir: out,
   bundle: true,
   splitting: true,
