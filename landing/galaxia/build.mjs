@@ -47,6 +47,8 @@ const PATCH = {
   'genesis-ai/Composer.tsx': [['focus: () => area.current?.focus()', 'focus: () => area.current?.focus({ preventScroll: true })']],
   // Anuncios con los datos de ejemplo de su demo (app/src/ads/demo.ts), sin llamar a GetHookd.
   'ads/api.ts': [["if (window.location.pathname.startsWith('/demo/')) {", 'if (true) {']],
+  // La landing dice 15 búsquedas por día: el ejemplo no puede mostrar más que eso.
+  'ads/demo.ts': [['remaining_today: 47', 'remaining_today: 12']],
   // Contactos abierto, como la demo de la app con ?contactos=1.
   'testbuilder/Contactos.tsx': [["new URLSearchParams(window.location.search).has('contactos')", 'true']],
   // La conversación de ejemplo de la app es del Validador: en la landing se ve solo en el Validador.

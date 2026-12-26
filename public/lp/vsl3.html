@@ -297,7 +297,7 @@ summary:focus-visible{outline:2px solid var(--amber);outline-offset:4px;border-r
 details p{padding:0 0 22px;color:var(--mut);font-size:16px;max-width:680px}
 .ask{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-top:40px;padding:26px 30px}
 .ask b{display:block;font-family:var(--h);font-size:21px}
-.ask span{display:block;color:var(--mut);margin-top:4px}
+.ask>div>span{display:block;color:var(--mut);margin-top:4px}
 .ask .mbtn{min-height:52px;font-size:16px;padding:0 22px}
 /* quién te enseña */
 .who{display:grid;grid-template-columns:280px 1fr;gap:clamp(26px,4vw,50px);align-items:start;padding:clamp(24px,4vw,40px)}
@@ -912,6 +912,27 @@ html.rv-on [data-rv].in{opacity:1;filter:none;transform:none}
 @media(max-width:900px){.lp-ap,.lp-tb{margin:0;padding:var(--fz) 0;-webkit-mask-image:linear-gradient(transparent,#000 var(--fz),#000 calc(100% - var(--fb,var(--fz))),transparent);mask-image:linear-gradient(transparent,#000 var(--fz),#000 calc(100% - var(--fb,var(--fz))),transparent)}.lp-tb__app,.lp-ap__app{left:0}}
 #genesis-ai .xg{grid-template-columns:minmax(0,1.3fr) minmax(0,.9fr)}
 @media(max-width:900px){#genesis-ai .xg{grid-template-columns:1fr}.lp-gai{height:620px;margin:0 -4vw}}
+
+/* ===== Repaso visual (26/12) ===== */
+.lp-tb .tbp__bar .tbp__chip{flex:none;max-width:100%}
+p,li,summary,figcaption b,.lead{text-wrap:pretty}
+.eb,.names div span,.hl{text-wrap:balance}
+.xt h2 .grad{display:block}
+.disc--cards{margin:28px auto 0}
+.names{margin-top:44px}
+.cases{scroll-padding-inline:max(4vw,18px)}
+.cases .pic{flex:1}
+.arrows{flex:none}
+.pc-top del{margin-top:0}
+.pc-list li{align-items:flex-start}
+.pc-list li em{margin-left:auto;align-self:center;flex:none;white-space:nowrap;padding:2px 8px;border:1px solid rgba(255,181,71,.4);border-radius:99px;font-size:10.5px;letter-spacing:.04em}
+.nw{white-space:nowrap}
+@media(max-width:700px){
+ .flow{flex-direction:column;gap:8px;margin-top:28px}
+ .flow i{transform:rotate(90deg);line-height:1}
+ .flow span{min-width:190px;text-align:center}
+ .ft-links{display:grid;grid-template-columns:1fr 1fr;gap:12px 20px}
+}
 </style>
 <script>
 /* titular (?t=1, 2 o 3; sin parámetro, uno al azar que queda fijo) y video (?v=1 o 2; sin parámetro, el 1) */
@@ -959,20 +980,18 @@ html.rv-on [data-rv].in{opacity:1;filter:none;transform:none}
 
 <!-- 3. Números de Manu y resultados de alumnos -->
 <section class="band" style="padding-top:20px" id="alumnos"><div class="wrap center">
- <p class="hand">Lo que están logrando los alumnos</p>
+ <p class="hand">Lo que facturé en mis marcas</p>
  <div class="big grad" data-count="5" data-pre="+USD " data-suf="M">+USD 5M</div>
- <p class="big-sub">facturé en mis dos marcas de suplementos</p>
+ <p class="big-sub">con mis dos marcas de suplementos</p>
  <p class="lead" style="max-width:640px;margin:16px auto 0">No te hablo de teoría: es lo que hago todos los días. Y estos son resultados de alumnos del programa con mentoría.</p>
 </div>
  <div class="marq" aria-hidden="true"><div><div class="res"><div class="pic"><img src="/lp/prueba/c-jose-mes.webp" alt="" loading="lazy"></div><b>José</b><span>17.092 órdenes en un mes</span></div><div class="res"><div class="pic"><img src="/lp/prueba/c-lionel.webp" alt="" loading="lazy"></div><b>Lionel</b><span>$161,2M ARS en un mes</span></div><div class="res"><div class="pic"><img src="/lp/prueba/c-julian.webp" alt="" loading="lazy"></div><b>Julián</b><span>$50,8M ARS en octubre</span></div><div class="res"><div class="pic"><img src="/lp/prueba/c-jose-dia.webp" alt="" loading="lazy"></div><b>José</b><span>$45M ARS en un día</span></div><div class="res"><div class="pic"><img src="/lp/prueba/c-carlos.webp" alt="" loading="lazy"></div><b>Carlos, 16 años</b><span>$9,5M ARS en un día</span></div><div class="res"><div class="pic"><img src="/lp/prueba/c-santiago-b.webp" alt="" loading="lazy"></div><b>Santiago</b><span>$8,6M ARS en el Cyber</span></div><div class="res"><div class="pic"><img src="/lp/prueba/c-andres.webp" alt="" loading="lazy"></div><b>Andrés</b><span>$6,6M ARS en un día</span></div><div class="res"><div class="pic"><img src="/lp/prueba/c-santiago-n.webp" alt="" loading="lazy"></div><b>Santiago</b><span>$4,9M ARS en un día</span></div><div class="res"><div class="pic"><img src="/lp/prueba/c-nicolas.webp" alt="" loading="lazy"></div><b>Nicolás</b><span>Ventas x2</span></div><div class="res"><div class="pic"><img src="/lp/prueba/c-jose-mes.webp" alt="" loading="lazy"></div><b>José</b><span>17.092 órdenes en un mes</span></div><div class="res"><div class="pic"><img src="/lp/prueba/c-lionel.webp" alt="" loading="lazy"></div><b>Lionel</b><span>$161,2M ARS en un mes</span></div><div class="res"><div class="pic"><img src="/lp/prueba/c-julian.webp" alt="" loading="lazy"></div><b>Julián</b><span>$50,8M ARS en octubre</span></div><div class="res"><div class="pic"><img src="/lp/prueba/c-jose-dia.webp" alt="" loading="lazy"></div><b>José</b><span>$45M ARS en un día</span></div><div class="res"><div class="pic"><img src="/lp/prueba/c-carlos.webp" alt="" loading="lazy"></div><b>Carlos, 16 años</b><span>$9,5M ARS en un día</span></div><div class="res"><div class="pic"><img src="/lp/prueba/c-santiago-b.webp" alt="" loading="lazy"></div><b>Santiago</b><span>$8,6M ARS en el Cyber</span></div><div class="res"><div class="pic"><img src="/lp/prueba/c-andres.webp" alt="" loading="lazy"></div><b>Andrés</b><span>$6,6M ARS en un día</span></div><div class="res"><div class="pic"><img src="/lp/prueba/c-santiago-n.webp" alt="" loading="lazy"></div><b>Santiago</b><span>$4,9M ARS en un día</span></div><div class="res"><div class="pic"><img src="/lp/prueba/c-nicolas.webp" alt="" loading="lazy"></div><b>Nicolás</b><span>Ventas x2</span></div></div></div>
  <div class="marq rev" aria-hidden="true"><div><div class="res"><div class="pic"><img src="/lp/prueba/c-carlos.webp" alt="" loading="lazy"></div><b>Carlos, 16 años</b><span>$9,5M ARS en un día</span></div><div class="res"><div class="pic"><img src="/lp/prueba/c-santiago-b.webp" alt="" loading="lazy"></div><b>Santiago</b><span>$8,6M ARS en el Cyber</span></div><div class="res"><div class="pic"><img src="/lp/prueba/c-andres.webp" alt="" loading="lazy"></div><b>Andrés</b><span>$6,6M ARS en un día</span></div><div class="res"><div class="pic"><img src="/lp/prueba/c-santiago-n.webp" alt="" loading="lazy"></div><b>Santiago</b><span>$4,9M ARS en un día</span></div><div class="res"><div class="pic"><img src="/lp/prueba/c-nicolas.webp" alt="" loading="lazy"></div><b>Nicolás</b><span>Ventas x2</span></div><div class="res"><div class="pic"><img src="/lp/prueba/c-jose-mes.webp" alt="" loading="lazy"></div><b>José</b><span>17.092 órdenes en un mes</span></div><div class="res"><div class="pic"><img src="/lp/prueba/c-lionel.webp" alt="" loading="lazy"></div><b>Lionel</b><span>$161,2M ARS en un mes</span></div><div class="res"><div class="pic"><img src="/lp/prueba/c-julian.webp" alt="" loading="lazy"></div><b>Julián</b><span>$50,8M ARS en octubre</span></div><div class="res"><div class="pic"><img src="/lp/prueba/c-jose-dia.webp" alt="" loading="lazy"></div><b>José</b><span>$45M ARS en un día</span></div><div class="res"><div class="pic"><img src="/lp/prueba/c-carlos.webp" alt="" loading="lazy"></div><b>Carlos, 16 años</b><span>$9,5M ARS en un día</span></div><div class="res"><div class="pic"><img src="/lp/prueba/c-santiago-b.webp" alt="" loading="lazy"></div><b>Santiago</b><span>$8,6M ARS en el Cyber</span></div><div class="res"><div class="pic"><img src="/lp/prueba/c-andres.webp" alt="" loading="lazy"></div><b>Andrés</b><span>$6,6M ARS en un día</span></div><div class="res"><div class="pic"><img src="/lp/prueba/c-santiago-n.webp" alt="" loading="lazy"></div><b>Santiago</b><span>$4,9M ARS en un día</span></div><div class="res"><div class="pic"><img src="/lp/prueba/c-nicolas.webp" alt="" loading="lazy"></div><b>Nicolás</b><span>Ventas x2</span></div><div class="res"><div class="pic"><img src="/lp/prueba/c-jose-mes.webp" alt="" loading="lazy"></div><b>José</b><span>17.092 órdenes en un mes</span></div><div class="res"><div class="pic"><img src="/lp/prueba/c-lionel.webp" alt="" loading="lazy"></div><b>Lionel</b><span>$161,2M ARS en un mes</span></div><div class="res"><div class="pic"><img src="/lp/prueba/c-julian.webp" alt="" loading="lazy"></div><b>Julián</b><span>$50,8M ARS en octubre</span></div><div class="res"><div class="pic"><img src="/lp/prueba/c-jose-dia.webp" alt="" loading="lazy"></div><b>José</b><span>$45M ARS en un día</span></div></div></div>
  <div class="wrap">
+  <p class="disc disc--cards">Alumnos del programa con mentoría. No son resultados típicos: dependen del trabajo, el capital y el contexto de cada uno.</p>
   <div class="names"><p>Lo que tengo hoy en mis marcas</p><div><span>+4.000 suscriptores activos</span><span>2 marcas propias</span><span>+USD 55.000 en mentorías, adentro de Genesis AI</span></div></div>
-  <p class="disc">Alumnos del programa con mentoría. No son resultados típicos: dependen del trabajo, el capital y el contexto de cada uno.</p>
  </div>
 </section>
-
-<div class="sep"></div>
 
 <div class="sep"></div>
 
@@ -1084,7 +1103,7 @@ html.rv-on [data-rv].in{opacity:1;filter:none;transform:none}
    <label><input type="radio" name="plan" id="plan-base" value="base" checked>Fast Roadmap + Test Builder<small>Para arrancar</small></label>
    <label><input type="radio" name="plan" id="plan-pro" value="pro">Plan completo<small>Con mi cerebro en Genesis AI</small><em class="tilt">Todo incluido</em></label>
   </div>
-  <div class="pc-top"><p>Cada 4 semanas · Cancelás cuando quieras</p><del data-old>USD 1.000</del><div class="amount"><b data-amt>49</b><span>USD</span></div><small>cada 4 semanas</small></div>
+  <div class="pc-top"><del data-old>USD 1.000</del><div class="amount"><b data-amt>49</b><span>USD</span></div><small>cada 4 semanas</small></div>
   <p class="pc-list-t">Todo lo que te llevás hoy</p>
   <ul class="pc-list">
    <li>Fast Roadmap: 21 clases en orden.</li>
@@ -1092,9 +1111,9 @@ html.rv-on [data-rv].in{opacity:1;filter:none;transform:none}
    <li>Contactos para fabricar, importar y registrar.</li>
    <li>Garantía de $5.000.000 en 45 días.</li>
    <li>Acceso inmediato.</li>
-   <li class="pro">Genesis AI: mi cerebro.<em>Completo</em></li>
-   <li class="pro">Ad Radar.<em>Completo</em></li>
-   <li class="pro">Funnel Hacking.<em>Completo</em></li>
+   <li class="pro">Genesis AI: mi cerebro.<em>Plan completo</em></li>
+   <li class="pro">Ad Radar.<em>Plan completo</em></li>
+   <li class="pro">Funnel Hacking.<em>Plan completo</em></li>
   </ul>
   <div class="cta"><a class="mbtn" id="buy" href="#checkout-49" data-base="#checkout-49" data-pro="#checkout-78"><span data-buy>Empezar por USD 49</span> <svg><use href="#arrow"/></svg></a><small>Pago seguro por Whop · Cancelás cuando quieras</small></div>
   <div class="guar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg><div><b>Garantía: $5.000.000 en 45 días o te devuelvo la plata.</b><span>Si en 45 días no llegaste, te devuelvo lo que pagaste.</span></div></div>
@@ -1130,7 +1149,7 @@ html.rv-on [data-rv].in{opacity:1;filter:none;transform:none}
   <nav class="ft-links" aria-label="Pie"><a href="#herramientas">Herramientas</a><a href="#alumnos">Alumnos</a><a href="#oferta">Precio</a><a href="#faq">Preguntas</a></nav>
   <a class="brand" href="#top"><svg class="flame"><use href="#logo"/></svg><span>GENE<b>SIS</b></span></a>
  </div>
- <div class="ft-info"><p>Genesis OS LLC · 30 N Gould St Ste N, Sheridan, Wyoming, USA 82801</p><p><a href="https://programa-genesis.com/">programa-genesis.com</a> · hola@programa-genesis.com</p></div>
+ <div class="ft-info"><p>Genesis OS LLC · 30 N Gould St Ste N, Sheridan, Wyoming, USA 82801</p><p><a href="https://programa-genesis.com/">programa-genesis.com</a> · <span class="nw">hola@programa-genesis.com</span></p></div>
  <div class="ft-mark" aria-hidden="true">Genesis</div>
  <div class="ft-bot"><p>© 2026 Genesis OS LLC</p><a href="#top">Volver arriba ↑</a></div>
 </footer>
