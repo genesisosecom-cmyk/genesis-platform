@@ -905,11 +905,11 @@ html.rv-on [data-rv].in{opacity:1;filter:none;transform:none}
 @media(max-width:900px){.lp-tb .tb2__panel{background:rgba(14,10,8,.97)}}
 .lp-ct{--fz:0px;position:relative;height:600px;width:100%;max-width:420px;margin-inline:auto;-webkit-mask-image:linear-gradient(#000 calc(100% - 120px),transparent);mask-image:linear-gradient(#000 calc(100% - 120px),transparent)}
 .lp-ct .tbc__pop{position:static;width:auto;max-height:none}
-.lp-ap,.lp-tb{--fz:20px;position:relative;box-sizing:content-box;height:740px;padding:var(--fz);-webkit-mask-image:linear-gradient(90deg,transparent,#000 var(--fz),#000 calc(100% - var(--fz)),transparent),linear-gradient(transparent,#000 var(--fz),#000 calc(100% - var(--fb,var(--fz))),transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent,#000 var(--fz),#000 calc(100% - var(--fz)),transparent),linear-gradient(transparent,#000 var(--fz),#000 calc(100% - var(--fb,var(--fz))),transparent);mask-composite:intersect}
+.lp-ap,.lp-tb{--fz:20px;position:relative;box-sizing:content-box;height:740px;padding:var(--fz);-webkit-mask-image:linear-gradient(90deg,transparent,#000 var(--fz),#000 calc(100% - var(--fz)),transparent),linear-gradient(transparent,#000 var(--fz),#000 calc(100% - var(--fb,40px)),transparent calc(100% - var(--fz)));-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent,#000 var(--fz),#000 calc(100% - var(--fz)),transparent),linear-gradient(transparent,#000 var(--fz),#000 calc(100% - var(--fb,40px)),transparent calc(100% - var(--fz)));mask-composite:intersect}
 .lp-tb__app,.lp-ap__app{position:absolute;left:var(--fz);top:var(--fz);width:100%;height:740px;transform-origin:0 0;transform:scale(1);contain:layout paint;container-type:size;overflow:hidden}
 .lp-ct h1,.lp-ct h2{color:var(--text,#f3ece6);padding:0;background:none;-webkit-background-clip:border-box;background-clip:border-box;-webkit-text-fill-color:currentColor;font-family:inherit;text-wrap:wrap}
 .lp-tb .tb2__head,.lp-tb .tb2__path{display:none}
-@media(max-width:900px){.lp-ap,.lp-tb{margin:0;padding:var(--fz) 0;-webkit-mask-image:linear-gradient(transparent,#000 var(--fz),#000 calc(100% - var(--fb,var(--fz))),transparent);mask-image:linear-gradient(transparent,#000 var(--fz),#000 calc(100% - var(--fb,var(--fz))),transparent)}.lp-tb__app,.lp-ap__app{left:0}}
+@media(max-width:900px){.lp-ap,.lp-tb{margin:0;padding:var(--fz) 0;-webkit-mask-image:linear-gradient(transparent,#000 var(--fz),#000 calc(100% - var(--fb,40px)),transparent calc(100% - var(--fz)));mask-image:linear-gradient(transparent,#000 var(--fz),#000 calc(100% - var(--fb,40px)),transparent calc(100% - var(--fz)))}.lp-tb__app,.lp-ap__app{left:0}}
 #genesis-ai .xg{grid-template-columns:minmax(0,1.3fr) minmax(0,.9fr)}
 @media(max-width:900px){#genesis-ai .xg{grid-template-columns:1fr}.lp-gai{height:620px;margin:0 -4vw}}
 
@@ -918,18 +918,20 @@ html.rv-on [data-rv].in{opacity:1;filter:none;transform:none}
 .lp-tb .tbp__bar .tbp__tabs{flex:none}
 .lp-tb .tbg__legend{transform:translateY(-40px)}
 .tools-intro+.xs{padding-top:clamp(28px,4vw,60px)}
+@media(min-width:901px){#ad-radar .lp-ap,#funnel-hacking .lp-ap{margin-inline:-44px}#fast-roadmap .lp-ap{margin-inline:-20px}}
 p,li,summary,figcaption b,.lead{text-wrap:pretty}
 .eb,.names div span,.hl{text-wrap:balance}
 .eb b,.eb b::before{flex:none}
 .xt h2 .grad{display:block}
 .disc--cards{margin:28px auto 0}
 .names{margin-top:44px}
-.cases{scroll-padding-inline:max(4vw,18px)}
+.cases{padding-inline:max(18px,4vw,calc((100% - 1140px) / 2 + 4vw));scroll-padding-inline:max(18px,4vw,calc((100% - 1140px) / 2 + 4vw))}
 .cases .pic{flex:1}
 .arrows{flex:none}
 .pc-top del{margin-top:0}
 .pc-list li{align-items:flex-start}
-.pc-list li em{margin-left:auto;align-self:center;flex:none;white-space:nowrap;padding:2px 8px;border:1px solid rgba(255,181,71,.4);border-radius:99px;font-size:10.5px;letter-spacing:.04em}
+.pc-list li.pc-sub{grid-column:1/-1;display:block;margin-top:8px;font-size:11.5px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--amber)}
+.pc-list li.pc-sub::before{content:none}
 .nw{white-space:nowrap}
 @media(max-width:700px){
  .flow{flex-direction:column;gap:8px;margin-top:28px}
@@ -1115,9 +1117,10 @@ p,li,summary,figcaption b,.lead{text-wrap:pretty}
    <li>Contactos para fabricar, importar y registrar.</li>
    <li>Garantía de $5.000.000 en 45 días.</li>
    <li>Acceso inmediato.</li>
-   <li class="pro">Genesis AI: mi cerebro.<em>Plan completo</em></li>
-   <li class="pro">Ad Radar.<em>Plan completo</em></li>
-   <li class="pro">Funnel Hacking.<em>Plan completo</em></li>
+   <li class="pc-sub">Además, con el Plan completo</li>
+   <li class="pro">Genesis AI: mi cerebro.</li>
+   <li class="pro">Ad Radar.</li>
+   <li class="pro">Funnel Hacking.</li>
   </ul>
   <div class="cta"><a class="mbtn" id="buy" href="#checkout-49" data-base="#checkout-49" data-pro="#checkout-78"><span data-buy>Empezar por USD 49</span> <svg><use href="#arrow"/></svg></a><small>Pago seguro por Whop · Cancelás cuando quieras</small></div>
   <div class="guar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg><div><b>Garantía: $5.000.000 en 45 días o te devuelvo la plata.</b><span>Si en 45 días no llegaste, te devuelvo lo que pagaste.</span></div></div>
