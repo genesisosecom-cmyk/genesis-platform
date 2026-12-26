@@ -1,33 +1,35 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><title>diag portada y botón fijo</title>
+<!doctype html><html lang="es"><head><meta charset="utf-8"><title>diag</title>
 <style>body{margin:0;background:#111;color:#eee;font:12px monospace}#out{white-space:pre-wrap;padding:6px}.row{display:flex;gap:12px;align-items:flex-start;padding:6px}iframe{border:1px solid #555;background:#000}</style></head>
-<body><div id="out">midiendo…</div><div class="row" id="row"></div>
+<body><div id="out">esperando…</div><div class="row" id="row"></div>
 <script>
-const q=new URLSearchParams(location.search);
-const W=+(q.get('w')||390),H=+(q.get('h')||664),T=(q.get('t')||'1,2,3').split(','),SC=q.get('scroll')!=='0',KEEP=q.get('keep');
-const row=document.getElementById('row'),out=document.getElementById('out'),log=[];
-const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+// Modos: ?medir=1 (portada y botón fijo a varios anchos) · ?blk=genesis-ai&w=390&h=844 (muestra un bloque) · ?y=2600 (posición fija)
+const q=new URLSearchParams(location.search);const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const out=document.getElementById('out'),row=document.getElementById('row'),log=[];
+const T=q.get('t')||'1';
+async function frame(w,h,t){const f=document.createElement('iframe');f.width=w;f.height=h;f.src='/lp/vsl3?t='+t;row.appendChild(f);await new Promise(r=>f.onload=r);await sleep(2500);return f}
 (async()=>{
- for(const t of T){
-  const f=document.createElement('iframe');f.width=W;f.height=H;f.src='/lp/vsl3?t='+t;row.appendChild(f);
-  await new Promise(r=>f.onload=r);await sleep(2500);
-  const d=f.contentDocument,w=f.contentWindow,de=d.documentElement;
-  const v=d.querySelector('.vframe').getBoundingClientRect(),c=d.querySelector('.hero-cta').getBoundingClientRect();
-  const h1=[...d.querySelectorAll('.hero h1')].find(e=>getComputedStyle(e).display!=='none');
-  const lh=parseFloat(getComputedStyle(h1).lineHeight)||1;const lines=Math.round(h1.getBoundingClientRect().height/lh);
-  log.push(`t=${t} ${W}x${H}: client=${de.clientWidth} scroll=${de.scrollWidth} | titular ${lines} líneas | video ${Math.round(v.top)}–${Math.round(v.bottom)} ${v.bottom<=H?'ENTERO':'cortado'} | botón ${Math.round(c.top)}–${Math.round(c.bottom)} ${c.bottom<=H?'ENTRA':'abajo del pliegue'} | hand="${getComputedStyle(d.querySelector('.hand')).fontFamily.split(',')[0]}"`);
-  out.textContent=log.join('\n');
-  if(SC){
-   const fx=d.getElementById('fixcta');const st=()=>fx.classList.contains('on')?'ON':'off';
-   const pts=[['arriba',0],['pasó el botón',c.bottom+w.scrollY+40],['herramientas',d.getElementById('herramientas').getBoundingClientRect().top+w.scrollY],['alumnos-capturas',d.querySelector('.cases').getBoundingClientRect().top+w.scrollY],['precio',d.getElementById('oferta').getBoundingClientRect().top+w.scrollY+200],['preguntas',d.getElementById('faq').getBoundingClientRect().top+w.scrollY],['cierre',d.querySelector('.fin').getBoundingClientRect().top+w.scrollY],['pie',de.scrollHeight]];
-   const res=[];let maxSW=0;
-   for(const [n,y] of pts){w.scrollTo(0,y);await sleep(700);maxSW=Math.max(maxSW,de.scrollWidth);
-     const r=fx.getBoundingClientRect();res.push(`${n}:${st()}${st()==='ON'?' ('+Math.round(r.top)+'–'+Math.round(r.bottom)+')':''}`)}
-   log.push(`   botón fijo → ${res.join(' | ')} | ancho máx durante scroll ${maxSW} (client ${de.clientWidth})`);
-   if(!KEEP) w.scrollTo(0,0); else w.scrollTo(0,+KEEP);
+ await sleep(3500); out.textContent='midiendo…';
+ if(q.get('medir')){
+  for(const [w,h] of [[360,640],[390,664],[430,740]]){
+   for(const t of ['1','2','3']){
+    const f=await frame(w,h,t),d=f.contentDocument,win=f.contentWindow,de=d.documentElement;
+    const v=d.querySelector('.vframe').getBoundingClientRect(),c=d.querySelector('.hero-cta').getBoundingClientRect();
+    // solapes entre bloques: el texto de cada herramienta queda dentro de su sección
+    let maxSW=de.scrollWidth;for(let y=0;y<de.scrollHeight;y+=700){win.scrollTo(0,y);await sleep(60);maxSW=Math.max(maxSW,de.scrollWidth)}
+    const secs=[...d.querySelectorAll('section.xs')].map(s=>{const r=s.getBoundingClientRect();const hh=s.querySelector('.xh').getBoundingClientRect();const pad=parseFloat(getComputedStyle(s).paddingTop);return s.id+':'+Math.round(r.height)+'px/pad'+pad});
+    log.push(`${w}x${h} t=${t}: client=${de.clientWidth} maxScroll=${maxSW} | video ${Math.round(v.bottom)} ${v.bottom<=h?'ENTERO':'cortado'} | botón ${Math.round(c.bottom)} ${c.bottom<=h?'ENTRA':'abajo'}`);
+    if(w===390&&t==='1')log.push('   bloques '+secs.join(' · '));
+    out.textContent=log.join('\n');f.remove();
+   }
   }
-  out.textContent=log.join('\n');
+ } else {
+  const w=+(q.get('w')||390),h=+(q.get('h')||844);const f=await frame(w,h,T),d=f.contentDocument,win=f.contentWindow;
+  if(q.get('blk')){const s=d.getElementById(q.get('blk'));const off=+(q.get('off')||0);win.scrollTo(0,s.getBoundingClientRect().top+win.scrollY+off);}
+  else if(q.get('y'))win.scrollTo(0,+q.get('y'));
+  await sleep(+(q.get('wait')||1800));
+  log.push(`${w}x${h} ${q.get('blk')||q.get('y')||''} client=${d.documentElement.clientWidth} scroll=${d.documentElement.scrollWidth} fijo=${d.getElementById('fixcta').classList.contains('on')?'ON':'off'}`);
  }
- let ses='';try{ses=row.querySelector('iframe').contentWindow.localStorage.getItem('lp_s')}catch(e){}
- out.textContent=log.join('\n')+'\nsesión de prueba: '+ses+'\nLISTO';
+ let ses='';try{ses=localStorage.getItem('lp_s')}catch(e){}
+ out.textContent=log.join('\n')+'\nsesión: '+ses+'\nLISTO';
 })();
 </script></body></html>
