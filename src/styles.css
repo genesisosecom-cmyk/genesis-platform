@@ -3081,6 +3081,8 @@ button.fn__thumb { padding: 0; border: 0; font: inherit; cursor: pointer; }
 }
 @media (prefers-reduced-motion: reduce) {
   .ia.is-chat .ia__msg.is-in, .ia__tobottom { animation: none; }
+}
+
 /* Descarga de la app de escritorio (/descargar): página de gracias del low ticket. */
 .dl { width: 100%; max-width: 640px; margin: 0 auto; padding: 64px 16px; display: flex; flex-direction: column; gap: 20px; min-height: 100vh; }
 .dl__head { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
