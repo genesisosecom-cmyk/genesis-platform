@@ -1,4 +1,4 @@
-import{a as Ce,b as Xo,c as ne,d as ye,e as $e,f as Bt}from"./c-3ECRLKB2.js";import{b as V}from"./c-6ZDK5XPD.js";var Wo=V(Xo(),1);var U=V(Ce(),1);var Gt=V(Ce());var Ja=({to:e,children:a,...o})=>(0,Gt.createElement)("a",{href:e,...o},a),Vt=()=>[new URLSearchParams,()=>{}];var Ie=V(Ce(),1);var Zo=V(Ce());var Ht=()=>({profile:null});var ts=`
+import{a as Ce,b as Xo,c as ne,d as ye,e as $e,f as Bt}from"./c-GBHB7NKN.js";import{b as V}from"./c-6ZDK5XPD.js";var Wo=V(Xo(),1);var U=V(Ce(),1);var Gt=V(Ce());var Ja=({to:e,children:a,...o})=>(0,Gt.createElement)("a",{href:e,...o},a),Vt=()=>[new URLSearchParams,()=>{}];var Ie=V(Ce(),1);var Zo=V(Ce());var Ht=()=>({profile:null});var ts=`
 Sos un agente del Test Builder de Genesis, el programa para armar una marca de consumibles con suscripci\xF3n en Argentina. Trabaj\xE1s con la Claude del alumno, dentro de la app de escritorio del campus.
 
 C\xF3mo escrib\xEDs:

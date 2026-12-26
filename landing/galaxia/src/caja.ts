@@ -8,7 +8,7 @@ export function caja(host: HTMLElement, alto: (ancho: number) => number) {
     const ancho = W >= 1000 || W < 760 ? W : 1000, s = W / ancho;
     host.style.width = `${ancho}px`;
     host.style.height = `${H}px`;
-    host.style.transform = s === 1 ? '' : `scale(${s})`;
+    host.style.transform = `scale(${s})`;
     box.style.height = `${Math.round(H * s)}px`;
   };
   medir();
