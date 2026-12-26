@@ -1267,7 +1267,7 @@ small,.hero-sub small{text-wrap:balance}
  (function(){const fx=document.getElementById('fixcta'),top=document.querySelector('.hero-cta');if(!fx||!top||!('IntersectionObserver' in self))return;
   const zonas=[of,document.querySelector('.fin'),document.querySelector('footer')].filter(Boolean),vis=new Set();let pasado=false;
   const pinta=()=>{const on=pasado&&vis.size===0;fx.classList.toggle('on',on);fx.querySelector('a').tabIndex=on?0:-1};
-  new IntersectionObserver(es=>{es.forEach(x=>{pasado=!x.isIntersecting&&x.boundingClientRect.top<0});pinta()}).observe(top);
+  let rq=0;const mide=()=>{rq=0;pasado=top.getBoundingClientRect().bottom<0;pinta()};addEventListener('scroll',()=>{if(!rq)rq=requestAnimationFrame(mide)},{passive:true});addEventListener('resize',mide);mide();
   const io=new IntersectionObserver(es=>{es.forEach(x=>x.isIntersecting?vis.add(x.target):vis.delete(x.target));pinta()},{rootMargin:'0px 0px -60px 0px'});zonas.forEach(z=>io.observe(z));
  })();
  /* contador grande */
