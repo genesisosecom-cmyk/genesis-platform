@@ -959,6 +959,7 @@ small,.hero-sub small{text-wrap:balance}
 .fixcta .mbtn{width:100%;max-width:520px;min-height:54px;font-size:17px}
 @media(min-width:861px){.fixcta{padding:14px 24px calc(16px + env(safe-area-inset-bottom,0px));background:linear-gradient(180deg,rgba(9,7,5,0),rgba(9,7,5,.8) 45%,rgba(9,7,5,.92))}.fixcta .mbtn{max-width:420px;min-height:52px;font-size:16px}}
 @media(prefers-reduced-motion:reduce){.fixcta{transition:none}}
+.hero h1{background:none;-webkit-background-clip:border-box;background-clip:border-box;color:#f6efe9;-webkit-text-fill-color:#f6efe9;text-shadow:none}
 
 /* Bloques de herramientas: cada uno con principio y fin (26/12) */
 .xs{padding:clamp(72px,9vw,128px) 0}
@@ -985,7 +986,7 @@ small,.hero-sub small{text-wrap:balance}
 /* Tanda 2: textos en dos columnas en compu, capturas de alumnos, campo del Test Builder y lista del curso */
 .cases figcaption b{min-height:2.6em}
 .cases{--ph:300px;grid-auto-columns:auto;align-items:stretch}
-.cases figure{width:clamp(250px,calc(var(--r) * var(--ph) + 24px),620px);max-width:88vw}
+.cases figure{width:clamp(250px,calc(var(--r,1.6) * var(--ph) + 24px),620px);max-width:88vw;min-width:min(250px,88vw)}
 .cases .pic{flex:none;height:var(--ph);min-height:0;padding:12px}
 .cases .pic img{max-height:100%;max-width:100%;width:auto;height:auto}
 @media(max-width:700px){.cases{--ph:240px}}
@@ -1161,15 +1162,15 @@ small,.hero-sub small{text-wrap:balance}
 <!-- 14. Capturas de alumnos -->
 <section class="band" style="padding-top:20px">
  <div class="wrap"><div class="sec-head"><span class="eb"><b>Alumnos</b>Dashboards reales</span><h2>Los resultados de mis alumnos, <span class="grad">con sus dashboards de venta</span></h2><p class="lead">Capturas que compartieron en la comunidad los alumnos del programa con mentoría.</p></div></div>
- <div class="cases" id="cases" aria-label="Capturas de alumnos"><figure class="card"><div class="pic"><img src="/lp/prueba/c-jose-mes.webp" alt="Captura del dashboard de ventas de José: 17.092 órdenes en un mes, noviembre 2026" loading="lazy"></div><figcaption><b>17.092 órdenes en un mes, noviembre 2026</b><span>José</span></figcaption></figure>
-<figure class="card"><div class="pic"><img src="/lp/prueba/c-lionel.webp" alt="Captura del dashboard de ventas de Lionel: $161,2M ARS facturados en un mes, 2.520 órdenes" loading="lazy"></div><figcaption><b>$161,2M ARS facturados en un mes · 2.520 órdenes</b><span>Lionel</span></figcaption></figure>
-<figure class="card"><div class="pic"><img src="/lp/prueba/c-julian.webp" alt="Captura del dashboard de ventas de Julián: $50,8M ARS en octubre, $11,7M de profit" loading="lazy"></div><figcaption><b>$50,8M ARS en octubre · $11,7M de profit</b><span>Julián</span></figcaption></figure>
-<figure class="card"><div class="pic"><img src="/lp/prueba/c-jose-dia.webp" alt="Captura del dashboard de ventas de José: $45M ARS en un solo día, 810 órdenes" loading="lazy"></div><figcaption><b>$45M ARS en un solo día · 810 órdenes</b><span>José</span></figcaption></figure>
-<figure class="card"><div class="pic"><img src="/lp/prueba/c-carlos.webp" alt="Captura del dashboard de ventas de Carlos, 16 años: $9,5M ARS en un día, 133 órdenes" loading="lazy"></div><figcaption><b>$9,5M ARS en un día · 133 órdenes</b><span>Carlos, 16 años</span></figcaption></figure>
-<figure class="card"><div class="pic"><img src="/lp/prueba/c-santiago-b.webp" alt="Captura del dashboard de ventas de Santiago: $8,6M ARS en el Cyber, 112 órdenes" loading="lazy"></div><figcaption><b>$8,6M ARS en el Cyber · 112 órdenes</b><span>Santiago</span></figcaption></figure>
-<figure class="card"><div class="pic"><img src="/lp/prueba/c-andres.webp" alt="Captura del dashboard de ventas de Andrés: $6,6M ARS en un día, 94 órdenes" loading="lazy"></div><figcaption><b>$6,6M ARS en un día · 94 órdenes</b><span>Andrés</span></figcaption></figure>
-<figure class="card"><div class="pic"><img src="/lp/prueba/c-santiago-n.webp" alt="Captura del dashboard de ventas de Santiago: $4,9M ARS en un día, 20,8 % de margen" loading="lazy"></div><figcaption><b>$4,9M ARS en un día · 20,8 % de margen</b><span>Santiago</span></figcaption></figure>
-<figure class="card"><div class="pic"><img src="/lp/prueba/c-nicolas.webp" alt="Captura del dashboard de ventas de Nicolás: ventas x2, salió de break even" loading="lazy"></div><figcaption><b>Ventas x2, salió de break even · 4,06M ARS</b><span>Nicolás</span></figcaption></figure></div>
+ <div class="cases" id="cases" aria-label="Capturas de alumnos"><figure class="card" style="--r:2.515"><div class="pic"><img src="/lp/prueba/c-jose-mes.webp" alt="Captura del dashboard de ventas de José: 17.092 órdenes en un mes, noviembre 2026" loading="lazy"></div><figcaption><b>17.092 órdenes en un mes, noviembre 2026</b><span>José</span></figcaption></figure>
+<figure class="card" style="--r:2.632"><div class="pic"><img src="/lp/prueba/c-lionel.webp" alt="Captura del dashboard de ventas de Lionel: $161,2M ARS facturados en un mes, 2.520 órdenes" loading="lazy"></div><figcaption><b>$161,2M ARS facturados en un mes · 2.520 órdenes</b><span>Lionel</span></figcaption></figure>
+<figure class="card" style="--r:2.713"><div class="pic"><img src="/lp/prueba/c-julian.webp" alt="Captura del dashboard de ventas de Julián: $50,8M ARS en octubre, $11,7M de profit" loading="lazy"></div><figcaption><b>$50,8M ARS en octubre · $11,7M de profit</b><span>Julián</span></figcaption></figure>
+<figure class="card" style="--r:1.569"><div class="pic"><img src="/lp/prueba/c-jose-dia.webp" alt="Captura del dashboard de ventas de José: $45M ARS en un solo día, 810 órdenes" loading="lazy"></div><figcaption><b>$45M ARS en un solo día · 810 órdenes</b><span>José</span></figcaption></figure>
+<figure class="card" style="--r:0.490"><div class="pic"><img src="/lp/prueba/c-carlos.webp" alt="Captura del dashboard de ventas de Carlos, 16 años: $9,5M ARS en un día, 133 órdenes" loading="lazy"></div><figcaption><b>$9,5M ARS en un día · 133 órdenes</b><span>Carlos, 16 años</span></figcaption></figure>
+<figure class="card" style="--r:2.977"><div class="pic"><img src="/lp/prueba/c-santiago-b.webp" alt="Captura del dashboard de ventas de Santiago: $8,6M ARS en el Cyber, 112 órdenes" loading="lazy"></div><figcaption><b>$8,6M ARS en el Cyber · 112 órdenes</b><span>Santiago</span></figcaption></figure>
+<figure class="card" style="--r:0.681"><div class="pic"><img src="/lp/prueba/c-andres.webp" alt="Captura del dashboard de ventas de Andrés: $6,6M ARS en un día, 94 órdenes" loading="lazy"></div><figcaption><b>$6,6M ARS en un día · 94 órdenes</b><span>Andrés</span></figcaption></figure>
+<figure class="card" style="--r:2.015"><div class="pic"><img src="/lp/prueba/c-santiago-n.webp" alt="Captura del dashboard de ventas de Santiago: $4,9M ARS en un día, 20,8 % de margen" loading="lazy"></div><figcaption><b>$4,9M ARS en un día · 20,8 % de margen</b><span>Santiago</span></figcaption></figure>
+<figure class="card" style="--r:3.537"><div class="pic"><img src="/lp/prueba/c-nicolas.webp" alt="Captura del dashboard de ventas de Nicolás: ventas x2, salió de break even" loading="lazy"></div><figcaption><b>Ventas x2, salió de break even · 4,06M ARS</b><span>Nicolás</span></figcaption></figure></div>
  <div class="rail-ctl"><p class="disc" style="margin:0;text-align:left;max-width:560px">En la del mes de José se tapó la facturación. No son resultados típicos: dependen del trabajo, el capital y el contexto de cada uno.</p><div class="arrows"><button type="button" data-cases="-1" aria-label="Anterior">←</button><button type="button" data-cases="1" aria-label="Siguiente">→</button></div></div>
  <div class="wrap"><div class="cta"><a class="mbtn" href="#oferta" data-ir>Quiero empezar ahora <svg><use href="#arrow"/></svg></a><small>Cancelás cuando quieras</small></div></div>
 </section>
@@ -1278,7 +1279,8 @@ small,.hero-sub small{text-wrap:balance}
  const slide=(el,d)=>el.scrollBy({left:d*el.clientWidth*.8,behavior:still?'auto':'smooth'});
  const rail=document.getElementById('rail'),dots=[...document.querySelectorAll('#rail-dots span')];
  document.querySelectorAll('[data-rail]').forEach(b=>b.addEventListener('click',()=>slide(rail,+b.dataset.rail)));
- document.querySelectorAll('[data-cases]').forEach(b=>b.addEventListener('click',()=>slide(document.getElementById('cases'),+b.dataset.cases)));
+ const uno=(el,d)=>{const k=[...el.children],x0=k[0].offsetLeft,xs=k.map(c=>c.offsetLeft-x0),cur=el.scrollLeft;let t=d>0?xs.find(x=>x>cur+4):xs.slice().reverse().find(x=>x<cur-4);if(t==null)t=d>0?el.scrollWidth:0;el.scrollTo({left:t,behavior:still?'auto':'smooth'})};
+ document.querySelectorAll('[data-cases]').forEach(b=>b.addEventListener('click',()=>uno(document.getElementById('cases'),+b.dataset.cases)));
  if(rail)rail.addEventListener('scroll',()=>{const items=[...rail.children],mid=rail.scrollLeft+rail.clientWidth/2;let i=0,best=1e9;items.forEach((it,k)=>{const d=Math.abs(it.offsetLeft+it.offsetWidth/2-mid);if(d<best){best=d;i=k}});dots.forEach((d,k)=>d.classList.toggle('on',k===i))},{passive:true});
 }
 </script>
