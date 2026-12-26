@@ -10,7 +10,8 @@ const MARKERS = [
   'reportes-ventas', 'panel-closer', 'panel-sdr',          // rutas del admin
   'crm_', 'funnel_overview',                               // funciones de la base del CRM
   'sales_calls', 'lead_launches', 'team_payouts', 'expenses', 'payments', // tablas del admin
-  'meta-ads', 'vturb', 'fathom',                           // funciones edge del admin
+  'meta-ads', 'vturb', '"fathom"', '"fathom_calls"',        // funciones edge del admin y sus tablas (con comillas: el
+                                                           // filtro de los agentes nombra fathom_calls para taparlo)
 ];
 
 const files = readdirSync(dir).filter((f) => f.endsWith('.js'));
