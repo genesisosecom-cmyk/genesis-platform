@@ -43,8 +43,7 @@ jobs:
           FABRICA_DIR: ${{ github.workspace }}/fabrica-genesis
         run: |
           node scripts/empaquetar-fabrica.mjs
-          npx electron-builder --win nsis --x64 --publish never
-          mkdir -p "$RUNNER_TEMP/i"; mv release/*Setup*.exe "$RUNNER_TEMP/i/oficial.exe"
+          mkdir -p "$RUNNER_TEMP/i"
           echo '{"url":"https://genesis-platform-pi.vercel.app","actualizaciones":false}' > src/campus-prueba.json
           npx electron-builder --win nsis --x64 --publish never -c.productName="Genesis Campus Prueba" -c.appId=com.genesis.campus.desktop.prueba -c.extraMetadata.name=genesis-campus-prueba
           mv release/*Setup*.exe "$RUNNER_TEMP/i/prueba.exe"
