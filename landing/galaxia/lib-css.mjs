@@ -19,7 +19,7 @@ export function appRules(css) {
   let out = ''; const frames = [];
   for (const [head, body] of blocks(css)) {
     if (head.startsWith('@keyframes')) { frames.push([head, body]); continue; }
-    if (head.startsWith('@media') || head.startsWith('@supports')) {
+    if (head.startsWith('@media') || head.startsWith('@supports') || head.startsWith('@container')) {
       let inner = '';
       for (const [h, b] of blocks(body)) if (KEEP.test(h)) { const s = scope(h); if (s) inner += `${s}{${b}}\n`; }
       if (inner) out += `${head}{\n${inner}}\n`;
@@ -29,8 +29,6 @@ export function appRules(css) {
     if (KEEP.test(head)) { const s = scope(head); if (s) out += `${s}{${body}}\n`; }
   }
   // Solo las animaciones que usan las reglas que quedaron.
-  for (const [head, body] of frames) { const n = head.split(/\s+/)[1]; if (new RegExp(`\\b${n}\\b`).test(out)) out += `${head}{${body}}\n`; }
-    // Solo las animaciones que usan las reglas que quedaron.
   for (const [head, body] of frames) { const n = head.split(/\s+/)[1]; if (new RegExp(`\\b${n}\\b`).test(out)) out += `${head}{${body}}\n`; }
   return out;
 }
