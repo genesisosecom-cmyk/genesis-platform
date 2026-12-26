@@ -27,14 +27,12 @@ export function useAgentChat(agent, test) {
     steps: r && r.busy ? r.steps : [], startedAt: (r && r.startedAt) || 0, send() {}, cancel() {} };
 }`;
 const PATCH = {
-  // La pantalla mide su caja en la landing (no la ventana), y su versión de compu arranca desde 760 px de ancho.
+  // La pantalla mide su caja en la landing (no la ventana): se ve como la app en una ventana de ese tamaño.
   'pages/TestBuilderPage.tsx': [
     ["document.querySelector('.shell__main')?.clientWidth || window.innerWidth", "document.querySelector('[data-tb-app]')?.clientWidth || window.innerWidth"],
     ["(typeof window === 'undefined' ? vw : window.innerWidth) >= WIDE", 'vw >= WIDE'],
-    ['const WIDE = 1000;', 'const WIDE = 760;'],
   ],
   // La conversación de ejemplo de la app es del Validador: en la landing se ve solo en el Validador.
-  'testbuilder/testbuilder.css': [['(max-width: 999px)', '(max-width: 759px)'], ['(min-width: 1000px)', '(min-width: 760px)']],
   'testbuilder/AgentChat.tsx': [["const demo = test?.id === 'demo';", "const demo = test?.id === 'demo' && agent === 'validador';"]],
   'genesis-ai/GenesisWorkspace.tsx': [["typeof window !== 'undefined' && window.location.pathname.startsWith('/demo')", 'true']],
   'genesis-ai/genesis-ai.css': [['body:has(.gai) { overflow: hidden; }', '']],
