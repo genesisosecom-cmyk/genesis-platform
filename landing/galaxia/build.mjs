@@ -1,13 +1,37 @@
 // Arma los scripts de la galaxia y del cerebro para la landing del VSL (public/lp/vsl.html).
 // Uso: cd landing/galaxia && npm install && npm run build
 import { build } from 'esbuild';
-import { copyFileSync, mkdirSync, rmSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
+
+// Las pantallas reales de la app (app/src, ver app/LEEME.md) con lo mínimo para correr en la landing.
+const STUB = `import { createElement } from 'react';
+export const supabase = {}; export const unwrap = (x) => x; export const useAuth = () => ({ profile: null });
+export const useClaudeOk = () => true; export function useAgentChat() { return {}; }
+export const Link = ({ to, children, ...p }) => createElement('a', { href: to, ...p }, children);
+export default {};`;
+const PATCH = {
+  'genesis-ai/GenesisWorkspace.tsx': [["typeof window !== 'undefined' && window.location.pathname.startsWith('/demo')", 'true']],
+  'genesis-ai/genesis-ai.css': [['body:has(.gai) { overflow: hidden; }', '']],
+  'brand/BrainHologram.tsx': [["'/brand/cerebro-points.bin'", "'/lp/galaxia/cerebro-points.bin'"]],
+  'genesis-ai/demo.ts': [['Buscando "oferta suscripción" en el método de Genesis', 'Buscando "hook rate conversión página" en el método de Genesis']],
+};
+const appLanding = { name: 'appLanding', setup(b) {
+  b.onResolve({ filter: /(lib\/supabase|auth\/AuthContext|useAgentChat|Conexiones)$|^react-router-dom$/ }, (a) => ({ path: a.path, namespace: 'stub' }));
+  b.onLoad({ filter: /.*/, namespace: 'stub' }, () => ({ contents: STUB, loader: 'js', resolveDir: process.cwd() }));
+  b.onLoad({ filter: /app\/src\/.*\.(tsx?|css)$/ }, (a) => {
+    const key = Object.keys(PATCH).find((k) => a.path.endsWith(k));
+    if (!key) return;
+    let s = readFileSync(a.path, 'utf8');
+    for (const [from, to] of PATCH[key]) { if (!s.includes(from)) throw new Error(`${key}: no encontré ${from}`); s = s.split(from).join(to); }
+    return { contents: s, loader: a.path.endsWith('.css') ? 'css' : a.path.endsWith('.tsx') ? 'tsx' : 'ts' };
+  });
+} };
 
 const out = '../../public/lp/galaxia';
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 await build({
-  entryPoints: { galaxia: 'src/galaxia.ts', 'galaxia-tb': 'src/galaxia-tb.ts', cerebro: 'src/cerebro.tsx' },
+  entryPoints: { galaxia: 'src/galaxia.ts', 'galaxia-tb': 'src/galaxia-tb.ts', cerebro: 'src/cerebro.tsx', 'genesis-ai': 'src/genesis-ai-lp.tsx' },
   outdir: out,
   bundle: true,
   splitting: true,
@@ -19,5 +43,6 @@ await build({
   define: { 'process.env.NODE_ENV': '"production"' },
   legalComments: 'none',
   logLevel: 'info',
+  plugins: [appLanding],
 });
 copyFileSync('cerebro-points.bin', `${out}/cerebro-points.bin`);

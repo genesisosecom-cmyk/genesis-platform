@@ -7,7 +7,7 @@
 <meta name="claude:search" content="Variante 3 de la landing del VSL del low ticket de Genesis (26/12): nuestras secciones con una línea de diseño limpia y mucho aire (una sola barra flotante, títulos grandes con degradé, etiquetas con punto, tarjetas suaves, preguntas numeradas, marca gigante al pie), paleta de Genesis y texto en la voz de Manu.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500&family=Geist:wght@300..600&family=Geist+Mono:wght@400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#0c0907;--card:#17110d;--card2:#1e1611;--ink:#f7f0ea;--mut:#b3a69c;--dim:#83766c;--line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.15);--acc:#ff6a1a;--btn:#e8590c;--btn-d:#7a2a03;--acc2:rgba(255,106,26,.14);--accl:rgba(255,106,26,.45);--amber:#ffb547;--good:#7fdcaa;--grad:linear-gradient(90deg,#ff6a1a 0%,#ff9446 45%,#ffc99c 100%);--h:Inter,system-ui,-apple-system,Segoe UI,sans-serif}
 *{box-sizing:border-box;min-width:0}
@@ -774,18 +774,9 @@ html.rv-on [data-rv].in{opacity:1;filter:none;transform:none}
 @keyframes x-dot{0%,60%,100%{transform:translateY(0);opacity:.5}30%{transform:translateY(-4px);opacity:1}}
 .x-in{animation:x-in .45s cubic-bezier(.22,1,.36,1) both}
 @keyframes x-in{from{opacity:0;transform:translateY(10px);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
-
-/* Genesis AI: el cerebro y el chat */
-.gai{display:flex;flex-direction:column;gap:6px}
-.gai-stage{position:relative;height:clamp(270px,27vw,350px)}
-.gai-stage .cere{position:absolute;inset:-6% -4%}
-.gai-chip{position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-50%);font-size:13px;padding:7px 14px;border-radius:99px;border:1px solid rgba(255,255,255,.12);background:rgba(20,14,10,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:inset 0 1px 0 rgba(255,255,255,.08);color:var(--mut);white-space:nowrap;transition:border-color .4s,box-shadow .4s,color .4s;animation:x-flo 7s ease-in-out infinite;animation-delay:var(--dl)}
-.gai-chip.lit{border-color:rgba(255,140,70,.8);box-shadow:0 0 22px rgba(255,106,26,.45),inset 0 1px 0 rgba(255,255,255,.08);color:#ffe2c4}
 @keyframes x-flo{0%,100%{translate:0 0}50%{translate:0 -8px}}
-.gai-log{display:flex;flex-direction:column;justify-content:flex-end;gap:12px;height:330px;overflow:hidden;padding:4px 2px 14px;-webkit-mask-image:linear-gradient(transparent,#000 14%);mask-image:linear-gradient(transparent,#000 14%)}
-.gai-log.out>*{opacity:0;transition:opacity .6s}
-@media(max-width:900px){.gai-stage{height:250px}.gai-chip{font-size:11.5px;padding:5px 10px}.gai-log{height:360px}}
-@media(max-width:420px){.gai-log{height:400px}.msg{font-size:14px}}
+
+@media(max-width:420px){.msg{font-size:14px}}
 
 /* Test Builder: la galaxia viva y el panel del agente */
 .tbv{position:relative;height:560px}
@@ -912,15 +903,9 @@ html.rv-on [data-rv].in{opacity:1;filter:none;transform:none}
 .xs.lite{padding:clamp(36px,4.5vw,64px) 0}
 .xs.vl .xg{grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr)}
 @media(max-width:900px){.xs.vl .xg{grid-template-columns:1fr}}
-/* el orbe de Genesis al centro del cerebro: se ve aunque el 3D no cargue */
-.gai-stage::before{content:"";position:absolute;left:50%;top:50%;width:min(34%,150px);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,rgba(255,226,190,.9) 0,rgba(255,150,70,.55) 22%,rgba(240,100,31,.16) 52%,transparent 70%);filter:blur(2px);animation:x-br 4s ease-in-out infinite;pointer-events:none}
-.gai-stage::after{content:"";position:absolute;left:50%;top:50%;width:min(56%,250px);aspect-ratio:2.4;transform:translate(-50%,-50%) rotate(-12deg);border-radius:50%;border:1px solid rgba(255,170,110,.35);box-shadow:0 0 30px rgba(255,106,26,.15);pointer-events:none}
-.gai[data-act="1"] .gai-stage::before{animation-duration:1.2s}
 @keyframes x-br{0%,100%{opacity:.75;scale:1}50%{opacity:1;scale:1.08}}
-.gai-stage{height:clamp(240px,24vw,310px)}
-.gai-log{height:270px}
-@media(max-width:900px){.gai-stage{height:230px}.gai-log{height:330px}}
-@media(max-width:420px){.gai-log{height:370px}}
+
+
 /* panel del agente: una sola pestaña a la vista */
 .tbp5-b .pane{visibility:hidden;transition:opacity .3s,transform .3s,visibility 0s .3s}
 .tbp5-b .pane.on{visibility:visible;transition-delay:0s}
@@ -930,10 +915,8 @@ html.rv-on [data-rv].in{opacity:1;filter:none;transform:none}
 .adc5-x{flex-wrap:wrap;row-gap:6px}
 /* v5c */
 .ui-in:not(.on) .ty::after{display:none}
-.gai-stage{height:clamp(230px,21vw,270px)}
-.gai-log{height:340px}
-@media(max-width:900px){.gai-stage{height:220px}.gai-log{height:340px}}
-@media(max-width:420px){.gai-log{height:380px}}
+
+
 /* Test Builder: la galaxia entera arriba y el panel del agente asomando abajo a la derecha */
 .tbv{height:auto}
 .tbv canvas{position:relative;height:440px;-webkit-mask-image:radial-gradient(ellipse 72% 68% at 50% 50%,#000 60%,transparent 100%);mask-image:radial-gradient(ellipse 72% 68% at 50% 50%,#000 60%,transparent 100%)}
@@ -943,9 +926,9 @@ html.rv-on [data-rv].in{opacity:1;filter:none;transform:none}
 .tbp5-b .pane>*{margin:0}
 .tbp5-b{height:130px}
 
-@media(max-width:900px){.gai-log{height:420px}}
-@media(max-width:420px){.gai-log{height:480px}}
-@media(min-width:901px){.gai-log{height:450px}}
+
+
+
 
 /* v5d: la ficha del agente va suelta, sin marco ni fondo, colgada del agente activo con una línea de luz */
 .tbp5{border:0!important;background:none!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border-radius:0!important;width:100%!important;max-width:440px!important;margin:-24px auto 0!important;padding-top:34px}
@@ -958,6 +941,13 @@ html.rv-on [data-rv].in{opacity:1;filter:none;transform:none}
 .tbp5-b{padding:14px 0 0!important;height:118px!important}
 .tbp5-b .pane{inset:14px 0 0!important}
 .tbv{padding-bottom:0!important}
+
+/* v6: Genesis AI es la pantalla real de la app (landing/galaxia/app, copia de la rama de prueba) en su modo de ejemplo */
+.lp-gai{position:relative;height:clamp(560px,46vw,660px);-webkit-mask-image:radial-gradient(ellipse 72% 70% at 50% 50%,#000 62%,transparent 100%);mask-image:radial-gradient(ellipse 72% 70% at 50% 50%,#000 62%,transparent 100%)}
+.lp-gai__app{position:absolute;inset:0}
+.lp-gai__app .gai{position:absolute!important;inset:0!important;left:0!important;z-index:0}
+:where(.lp-gai) h1,:where(.lp-gai) h2,:where(.lp-gai) h3{background:none;-webkit-background-clip:border-box;background-clip:border-box;-webkit-text-fill-color:currentColor;font-family:inherit;font-size:inherit;font-weight:inherit;letter-spacing:inherit;line-height:inherit;text-wrap:wrap}
+@media(max-width:900px){.lp-gai{height:620px;margin:0 -4vw}}
 </style>
 <script>
 /* titular (?t=1, 2 o 3; sin parámetro, uno al azar que queda fijo) y video (?v=1 o 2; sin parámetro, el 1) */
@@ -970,6 +960,7 @@ html.rv-on [data-rv].in{opacity:1;filter:none;transform:none}
  document.documentElement.dataset.v=q.get('v')==='2'?'v2':'v1';
 }
 </script>
+<link rel="stylesheet" href="/lp/galaxia/genesis-ai.css">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><radialGradient id="fl" cx="50%" cy="70%" r="60%"><stop offset="0" stop-color="#ffd2a8"/><stop offset=".45" stop-color="#ff6a1a"/><stop offset="1" stop-color="#7a2200"/></radialGradient><symbol id="logo" viewBox="0 0 32 32"><path d="M16 2c1.5 5-3.5 7.5-3.5 12.5 0 2 1 3.5 2.4 4.2-.6-2.6.9-4.7 3-6.2.3 3.4 4.1 4.6 4.1 8.5A6 6 0 0 1 16 27a8 8 0 0 1-8-8c0-7.5 8-9.5 8-17Z" fill="url(#fl)"/></symbol><symbol id="arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol></defs></svg>
@@ -1044,12 +1035,7 @@ html.rv-on [data-rv].in{opacity:1;filter:none;transform:none}
   <p>Y sigue creciendo: lo que sumo de mis marcas y de las mentorías llega solo.</p>
   <ul class="xpts"><li>Lee tus métricas</li><li>Escribe con tus clientes</li><li>Responde con el método</li></ul>
  </div>
- <div class="xv gai" data-gai aria-hidden="true">
-  <div class="gai-stage"><div class="cere" data-cerebro data-act="0"></div><span class="gai-chip" style="--x:50.0%;--y:9.0%;--dl:-0.0s">Producto</span><span class="gai-chip" style="--x:77.6%;--y:18.6%;--dl:-0.8s">Marca</span><span class="gai-chip" style="--x:92.3%;--y:42.9%;--dl:-1.6s">Copy</span><span class="gai-chip" style="--x:87.2%;--y:70.5%;--dl:-2.4s">Creativos</span><span class="gai-chip" style="--x:64.7%;--y:88.5%;--dl:-3.2s">Métricas</span><span class="gai-chip" style="--x:35.3%;--y:88.5%;--dl:-4.0s">Escala</span><span class="gai-chip" style="--x:12.8%;--y:70.5%;--dl:-4.8s">Suscripciones</span><span class="gai-chip" style="--x:7.7%;--y:42.9%;--dl:-5.6s">Email</span><span class="gai-chip" style="--x:22.4%;--y:18.6%;--dl:-6.4s">Operaciones</span></div>
-  <div class="gai-log"></div>
-  <div class="ui-in"><span class="ty"></span><span class="ph">Preguntale algo a Genesis AI</span><b class="ui-send"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></b></div>
-  <template><p>Si el CTR está bien, el anuncio hace su trabajo. La fuga está en la página.</p><p><b>Revisá en este orden:</b></p><ul><li><b>Agregar al carrito.</b> La referencia es 10 % o más. Si estás abajo, mirá lo primero que ve al entrar.</li><li><b>La promesa.</b> Que lo primero que lea sea lo mismo que prometió el anuncio.</li><li><b>El precio.</b> Que el pack y el ahorro se vean sin bajar.</li></ul><p>Pasame el reporte del administrador y te digo cuál de las tres es.</p></template>
- </div>
+ <div class="xv lp-gai" aria-hidden="true"><div class="lp-gai__app" data-gai-app></div></div>
 </div></section>
 
 <!-- 5b. Test Builder: el texto a la izquierda, los agentes a la derecha -->
@@ -1300,29 +1286,6 @@ html.rv-on [data-rv].in{opacity:1;filter:none;transform:none}
  const words=root=>{const ws=[];const walk=n=>{[...n.childNodes].forEach(c=>{if(c.nodeType===3){const f=document.createDocumentFragment();c.textContent.split(/(\s+)/).forEach(p=>{if(!p)return;if(/^\s+$/.test(p)){f.append(p);return}const s=document.createElement('span');s.className='w';s.textContent=p;ws.push(s);f.append(s)});c.replaceWith(f)}else walk(c)})};walk(root);return ws};
  const run=(el,fn)=>{if(!el)return;watch(el);if(still){fn(true);return}(async()=>{await seen(el);for(;;){try{await fn(false)}catch(e){return}}})()};
 
- /* Genesis AI: se escribe la pregunta, se envía, el cerebro piensa y llega la respuesta */
- run(document.querySelector('[data-gai]'),async s=>{
-  const el=document.querySelector('[data-gai]'),log=el.querySelector('.gai-log'),inp=el.querySelector('.ui-in'),ty=inp.querySelector('.ty'),send=el.querySelector('.ui-send'),brain=el.querySelector('[data-cerebro]'),chips=[...el.querySelectorAll('.gai-chip')],ans=el.querySelector('template');
-  const Q='Tengo buen CTR pero casi nadie agrega al carrito. ¿Dónde está la fuga?';
-  const lit=['Métricas','Producto','Copy'].map(t=>chips.find(c=>c.textContent===t)).filter(Boolean);
-  const u=()=>{const m=document.createElement('div');m.className='msg u x-in';m.textContent=Q;return m};
-  const a=()=>{const m=document.createElement('div');m.className='msg a x-in';m.append(ans.content.cloneNode(true));return m};
-  if(s){log.append(u(),a());return}
-  log.classList.remove('out');log.replaceChildren();ty.textContent='';
-  await pause(el,900);inp.classList.add('on');
-  await type(el,ty,Q,32);await pause(el,350);
-  send.classList.add('hit');await zz(160);send.classList.remove('hit');
-  ty.textContent='';inp.classList.remove('on');log.append(u());
-  await pause(el,500);
-  const th=document.createElement('div');th.className='think x-in';th.innerHTML='Pensando<i></i><i></i><i></i>';log.append(th);brain.dataset.act='1';el.dataset.act='1';
-  for(const c of lit){await pause(el,650);c.classList.add('lit')}
-  await pause(el,700);th.firstChild.textContent='Escribiendo…';await pause(el,700);
-  th.remove();const m=a();const ws=words(m);log.append(m);
-  for(const w of ws){w.classList.add('on');await zz(38)}
-  await seen(el);brain.dataset.act='0';el.dataset.act='0';lit.forEach(c=>c.classList.remove('lit'));
-  await pause(el,6500);log.classList.add('out');await pause(el,700);
- });
-
  /* Test Builder: el panel del agente que trabaja ahora (la galaxia avisa con "tb:step") */
  {
   const tb=document.querySelector('[data-tb]');
@@ -1419,6 +1382,7 @@ const save=navigator.connection&&navigator.connection.saveData;
 after(()=>{
  const g=document.querySelector('[data-galaxia]');if(g)near(g,()=>import('/lp/galaxia/galaxia.js'));
  const gt=document.querySelector('[data-galaxia-tb]');if(gt)near(gt,()=>import('/lp/galaxia/galaxia-tb.js'));
+ const ga=document.querySelector('[data-gai-app]');if(ga)near(ga,()=>import('/lp/galaxia/genesis-ai.js'));
  if(gl&&!save)import('/lp/galaxia/cerebro.js');
 });
 </script>
