@@ -11,7 +11,7 @@ import 'app-globals.css';
 const zz = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const host = document.querySelector<HTMLElement>('[data-fr-app]');
 if (host) {
-  caja(host, (w) => (w < 760 ? 980 : 720));
+  caja(host, (w) => (w < 760 ? 1100 : 900));
   createRoot(host).render(<ModuleDetailPage />);
   host.setAttribute('inert', '');
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {

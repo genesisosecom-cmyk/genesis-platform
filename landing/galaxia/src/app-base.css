@@ -24,4 +24,5 @@
 }
 .lp-app *, .lp-app *::before, .lp-app *::after { box-sizing: border-box; }
 .lp-app button { font: inherit; color: inherit; cursor: pointer; }
+.lp-app a { color: inherit; text-decoration: none; }
 /* El resto de las reglas globales de la app las arma build.mjs desde app/src/styles.css (lib-css.mjs). */
