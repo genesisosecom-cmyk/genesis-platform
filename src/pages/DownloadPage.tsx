@@ -1,0 +1,268 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Link, Navigate, useSearchParams } from 'react-router-dom';
+import { useAuth } from '../auth/AuthContext';
+import { ArrowRight, Check, Copy } from '../components/Icons';
+
+// Página de gracias del low ticket (/descargar): a donde cae el comprador después de activar su acceso.
+// Pide el link de descarga de la app con su sesión (vence a los 10 minutos y queda registrado) y lo guía
+// paso por paso para instalarla en Windows o en Mac.
+const API = `${import.meta.env.VITE_SUPABASE_URL as string}/functions/v1/lp/descarga`;
+
+type Os = 'win' | 'mac';
+type Build = { version: string; size: number | null } | null;
+type Info = { win: Build; mac: Build; minutos: number };
+
+const OS_NAME: Record<Os, string> = { win: 'Windows', mac: 'Mac' };
+const REQUISITO: Record<Os, string> = { win: 'Windows 10 u 11', mac: 'Mac con Intel o Apple Silicon' };
+
+type Step = { title: string; text: string };
+const pasos = (os: Os, email: string): Step[] => {
+  const cuenta = {
+    title: 'Entrá con tu cuenta',
+    text: `La app abre en el login del campus. Usá ${email || 'tu mail'} y la contraseña que elegiste.`,
+  };
+  const claude = {
+    title: 'Conectá tu Claude',
+    text: 'En el menú de arriba, IA › Conectar la IA. Entrás con tu cuenta de Claude (plan Pro, Max o Ultra) o con tu API key, y el Test Builder ya puede trabajar.',
+  };
+  if (os === 'mac') {
+    return [
+      { title: 'Bajá el instalador', text: 'Tocá Descargar. Queda en tu carpeta de Descargas como Genesis-Campus, con terminación .dmg.' },
+      { title: 'Pasala a Aplicaciones', text: 'Abrí el archivo y arrastrá el ícono de Genesis Campus a la carpeta Aplicaciones.' },
+      { title: 'Abrila', text: 'Buscala en Aplicaciones. La primera vez tu Mac pregunta si querés abrir una app bajada de internet: tocá Abrir.' },
+      cuenta,
+      claude,
+    ];
+  }
+  return [
+    { title: 'Bajá el instalador', text: 'Tocá Descargar. Queda en tu carpeta de Descargas como Genesis-Campus-Setup.' },
+    { title: 'Abrí el instalador', text: 'Doble clic en el archivo. Si aparece un cartel azul que dice «Windows protegió su PC», tocá «Más información» y después «Ejecutar de todas formas».' },
+    { title: 'Instalala', text: 'Seguí los pasos del instalador sin cambiar nada y tocá Finalizar. La app se abre sola.' },
+    cuenta,
+    claude,
+  ];
+};
+
+const mb = (bytes: number | null) => (bytes ? `${Math.round(bytes / 1048576)} MB` : null);
+const ua = typeof navigator === 'undefined' ? '' : navigator.userAgent;
+const esCelular = /Android|iPhone|iPad|iPod/i.test(ua);
+const osDetectado: Os = /Mac/i.test(ua) ? 'mac' : 'win';
+
+export default function DownloadPage() {
+  const { session } = useAuth();
+  const [params] = useSearchParams();
+  const nuevo = params.get('nuevo') === '1';
+  const vencido = params.get('vencido') === '1';
+  const canal = params.get('canal') === 'prueba' ? 'prueba' : '';
+  const email = session?.user.email ?? '';
+  const token = session?.access_token ?? '';
+
+  const [os, setOs] = useState<Os>(osDetectado);
+  const [info, setInfo] = useState<Info | null>(null);
+  const [loadError, setLoadError] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const [error, setError] = useState('');
+  const [bajado, setBajado] = useState<Record<Os, boolean>>({ win: false, mac: false });
+  const [paso, setPaso] = useState(0);
+  const [copiado, setCopiado] = useState(false);
+
+  useEffect(() => {
+    if (!token) return;
+    let alive = true;
+    setLoadError(false);
+    fetch(`${API}${canal ? '?canal=prueba' : ''}`, { headers: { Authorization: `Bearer ${token}` } })
+      .then(async (r) => {
+        // Si la función todavía no tiene la ruta de descarga, es lo mismo que no tener app publicada.
+        if (r.status === 404) return alive && setInfo({ win: null, mac: null, minutos: 10 });
+        if (!r.ok) throw new Error();
+        const d = (await r.json()) as Info;
+        if (alive) setInfo(d);
+      })
+      .catch(() => alive && setLoadError(true));
+    return () => {
+      alive = false;
+    };
+  }, [token, canal]);
+
+  const steps = useMemo(() => pasos(os, email), [os, email]);
+  const build = info ? info[os] : null;
+  const elegir = (o: Os) => {
+    setOs(o);
+    setPaso(bajado[o] ? 1 : 0);
+    setError('');
+  };
+
+  const descargar = async () => {
+    setError('');
+    setAsking(true);
+    try {
+      const r = await fetch(API, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ os, ...(canal ? { canal } : {}) }),
+      });
+      const d = (await r.json()) as { url?: string; error?: string };
+      if (!r.ok || !d.url) throw new Error(r.status === 429 && d.error ? d.error : 'No pudimos armar tu link. Probá de nuevo.');
+      window.location.assign(d.url);
+      setBajado((b) => ({ ...b, [os]: true }));
+      setPaso((p) => Math.max(p, 1));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No pudimos armar tu link. Probá de nuevo.');
+    } finally {
+      setAsking(false);
+    }
+  };
+
+  const copiarLink = async () => {
+    try {
+      await navigator.clipboard.writeText(`${window.location.origin}/descargar`);
+      setCopiado(true);
+      setTimeout(() => setCopiado(false), 2500);
+    } catch {
+      setCopiado(false);
+    }
+  };
+
+  // Adentro de la app de escritorio no hay nada que bajar.
+  if (typeof window !== 'undefined' && 'genesisDesktop' in window) return <Navigate to="/" replace />;
+
+  const yaBajo = bajado[os];
+  const terminado = paso >= steps.length;
+
+  return (
+    <main className="dl fade-in">
+      <span className="login__brand">Genesis</span>
+      <header className="dl__head">
+        <span className="eyebrow">{nuevo ? 'Tu acceso ya está activo' : 'App de escritorio'}</span>
+        <h1 className="page__title page__title--sm">Bajá la app de Genesis</h1>
+        <p className="muted">
+          El Test Builder trabaja desde la app, con tu cuenta de Claude. Las clases también las podés ver desde el navegador.
+        </p>
+      </header>
+
+      {vencido && (
+        <p className="dl__notice" role="status">
+          Ese link de descarga venció. Pedí uno nuevo desde acá.
+        </p>
+      )}
+
+      {esCelular ? (
+        <section className="glass dl__card dl__card--col">
+          <div>
+            <h2 className="dl__card-title">La app se instala en tu compu</h2>
+            <p className="muted">
+              Abrí este link desde tu Windows o tu Mac y entrá con {email || 'tu mail'} y tu contraseña. Mientras tanto, las clases las podés ver desde el celular.
+            </p>
+          </div>
+          <code className="dl__link">{`${window.location.host}/descargar`}</code>
+          <div className="dl__actions">
+            <button className="btn btn--ghost" type="button" onClick={copiarLink}>
+              {copiado ? <Check width={16} height={16} /> : <Copy width={16} height={16} />} {copiado ? 'Link copiado' : 'Copiar el link'}
+            </button>
+            <Link className="btn btn--primary" to="/modulos">
+              Ir a las clases <ArrowRight width={16} height={16} />
+            </Link>
+          </div>
+        </section>
+      ) : (
+        <>
+          <div className="seg dl__os" role="group" aria-label="Tu sistema">
+            {(['win', 'mac'] as Os[]).map((o) => (
+              <button key={o} type="button" className={`seg__opt${os === o ? ' is-on' : ''}`} aria-pressed={os === o} onClick={() => elegir(o)}>
+                {OS_NAME[o]}
+              </button>
+            ))}
+          </div>
+
+          <section className="glass dl__card" aria-live="polite">
+            {!info && !loadError && (
+              <div className="dl__skeleton" aria-label="Buscando la versión">
+                <span /> <span />
+              </div>
+            )}
+            {loadError && (
+              <div>
+                <h2 className="dl__card-title">No pudimos buscar la app</h2>
+                <p className="muted">Revisá tu conexión y recargá la página.</p>
+              </div>
+            )}
+            {info && !build && (
+              <>
+                <div>
+                  <h2 className="dl__card-title">La app para {OS_NAME[os]} todavía no está publicada</h2>
+                  <p className="muted">Cuando salga, la bajás desde esta misma página. Mientras tanto, las clases están en el campus.</p>
+                </div>
+                <Link className="btn btn--lg btn--primary" to="/modulos">
+                  Ir a las clases <ArrowRight width={16} height={16} />
+                </Link>
+              </>
+            )}
+            {info && build && (
+              <>
+                <div>
+                  <h2 className="dl__card-title">Genesis Campus para {OS_NAME[os]}</h2>
+                  <p className="dl__meta">
+                    {[`Versión ${build.version}`, mb(build.size), REQUISITO[os]].filter(Boolean).join(' · ')}
+                  </p>
+                </div>
+                <button className={`btn btn--lg ${yaBajo ? 'btn--ghost' : 'btn--primary'}`} type="button" onClick={descargar} disabled={asking}>
+                  {asking ? <span className={`spinner${yaBajo ? '' : ' spinner--on-accent'}`} /> : yaBajo ? 'Descargar de nuevo' : `Descargar para ${OS_NAME[os]}`}
+                </button>
+              </>
+            )}
+            {info && build && (
+              <p className="dl__fine">
+                {error ? <span className="dl__error" role="alert">{error}</span> : `El link sale con tu cuenta y vence a los ${info.minutos} minutos.`}
+              </p>
+            )}
+          </section>
+
+          {info && build && (
+          <section className="dl__steps" aria-label={`Cómo instalarla en ${OS_NAME[os]}`}>
+            <h2 className="eyebrow">Instalación en {OS_NAME[os]} · {terminado ? 'lista' : `paso ${paso + 1} de ${steps.length}`}</h2>
+            <ol className="dl__list">
+              {steps.map((s, i) => {
+                const estado = i < paso ? 'is-done' : i === paso ? 'is-now' : '';
+                return (
+                  <li key={s.title} className={`dl__step ${estado}`} aria-current={i === paso ? 'step' : undefined}>
+                    <button type="button" className="dl__step-head" onClick={() => setPaso(i)} aria-expanded={i === paso}>
+                      <span className="dl__num">{i < paso ? <Check width={14} height={14} aria-label="Hecho" /> : i + 1}</span>
+                      <span className="dl__step-title">{s.title}</span>
+                    </button>
+                    {i === paso && (
+                      <div className="dl__step-body">
+                        <p>{s.text}</p>
+                        <div className="dl__actions">
+                          {i > 0 && (
+                            <button className="btn btn--ghost btn--sm" type="button" onClick={() => setPaso(i - 1)}>
+                              Anterior
+                            </button>
+                          )}
+                          <button className={`btn btn--sm ${yaBajo ? 'btn--primary' : 'btn--ghost'}`} type="button" onClick={() => setPaso(i + 1)}>
+                            {i === steps.length - 1 ? 'Listo, terminé' : 'Listo, siguiente'}
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
+            </ol>
+            {terminado && (
+              <p className="dl__done" role="status">
+                <Check width={16} height={16} aria-hidden="true" /> Ya está. Seguí desde la app: arrancá por la primera clase del Fast Roadmap.
+              </p>
+            )}
+          </section>
+          )}
+
+          {(!info || build) && (
+            <Link className="dl__skip" to="/modulos">
+              Ir a las clases desde el navegador <ArrowRight width={14} height={14} />
+            </Link>
+          )}
+        </>
+      )}
+    </main>
+  );
+}

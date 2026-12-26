@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Genesis · Test Builder</title>
+<meta name="claude:search" content="Variante 2 de la landing del VSL del low ticket de Genesis, con la estructura de secciones de una página larga de venta: barra de aviso, menú flotante, titular con video, lo que te llevás, números de Manu, el problema, el paso a paso, los 13 agentes en la galaxia, lo que incluye, la app por dentro, Genesis AI con el cerebro, Ad Radar, resultados de alumnos, planes de 49 y 78 dólares cada 4 semanas, sin letra chica, valor de cada parte, preguntas, quién te enseña y barra fija de compra.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b0806;--bg2:#100b08;--card:#16100c;--card2:#1c140f;--ink:#f6efe9;--mut:#a9a09a;--dim:#7d746e;--line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.14);--acc:#ff6a1a;--acc-d:#b8420b;--acc2:rgba(255,106,26,.14);--accl:rgba(255,106,26,.45);--gold:#ffc46b;--good:#7fdcaa;--grad:linear-gradient(90deg,#ff8a3d 0%,#ff6a1a 40%,#ffb27a 100%)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:96px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Geist,system-ui,-apple-system,Segoe UI,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(1px 1px at 12% 18%,rgba(255,220,190,.5),transparent 60%),radial-gradient(1px 1px at 78% 9%,rgba(255,220,190,.4),transparent 60%),radial-gradient(1px 1px at 34% 62%,rgba(255,220,190,.35),transparent 60%),radial-gradient(1px 1px at 88% 48%,rgba(255,220,190,.35),transparent 60%),radial-gradient(1px 1px at 6% 84%,rgba(255,220,190,.3),transparent 60%),radial-gradient(1px 1px at 62% 92%,rgba(255,220,190,.3),transparent 60%)}
+img{max-width:100%;height:auto;display:block}
+a{color:inherit}
+p{margin:0}
+h1,h2,h3{margin:0;letter-spacing:-.025em;font-weight:700}
+h1{font-size:clamp(38px,6.4vw,72px);line-height:1.04}
+h2{font-size:clamp(30px,4.4vw,50px);line-height:1.06}
+h3{font-size:20px;line-height:1.25;letter-spacing:-.01em}
+.wrap{max-width:1160px;margin:0 auto;padding-inline:max(5vw,18px)}
+.narrow{max-width:780px;margin:0 auto;padding-inline:max(5vw,18px)}
+.band{padding-block:clamp(56px,8vw,112px)}
+.center{text-align:center}
+.mut{color:var(--mut)}
+.lead{font-size:clamp(18px,2vw,21px);color:var(--mut);line-height:1.55}
+.grad{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.kick{display:inline-block;font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--acc);margin-bottom:14px}
+.sec-head{max-width:760px;margin:0 auto 40px;text-align:center}
+.sec-head p{margin-top:16px}
+/* botones con sombra corrida */
+.btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:60px;padding:0 30px;border-radius:14px;background:var(--acc);color:#1a0800;font-weight:700;font-size:18px;text-decoration:none;border:1px solid rgba(255,255,255,.18);box-shadow:0 5px 0 var(--acc-d),0 18px 40px -12px rgba(255,106,26,.55);transition:transform .15s,box-shadow .15s,filter .15s;cursor:pointer}
+.btn:hover{filter:brightness(1.06);transform:translateY(-1px)}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--acc-d),0 8px 20px -10px rgba(255,106,26,.5)}
+.btn svg{width:20px;height:20px}
+.btn:focus-visible,summary:focus-visible,.navlinks a:focus-visible,.plan:focus-within{outline:2px solid var(--acc);outline-offset:3px}
+.cta{display:flex;flex-direction:column;align-items:center;gap:12px;margin-top:40px}
+.cta small{font-size:14px;color:var(--mut)}
+.chip{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;padding:7px 14px;border-radius:10px;border:1px solid var(--line2);background:rgba(255,255,255,.03);box-shadow:0 3px 0 rgba(0,0,0,.35)}
+.card{border:1px solid var(--line);border-radius:20px;background:linear-gradient(180deg,rgba(255,255,255,.025),rgba(255,255,255,0)),var(--card)}
+/* barra de aviso y menú */
+.topbar{display:flex;justify-content:center;align-items:center;gap:14px;flex-wrap:wrap;padding:9px 16px;font-size:14px;background:linear-gradient(90deg,#2a1206,#3a1907,#2a1206);border-bottom:1px solid var(--line)}
+.topbar a{font-weight:700;color:var(--acc);text-decoration:none}
+.nav{position:sticky;top:12px;z-index:20;padding-inline:max(4vw,12px);margin-top:12px}
+.nav>div{max-width:1160px;margin:0 auto;display:flex;align-items:center;gap:20px;padding:10px 10px 10px 18px;border-radius:18px;border:1px solid var(--line2);background:rgba(14,10,8,.78);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.04em;text-decoration:none}
+.flame{width:26px;height:26px}
+.navlinks{display:flex;gap:26px;margin:0 auto;font-size:15px}
+.navlinks a{color:var(--mut);text-decoration:none}
+.navlinks a:hover{color:var(--ink)}
+.nav .btn{min-height:44px;padding:0 18px;font-size:15px;border-radius:12px;box-shadow:0 4px 0 var(--acc-d)}
+@media(max-width:860px){.navlinks{display:none}.nav .btn{margin-left:auto}}
+/* hero */
+.hero{position:relative;isolation:isolate;padding-top:clamp(40px,7vw,84px);text-align:center}
+.hero::before{content:"";position:absolute;inset:-120px -10% auto;height:900px;z-index:-1;pointer-events:none;background:radial-gradient(ellipse 45% 50% at 50% 30%,rgba(255,106,26,.22),transparent 70%),radial-gradient(ellipse 30% 35% at 85% 10%,rgba(255,140,60,.12),transparent 70%)}
+.badge{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;padding:7px 14px;border-radius:99px;border:1px solid var(--accl);background:var(--acc2);color:#ffd2b0;margin-bottom:26px}
+.badge::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--acc);box-shadow:0 0 10px var(--acc)}
+.hero h1{max-width:1000px;margin:0 auto}
+.hero .lead{max-width:640px;margin:24px auto 0}
+.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:26px}
+.hl{display:inline-flex;align-items:center;gap:8px;margin-top:14px;font-size:14px;font-weight:600;color:var(--gold);padding:8px 14px;border-radius:10px;border:1px solid rgba(255,196,107,.35);background:rgba(255,196,107,.07);box-shadow:0 3px 0 rgba(0,0,0,.35)}
+h1[data-t]{display:none}
+html:not([data-t]) h1[data-t=t1],html[data-t=t1] h1[data-t=t1],html[data-t=t2] h1[data-t=t2],html[data-t=t3] h1[data-t=t3]{display:block}
+/* video con el cerebro de Genesis AI */
+.video{position:relative;aspect-ratio:16/9;margin:44px auto 0;max-width:980px;border-radius:22px;overflow:hidden;border:1px solid var(--line2);background:radial-gradient(ellipse 60% 70% at 50% 42%,rgba(255,106,26,.3),transparent 70%),#0f0b08;box-shadow:0 50px 100px -40px rgba(0,0,0,.9),0 0 0 6px rgba(255,255,255,.02)}
+.video .cere{position:absolute;inset:0;pointer-events:none}
+.video .go{position:absolute;inset:0;display:grid;place-items:center;padding:0;border:0;background:none;cursor:pointer;color:inherit;font:inherit}
+.video .go:focus-visible{outline:2px solid var(--acc);outline-offset:-6px;border-radius:22px}
+.video .play{position:relative;z-index:1;width:clamp(72px,10vw,104px);aspect-ratio:1;border-radius:50%;background:var(--acc);display:grid;place-items:center;box-shadow:0 0 0 14px rgba(255,106,26,.15),0 0 60px 10px rgba(255,106,26,.35);transition:transform .2s}
+.video .go:hover .play{transform:scale(1.05)}
+.video .play::after{content:"";margin-left:8px;border-style:solid;border-width:18px 0 18px 30px;border-color:transparent transparent transparent #160700}
+.video .cap{position:absolute;z-index:1;pointer-events:none;left:0;right:0;bottom:0;padding:16px 20px;font-size:15px;color:var(--mut);background:linear-gradient(transparent,rgba(0,0,0,.6))}
+.video .note{position:absolute;z-index:1;pointer-events:none;top:14px;left:14px;font-size:13px;color:var(--mut);border:1px dashed var(--line2);border-radius:8px;padding:4px 10px}
+.video iframe,.video video{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;background:#000}
+.video.is-on .cere,.video.is-on .go,.video.is-on .cap,.video.is-on .note{display:none}
+.brain{position:absolute;inset:0}
+.brain__fx{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+.brain__holo{position:absolute;inset:0;pointer-events:none;-webkit-mask-image:radial-gradient(ellipse 50% 50% at 50% 46%,#000 62%,transparent 100%);mask-image:radial-gradient(ellipse 50% 50% at 50% 46%,#000 62%,transparent 100%)}
+.brain__holo canvas{display:block;width:100%!important;height:100%!important}
+/* lo que te llevás */
+.shots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.shots figure{margin:0;border-radius:18px;overflow:hidden;border:1px solid var(--line);background:var(--card);transform:rotate(var(--r,0deg));transition:transform .3s}
+.shots figure:hover{transform:rotate(0) translateY(-4px)}
+.shots figure:nth-child(1){--r:-2deg}.shots figure:nth-child(2){--r:1.5deg}.shots figure:nth-child(3){--r:-1deg}.shots figure:nth-child(4){--r:2deg}
+@media(max-width:860px){.shots{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* números y nombres que pasan */
+.proof{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.proof div{padding:26px 16px;text-align:center}
+.proof b{display:block;font-size:clamp(30px,3vw,38px);line-height:1;white-space:nowrap;letter-spacing:-.03em}
+.proof span{display:block;margin-top:10px;color:var(--mut);font-size:15px}
+@media(max-width:760px){.proof{grid-template-columns:1fr}}
+.marquee{margin-top:34px;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent);mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent)}
+.marquee>div{display:flex;gap:12px;width:max-content;animation:roll 40s linear infinite}
+.marquee span{flex:none;font-size:15px;padding:10px 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);white-space:nowrap;color:var(--mut)}
+.marquee span b{color:var(--ink);font-weight:600}
+@keyframes roll{to{transform:translateX(-50%)}}
+/* problema + flujo */
+.split{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(28px,5vw,64px);align-items:center}
+@media(max-width:860px){.split{grid-template-columns:1fr}}
+.story p+p{margin-top:16px}
+.story .lead{margin-top:20px}
+.flow{display:grid;gap:12px;justify-items:center;padding:30px}
+.flow span{width:100%;text-align:center;font-weight:700;font-size:20px;padding:18px;border-radius:16px;border:1px solid var(--line2);background:var(--card2)}
+.flow span:last-child{border-color:var(--accl);background:var(--acc2);color:#ffd2b0}
+.flow i{color:var(--acc);font-style:normal;font-size:22px;line-height:1}
+/* paso a paso */
+.steps3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.steps3 article{padding:28px}
+.num{display:inline-grid;place-items:center;width:44px;height:44px;border-radius:12px;font-weight:700;color:var(--acc);background:var(--acc2);border:1px solid var(--accl);margin-bottom:18px}
+.steps3 p{color:var(--mut);margin-top:8px}
+@media(max-width:860px){.steps3{grid-template-columns:1fr}}
+.foot-note{text-align:center;color:var(--mut);font-size:15px;margin-top:22px}
+/* antes y ahora */
+.before{font-size:clamp(20px,2.4vw,26px);font-weight:600;text-align:center;margin-top:22px}
+.before del{color:var(--dim);text-decoration-color:var(--acc);text-decoration-thickness:2px}
+.list3{list-style:none;padding:0;margin:34px auto 0;max-width:720px;display:grid;gap:12px}
+.list3 li{display:flex;gap:16px;align-items:flex-start;padding:20px 22px}
+.list3 li .num{flex:none;margin:0}
+.list3 b{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:18px}
+.list3 em{font-style:normal;font-size:12px;font-weight:700;color:#1a0800;background:var(--good);padding:2px 9px;border-radius:99px}
+.list3 li>div>span{display:block;color:var(--mut);margin-top:4px}
+/* galaxia y agentes */
+.galbox{position:relative;height:clamp(360px,44vw,520px);overflow:hidden;background:radial-gradient(ellipse 55% 60% at 50% 55%,rgba(255,106,26,.16),transparent 70%),#0b0806}
+.galbox canvas{position:absolute;inset:0;width:100%;height:100%;display:block;-webkit-mask-image:radial-gradient(ellipse 80% 85% at 50% 50%,#000 62%,transparent 100%);mask-image:radial-gradient(ellipse 80% 85% at 50% 50%,#000 62%,transparent 100%)}
+.galbox span{position:absolute;left:18px;bottom:14px;font-size:13px;color:var(--mut)}
+.agents{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:14px}
+.agents div{padding:18px}
+.agents small{display:block;font-size:12px;font-weight:700;color:var(--acc);letter-spacing:.06em}
+.agents b{display:block;margin-top:6px;font-size:16px}
+.agents span{display:block;margin-top:4px;color:var(--mut);font-size:14px;line-height:1.4}
+.agents .core{border-color:var(--accl);background:radial-gradient(ellipse at 50% 0,rgba(255,106,26,.2),transparent 70%),var(--card)}
+@media(min-width:961px){.agents .core{grid-column:span 3}}
+@media(max-width:960px){.agents{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* fórmula */
+.formula{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:10px;margin:34px -120px 0}
+.formula span{font-weight:700;font-size:18px;padding:14px 20px;border-radius:14px;border:1px solid var(--line2);background:var(--card2)}
+.formula i{font-style:normal;color:var(--acc);font-weight:700;font-size:22px}
+@media(max-width:860px){.formula{margin:34px 0 0}.formula span{font-size:16px;padding:12px 16px}}
+/* cuentas */
+.tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.tools>div{display:flex;align-items:center;gap:16px;padding:22px}
+.tools i{flex:none;display:grid;place-items:center;width:52px;height:52px;border-radius:14px;font-style:normal;font-weight:800;font-size:20px;background:var(--card2);border:1px solid var(--line2)}
+.tools b{display:block;font-size:18px}
+.tools span{display:block;margin-top:2px;color:var(--mut);font-size:14px}
+@media(max-width:760px){.tools{grid-template-columns:1fr}}
+/* carrusel de la app */
+.rail{display:grid;grid-auto-flow:column;grid-auto-columns:min(78%,760px);gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 18px;scrollbar-width:none}
+.rail::-webkit-scrollbar{display:none}
+.rail article{scroll-snap-align:center;overflow:hidden}
+.rail img{width:100%;aspect-ratio:16/9;object-fit:cover;object-position:top;border-bottom:1px solid var(--line)}
+.rail article div{padding:16px 20px}
+.rail b{display:block;font-size:17px}
+.rail span{color:var(--mut);font-size:14px}
+.arrows{display:flex;justify-content:center;gap:10px;margin-top:8px}
+.arrows button{width:48px;height:48px;border-radius:14px;border:1px solid var(--line2);background:var(--card);color:var(--ink);font-size:20px;cursor:pointer}
+.arrows button:hover{border-color:var(--accl)}
+.arrows button:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+/* además incluido */
+.extra{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.extra article{padding:28px}
+.extra p{color:var(--mut);margin-top:8px}
+@media(max-width:760px){.extra{grid-template-columns:1fr}}
+/* Genesis AI */
+.ai-vis{position:relative;aspect-ratio:4/3;overflow:hidden;background:radial-gradient(ellipse 55% 55% at 50% 45%,rgba(255,106,26,.28),transparent 70%),#0b0806}
+.ai-vis .cere{position:absolute;inset:0}
+.ai-vis p{position:absolute;left:0;right:0;bottom:18px;text-align:center;font-size:clamp(18px,2.2vw,24px);font-weight:600;letter-spacing:-.01em}
+/* Ad Radar */
+.stat-box{padding:28px}
+.stat-box small{display:block;font-size:13px;color:var(--mut)}
+.stat-box b{display:block;font-size:clamp(30px,4vw,44px);letter-spacing:-.03em;margin-top:6px}
+.stat-box p{color:var(--mut);margin-top:10px}
+.stat-box hr{border:0;border-top:1px solid var(--line);margin:22px 0}
+/* alumnos */
+.cases{display:grid;grid-auto-flow:column;grid-auto-columns:min(80%,380px);gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 18px;scrollbar-width:none}
+.cases::-webkit-scrollbar{display:none}
+.cases figure{margin:0;scroll-snap-align:start;display:flex;flex-direction:column;overflow:hidden}
+.cases .pic{flex:1;display:grid;place-items:center;padding:12px;background:var(--card2);border-bottom:1px solid var(--line);min-height:220px}
+.cases .pic img{max-height:280px;width:auto;border-radius:8px}
+.cases figcaption{padding:16px 18px}
+.cases figcaption b{display:block;font-size:17px;line-height:1.3}
+.cases figcaption span{display:block;margin-top:6px;font-size:14px;color:var(--acc)}
+.disc{font-size:13px;color:var(--dim);text-align:center;max-width:720px;margin:16px auto 0}
+/* oferta */
+.offer{max-width:980px;margin:0 auto;padding:clamp(22px,4vw,40px);border-color:var(--accl);background:radial-gradient(ellipse 70% 50% at 50% 0,rgba(255,106,26,.14),transparent 70%),var(--card)}
+.plans{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media(max-width:760px){.plans{grid-template-columns:1fr}}
+.plan{position:relative;display:flex;flex-direction:column;padding:24px;border:1px solid var(--line2);border-radius:18px;background:#120d0a;cursor:pointer;transition:border-color .2s,background .2s}
+.plan:hover{border-color:var(--accl)}
+.plan:has(input:checked){border-color:var(--acc);background:linear-gradient(180deg,rgba(255,106,26,.12),rgba(255,106,26,.02)),#120d0a;box-shadow:0 0 0 1px var(--acc)}
+.plan input{position:absolute;top:22px;right:22px;appearance:none;width:24px;height:24px;margin:0;border-radius:50%;border:2px solid #5a4a40;display:grid;place-content:center}
+.plan input:checked{border-color:var(--acc)}
+.plan input:checked::after{content:"";width:11px;height:11px;border-radius:50%;background:var(--acc)}
+.plan .tag{align-self:flex-start;font-size:12px;font-weight:700;color:var(--acc);background:var(--acc2);border-radius:99px;padding:3px 10px;margin-bottom:10px}
+.plan h3{padding-right:36px}
+.price{display:flex;align-items:baseline;gap:6px 10px;flex-wrap:wrap;margin-top:14px}
+.price del{color:var(--dim);font-size:18px;white-space:nowrap}
+.price b{font-size:46px;letter-spacing:-.03em;line-height:1;white-space:nowrap}
+.price small{color:var(--mut);font-size:14px;white-space:nowrap}
+.ticks{list-style:none;padding:0;margin:18px 0 0;display:grid;gap:9px}
+.ticks li{position:relative;padding-left:28px;font-size:15px}
+.ticks li::before{content:"";position:absolute;left:0;top:3px;width:18px;height:18px;border-radius:50%;background:var(--acc2);box-shadow:inset 0 0 0 1px var(--accl)}
+.ticks li::after{content:"";position:absolute;left:6px;top:7px;width:6px;height:9px;border:solid var(--acc);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.ticks li.plus{color:var(--ink)}
+.ticks li.plus::before{background:var(--acc)}
+.ticks li.plus::after{border-color:#1a0800}
+.offer .cta{margin-top:28px}
+.offer .btn{width:min(100%,520px)}
+.guar{display:flex;gap:14px;align-items:center;max-width:620px;margin:22px auto 0;padding:16px 18px;border:1px solid rgba(255,196,107,.35);border-radius:14px;background:rgba(255,196,107,.06)}
+.guar svg{flex:none;width:30px;height:30px;color:var(--gold)}
+.guar b{display:block}
+.guar span{font-size:14px;color:var(--mut)}
+/* sin letra chica */
+.clean{list-style:none;padding:0;margin:30px auto 0;max-width:720px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.clean li{padding:16px 18px 16px 48px;position:relative}
+.clean li::before{content:"✓";position:absolute;left:18px;top:15px;color:var(--good);font-weight:700}
+@media(max-width:760px){.clean{grid-template-columns:1fr}}
+/* valor de cada parte */
+.syll{display:grid;gap:10px;max-width:860px;margin:0 auto}
+.syll div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 18px;align-items:start;padding:20px 22px}
+.syll p{grid-column:1;color:var(--mut);font-size:15px}
+.syll em{grid-row:1/3;grid-column:2;align-self:center;font-style:normal;font-weight:700;font-size:15px;white-space:nowrap;padding:6px 12px;border-radius:10px;background:var(--card2);border:1px solid var(--line2)}
+.syll .full{color:var(--acc);font-size:12px;font-weight:700;margin-left:8px}
+.total{text-align:center;margin-top:22px;font-size:18px}
+.total del{color:var(--dim)}
+/* preguntas */
+details{border-bottom:1px solid var(--line)}
+summary{list-style:none;cursor:pointer;padding:22px 44px 22px 0;font-weight:600;font-size:18px;position:relative}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";position:absolute;right:4px;top:18px;font-size:26px;font-weight:400;color:var(--acc);transition:transform .2s}
+details[open] summary::after{transform:rotate(45deg)}
+details p{padding:0 0 22px;color:var(--mut)}
+.ask{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;max-width:780px;margin:30px auto 0;padding:22px 24px}
+.ask b{display:block;font-size:19px}
+.ask span{color:var(--mut);font-size:15px}
+.ask a{font-weight:600;color:var(--acc)}
+/* quién te enseña */
+.who{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(24px,4vw,56px);align-items:center}
+.who>img{border-radius:22px;border:1px solid var(--line2);aspect-ratio:1;object-fit:cover}
+.who p{color:var(--mut);margin-top:16px}
+.who .stats{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.who figure{margin:24px 0 0}
+.who figure img{border-radius:14px;border:1px solid var(--line)}
+.who figcaption{font-size:13px;color:var(--dim);margin-top:8px}
+@media(max-width:860px){.who{grid-template-columns:1fr}.who>img{max-width:360px}}
+footer{padding:40px max(5vw,18px) 120px;border-top:1px solid var(--line);font-size:14px;color:var(--mut)}
+footer .row{max-width:1160px;margin:0 auto;display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-between;align-items:center}
+footer a{color:var(--mut)}
+/* barra fija de compra */
+.sticky{position:fixed;left:50%;bottom:14px;z-index:30;transform:translate(-50%,140%);display:flex;align-items:center;gap:18px;width:min(calc(100% - 24px),640px);padding:10px 10px 10px 20px;border-radius:18px;border:1px solid var(--line2);background:rgba(14,10,8,.9);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 20px 50px -20px rgba(0,0,0,.9);transition:transform .35s}
+.sticky.on{transform:translate(-50%,0)}
+.sticky p{font-size:14px;color:var(--mut);line-height:1.3}
+.sticky p b{display:block;color:var(--ink);font-size:17px}
+.sticky .btn{margin-left:auto;min-height:48px;padding:0 20px;font-size:16px;box-shadow:0 4px 0 var(--acc-d)}
+.sticky .btn{white-space:nowrap}
+@media(max-width:520px){.sticky{gap:10px;padding-left:14px}.sticky p{font-size:12px}.sticky p b{font-size:15px}.sticky .btn{padding:0 14px;font-size:15px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}html{scroll-behavior:auto}.shots figure{transform:none}}
+</style>
+<style>.vid-note{display:none}</style>
+<script>
+/* titular (?t=1, 2 o 3; sin parámetro, uno al azar que queda fijo) y video (?v=1 o 2; sin parámetro, el 1) */
+{
+ const o=['t1','t2','t3'],q=new URLSearchParams(location.search);let t=q.get('t')&&o[Number(q.get('t'))-1];
+ try{t=t||localStorage.getItem('lp_t')}catch(e){}
+ if(!o.includes(t))t=o[Math.floor(Math.random()*3)];
+ try{localStorage.setItem('lp_t',t)}catch(e){}
+ document.documentElement.dataset.t=t;
+ document.documentElement.dataset.v=q.get('v')==='2'?'v2':'v1';
+}
+</script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><radialGradient id="fl" cx="50%" cy="70%" r="60%"><stop offset="0" stop-color="#ffd2a8"/><stop offset=".45" stop-color="#ff6a1a"/><stop offset="1" stop-color="#7a2200"/></radialGradient><symbol id="logo" viewBox="0 0 32 32"><path d="M16 2c1.5 5-3.5 7.5-3.5 12.5 0 2 1 3.5 2.4 4.2-.6-2.6.9-4.7 3-6.2.3 3.4 4.1 4.6 4.1 8.5A6 6 0 0 1 16 27a8 8 0 0 1-8-8c0-7.5 8-9.5 8-17Z" fill="url(#fl)"/></symbol><symbol id="arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol></defs></svg>
+
+<div class="topbar"><span>Garantía: $5.000.000 en 45 días o te devolvemos el dinero</span><a href="#oferta" data-ir>Empezar hoy →</a></div>
+<nav class="nav" aria-label="Principal"><div>
+ <a class="brand" href="#top"><svg class="flame"><use href="#logo"/></svg><span>GENESIS</span></a>
+ <div class="navlinks"><a href="#programa">El programa</a><a href="#test-builder">Test Builder</a><a href="#alumnos">Alumnos</a><a href="#faq">Preguntas</a></div>
+ <a class="btn" href="#oferta" data-ir>Desde USD 49</a>
+</div></nav>
+
+<main id="top">
+<!-- 1. Titular, video y botón -->
+<section class="hero"><div class="wrap">
+ <div class="badge">Para marcas de producto físico</div>
+ <h1 data-t="t1">Tu marca lista para testear <span class="grad">en menos de un día</span></h1>
+ <h1 data-t="t2">Validá tu producto en 4 días y <span class="grad">sabé por qué vendés o por qué no</span></h1>
+ <h1 data-t="t3">Cómo validamos un producto en 4 días <span class="grad">sin adivinar si va a ser ganador</span></h1>
+ <p class="lead">El Fast Roadmap te enseña a hacer un buen testeo paso por paso, el Test Builder lo arma con IA por vos y te llevás los contactos para fabricar, importar y registrar tu producto.</p>
+ <div class="chips"><span class="chip">Desde USD 49 cada 4 semanas</span><span class="chip">Cancelás cuando quieras</span><span class="chip">Acceso inmediato</span></div>
+ <div class="hl">Suplementos · cosmética · consumibles</div>
+ <!-- Los 2 VSL: pegá el link de cada video en data-v1 y data-v2 (YouTube, Vimeo, Wistia o un .mp4). -->
+ <div class="video" id="video" data-v1="" data-v2=""><div class="cere" data-cerebro aria-hidden="true"></div><button class="go" type="button" aria-label="Ver el video"><span class="play"></span></button><span class="note">Acá va el video <b data-vn>1</b></span><span class="cap">Dale play para empezar</span></div>
+ <div class="cta"><a class="btn" href="#oferta" data-ir>Quiero empezar <svg><use href="#arrow"/></svg></a><small>Acceso inmediato · Pago seguro por Whop</small></div>
+</div></section>
+
+<!-- 2. Lo que te llevás -->
+<section class="band" id="programa"><div class="wrap">
+ <p class="kick center" style="display:block">Lo que te llevás</p>
+ <div class="shots">
+  <figure><img src="/lp/fotos/02-fast-roadmap-web.webp" alt="Fast Roadmap: el curso grabado para hacer un buen testeo paso por paso" width="1200" height="1200" loading="lazy"></figure>
+  <figure><img src="/lp/fotos/03-test-builder-web.webp" alt="Test Builder: la espiral de 13 agentes de IA que te arman el testeo" width="1200" height="1200" loading="lazy"></figure>
+  <figure><img src="/lp/fotos/04-genesis-ai-web.webp" alt="Genesis AI: todo el cerebro de Manu en una IA" width="1200" height="1200" loading="lazy"></figure>
+  <figure><img src="/lp/fotos/06-contactos-web.webp" alt="Contactos: laboratorios, importadores, packaging, logística, abogado, contador y registros" width="1200" height="1200" loading="lazy"></figure>
+ </div>
+</div></section>
+
+<!-- 3. Números y nombres -->
+<section class="band" style="padding-top:0"><div class="wrap">
+ <div class="sec-head"><h2>No es teoría: es lo que Manu hace <span class="grad">todos los días en sus marcas</span></h2></div>
+ <div class="proof">
+  <div class="card"><b class="grad">+USD 5M</b><span>facturados en sus dos marcas de suplementos</span></div>
+  <div class="card"><b class="grad">+4.000</b><span>suscriptores activos en una de ellas</span></div>
+  <div class="card"><b class="grad">+USD 55.000</b><span>en mentorías pagadas, adentro de Genesis AI</span></div>
+ </div>
+ <div class="marquee" aria-label="Resultados de alumnos del programa con mentoría"><div>
+  <span><b>José</b> · 17.092 órdenes en un mes</span><span><b>Lionel</b> · $161,2M ARS en un mes</span><span><b>Julián</b> · $50,8M ARS en octubre</span><span><b>José</b> · $45M ARS en un día</span><span><b>Carlos, 16 años</b> · $9,5M ARS en un día</span><span><b>Santiago</b> · $8,6M ARS en el Cyber</span><span><b>Andrés</b> · $6,6M ARS en un día</span><span><b>Nicolás</b> · ventas x2</span>
+  <span aria-hidden="true"><b>José</b> · 17.092 órdenes en un mes</span><span aria-hidden="true"><b>Lionel</b> · $161,2M ARS en un mes</span><span aria-hidden="true"><b>Julián</b> · $50,8M ARS en octubre</span><span aria-hidden="true"><b>José</b> · $45M ARS en un día</span><span aria-hidden="true"><b>Carlos, 16 años</b> · $9,5M ARS en un día</span><span aria-hidden="true"><b>Santiago</b> · $8,6M ARS en el Cyber</span><span aria-hidden="true"><b>Andrés</b> · $6,6M ARS en un día</span><span aria-hidden="true"><b>Nicolás</b> · ventas x2</span>
+ </div></div>
+ <p class="disc">Alumnos del programa con mentoría. No son resultados típicos: dependen del trabajo, el capital y el contexto de cada uno.</p>
+</div></section>
+
+<!-- 4. El problema -->
+<section class="band" style="background:var(--bg2);border-block:1px solid var(--line)"><div class="wrap split">
+ <div class="story">
+  <h2>Testear a ciegas te dice si vendiste. <span class="grad">El Test Builder te dice por qué.</span></h2>
+  <p class="lead">Un producto tras otro, esperando que alguno explote. Se apaga sin saber por qué y la plata del testeo se va sin dejar un aprendizaje.</p>
+  <p class="mut">Por eso juntamos en un mismo lugar el curso para hacer un buen testeo, la IA que lo arma con vos y los contactos para fabricar, importar y registrar tu producto.</p>
+  <p class="mut">Sin arrancar cada producto de cero.</p>
+ </div>
+ <div class="flow card"><span>Aprendés</span><i>↓</i><span>La IA lo arma</span><i>↓</i><span>Vos aprobás</span></div>
+</div></section>
+
+<!-- 5. Paso a paso -->
+<section class="band"><div class="wrap">
+ <div class="sec-head"><h2>De cero a tu primer testeo, <span class="grad">paso a paso</span></h2></div>
+ <div class="steps3">
+  <article class="card"><span class="num">01</span><h3>Aprendé</h3><p>El Fast Roadmap: 21 clases en orden, desde elegir el producto hasta leer el resultado.</p></article>
+  <article class="card"><span class="num">02</span><h3>Aprobá</h3><p>El Test Builder arma cada paso con IA y te lo muestra para que lo apruebes.</p></article>
+  <article class="card"><span class="num">03</span><h3>Lanzá</h3><p>La campaña queda en pausa. Vos la prendés cuando quieras.</p></article>
+ </div>
+ <p class="foot-note">Podés arrancar de cero: el Fast Roadmap empieza en la búsqueda del producto y no da nada por sabido.</p>
+</div></section>
+
+<!-- 6. Antes y ahora -->
+<section class="band" style="padding-top:0"><div class="wrap">
+ <div class="sec-head"><h2>Cada producto deja de <span class="grad">arrancar de cero</span></h2><p class="lead">El Test Builder te arma todo el testeo con 13 agentes de IA, uno por paso. Cada uno termina su parte, te la muestra para que la apruebes y se la pasa al siguiente.</p></div>
+ <p class="before">Lo que antes armabas <del>a mano, paso por paso</del>, ahora te lo arma la IA en menos de un día.</p>
+ <ol class="list3">
+  <li class="card"><span class="num">01</span><div><b>Elegís el producto</b><span>El Buscador te trae marcas de consumibles que ya escalan afuera.</span></div></li>
+  <li class="card"><span class="num">02</span><div><b>Aprobás cada paso</b><span>La marca, la tienda, la oferta y los creativos los decidís vos.</span></div></li>
+  <li class="card"><span class="num">03</span><div><b>Campaña en pausa <em>menos de un día</em></b><span>Nada que gaste plata se hace sin tu aprobación.</span></div></li>
+ </ol>
+ <div class="cta"><a class="btn" href="#oferta" data-ir>Quiero que la IA me arme el testeo <svg><use href="#arrow"/></svg></a><small>Desde USD 49 cada 4 semanas · Cancelás cuando quieras</small></div>
+</div></section>
+
+<!-- 7. Los 13 agentes en la galaxia -->
+<section class="band" id="test-builder" style="background:var(--bg2);border-block:1px solid var(--line)"><div class="wrap">
+ <div class="sec-head"><span class="kick">Test Builder</span><h2>13 agentes trabajan con vos, <span class="grad">uno por paso</span></h2><p class="lead">Cada agente te deja algo listo para usar. En el centro, Genesis AI.</p></div>
+ <div class="card galbox"><canvas data-galaxia aria-hidden="true"></canvas><span>La galaxia de la app · el Analista lee el resultado</span></div>
+ <div class="agents">
+  <div class="card"><small>01</small><b>Buscador de producto</b><span>La lista de marcas para modelar</span></div>
+  <div class="card"><small>02</small><b>Validador</b><span>El Documento de validación</span></div>
+  <div class="card"><small>03</small><b>Investigador</b><span>El Documento fundacional</span></div>
+  <div class="card"><small>04</small><b>Cotización</b><span>Tu costo por unidad</span></div>
+  <div class="card"><small>05</small><b>Setup fiscal</b><span>Tu categoría y los pasos</span></div>
+  <div class="card"><small>06</small><b>Oferta</b><span>Tus packs y tus números</span></div>
+  <div class="card"><small>07</small><b>Marca</b><span>Tu marca lista para usar</span></div>
+  <div class="card"><small>08</small><b>Tienda</b><span>Tu tienda en vista previa</span></div>
+  <div class="card"><small>09</small><b>Meta y píxel</b><span>La cuenta lista para pautar</span></div>
+  <div class="card"><small>10</small><b>Estratega</b><span>El plan del testeo</span></div>
+  <div class="card"><small>11</small><b>Creativos</b><span>Los anuncios listos</span></div>
+  <div class="card"><small>12</small><b>Lanzador</b><span>La campaña en pausa</span></div>
+  <div class="card"><small>13</small><b>Analista</b><span>El resultado y qué cambiar</span></div>
+  <div class="card core"><small>AL CENTRO</small><b>Genesis AI</b><span>Te contesta cualquier duda del método</span></div>
+ </div>
+</div></section>
+
+<!-- 8. Mucho más que un curso -->
+<section class="band"><div class="narrow center">
+ <h2>Mucho más que <span class="grad">un curso</span></h2>
+ <p class="lead" style="margin-top:20px">Genesis es el camino completo para lanzar tu marca de producto físico: el curso, la IA que lo hace con vos y los contactos para fabricar, importar y registrar tu producto.</p>
+ <p class="mut" style="margin-top:14px">La IA busca, investiga, escribe y arma. Vos elegís el producto, el nombre, el precio y los anuncios, y prendés la campaña.</p>
+ <div class="formula"><span>Fast Roadmap</span><i>+</i><span>Test Builder</span><i>+</i><span>Contactos</span><i>+</i><span>Garantía</span></div>
+ <div class="cta"><a class="btn" href="#oferta" data-ir>Quiero el Test Builder <svg><use href="#arrow"/></svg></a><small>Acceso inmediato</small></div>
+</div></section>
+
+<!-- 9. Con tus cuentas -->
+<section class="band" style="padding-top:0"><div class="wrap">
+ <div class="sec-head"><h2>Trabaja con <span class="grad">tus propias cuentas</span></h2><p class="lead">El Test Builder y Genesis AI trabajan con tu cuenta de Claude. El Test Builder te arma la lista de cuentas con los links y revisa que cada una quede conectada.</p></div>
+ <div class="tools">
+  <div class="card"><i>C</i><div><b>Claude</b><span>Tu cuenta, para la IA</span></div></div>
+  <div class="card"><i>M</i><div><b>Meta</b><span>Tu cuenta publicitaria</span></div></div>
+  <div class="card"><i>S</i><div><b>Shopify</b><span>Tu tienda</span></div></div>
+ </div>
+ <p class="foot-note">Aparte van el producto, la tienda y las herramientas.</p>
+</div></section>
+
+<!-- 10. La app por dentro -->
+<section class="band" style="background:var(--bg2);border-block:1px solid var(--line)"><div class="wrap">
+ <div class="sec-head"><span class="kick">La app real, con datos de ejemplo</span><h2>Esto es exactamente lo que vas a <span class="grad">encontrar al entrar</span></h2><p class="lead">Nada que imaginar: estas son las pantallas del campus.</p></div>
+ <div class="rail" id="rail" tabindex="0" aria-label="Pantallas del campus">
+  <article class="card"><img src="/lp/vsl2/campus.webp" alt="El campus: tu recorrido del programa, paso a paso" width="1440" height="810" loading="lazy"><div><b>El campus</b><span>Tu recorrido, paso a paso</span></div></article>
+  <article class="card"><img src="/lp/vsl2/test-builder.webp" alt="El Test Builder: la galaxia de los 13 agentes" width="1440" height="810" loading="lazy"><div><b>Test Builder</b><span>La galaxia de los 13 agentes</span></div></article>
+  <article class="card"><img src="/lp/vsl2/genesis-ai.webp" alt="Genesis AI: preguntale lo que quieras" width="1440" height="900" loading="lazy"><div><b>Genesis AI</b><span>Preguntale lo que quieras del método</span></div></article>
+  <article class="card"><img src="/lp/vsl2/anuncios.webp" alt="Anuncios que están escalando, con Brand Scraper y Funnel Hacking" width="1429" height="843" loading="lazy"><div><b>Anuncios</b><span>Lo que está escalando afuera · plan completo</span></div></article>
+ </div>
+ <div class="arrows"><button type="button" data-rail="-1" aria-label="Anterior">←</button><button type="button" data-rail="1" aria-label="Siguiente">→</button></div>
+</div></section>
+
+<!-- 11. Y además, incluido -->
+<section class="band"><div class="wrap">
+ <p class="kick center" style="display:block">Y además, incluido</p>
+ <div class="extra">
+  <article class="card"><h3>Contactos</h3><p>Laboratorios, importadores, packaging, logística, abogado, contador y quién te tramita ANMAT, SENASA e INPI.</p></article>
+  <article class="card"><h3>Calculadora de CPA de equilibrio</h3><p>Te da tu número con tus costos, antes de gastar en pauta.</p></article>
+ </div>
+ <div class="cta"><a class="btn" href="#oferta" data-ir>Quiero entrar a Genesis <svg><use href="#arrow"/></svg></a><small>Acceso inmediato</small></div>
+</div></section>
+
+<!-- 12. Genesis AI -->
+<section class="band" style="padding-top:0"><div class="wrap split">
+ <div class="card ai-vis"><div class="cere" data-cerebro aria-hidden="true"></div><p>¿En qué trabajamos hoy?</p></div>
+ <div class="story">
+  <span class="kick">Genesis AI · plan completo</span>
+  <h2>Tu mentor, <span class="grad">a un mensaje</span></h2>
+  <p class="lead">Todo el cerebro de Manu: lo que aplica en sus marcas, con más de USD 5M facturados, y las fichas de todas las mentorías que pagó, en una IA que te contesta como tu mentor.</p>
+  <p class="mut">Trabaja con tu propia cuenta de Claude, a cualquier hora.</p>
+ </div>
+</div></section>
+
+<!-- 13. Lo que está escalando -->
+<section class="band" style="background:var(--bg2);border-block:1px solid var(--line)"><div class="wrap split">
+ <div class="story">
+  <span class="kick">Ad Radar y Funnel Hacking · plan completo</span>
+  <h2>Lo que está escalando afuera, <span class="grad">todos los días</span></h2>
+  <p class="lead">Ad Radar te trae lo que está escalando en varios países a la vez. Con Funnel Hacking elegís una marca y te trae su embudo entero: sus anuncios, sus páginas y su oferta.</p>
+ </div>
+ <div class="card stat-box"><small>Ad Radar</small><b>24 anuncios</b><p>por búsqueda</p><hr><small>Todos los días</small><b>15 búsquedas</b><p>para ver qué se mueve en otros países</p></div>
+</div></section>
+
+<!-- 14. Alumnos -->
+<section class="band" id="alumnos"><div class="wrap">
+ <div class="sec-head"><h2>Los resultados de los alumnos, <span class="grad">con sus dashboards de venta</span></h2><p class="lead">Capturas que compartieron los alumnos del programa con mentoría en la comunidad.</p></div>
+ <div class="cases" id="cases" tabindex="0" aria-label="Capturas de alumnos">
+  <figure class="card"><div class="pic"><img src="/lp/prueba/c-jose-mes.webp" alt="Captura del dashboard de ventas de José: 17.092 órdenes en un mes, noviembre 2026" loading="lazy"></div><figcaption><b>17.092 órdenes en un mes, noviembre 2026</b><span>José</span></figcaption></figure>
+  <figure class="card"><div class="pic"><img src="/lp/prueba/c-lionel.webp" alt="Captura del dashboard de ventas de Lionel: $161,2M ARS facturados en un mes, 2.520 órdenes" loading="lazy"></div><figcaption><b>$161,2M ARS facturados en un mes · 2.520 órdenes</b><span>Lionel</span></figcaption></figure>
+  <figure class="card"><div class="pic"><img src="/lp/prueba/c-julian.webp" alt="Captura del dashboard de ventas de Julián: $50,8M ARS en octubre, $11,7M de profit" loading="lazy"></div><figcaption><b>$50,8M ARS en octubre · $11,7M de profit</b><span>Julián</span></figcaption></figure>
+  <figure class="card"><div class="pic"><img src="/lp/prueba/c-jose-dia.webp" alt="Captura del dashboard de ventas de José: $45M ARS en un solo día, 810 órdenes" loading="lazy"></div><figcaption><b>$45M ARS en un solo día · 810 órdenes</b><span>José</span></figcaption></figure>
+  <figure class="card"><div class="pic"><img src="/lp/prueba/c-carlos.webp" alt="Captura del dashboard de ventas de Carlos, 16 años: $9,5M ARS en un día, 133 órdenes" loading="lazy"></div><figcaption><b>$9,5M ARS en un día · 133 órdenes</b><span>Carlos, 16 años</span></figcaption></figure>
+  <figure class="card"><div class="pic"><img src="/lp/prueba/c-santiago-b.webp" alt="Captura del dashboard de ventas de Santiago: $8,6M ARS en el Cyber, 112 órdenes" loading="lazy"></div><figcaption><b>$8,6M ARS en el Cyber · 112 órdenes</b><span>Santiago</span></figcaption></figure>
+  <figure class="card"><div class="pic"><img src="/lp/prueba/c-andres.webp" alt="Captura del dashboard de ventas de Andrés: $6,6M ARS en un día, 94 órdenes" loading="lazy"></div><figcaption><b>$6,6M ARS en un día · 94 órdenes</b><span>Andrés</span></figcaption></figure>
+  <figure class="card"><div class="pic"><img src="/lp/prueba/c-santiago-n.webp" alt="Captura del dashboard de ventas de Santiago: $4,9M ARS en un día, 20,8 % de margen" loading="lazy"></div><figcaption><b>$4,9M ARS en un día · 20,8 % de margen</b><span>Santiago</span></figcaption></figure>
+  <figure class="card"><div class="pic"><img src="/lp/prueba/c-nicolas.webp" alt="Captura del dashboard de ventas de Nicolás: ventas x2, salió de break even" loading="lazy"></div><figcaption><b>Ventas x2, salió de break even · 4,06M ARS</b><span>Nicolás</span></figcaption></figure>
+ </div>
+ <div class="arrows"><button type="button" data-cases="-1" aria-label="Anterior">←</button><button type="button" data-cases="1" aria-label="Siguiente">→</button></div>
+ <p class="disc">En la del mes de José se tapó la facturación. No son resultados típicos: dependen del trabajo, el capital y el contexto de cada uno.</p>
+ <div class="cta"><a class="btn" href="#oferta" data-ir>Quiero empezar ahora <svg><use href="#arrow"/></svg></a><small>Cancelás cuando quieras</small></div>
+</div></section>
+
+<!-- 15. Planes -->
+<section class="band" style="background:var(--bg2);border-block:1px solid var(--line)"><div class="wrap">
+ <div class="sec-head"><h2>Todo lo que necesitás para lanzar tu marca, <span class="grad">en un solo lugar</span></h2><p class="lead">Elegí tu plan. Se cobra cada 4 semanas y cancelás cuando quieras.</p></div>
+ <div class="card offer" id="oferta">
+  <div class="plans" role="radiogroup" aria-label="Planes">
+   <label class="plan"><input type="radio" name="plan" id="plan-base" value="base" checked aria-label="Fast Roadmap + Test Builder, USD 49 cada 4 semanas"><span class="tag">Para arrancar</span><h3>Fast Roadmap + Test Builder</h3><div class="price"><del>USD 1.000</del><b>USD 49</b><small>cada 4 semanas</small></div><ul class="ticks"><li>Fast Roadmap: 21 clases en orden</li><li>Test Builder: 13 agentes de IA</li><li>Contactos para fabricar, importar y registrar</li><li>Calculadora de CPA de equilibrio</li><li>Garantía de $5.000.000 en 45 días</li></ul></label>
+   <label class="plan"><input type="radio" name="plan" id="plan-pro" value="pro" aria-label="Plan completo, USD 78 cada 4 semanas"><span class="tag">Todo incluido</span><h3>Plan completo</h3><div class="price"><del>USD 2.500</del><b>USD 78</b><small>cada 4 semanas</small></div><ul class="ticks"><li>Todo lo del plan anterior</li><li class="plus">Genesis AI: el cerebro de Manu</li><li class="plus">Ad Radar</li><li class="plus">Funnel Hacking</li></ul></label>
+  </div>
+  <div class="cta"><a class="btn" id="buy" href="#checkout-49" data-base="#checkout-49" data-pro="#checkout-78"><span data-buy>Empezar por USD 49</span> <svg><use href="#arrow"/></svg></a><small>Pago seguro por Whop · Acceso inmediato</small></div>
+  <div class="guar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg><div><b>Garantía: $5.000.000 en 45 días o te devolvemos el dinero.</b><span>Si en 45 días no llegaste, te devolvemos lo que pagaste.</span></div></div>
+ </div>
+</div></section>
+
+<!-- 16. Sin letra chica -->
+<section class="band"><div class="wrap">
+ <div class="sec-head" style="margin-bottom:0"><h2>Sin letra chica</h2></div>
+ <ul class="clean">
+  <li class="card">Se cobra cada 4 semanas y cancelás cuando quieras desde Whop.</li>
+  <li class="card">Tenés acceso inmediato.</li>
+  <li class="card">La IA trabaja con tu propia cuenta de Claude.</li>
+  <li class="card">Nada que gaste plata se hace sin tu aprobación.</li>
+  <li class="card">Podés arrancar de cero.</li>
+  <li class="card">Garantía de $5.000.000 en 45 días.</li>
+ </ul>
+</div></section>
+
+<!-- 17. Todo lo que incluye, con su valor -->
+<section class="band" style="padding-top:0"><div class="wrap">
+ <div class="sec-head"><span class="kick">Todo lo que incluye, con su valor</span><h2>No comprás un curso suelto. <span class="grad">Entrás a todo Genesis.</span></h2></div>
+ <div class="syll">
+  <div class="card"><h3>Fast Roadmap</h3><p>El curso grabado para hacer un buen testeo: 21 clases en orden, desde elegir el producto.</p><em>USD 300</em></div>
+  <div class="card"><h3>Test Builder</h3><p>13 agentes de IA que te arman el testeo, del producto a la campaña en pausa.</p><em>USD 500</em></div>
+  <div class="card"><h3>Contactos</h3><p>Laboratorios, importadores, packaging, logística, abogado, contador y registros.</p><em>USD 200</em></div>
+  <div class="card"><h3>Genesis AI <span class="full">PLAN COMPLETO</span></h3><p>Todo el cerebro de Manu, en una IA que te contesta como tu mentor.</p><em>USD 1.000</em></div>
+  <div class="card"><h3>Ad Radar <span class="full">PLAN COMPLETO</span></h3><p>Lo que está escalando en varios países a la vez.</p><em>USD 300</em></div>
+  <div class="card"><h3>Funnel Hacking <span class="full">PLAN COMPLETO</span></h3><p>El embudo entero de una marca: sus anuncios, sus páginas y su oferta.</p><em>USD 200</em></div>
+ </div>
+ <p class="total">En total: <del>USD 2.500</del> · hoy desde <b>USD 49 cada 4 semanas</b></p>
+ <div class="cta"><a class="btn" href="#oferta" data-ir>Quiero entrar a Genesis <svg><use href="#arrow"/></svg></a></div>
+</div></section>
+
+<!-- 18. Preguntas -->
+<section class="band" id="faq" style="background:var(--bg2);border-block:1px solid var(--line)"><div class="narrow">
+ <h2 style="margin-bottom:18px">Preguntas frecuentes</h2>
+ <details><summary>¿Para qué productos es?</summary><p>Para marcas de producto físico. El buscador de producto trae sobre todo consumibles (suplementos, cosmética, cuidado personal), que son los que la gente vuelve a comprar. No es para productos digitales ni servicios.</p></details>
+ <details><summary>¿Sirve si arranco de cero?</summary><p>Sí. La mayoría de los que entraron a Genesis arrancaban de cero o testeaban sin vender. El Fast Roadmap empieza en la búsqueda del producto y no da nada por sabido.</p></details>
+ <details><summary>¿Cuánta plata necesito para el testeo?</summary><p>Depende de tu producto. La calculadora incluida te da tu CPA de equilibrio con tus costos, y con eso sabés cuánto vas a poner en pauta antes de arrancar. Aparte van el producto, la tienda y las herramientas.</p></details>
+ <details><summary>¿Qué necesito para usar la IA?</summary><p>Una cuenta de Claude. El Test Builder y Genesis AI trabajan con tu propia cuenta.</p></details>
+ <details><summary>¿El Test Builder prende campañas o gasta plata solo?</summary><p>No. Arma todo y lo deja en pausa. Prender la campaña, comprar el dominio o pagar algo lo aprobás vos, siempre.</p></details>
+ <details><summary>¿Qué pasa si el producto no se valida?</summary><p>El Analista te dice por qué y qué cambiar antes de pasar a otro producto.</p></details>
+ <details><summary>¿Tiene garantía?</summary><p>Sí: $5.000.000 en 45 días o te devolvemos el dinero.</p></details>
+ <details><summary>¿Puedo cancelar?</summary><p>Sí, cuando quieras, desde tu cuenta de Whop. Se cobra cada 4 semanas y no hay permanencia.</p></details>
+ <div class="card ask"><div><b>¿Tenés más preguntas?</b><span>Escribinos a <a href="mailto:hola@programa-genesis.com">hola@programa-genesis.com</a></span></div></div>
+</div></section>
+
+<!-- 19. Quién te enseña -->
+<section class="band"><div class="wrap who">
+ <img src="/lp/prueba/manu.webp" alt="Manuel Dominguez Sala, fundador de Genesis" width="849" height="852" loading="lazy">
+ <div>
+  <span class="kick">Quién te enseña</span>
+  <h2>Manuel Dominguez Sala, <span class="grad">fundador de Genesis</span></h2>
+  <p>Hoy tengo dos marcas de suplementos en Argentina, y una tiene más de 4.000 suscriptores activos que le compran todos los meses. Validar el producto, negociar con proveedores y escalar con pauta es lo que hago todos los días.</p>
+  <p>Ese proceso, repetido en mis marcas y en las de los alumnos, es el método que tenés en el Fast Roadmap y que el Test Builder hace con vos.</p>
+  <div class="stats"><span class="chip">+4.000 suscriptores activos</span><span class="chip">2 marcas propias</span><span class="chip">+USD 5M facturados</span></div>
+  <figure><img src="/lp/prueba/manu-panel.webp" alt="Dashboard de suscripciones de una de las marcas de Manu" width="1600" height="518" loading="lazy"><figcaption>El dashboard de suscripciones de una de mis marcas, en una captura anterior.</figcaption></figure>
+ </div>
+</div></section>
+</main>
+
+<footer><div class="row"><a class="brand" href="#top"><svg class="flame"><use href="#logo"/></svg><span>GENESIS</span></a><div>Genesis OS LLC · 30 N Gould St Ste N, Sheridan, Wyoming, USA 82801 · <a href="https://programa-genesis.com/">programa-genesis.com</a> · hola@programa-genesis.com</div></div></footer>
+
+<div class="sticky" id="sticky" aria-hidden="true"><p><b>Desde USD 49</b>Cada 4 semanas · cancelás cuando quieras</p><a class="btn" href="#oferta" data-ir tabindex="-1">Empezar ahora</a></div>
+
+<script>
+{
+ /* registro: visita, llegada a la oferta y clic (la función todavía no acepta "vsl2": hay que sumarla para medir esta variante) */
+ const L='vsl2',API='/api/lp',K=['utm_source','utm_medium','utm_campaign','utm_content','utm_term','fbclid'];
+ let s='';try{s=localStorage.getItem('lp_s')||''}catch(e){}
+ if(!s){s=(crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)+Date.now()).replace(/-/g,'');try{localStorage.setItem('lp_s',s)}catch(e){}}
+ const q=new URLSearchParams(location.search),utm={};K.forEach(k=>{if(q.get(k))utm[k]=q.get(k)});
+ const T=document.documentElement.dataset.t||null,V=document.documentElement.dataset.v||'v1';
+ const send=(event,plan)=>{const b=JSON.stringify({landing:L,event,session:s,plan,utm,titular:T,video:V});try{if(!(navigator.sendBeacon&&navigator.sendBeacon(API+'/evento',new Blob([b],{type:'application/json'}))))fetch(API+'/evento',{method:'POST',body:b,keepalive:true,headers:{'Content-Type':'application/json'}})}catch(e){}};
+ const link=plan=>API+'/checkout?'+new URLSearchParams({landing:L,plan,session:s,...(T?{titular:T}:{}),video:V,...utm});
+ self.LP={send,link};send('visita');
+}
+</script>
+<script>
+{
+ const buy=document.querySelectorAll('[data-base]'),label=document.querySelector('[data-buy]');
+ const plan=()=>document.getElementById('plan-pro')?.checked?'pro':'base';
+ const pick=()=>{const p=plan();buy.forEach(b=>b.href=self.LP?LP.link(p):(p==='pro'?b.dataset.pro:b.dataset.base));if(label)label.textContent=p==='pro'?'Empezar por USD 78':'Empezar por USD 49'};
+ buy.forEach(b=>b.addEventListener('click',()=>self.LP&&LP.send('click',plan())));
+ const of=document.getElementById('oferta');
+ if(self.LP&&of&&'IntersectionObserver' in self){const seen=new IntersectionObserver(es=>{if(es.some(x=>x.isIntersecting)){LP.send('oferta');seen.disconnect()}},{threshold:.35});seen.observe(of)}
+ document.querySelectorAll('input[name=plan]').forEach(r=>r.addEventListener('change',pick));
+ pick();
+ const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ document.querySelectorAll('[data-ir]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();of.scrollIntoView({behavior:still?'auto':'smooth',block:'start'})}));
+ /* barra fija: aparece después del video y se esconde en la oferta */
+ const sticky=document.getElementById('sticky'),hero=document.querySelector('.hero');
+ if('IntersectionObserver' in self){let past=false,atOffer=false;const upd=()=>{const on=past&&!atOffer;sticky.classList.toggle('on',on);sticky.setAttribute('aria-hidden',on?'false':'true');sticky.querySelector('a').tabIndex=on?0:-1};
+  new IntersectionObserver(es=>{past=!es[0].isIntersecting&&es[0].boundingClientRect.top<0;upd()}).observe(hero);
+  new IntersectionObserver(es=>{atOffer=es[0].isIntersecting;upd()},{threshold:.15}).observe(of)}
+ /* carruseles */
+ const slide=(el,d)=>el.scrollBy({left:d*el.clientWidth*.8,behavior:still?'auto':'smooth'});
+ document.querySelectorAll('[data-rail]').forEach(b=>b.addEventListener('click',()=>slide(document.getElementById('rail'),+b.dataset.rail)));
+ document.querySelectorAll('[data-cases]').forEach(b=>b.addEventListener('click',()=>slide(document.getElementById('cases'),+b.dataset.cases)));
+}
+</script>
+<script>
+{
+ /* reproductor: el VSL que toca (1 o 2), recién cuando tocan play */
+ const box=document.getElementById('video'),vk=document.documentElement.dataset.v||'v1',url=(box.dataset[vk]||'').trim();
+ const n=box.querySelector('[data-vn]');if(n)n.textContent=vk==='v2'?'2':'1';
+ if(url)box.querySelector('.note').remove();
+ const embed=u=>{let m;
+  if(m=u.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([\w-]{6,})/))return{f:'https://www.youtube-nocookie.com/embed/'+m[1]+'?autoplay=1&rel=0&modestbranding=1&playsinline=1'};
+  if(m=u.match(/vimeo\.com\/(?:video\/)?(\d+)/))return{f:'https://player.vimeo.com/video/'+m[1]+'?autoplay=1&title=0&byline=0&portrait=0'};
+  if(m=u.match(/wistia\.(?:com|net)\/(?:medias|embed\/iframe)\/(\w+)/))return{f:'https://fast.wistia.net/embed/iframe/'+m[1]+'?autoPlay=true'};
+  if(/\.(mp4|webm|mov|m3u8)(\?|$)/i.test(u))return{v:u};
+  return{f:u}};
+ box.querySelector('.go').addEventListener('click',()=>{
+  if(!url){box.querySelector('.note').animate?.([{transform:'scale(1)'},{transform:'scale(1.08)'},{transform:'scale(1)'}],{duration:400});return}
+  const e=embed(url);let el;
+  if(e.v){el=document.createElement('video');el.src=e.v;el.controls=true;el.autoplay=true;el.playsInline=true}
+  else{el=document.createElement('iframe');el.src=e.f;el.allow='autoplay; fullscreen; picture-in-picture; encrypted-media';el.allowFullscreen=true;el.title='Video de venta'}
+  box.append(el);box.classList.add('is-on');
+ });
+}
+</script>
+<script type="module">
+/* La galaxia y el cerebro son los mismos dibujos de la app (landing/galaxia). Se cargan después de la
+   página. Sin WebGL o con ahorro de datos, queda el brillo de siempre. */
+const idle=f=>(self.requestIdleCallback||(g=>setTimeout(g,200)))(f,{timeout:2500});
+const after=f=>document.readyState==='complete'?idle(f):addEventListener('load',()=>idle(f),{once:true});
+const near=(el,f)=>{if(!('IntersectionObserver' in self))return f();const io=new IntersectionObserver(es=>{if(es.some(x=>x.isIntersecting)){io.disconnect();f()}},{rootMargin:'600px 0px'});io.observe(el)};
+const gl=(()=>{try{const c=document.createElement('canvas');return!!(c.getContext('webgl2')||c.getContext('webgl'))}catch(e){return false}})();
+const save=navigator.connection&&navigator.connection.saveData;
+after(()=>{
+ const g=document.querySelector('[data-galaxia]');if(g)near(g,()=>import('/lp/galaxia/galaxia.js'));
+ if(gl&&!save)import('/lp/galaxia/cerebro.js');
+});
+</script>
+</body>
+</html>
