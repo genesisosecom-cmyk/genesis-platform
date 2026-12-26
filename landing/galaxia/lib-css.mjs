@@ -14,7 +14,7 @@ function blocks(css) {
   }
   return out;
 }
-const scope = (sel) => sel.split(',').map((s) => s.trim()).filter(Boolean).map((s) => /^(:root|html|body|\*)/.test(s) ? null : `.lp-app ${s}`).filter(Boolean).join(', ');
+const scope = (sel) => sel.split(',').map((s) => s.trim()).filter(Boolean).map((s) => /^(:root|html|body|\*)/.test(s) ? null : `:where(.lp-app) ${s}`).filter(Boolean).join(', ');
 export function appRules(css) {
   let out = ''; const frames = [];
   for (const [head, body] of blocks(css)) {

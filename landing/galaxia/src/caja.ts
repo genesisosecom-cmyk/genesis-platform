@@ -8,7 +8,8 @@ new MutationObserver(() => { if (document.title !== titulo) document.title = tit
 export function caja(host: HTMLElement, alto: (ancho: number) => number) {
   const box = host.parentElement!;
   const medir = () => {
-    const W = box.clientWidth, H = alto(W);
+    const cs = getComputedStyle(box);
+    const W = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), H = alto(W);
     const ancho = W >= 1000 || W < 760 ? W : 1000, s = W / ancho;
     host.style.width = `${ancho}px`;
     host.style.height = `${H}px`;
