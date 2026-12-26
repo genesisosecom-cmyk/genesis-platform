@@ -23,6 +23,9 @@ const appLanding = { name: 'appLanding', setup(b) {
     if (!key) return;
     let s = readFileSync(a.path, 'utf8');
     for (const [from, to] of PATCH[key]) { if (!s.includes(from)) throw new Error(`${key}: no encontré ${from}`); s = s.split(from).join(to); }
+    // En la landing la pantalla de la app es su caja (.lp-gai__app, container-type: size): sus reglas de pantalla
+    // chica y sus medidas de pantalla miden la caja, así se ve como la app en una ventana de ese tamaño.
+    if (key.endsWith('.css')) s = s.replace(/@media \((max-(?:width|height): \d+px)\)/g, '@container ($1)').replace(/(\d(?:\.\d+)?)vh\b/g, '$1cqh').replace(/(\d(?:\.\d+)?)vw\b/g, '$1cqw');
     return { contents: s, loader: a.path.endsWith('.css') ? 'css' : a.path.endsWith('.tsx') ? 'tsx' : 'ts' };
   });
 } };
