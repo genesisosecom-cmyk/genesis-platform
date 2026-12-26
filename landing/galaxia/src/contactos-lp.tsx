@@ -29,8 +29,14 @@ if (host) {
     (async () => {
       for (;;) {
         await espera(2600);
+        // Un clic en cualquier parte de la página cierra el desplegable, como en la app: si quedó cerrado, se abre de nuevo.
+        if (!host.querySelector('.tbc__pop')) host.querySelector<HTMLButtonElement>('.tbc > button')?.click();
+        await espera(300);
         host.querySelectorAll<HTMLButtonElement>('.tbc__claim')[0]?.click();
-        await espera(6000);
+        for (let t = 0; t < 6000; t += 500) {
+          await espera(500);
+          if (!host.querySelector('.tbc__pop')) host.querySelector<HTMLButtonElement>('.tbc > button')?.click();
+        }
         reiniciar();
         await espera(400);
       }

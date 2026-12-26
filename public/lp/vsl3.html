@@ -848,19 +848,6 @@ html.rv-on [data-rv].in{opacity:1;filter:none;transform:none}
 @keyframes x-run-v{to{top:100%}}
 
 /* Fast Roadmap: las clases que se van completando */
-.fr{max-width:520px;width:100%;margin-inline:auto}
-.fr-h{display:flex;justify-content:space-between;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
-.fr-h b{color:var(--ink);font-weight:500}
-.fr-bar{height:3px;border-radius:3px;background:rgba(255,255,255,.08);margin:10px 0 12px;overflow:hidden}
-.fr-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#a8400f,#ff6a1a);transition:width .6s cubic-bezier(.22,1,.36,1)}
-.fr-r{position:relative;display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:12px;font-size:14.5px;color:rgba(243,236,230,.66);transition:background .4s,color .4s}
-.fr-r .n{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:11px;border:1px solid rgba(255,255,255,.14);transition:all .4s}
-.fr-r.now{color:var(--ink);background:linear-gradient(90deg,rgba(255,106,26,.18),rgba(255,106,26,.04))}
-.fr-r.now::before{content:"";position:absolute;left:-6px;top:10px;bottom:10px;width:3px;border-radius:3px;background:#ff6a1a}
-.fr-r.now .n{border-color:#ff6a1a;color:#ff8a45;box-shadow:0 0 0 4px rgba(255,106,26,.12)}
-.fr-r.done .n{font-size:0;background:rgba(54,186,120,.16);border-color:rgba(127,220,170,.4);color:#7fdcaa}
-.fr-r.done .n::after{content:"✓";font-size:12px}
-.fr-r small{margin-left:auto;font-size:12px;color:var(--dim)}
 
 /* Contactos */
 .ct5{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 18px;max-width:560px;width:100%;margin-inline:auto}
@@ -905,10 +892,10 @@ html.rv-on [data-rv].in{opacity:1;filter:none;transform:none}
 .lp-gai__app .gai{position:absolute!important;inset:0!important;left:0!important;z-index:0}
 .lp-gai h1,.lp-gai h2,.lp-gai h3,.lp-gai h4{color:var(--g-text,#f2f2f2);padding:0;background:none;-webkit-background-clip:border-box;background-clip:border-box;-webkit-text-fill-color:currentColor;font-family:inherit;line-height:normal;text-wrap:wrap}
 .lp-gai .gai-hero__title{line-height:1.15}
-#test-builder .xg,#ad-radar .xg,#funnel-hacking .xg{grid-template-columns:1fr;gap:clamp(28px,3vw,44px)}
-#test-builder .xt,#ad-radar .xt,#funnel-hacking .xt{max-width:680px}
-#ad-radar .xv,#funnel-hacking .xv{order:0}
-.lp-ct{position:relative;height:600px}
+#test-builder .xg,#ad-radar .xg,#funnel-hacking .xg,#fast-roadmap .xg{grid-template-columns:1fr;gap:clamp(28px,3vw,44px)}
+#test-builder .xt,#ad-radar .xt,#funnel-hacking .xt,#fast-roadmap .xt{max-width:680px}
+#ad-radar .xv,#funnel-hacking .xv,#fast-roadmap .xv{order:0}
+.lp-ct{position:relative;height:600px;width:100%;max-width:420px;margin-inline:auto}
 .lp-ct .tbc__pop{position:static;width:auto;max-height:none}
 .lp-ap,.lp-tb{position:relative;height:740px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 3%,#000 97%,transparent),linear-gradient(transparent,#000 3%,#000 97%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent,#000 3%,#000 97%,transparent),linear-gradient(transparent,#000 3%,#000 97%,transparent);mask-composite:intersect}
 .lp-tb__app,.lp-ap__app{position:absolute;left:0;top:0;width:100%;height:740px;transform-origin:0 0;transform:scale(1);contain:layout paint;container-type:size;overflow:hidden}
@@ -933,6 +920,7 @@ html.rv-on [data-rv].in{opacity:1;filter:none;transform:none}
 <link rel="stylesheet" href="/lp/galaxia/test-builder.css">
 <link rel="stylesheet" href="/lp/galaxia/anuncios.css">
 <link rel="stylesheet" href="/lp/galaxia/contactos.css">
+<link rel="stylesheet" href="/lp/galaxia/fast-roadmap.css">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><radialGradient id="fl" cx="50%" cy="70%" r="60%"><stop offset="0" stop-color="#ffd2a8"/><stop offset=".45" stop-color="#ff6a1a"/><stop offset="1" stop-color="#7a2200"/></radialGradient><symbol id="logo" viewBox="0 0 32 32"><path d="M16 2c1.5 5-3.5 7.5-3.5 12.5 0 2 1 3.5 2.4 4.2-.6-2.6.9-4.7 3-6.2.3 3.4 4.1 4.6 4.1 8.5A6 6 0 0 1 16 27a8 8 0 0 1-8-8c0-7.5 8-9.5 8-17Z" fill="url(#fl)"/></symbol><symbol id="arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol></defs></svg>
@@ -1051,7 +1039,7 @@ html.rv-on [data-rv].in{opacity:1;filter:none;transform:none}
   <h2>Fast Roadmap: <span class="grad">mis 21 clases, en orden</span></h2>
   <p>Desde elegir el producto hasta leer el resultado. ¿Arrancás de cero? Mejor: empieza en la búsqueda del producto y no da nada por sabido.</p>
  </div>
- <div class="xv fr" data-fr aria-hidden="true"><div class="fr-h"><span>Fast Roadmap</span><span><b data-n>0</b>/10</span></div><div class="fr-bar"><i></i></div><div class="fr-r"><span class="n">01</span>Búsqueda y validación del producto</div><div class="fr-r"><span class="n">02</span>Investigación de mercado</div><div class="fr-r"><span class="n">03</span>Setup fiscal</div><div class="fr-r"><span class="n">04</span>Marca y packaging</div><div class="fr-r"><span class="n">05</span>Tienda y oferta</div><div class="fr-r"><span class="n">06</span>Creativos de testeo</div></div>
+ <div class="xv lp-ap" aria-hidden="true"><div class="lp-ap__app lp-app" data-fr-app></div></div>
 </div></section>
 
 <!-- 5f. Contactos (más liviana) -->
@@ -1232,15 +1220,6 @@ html.rv-on [data-rv].in{opacity:1;filter:none;transform:none}
  const words=root=>{const ws=[];const walk=n=>{[...n.childNodes].forEach(c=>{if(c.nodeType===3){const f=document.createDocumentFragment();c.textContent.split(/(\s+)/).forEach(p=>{if(!p)return;if(/^\s+$/.test(p)){f.append(p);return}const s=document.createElement('span');s.className='w';s.textContent=p;ws.push(s);f.append(s)});c.replaceWith(f)}else walk(c)})};walk(root);return ws};
  const run=(el,fn)=>{if(!el)return;watch(el);if(still){fn(true);return}(async()=>{await seen(el);for(;;){try{await fn(false)}catch(e){return}}})()};
 
- /* Fast Roadmap: las clases se van completando */
- run(document.querySelector('[data-fr]'),async s=>{
-  const el=document.querySelector('[data-fr]'),rows=[...el.querySelectorAll('.fr-r')],n=el.querySelector('[data-n]'),bar=el.querySelector('.fr-bar i');
-  const mark=k=>{rows.forEach((r,i)=>{r.classList.toggle('done',i<k);r.classList.toggle('now',i===k)});n.textContent=k;bar.style.width=(k*10)+'%'};
-  if(s){mark(2);return}
-  mark(0);await pause(el,1200);
-  for(let k=1;k<=rows.length;k++){mark(k);await pause(el,1200)}
-  await pause(el,3000);
- });
 
 }
 </script>
@@ -1254,6 +1233,7 @@ const gl=(()=>{try{const c=document.createElement('canvas');return!!(c.getContex
 const save=navigator.connection&&navigator.connection.saveData;
 after(()=>{
  const g=document.querySelector('[data-galaxia]');if(g)near(g,()=>import('/lp/galaxia/galaxia.js'));
+ const fr=document.querySelector('[data-fr-app]');if(fr)near(fr,()=>import('/lp/galaxia/fast-roadmap.js'));
  const ct=document.querySelector('[data-ct-app]');if(ct)near(ct,()=>import('/lp/galaxia/contactos.js'));
  const an=document.querySelector('[data-ar-app]');if(an)near(an,()=>import('/lp/galaxia/anuncios.js'));
  const gt=document.querySelector('[data-tb-app]');if(gt)near(gt,()=>import('/lp/galaxia/test-builder.js'));

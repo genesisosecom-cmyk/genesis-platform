@@ -26,7 +26,14 @@ export function useAgentChat(agent, test) {
   return { lines, loading: false, busy: Boolean(r && r.busy), available: true, error: null, activity: r && r.busy ? r.activity : null,
     steps: r && r.busy ? r.steps : [], startedAt: (r && r.startedAt) || 0, send() {}, cancel() {} };
 }`;
+// En el Fast Roadmap de la landing, el contenido, el progreso y la clase abierta salen de src/fr-demo.ts.
+const FR = resolve('src/fr-demo.ts');
+const FR_DEMO = `export { useContent, useProgress, useParams, Navigate, openFileOrLink } from ${JSON.stringify(FR)};
+import { createElement } from 'react';
+export const Link = ({ to, children, ...p }) => createElement('a', { href: to, ...p }, children);`;
 const PATCH = {
+  // La clase no tiene video en la landing: el lugar del video queda con el botón de play, sin el texto de "próximamente".
+  'components/VideoPlayer.tsx': [['<span className="eyebrow">Video próximamente</span>', '']],
   // La pantalla mide su caja en la landing (no la ventana): se ve como la app en una ventana de ese tamaño.
   'pages/TestBuilderPage.tsx': [
     ["document.querySelector('.shell__main')?.clientWidth || window.innerWidth", "document.querySelector('[data-tb-app]')?.clientWidth || window.innerWidth"],
@@ -50,9 +57,9 @@ const PATCH = {
 // Las reglas de pantalla de la app miden su caja en la landing (container-type: size), no la ventana.
 const aCaja = (s) => s.replace(/@media ((?:\((?:min|max)-(?:width|height): \d+px\)(?: and )?)+)\s*\{/g, '@container $1 {')
   .replace(/(\d(?:\.\d+)?)vh\b/g, '$1cqh').replace(/(\d(?:\.\d+)?)vw\b/g, '$1cqw');
-const appLanding = (stub) => ({ name: 'appLanding', setup(b) {
+const appLanding = (stub, frRouter = false) => ({ name: 'appLanding', setup(b) {
   b.onResolve({ filter: stub }, (a) => ({ path: a.path, namespace: 'stub' }));
-  b.onLoad({ filter: /.*/, namespace: 'stub' }, (a) => ({ contents: /useAgentChat$/.test(a.path) ? CHAT_DEMO : STUB, loader: 'js', resolveDir: process.cwd() }));
+  b.onLoad({ filter: /.*/, namespace: 'stub' }, (a) => ({ contents: /useAgentChat$/.test(a.path) ? CHAT_DEMO : /(ContentContext|ProgressContext|content\/files)$/.test(a.path) || (frRouter && a.path === 'react-router-dom') ? FR_DEMO : STUB, loader: /ContentContext|ProgressContext|content\/files/.test(a.path) || (frRouter && a.path === 'react-router-dom') ? 'ts' : 'js', resolveDir: process.cwd() }));
   b.onResolve({ filter: /^app-globals\.css$/ }, () => ({ path: 'app-globals.css', namespace: 'appcss' }));
   b.onLoad({ filter: /.*/, namespace: 'appcss' }, () => ({ contents: aCaja(appRules(readFileSync('app/src/styles.css', 'utf8'))), loader: 'css' }));
   b.onLoad({ filter: /app\/src\/.*\.(tsx?|css)$/ }, (a) => {
@@ -101,5 +108,19 @@ await build({
   legalComments: 'none',
   logLevel: 'info',
   plugins: [appLanding(/(lib\/supabase|auth\/AuthContext|useAgentChat)$|^react-router-dom$/)],
+});
+// El Fast Roadmap de la landing (app/src/pages/ModuleDetailPage.tsx) con el contenido y el progreso de ejemplo.
+await build({
+  entryPoints: { 'fast-roadmap': 'src/fast-roadmap-lp.tsx' },
+  outdir: out,
+  bundle: true,
+  format: 'esm',
+  minify: true,
+  target: ['es2020'],
+  jsx: 'automatic',
+  define: { 'process.env.NODE_ENV': '"production"' },
+  legalComments: 'none',
+  logLevel: 'info',
+  plugins: [appLanding(/(lib\/supabase|auth\/AuthContext|content\/ContentContext|progress\/ProgressContext|content\/files)$|^react-router-dom$/, true)],
 });
 copyFileSync('cerebro-points.bin', `${out}/cerebro-points.bin`);
