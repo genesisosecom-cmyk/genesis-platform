@@ -7,7 +7,7 @@
 <meta name="claude:search" content="Variante 3 de la landing del VSL del low ticket de Genesis (26/12): nuestras secciones con una línea de diseño limpia y mucho aire (una sola barra flotante, títulos grandes con degradé, etiquetas con punto, tarjetas suaves, preguntas numeradas, marca gigante al pie), paleta de Genesis y texto en la voz de Manu.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500&family=Geist:wght@300..600&family=Geist+Mono:wght@400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..600&family=Geist+Mono:wght@400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#0c0907;--card:#17110d;--card2:#1e1611;--ink:#f7f0ea;--mut:#b3a69c;--dim:#83766c;--line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.15);--acc:#ff6a1a;--btn:#e8590c;--btn-d:#7a2a03;--acc2:rgba(255,106,26,.14);--accl:rgba(255,106,26,.45);--amber:#ffb547;--good:#7fdcaa;--grad:linear-gradient(90deg,#ff6a1a 0%,#ff9446 45%,#ffc99c 100%);--h:Inter,system-ui,-apple-system,Segoe UI,sans-serif}
 *{box-sizing:border-box;min-width:0}
@@ -594,7 +594,7 @@ html{scroll-padding-top:90px}
 .stack figure>p{font-size:15px;color:var(--mut);margin-bottom:16px}
 .stack figure>p b{color:var(--ink);font-weight:500}
 /* resultados */
-.hand{font-family:Caveat,cursive;font-size:clamp(28px,3vw,36px);color:#ffb27a;letter-spacing:0;margin-bottom:10px;transform:rotate(-1.5deg)}
+.hand{font-family:Inter,system-ui,sans-serif;font-size:13px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--mut);margin-bottom:14px}
 .big{font-family:Inter,sans-serif;font-weight:500;letter-spacing:-.06em}
 .big-sub{font-family:Inter,sans-serif;font-weight:500;letter-spacing:-.02em;color:var(--ink)}
 .res{border-radius:16px}
@@ -949,6 +949,16 @@ small,.hero-sub small{text-wrap:balance}
  .flow span{min-width:190px;text-align:center}
  .ft-links{display:grid;grid-template-columns:1fr 1fr;gap:12px 20px}
 }
+
+/* portada: botón debajo del video y botón fijo abajo */
+.hero .hero-cta{margin-top:22px;display:flex;justify-content:center}
+.hero-sub{margin-top:16px}
+@media(max-width:700px){.hero .hero-cta .mbtn{width:100%}}
+.fixcta{position:fixed;left:0;right:0;bottom:0;z-index:35;display:flex;justify-content:center;padding:12px 14px calc(12px + env(safe-area-inset-bottom,0px));background:linear-gradient(180deg,rgba(9,7,5,0),rgba(9,7,5,.88) 34%,rgba(9,7,5,.97));transform:translateY(115%);transition:transform .35s cubic-bezier(.2,.8,.2,1);pointer-events:none}
+.fixcta.on{transform:none;pointer-events:auto}
+.fixcta .mbtn{width:100%;max-width:520px;min-height:54px;font-size:17px}
+@media(min-width:861px){.fixcta{padding:14px 24px calc(16px + env(safe-area-inset-bottom,0px));background:linear-gradient(180deg,rgba(9,7,5,0),rgba(9,7,5,.8) 45%,rgba(9,7,5,.92))}.fixcta .mbtn{max-width:420px;min-height:52px;font-size:16px}}
+@media(prefers-reduced-motion:reduce){.fixcta{transition:none}}
 </style>
 <script>
 /* titular (?t=1, 2 o 3 fija la versión; sin parámetro, una al azar que queda fija para esa persona en esta landing) y video (?v=1 o 2; sin parámetro, el 1) */
@@ -983,13 +993,11 @@ small,.hero-sub small{text-wrap:balance}
  <h1 data-t="t2">13 agentes de IA arman tu ecommerce <span class="grad">con el método con el que facturé más de 5&nbsp;millones de&nbsp;dólares</span></h1>
  <h1 data-t="t3">Arrancá tu ecommerce desde cero en menos de 14&nbsp;días, <span class="grad">sin pagar miles de dólares por una&nbsp;mentoría</span></h1>
   <p class="lead">Si no facturás $5.000.000 de pesos en 45&nbsp;días, te devolvemos la&nbsp;plata.</p>
-  <div class="cta"><a class="mbtn" href="#oferta" data-ir>Quiero entrar a Genesis <svg><use href="#arrow"/></svg></a></div>
  </div>
  <!-- Los 2 VSL: pegá el link de cada video en data-v1 y data-v2 (YouTube, Vimeo, Wistia o un .mp4). -->
  <div class="vframe"><div class="video" id="video" data-v1="" data-v2=""><div class="cere" data-cerebro aria-hidden="true"></div><button class="go" type="button" aria-label="Ver el video"><span class="play"></span></button><span class="note">Acá va el video <b data-vn>1</b></span><span class="cap">Dale play para empezar</span></div></div>
+ <div class="cta hero-cta"><a class="mbtn" href="#oferta" data-ir>Quiero entrar a Genesis <svg><use href="#arrow"/></svg></a></div>
  <div class="hero-sub">
-  <span class="eb"><b>Garantía</b>$5.000.000 de pesos en 45 días o te devuelvo la plata</span>
-  <div class="hl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg>Suplementos, cosmética y consumibles</div>
   <small>Desde USD 49 · Cancelás cuando quieras · Acceso inmediato · Pago seguro por Whop</small>
  </div>
 </div></section>
@@ -1160,6 +1168,9 @@ small,.hero-sub small{text-wrap:balance}
 </div></section>
 </main>
 
+<!-- Botón fijo abajo: aparece cuando el botón de la portada sale de la pantalla y se oculta en precio, cierre y pie -->
+<div class="fixcta" id="fixcta"><a class="mbtn" href="#oferta" data-ir tabindex="-1">Quiero entrar a Genesis <svg><use href="#arrow"/></svg></a></div>
+
 <footer>
  <div class="ft-top">
   <nav class="ft-links" aria-label="Pie"><a href="#herramientas">Herramientas</a><a href="#alumnos">Alumnos</a><a href="#oferta">Precio</a><a href="#faq">Preguntas</a></nav>
@@ -1197,6 +1208,13 @@ small,.hero-sub small{text-wrap:balance}
  pick();
  const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
  document.querySelectorAll('[data-ir]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();of.scrollIntoView({behavior:still?'auto':'smooth',block:'start'})}));
+ /* botón fijo abajo */
+ (function(){const fx=document.getElementById('fixcta'),top=document.querySelector('.hero-cta');if(!fx||!top||!('IntersectionObserver' in self))return;
+  const zonas=[of,document.querySelector('.fin'),document.querySelector('footer')].filter(Boolean),vis=new Set();let pasado=false;
+  const pinta=()=>{const on=pasado&&vis.size===0;fx.classList.toggle('on',on);fx.querySelector('a').tabIndex=on?0:-1};
+  new IntersectionObserver(es=>{es.forEach(x=>{pasado=!x.isIntersecting&&x.boundingClientRect.top<0});pinta()}).observe(top);
+  const io=new IntersectionObserver(es=>{es.forEach(x=>x.isIntersecting?vis.add(x.target):vis.delete(x.target));pinta()},{rootMargin:'0px 0px -60px 0px'});zonas.forEach(z=>io.observe(z));
+ })();
  /* contador grande */
  const c=document.querySelector('[data-count]');
  if(c&&!still&&'IntersectionObserver' in self){const to=+c.dataset.count,pre=c.dataset.pre,suf=c.dataset.suf;c.textContent=pre+'0'+suf;
