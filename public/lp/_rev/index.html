@@ -1,0 +1,22 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>repaso</title>
+<style>html,body{margin:0;background:#222;color:#eee;font:12px monospace}#f{display:block;border:0;background:#000}#out{white-space:pre-wrap;padding:8px;max-width:1600px}</style></head>
+<body><iframe id="f"></iframe><pre id="out">cargando…</pre>
+<script>
+const q=new URLSearchParams(location.search);const w=+q.get('w')||390,h=+q.get('h')||844,full=q.get('full')==='1';
+const f=document.getElementById('f');f.style.width=w+'px';f.style.height=h+'px';
+f.src='/lp/vsl3'+(q.get('hash')?'#'+q.get('hash'):'');
+function txtLeaves(d){const out=[];const tw=d.createTreeWalker(d.body,NodeFilter.SHOW_TEXT);let n;while(n=tw.nextNode()){const t=n.textContent.trim();if(!t)continue;const el=n.parentElement;if(!el||el.closest('[aria-hidden="true"] svg'))continue;const cs=d.defaultView.getComputedStyle(el);if(cs.visibility==='hidden'||+cs.opacity===0)continue;const r=d.createRange();r.selectNodeContents(n);for(const rc of r.getClientRects()){if(rc.width<2||rc.height<2)continue;out.push({el,t:t.slice(0,40),r:rc});}}return out}
+function check(){const d=f.contentDocument;if(!d||!d.body)return;const W=d.documentElement.clientWidth;const sx=d.documentElement.scrollWidth;const lines=[`w=${w} clientWidth=${W} scrollWidth=${sx} height=${d.documentElement.scrollHeight}`];
+ const over=[];d.querySelectorAll('body *').forEach(e=>{const r=e.getBoundingClientRect();if(r.width&&(r.right>W+1||r.left<-1)){let p=e.parentElement,clip=false;while(p&&p!==d.body){const c=d.defaultView.getComputedStyle(p);if(/(hidden|clip|auto|scroll)/.test(c.overflowX)){const pr=p.getBoundingClientRect();if(pr.right<=W+1&&pr.left>=-1){clip=true;break}}p=p.parentElement}if(!clip)over.push(`${e.tagName}.${(e.className+'').slice(0,40)} L${r.left|0} R${r.right|0}`)}});
+ lines.push('FUERA DEL ANCHO: '+over.length);over.slice(0,30).forEach(x=>lines.push('  '+x));
+ const L=txtLeaves(d).filter(o=>!o.el.closest('.lp-app'));const ov=[];
+ for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const a=L[i],b=L[j];if(a.el===b.el||a.el.contains(b.el)||b.el.contains(a.el))continue;const x=Math.min(a.r.right,b.r.right)-Math.max(a.r.left,b.r.left),y=Math.min(a.r.bottom,b.r.bottom)-Math.max(a.r.top,b.r.top);if(x>3&&y>3)ov.push(`"${a.t}" / "${b.t}" @y${(a.r.top+d.defaultView.scrollY)|0}`)}
+ lines.push('TEXTOS QUE SE PISAN (fuera de la app): '+ov.length);ov.slice(0,40).forEach(x=>lines.push('  '+x));
+ const A=txtLeaves(d).filter(o=>o.el.closest('.lp-app'));const oa=[];
+ for(let i=0;i<A.length;i++)for(let j=i+1;j<A.length;j++){const a=A[i],b=A[j];if(a.el===b.el||a.el.contains(b.el)||b.el.contains(a.el))continue;const x=Math.min(a.r.right,b.r.right)-Math.max(a.r.left,b.r.left),y=Math.min(a.r.bottom,b.r.bottom)-Math.max(a.r.top,b.r.top);if(x>3&&y>3)oa.push(`"${a.t}" / "${b.t}" @y${(a.r.top+d.defaultView.scrollY)|0}`)}
+ lines.push('TEXTOS QUE SE PISAN (dentro de la app): '+oa.length);oa.slice(0,40).forEach(x=>lines.push('  '+x));
+ document.getElementById('out').textContent=lines.join('\n');
+ if(full)f.style.height=d.documentElement.scrollHeight+'px';}
+f.onload=()=>{setTimeout(check,4000)};document.addEventListener('keydown',e=>{if(e.key==='c')check()});
+window.recheck=check;
+</script></body></html>
