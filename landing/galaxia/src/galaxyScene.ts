@@ -37,6 +37,8 @@ export type SceneInput = {
   still: boolean;
   /** Los agentes que están trabajando ahora mismo (el pedido corre aunque su chat no esté abierto). */
   working?: Partial<Record<AgentId, string>>;
+  /** Solo el agente en curso lleva su pastilla con el nombre (la landing): así no se pisan. */
+  onlyLive?: boolean;
 };
 
 /** Nombre corto de cada estrella en la galaxia. */
@@ -452,6 +454,7 @@ export function createGalaxyScene() {
         ctx.stroke();
         ctx.setLineDash([]);
       }
+      if (input.onlyLive && !sel && !live) return;
       // Nombre en una pastilla, que entra subiendo un poco
       const dots = live && !still ? '.'.repeat(1 + (Math.floor(t / 450) % 3)).padEnd(3, ' ') : '';
       const label = `${pad(i + 1)}  ${SHORT[a.id] ?? a.name}${live ? `  · trabajando${still ? '…' : dots}` : fase === 'frenado' ? '  · frenado' : ''}`;
