@@ -1186,7 +1186,7 @@ small,.hero-sub small{text-wrap:balance}
  const buy=document.querySelectorAll('[data-base]'),labels=document.querySelectorAll('[data-buy]'),amt=document.querySelector('[data-amt]'),old=document.querySelector('[data-old]');
  const plan=()=>document.getElementById('plan-pro')?.checked?'pro':'base';
  const pick=()=>{const p=plan(),pro=p==='pro';buy.forEach(b=>b.href=self.LP?LP.link(p):(pro?b.dataset.pro:b.dataset.base));
-  labels.forEach(l=>l.textContent=pro?'Empezar por USD 78':'Empezar por USD 49');if(amt)amt.textContent=pro?'78':'49';if(old)old.textContent=pro?'USD 2.500':'USD 1.000';
+  document.querySelectorAll('[data-buy]').forEach(l=>l.textContent=pro?'Empezar por USD 78':'Empezar por USD 49');if(amt)amt.textContent=pro?'78':'49';if(old)old.textContent=pro?'USD 2.500':'USD 1.000';
   document.querySelectorAll('.pc-list .pro').forEach(li=>li.classList.toggle('off',!pro))};
  buy.forEach(b=>b.addEventListener('click',()=>self.LP&&LP.send('click',plan())));
  const of=document.getElementById('oferta');
