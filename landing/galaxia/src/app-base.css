@@ -42,3 +42,11 @@
 :where(.lp-app) summary:is(summary,summary)::before, :where(.lp-app) summary:is(summary,summary)::after { content: none; }
 :where(.lp-app) details p:is(p,p) { padding: 0; max-width: none; color: inherit; font-size: inherit; }
 :where(.lp-app) footer:is(footer,footer) { padding: 0; border: 0; text-align: inherit; font-size: inherit; color: inherit; max-width: none; margin: 0; }
+
+/* Barras de scroll de la app (styles.css: "Barras de scroll sutiles") */
+:where(.lp-app), :where(.lp-app) * { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.08) transparent; }
+:where(.lp-app) ::-webkit-scrollbar { width: 8px; height: 8px; }
+:where(.lp-app) ::-webkit-scrollbar-track { background: transparent; }
+:where(.lp-app) ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.07); border-radius: 8px; border: 2px solid transparent; background-clip: padding-box; }
+:where(.lp-app) ::-webkit-scrollbar-thumb:hover { background: rgba(255, 106, 26, 0.35); background-clip: padding-box; }
+:where(.lp-app) ::-webkit-scrollbar-corner { background: transparent; }

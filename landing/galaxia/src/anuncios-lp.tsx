@@ -36,7 +36,7 @@ function ar(host: HTMLElement) {
     const input = await hasta(() => q<HTMLInputElement>('.ex__search input'));
     for (;;) {
       await espera(2500);
-      for (const txt of ['canela', 'colágeno']) {
+      for (const txt of ['destornillador', 'organizador']) {
         await tipear(input, txt);
         await espera(400);
         q<HTMLButtonElement>('.ex__search button[type="submit"]')?.click();
