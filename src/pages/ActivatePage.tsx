@@ -72,7 +72,7 @@ export default function ActivatePage() {
       }
       const { error: err } = await supabase.auth.signInWithPassword({ email: d.email ?? email.trim(), password });
       if (err) throw new Error('Tu cuenta quedó creada. Entrá con tu mail y tu contraseña.');
-      navigate('/modulos', { replace: true });
+      navigate('/descargar?nuevo=1', { replace: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No pudimos activar tu acceso');
     } finally {
@@ -124,7 +124,7 @@ export default function ActivatePage() {
         <span className="login__brand">Genesis</span>
         <header className="login__head">
           <h1 className="login__title">Activá tu acceso</h1>
-          <p className="login__sub">Elegí tu contraseña y entrás directo al Fast Roadmap.</p>
+          <p className="login__sub">Elegí tu contraseña. Después bajás la app y entrás al Fast Roadmap.</p>
         </header>
         <label className="login__field">
           <span>Nombre y apellido</span>
@@ -151,7 +151,7 @@ export default function ActivatePage() {
         </label>
         <p className="login__error" role="alert">{error}</p>
         <button className="btn btn--primary btn--lg login__submit" type="submit" disabled={saving}>
-          {saving ? <span className="spinner spinner--on-accent" /> : <>Entrar al campus <ArrowRight width={16} height={16} /></>}
+          {saving ? <span className="spinner spinner--on-accent" /> : <>Activar y seguir <ArrowRight width={16} height={16} /></>}
         </button>
       </form>
     </div>

@@ -9,6 +9,7 @@ import RequireAuth from './auth/RequireAuth';
 import LoginPage from './pages/LoginPage';
 import UpdatePasswordPage from './pages/UpdatePasswordPage';
 import ActivatePage from './pages/ActivatePage';
+import DownloadPage from './pages/DownloadPage';
 import PublicFormPage from './pages/PublicFormPage';
 import HubPage from './pages/HubPage';
 import ProgressPage from './pages/ProgressPage';
@@ -41,6 +42,15 @@ export default function App() {
         <Route path="/actualizar-clave" element={<UpdatePasswordPage />} />
         <Route path="/activar" element={<ActivatePage />} />
         <Route path="/f/:slug" element={<PublicFormPage />} />
+        {/* Página de gracias del low ticket: descarga de la app con la sesión del comprador. Sin el menú del campus. */}
+        <Route
+          path="/descargar"
+          element={
+            <RequireAuth area="campus">
+              <DownloadPage />
+            </RequireAuth>
+          }
+        />
         <Route
           element={
             <RequireAuth area="campus">

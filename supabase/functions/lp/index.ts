@@ -10,6 +10,9 @@
 //   POST /lp/whop                                                   → webhook de Whop: payment.succeeded guarda la venta
 //                                                                     y el acceso; membership.updated da de baja o
 //                                                                     reactiva la cuenta según el estado
+//   GET  /lp/descarga   (con la sesión del campus)                  → qué versión de la app hay para Windows y Mac
+//   POST /lp/descarga   { os } (con la sesión del campus)           → link de descarga propio de ese usuario, 10 minutos
+//   GET  /lp/bajar?t=                                               → canjea el link y redirige al instalador
 //
 // Pública (desplegar con --no-verify-jwt). Secrets:
 //   WHOP_API_KEY          clave de la API de Whop (crear checkouts). Sin ella el checkout igual funciona, con el
@@ -18,10 +21,12 @@
 //   WHOP_PLAN_BASE        id del plan de USD 49 (plan_…).
 //   WHOP_PLAN_PRO         id del plan de USD 78 (plan_…).
 //   SITE_URL              (opcional) dominio del campus; por defecto https://genesis-platform-pi.vercel.app
+//   APP_DOWNLOAD_BASE     (opcional) dirección pública del bucket con los instaladores de la app.
+//   APP_CANAL             (opcional) carpeta del bucket que se ofrece: "alumnos" (por defecto) o "prueba".
 // Las claves nunca salen de acá: no van en las respuestas, ni en los errores, ni en los logs.
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 
-const LANDINGS = new Set(['digital', 'producto', 'vsl']);
+const LANDINGS = new Set(['digital', 'producto', 'vsl', 'vsl2']);
 const EVENTS = new Set(['visita', 'oferta', 'click']);
 const PLANS = new Set(['base', 'pro']);
 const TITULARES = new Set(['t1', 't2', 't3']);
@@ -321,6 +326,93 @@ async function whop(req: Request) {
   return json({ ok: true, ignored: type });
 }
 
+// ---------- Descarga de la app de escritorio ----------
+// Los instaladores viven en un bucket público (la app instalada los necesita para actualizarse sola), así que
+// lo que cuida el acceso es el login adentro de la app. Acá el link sale con la sesión del comprador, vence y
+// queda registrado en app_downloads.
+const APP_BASE = (env('APP_DOWNLOAD_BASE') || 'https://pub-7a7810ebbb354b3a8896407dc25f3bd8.r2.dev').replace(/\/$/, '');
+const APP_CANAL = env('APP_CANAL') === 'prueba' ? 'prueba' : 'alumnos';
+const LINK_MIN = 10;
+const LINK_USOS = 5;
+const LINKS_POR_DIA = 20;
+
+type Instalador = { version: string; file: string; size: number | null };
+/** Lee latest.yml / latest-mac.yml del canal: versión, archivo que se baja (.exe o .dmg) y su peso. */
+async function instalador(canal: string, os: string): Promise<Instalador | null> {
+  try {
+    const r = await fetch(`${APP_BASE}/${canal}/${os === 'mac' ? 'latest-mac.yml' : 'latest.yml'}?x=${Date.now()}`);
+    if (!r.ok) return null;
+    const yml = await r.text();
+    const version = /^version:\s*(.+)$/m.exec(yml)?.[1].trim();
+    const files = [...yml.matchAll(/-\s*url:\s*(\S+)[\s\S]*?size:\s*(\d+)/g)].map((m) => ({ file: m[1], size: Number(m[2]) }));
+    const f = os === 'mac' ? files.find((x) => x.file.endsWith('.dmg')) : files.find((x) => x.file.endsWith('.exe'));
+    const file = f?.file ?? (os === 'mac' ? null : /^path:\s*(.+)$/m.exec(yml)?.[1].trim());
+    if (!version || !file || !/^[\w.\-]+$/.test(file)) return null;
+    return { version, file, size: f?.size ?? null };
+  } catch {
+    return null;
+  }
+}
+/** El usuario del campus que hace el pedido (por su sesión), solo si su cuenta está activa. */
+async function usuario(req: Request) {
+  const token = (req.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '').trim();
+  if (!token) return null;
+  const { data, error } = await db.auth.getUser(token);
+  if (error || !data.user) return null;
+  const { data: p } = await db.from('profiles').select('id, active, role').eq('id', data.user.id).maybeSingle();
+  return p && p.active ? (p as { id: string; active: boolean; role: string | null }) : null;
+}
+/** El canal de prueba solo lo puede pedir un superadmin (para ver la página antes de publicar la de alumnos). */
+const canalDe = (pedido: unknown, u: { role: string | null }) => (pedido === 'prueba' && u.role === 'superadmin' ? 'prueba' : APP_CANAL);
+
+async function descargaInfo(req: Request, url: URL) {
+  const u = await usuario(req);
+  if (!u) return json({ error: 'sin sesión' }, 401);
+  const canal = canalDe(url.searchParams.get('canal'), u);
+  const [win, mac] = await Promise.all([instalador(canal, 'win'), instalador(canal, 'mac')]);
+  const ver = (i: Instalador | null) => (i ? { version: i.version, size: i.size } : null);
+  return json({ win: ver(win), mac: ver(mac), minutos: LINK_MIN });
+}
+
+async function descargaLink(req: Request) {
+  const u = await usuario(req);
+  if (!u) return json({ error: 'sin sesión' }, 401);
+  let b: Record<string, unknown>;
+  try {
+    b = JSON.parse(await req.text());
+  } catch {
+    return json({ error: 'json inválido' }, 400);
+  }
+  const os = b.os === 'mac' ? 'mac' : b.os === 'win' ? 'win' : null;
+  if (!os) return json({ error: 'datos inválidos' }, 400);
+  const canal = canalDe(b.canal, u);
+  const desde = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+  const { count } = await db.from('app_downloads').select('id', { count: 'exact', head: true }).eq('user_id', u.id).gte('created_at', desde);
+  if ((count ?? 0) >= LINKS_POR_DIA) return json({ error: 'Pediste muchos links hoy. Probá de nuevo mañana o escribinos.' }, 429);
+  const i = await instalador(canal, os);
+  if (!i) return json({ error: 'no publicada' }, 404);
+  const token = newClaim() + newClaim();
+  const { error } = await db.from('app_downloads').insert({
+    user_id: u.id, os, canal, version: i.version, file: i.file, token,
+    expires_at: new Date(Date.now() + LINK_MIN * 60 * 1000).toISOString(),
+  });
+  if (error) {
+    console.error('app_downloads', error.message);
+    return json({ error: 'No pudimos armar tu link' }, 500);
+  }
+  return json({ url: `${SITE}/api/lp/bajar?t=${token}`, version: i.version, minutos: LINK_MIN });
+}
+
+async function bajar(url: URL) {
+  const vencido = Response.redirect(`${SITE}/descargar?vencido=1`, 302);
+  const t = clean(url.searchParams.get('t'), 80);
+  if (t.length < 40) return vencido;
+  const { data: row } = await db.from('app_downloads').select('id, canal, file, expires_at, uses').eq('token', t).maybeSingle();
+  if (!row || new Date(row.expires_at).getTime() < Date.now() || row.uses >= LINK_USOS) return vencido;
+  await db.from('app_downloads').update({ uses: row.uses + 1, last_used_at: new Date().toISOString() }).eq('id', row.id);
+  return Response.redirect(`${APP_BASE}/${row.canal}/${row.file}`, 302);
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   const url = new URL(req.url);
@@ -331,6 +423,9 @@ Deno.serve(async (req) => {
     if (route === 'activar' && req.method === 'GET') return await activarEstado(url);
     if (route === 'activar' && req.method === 'POST') return await activar(req);
     if (route === 'whop' && req.method === 'POST') return await whop(req);
+    if (route === 'descarga' && req.method === 'GET') return await descargaInfo(req, url);
+    if (route === 'descarga' && req.method === 'POST') return await descargaLink(req);
+    if (route === 'bajar' && req.method === 'GET') return await bajar(url);
     return json({ error: 'no existe' }, 404);
   } catch (e) {
     console.error('lp', e instanceof Error ? e.message : String(e));

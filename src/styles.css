@@ -2083,3 +2083,45 @@ td.cell-clip .cell-main { display: block; overflow: hidden; text-overflow: ellip
   .pg-row { grid-template-columns: 32px minmax(0, 1fr) auto; padding: 14px 16px; gap: 12px; }
   .pg-row .row__arrow { display: none; }
 }
+
+/* Descarga de la app de escritorio (/descargar): página de gracias del low ticket. */
+.dl { width: 100%; max-width: 640px; margin: 0 auto; padding: 64px 16px; display: flex; flex-direction: column; gap: 20px; min-height: 100vh; }
+.dl__head { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
+.dl__head .muted { font-size: 15px; line-height: 1.5; max-width: 52ch; }
+.dl__notice { padding: 12px 16px; border: 1px solid var(--accent-line); border-radius: 12px; background: var(--accent-soft); font-size: 14px; }
+.dl__os { align-self: flex-start; }
+.dl__os .seg__opt { min-height: 38px; padding: 8px 20px; font-size: 14px; }
+.dl__card { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 16px 20px; padding: 24px; }
+.dl__card--col { grid-template-columns: minmax(0, 1fr); }
+.dl__card-title { font-size: 20px; font-weight: 500; line-height: 1.3; margin-bottom: 4px; }
+.dl__card .muted { font-size: 14px; line-height: 1.5; }
+.dl__meta { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.dl__fine { grid-column: 1 / -1; font-size: 13px; color: var(--muted); padding-top: 16px; border-top: 1px solid var(--line); }
+.dl__error { color: #ff8a5c; }
+.dl__link { padding: 12px 16px; border: 1px solid var(--line); border-radius: 10px; font-size: 14px; color: var(--text); overflow-wrap: anywhere; }
+.dl__actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.dl__skeleton { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 12px; }
+.dl__skeleton span { display: block; height: 20px; width: 60%; border-radius: 8px; background: rgba(255, 255, 255, 0.06); }
+.dl__skeleton span + span { height: 14px; width: 40%; }
+.dl__steps { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
+.dl__steps .eyebrow { font-weight: 400; font-variant-numeric: tabular-nums; }
+.dl__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.dl__done { display: flex; align-items: center; gap: 8px; padding: 12px 16px; border: 1px solid var(--good-line); border-radius: 12px; background: var(--good-soft); color: var(--good); font-size: 14px; }
+.dl__step { border: 1px solid var(--line); border-radius: 12px; background: var(--glass); transition: border-color 0.3s var(--ease); }
+.dl__step.is-now { border-color: var(--accent-line); }
+.dl__step-head { width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px 16px; min-height: 48px; background: none; border: none; color: var(--muted); font: inherit; font-size: 15px; text-align: left; cursor: pointer; }
+.dl__step-head:hover, .dl__step.is-now .dl__step-head { color: var(--text); }
+.dl__step.is-now .dl__step-title { font-weight: 500; }
+.dl__num { flex: none; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--line); font-size: 12px; font-variant-numeric: tabular-nums; }
+.dl__step.is-now .dl__num { border-color: var(--accent-line); color: var(--accent); background: var(--accent-soft); }
+.dl__step.is-done .dl__num { border-color: var(--good-line); color: var(--good); background: var(--good-soft); }
+.dl__step-body { padding: 0 16px 16px 52px; display: flex; flex-direction: column; gap: 12px; }
+.dl__step-body p { font-size: 14px; line-height: 1.6; color: var(--text); max-width: 56ch; }
+.dl__skip { align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; min-height: 38px; font-size: 14px; color: var(--muted); }
+.dl__skip:hover { color: var(--accent); }
+@media (max-width: 560px) {
+  .dl { padding: 44px 16px; }
+  .dl__card { grid-template-columns: minmax(0, 1fr); padding: 20px; }
+  .dl__card .btn { justify-content: center; }
+  .dl__step-body { padding-left: 16px; }
+}
