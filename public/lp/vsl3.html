@@ -950,12 +950,12 @@ small,.hero-sub small{text-wrap:balance}
 }
 </style>
 <script>
-/* titular (?t=1, 2 o 3; sin parámetro, uno al azar que queda fijo) y video (?v=1 o 2; sin parámetro, el 1) */
+/* titular (?t=1, 2 o 3 fija la versión; sin parámetro, una al azar que queda fija para esa persona en esta landing) y video (?v=1 o 2; sin parámetro, el 1) */
 {
  const o=['t1','t2','t3'],q=new URLSearchParams(location.search);let t=q.get('t')&&o[Number(q.get('t'))-1];
- try{t=t||localStorage.getItem('lp_t')}catch(e){}
+ try{t=t||localStorage.getItem('lp_t_vsl3')}catch(e){}
  if(!o.includes(t))t=o[Math.floor(Math.random()*3)];
- try{localStorage.setItem('lp_t',t)}catch(e){}
+ try{localStorage.setItem('lp_t_vsl3',t)}catch(e){}
  document.documentElement.dataset.t=t;
  document.documentElement.dataset.v=q.get('v')==='2'?'v2':'v1';
 }
@@ -978,16 +978,16 @@ small,.hero-sub small{text-wrap:balance}
 <!-- 1. Portada: titular, bajada, un botón y el video a la vista; lo demás debajo -->
 <section class="hero"><div class="wrap">
  <div class="hero-top">
- <h1 data-t="t1">Tu marca lista para testear <span class="grad">en menos de un día</span></h1>
- <h1 data-t="t2">Validá tu producto y <span class="grad">sabé por qué vendés o por qué no</span></h1>
- <h1 data-t="t3">Cómo valido un producto <span class="grad">sin adivinar si va a ser ganador</span></h1>
-  <p class="lead">El curso, la IA que lo arma con vos y mis contactos para fabricar tu producto. Todo en un solo lugar.</p>
+ <h1 data-t="t1">Armá tu testeo completo de ecommerce <span class="grad">en menos de 24&nbsp;horas con&nbsp;IA</span></h1>
+ <h1 data-t="t2">13 agentes de IA arman tu ecommerce <span class="grad">con el método con el que facturé más de 5&nbsp;millones de&nbsp;dólares</span></h1>
+ <h1 data-t="t3">Arrancá tu ecommerce desde cero en menos de 14&nbsp;días, <span class="grad">sin pagar miles de dólares por una&nbsp;mentoría</span></h1>
+  <p class="lead">Si no facturás $5.000.000 de pesos en 45 días, te devolvemos la plata.</p>
   <div class="cta"><a class="mbtn" href="#oferta" data-ir>Quiero entrar a Genesis <svg><use href="#arrow"/></svg></a></div>
  </div>
  <!-- Los 2 VSL: pegá el link de cada video en data-v1 y data-v2 (YouTube, Vimeo, Wistia o un .mp4). -->
  <div class="vframe"><div class="video" id="video" data-v1="" data-v2=""><div class="cere" data-cerebro aria-hidden="true"></div><button class="go" type="button" aria-label="Ver el video"><span class="play"></span></button><span class="note">Acá va el video <b data-vn>1</b></span><span class="cap">Dale play para empezar</span></div></div>
  <div class="hero-sub">
-  <span class="eb"><b>Garantía</b>$5.000.000 en 45 días o te devuelvo la plata</span>
+  <span class="eb"><b>Garantía</b>$5.000.000 de pesos en 45 días o te devuelvo la plata</span>
   <div class="hl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg>Suplementos, cosmética y consumibles</div>
   <small>Desde USD 49 · Cancelás cuando quieras · Acceso inmediato · Pago seguro por Whop</small>
  </div>
@@ -1124,7 +1124,7 @@ small,.hero-sub small{text-wrap:balance}
    <li>Fast Roadmap: 21 clases en orden.</li>
    <li>Test Builder: 13 agentes de IA.</li>
    <li>Contactos para fabricar, importar y registrar.</li>
-   <li>Garantía de $5.000.000 en 45 días.</li>
+   <li>Garantía de $5.000.000 de pesos en 45 días.</li>
    <li>Acceso inmediato.</li>
    <li class="pc-sub">Además, con el Plan completo</li>
    <li class="pro">Genesis AI: mi cerebro.</li>
@@ -1132,7 +1132,7 @@ small,.hero-sub small{text-wrap:balance}
    <li class="pro">Funnel Hacking.</li>
   </ul>
   <div class="cta"><a class="mbtn" id="buy" href="#checkout-49" data-base="#checkout-49" data-pro="#checkout-78"><span data-buy>Empezar por USD 49</span> <svg><use href="#arrow"/></svg></a><small>Pago seguro por Whop · Cancelás cuando quieras</small></div>
-  <div class="guar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg><div><b>Garantía: $5.000.000 en 45 días o te devuelvo la plata.</b><span>Si en 45 días no llegaste, te devuelvo lo que pagaste.</span></div></div>
+  <div class="guar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg><div><b>Garantía: $5.000.000 de pesos en 45 días o te devuelvo la plata.</b><span>Si en 45 días no llegaste, te devuelvo lo que pagaste.</span></div></div>
  </div>
 </div></section>
 
@@ -1146,10 +1146,9 @@ small,.hero-sub small{text-wrap:balance}
  <details><summary>¿El Test Builder prende campañas o gasta plata solo?</summary><p>No. Arma todo y te lo deja en pausa. Prender la campaña, comprar el dominio o pagar cualquier cosa lo aprobás vos, siempre.</p></details>
  <details><summary>¿Qué pasa si el producto no se valida?</summary><p>El Analista te dice por qué y qué cambiar antes de pasar a otro.</p></details>
  <details><summary>¿Qué diferencia hay entre los dos planes?</summary><p>El de USD 49 trae el Fast Roadmap, el Test Builder, los contactos y la garantía. El plan completo, de USD 78, suma Genesis AI, Ad Radar y Funnel Hacking.</p></details>
- <details><summary>¿Tiene garantía?</summary><p>Sí: $5.000.000 en 45 días o te devuelvo la plata.</p></details>
+ <details><summary>¿Tiene garantía?</summary><p>Sí: $5.000.000 de pesos en 45 días o te devuelvo la plata.</p></details>
  <details><summary>¿Puedo cancelar?</summary><p>Sí, cuando quieras, desde tu cuenta de Whop. Se cobra cada 4 semanas y no hay permanencia.</p></details>
  <details><summary>¿Cuándo recibo el acceso?</summary><p>Apenas pagás. El acceso es inmediato.</p></details>
- <div class="card ask"><div><b>¿Te quedó alguna duda?</b><span>Escribinos y te contestamos antes de que decidas.</span></div><a class="mbtn" href="mailto:hola@programa-genesis.com">Escribinos</a></div>
 </div></section>
 
 <!-- 20. Cierre -->
@@ -1165,7 +1164,7 @@ small,.hero-sub small{text-wrap:balance}
   <nav class="ft-links" aria-label="Pie"><a href="#herramientas">Herramientas</a><a href="#alumnos">Alumnos</a><a href="#oferta">Precio</a><a href="#faq">Preguntas</a></nav>
   <a class="brand" href="#top"><svg class="flame"><use href="#logo"/></svg><span>GENE<b>SIS</b></span></a>
  </div>
- <div class="ft-info"><p>Genesis OS LLC · 30 N Gould St Ste N, Sheridan, Wyoming, USA 82801</p><p><a href="https://programa-genesis.com/">programa-genesis.com</a> · <span class="nw">hola@programa-genesis.com</span></p></div>
+ <div class="ft-info"><p>Genesis OS LLC · 30 N Gould St Ste N, Sheridan, Wyoming, USA 82801</p><p><span class="nw">hola@programa-genesis.com</span></p></div>
  <div class="ft-mark" aria-hidden="true">Genesis</div>
  <div class="ft-bot"><p>© 2026 Genesis OS LLC</p><a href="#top">Volver arriba ↑</a></div>
 </footer>

@@ -26,7 +26,7 @@
 // Las claves nunca salen de acá: no van en las respuestas, ni en los errores, ni en los logs.
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 
-const LANDINGS = new Set(['digital', 'producto', 'vsl', 'vsl2']);
+const LANDINGS = new Set(['digital', 'producto', 'vsl', 'vsl2', 'vsl3']);
 const EVENTS = new Set(['visita', 'oferta', 'click']);
 const PLANS = new Set(['base', 'pro']);
 const TITULARES = new Set(['t1', 't2', 't3']);

@@ -10,15 +10,21 @@ type Row = { landing: string; visitas: number; oferta: number; clics: number; ve
 type Cell = { landing: string; titular: string | null; visitas: number; oferta: number; clics: number; ventas: number; ingresos: number };
 type Sale = { id: number; whop_id: string; at: string; landing: string | null; titular: string | null; plan: string | null; amount: number | null; currency: string | null; email: string | null; utm: Record<string, string> };
 
-const NAMES: Record<string, string> = { digital: 'Producto digital', producto: 'Página de producto', vsl: 'VSL', vsl2: 'VSL con galaxia' };
+const NAMES: Record<string, string> = { digital: 'Producto digital', producto: 'Página de producto', vsl: 'VSL', vsl2: 'VSL con galaxia', vsl3: 'VSL nueva (3 versiones)' };
 // Los 3 titulares que se reparten en las landings. Mismo texto que TITULARES en el build de las landings (cerebro).
 const TITULARES: [string, string][] = [
   ['t1', 'Tu marca lista para testear en menos de un día'],
   ['t2', 'Validá tu producto en 4 días y sabé por qué vendés o por qué no'],
   ['t3', 'Cómo validamos un producto en 4 días sin adivinar si va a ser ganador'],
 ];
-// Las que están publicadas hoy. Las anteriores (digital, producto) siguen en la tabla de arriba mientras tengan datos.
+// Las que reparten los 3 titulares viejos. Las anteriores (digital, producto) siguen en la tabla de arriba mientras tengan datos.
 const LANDS = ['vsl', 'vsl2'];
+// /lp/vsl3: cada versión es un titular propio con su link fijo (?t=1, ?t=2, ?t=3). Mismo texto que la portada.
+const VERSIONES: [string, string][] = [
+  ['t1', 'Armá tu testeo completo de ecommerce en menos de 24 horas con IA'],
+  ['t2', '13 agentes de IA arman tu ecommerce con el método con el que facturé más de 5 millones de dólares'],
+  ['t3', 'Arrancá tu ecommerce desde cero en menos de 14 días, sin pagar miles de dólares por una mentoría'],
+];
 const RANGES = [
   ['7', 'Últimos 7 días'],
   ['30', 'Últimos 30 días'],
@@ -38,12 +44,15 @@ async function load(days: number) {
   const hasta = new Date();
   const desde = new Date(hasta.getTime() - days * 86400e3);
   const range = { desde: desde.toISOString(), hasta: new Date(hasta.getTime() + 60e3).toISOString() };
-  const [r, s, m] = await Promise.all([
+  const [r, s, m, v] = await Promise.all([
     supabase.rpc('lp_resumen', range),
     supabase.from('lp_sales').select('id, whop_id, at, landing, titular, plan, amount, currency, email, utm').gte('at', desde.toISOString()).order('at', { ascending: false }).limit(50),
     supabase.rpc('lp_matriz', range),
+    // Ventas de /lp/vsl3 en el período, para separar por plan (49 y 78) en cada versión.
+    supabase.from('lp_sales').select('titular, plan').eq('landing', 'vsl3').gte('at', desde.toISOString()).lt('at', range.hasta),
   ]);
   if (r.error) throw new Error(r.error.message);
+  if (v.error) throw new Error(v.error.message);
   if (m.error) throw new Error(m.error.message);
   if (s.error) throw new Error(s.error.message);
   const sales = (s.data ?? []) as Sale[];
@@ -55,7 +64,7 @@ async function load(days: number) {
   const access = Object.fromEntries(((a.data ?? []) as { payment_id: string; status: string }[]).map((x) => [x.payment_id, x.status]));
   const rows = ((r.data ?? []) as Row[]).map((x) => ({ ...x, visitas: Number(x.visitas), oferta: Number(x.oferta), clics: Number(x.clics), ventas: Number(x.ventas), ingresos: Number(x.ingresos) }));
   const cells = ((m.data ?? []) as Cell[]).map((x) => ({ ...x, visitas: Number(x.visitas), oferta: Number(x.oferta), clics: Number(x.clics), ventas: Number(x.ventas), ingresos: Number(x.ingresos) }));
-  return { rows, sales, access, cells };
+  return { rows, sales, access, cells, ventas3: (v.data ?? []) as { titular: string | null; plan: string | null }[] };
 }
 
 export default function LandingsPage() {
@@ -72,7 +81,7 @@ export default function LandingsPage() {
   const best = [...rows].filter((r) => r.ventas > 0).sort((a, b) => b.ventas / b.visitas - a.ventas / a.visitas)[0]?.landing;
 
   // Titulares × landings: solo las visitas que ya traen titular (las de antes de los titulares no cuentan acá).
-  const cells = (data?.cells ?? []).filter((c) => c.titular);
+  const cells = (data?.cells ?? []).filter((c) => c.titular && LANDS.includes(c.landing));
   const sum = (f: (c: Cell) => boolean) => cells.filter(f).reduce((a, c) => ({ visitas: a.visitas + c.visitas, clics: a.clics + c.clics, ventas: a.ventas + c.ventas }), { visitas: 0, clics: 0, ventas: 0 });
   const byT = Object.fromEntries(TITULARES.map(([t]) => [t, sum((c) => c.titular === t)]));
   const byL = Object.fromEntries(LANDS.map((l) => [l, sum((c) => c.landing === l)]));
@@ -86,6 +95,22 @@ export default function LandingsPage() {
   const bestT = top(byT);
   const bestL = top(byL);
   const cellOf = (t: string, l: string) => cells.find((c) => c.titular === t && c.landing === l) ?? { visitas: 0, clics: 0, ventas: 0 };
+  // /lp/vsl3: una fila por versión, con sus propios números.
+  const v3 = (data?.cells ?? []).filter((c) => c.landing === 'vsl3');
+  const ventas3 = data?.ventas3 ?? [];
+  const vRow = (t: string) => {
+    const c = v3.find((x) => x.titular === t) ?? { visitas: 0, oferta: 0, clics: 0, ventas: 0, ingresos: 0 };
+    const p = (plan: string) => ventas3.filter((x) => x.titular === t && x.plan === plan).length;
+    return { ...c, base: p('base'), pro: p('pro') };
+  };
+  const sinVersion = v3.filter((c) => !c.titular).reduce((a, c) => a + c.visitas, 0);
+  const vRows = VERSIONES.map(([t]) => vRow(t));
+  const bestV = (() => {
+    const k = VERSIONES.map(([t]) => t).filter((_, i) => vRows[i].visitas > 0);
+    const by: 'ventas' | 'clics' = k.some((t) => vRows[VERSIONES.findIndex(([x]) => x === t)].ventas > 0) ? 'ventas' : 'clics';
+    const val = (t: string) => { const r = vRows[VERSIONES.findIndex(([x]) => x === t)]; return r[by] / r.visitas; };
+    return { key: [...k].sort((a, b) => val(b) - val(a))[0], by };
+  })();
   const box = (x: { visitas: number; clics: number; ventas: number }) => (
     <>
       <strong>{pct(x.ventas, x.visitas)}</strong>
@@ -147,9 +172,50 @@ export default function LandingsPage() {
           </table>
         </div>
 
+        <h3 style={{ margin: '28px 0 6px' }}>VSL nueva: las 3 versiones</h3>
+        <p className="muted" style={{ marginBottom: 10 }}>
+          Cada versión tiene su link fijo: /lp/vsl3?t=1, ?t=2 y ?t=3. El link sin número reparte una versión al azar y la deja fija para esa persona. Estos números son solo de /lp/vsl3: no se mezclan con /lp/vsl ni con /lp/vsl2.
+        </p>
+        <div className="glass table-wrap">
+          <table className="table">
+            <thead>
+              <tr>
+                <th>Versión</th>
+                <th>Visitas</th>
+                <th>Llegaron a la oferta</th>
+                <th>Clics al pago</th>
+                <th>Ventas</th>
+                <th>Conversión</th>
+                <th>Ingresos</th>
+              </tr>
+            </thead>
+            <tbody>
+              {VERSIONES.map(([t, txt], i) => {
+                const r = vRows[i];
+                return (
+                  <tr key={t}>
+                    <td style={{ maxWidth: 320 }}>
+                      <a href={`/lp/vsl3?t=${i + 1}`} target="_blank" rel="noreferrer" className="muted">Versión {i + 1}</a>{' '}
+                      {bestV.key === t && <Pill tone="ok">{bestV.by === 'ventas' ? 'Convierte mejor' : 'Más clics'}</Pill>}
+                      <div>{txt}</div>
+                    </td>
+                    <td>{r.visitas}</td>
+                    <td>{r.oferta} <span className="muted">{pct(r.oferta, r.visitas)}</span></td>
+                    <td>{r.clics} <span className="muted">{pct(r.clics, r.visitas)}</span></td>
+                    <td>{r.ventas}{r.ventas > 0 && <div className="muted" style={{ fontSize: 13 }}>{r.base} de USD 49 · {r.pro} de USD 78</div>}</td>
+                    <td><strong>{pct(r.ventas, r.visitas)}</strong></td>
+                    <td>{usd(r.ingresos)}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        {sinVersion > 0 && <p className="muted" style={{ marginTop: 8 }}>{sinVersion} visitas de /lp/vsl3 llegaron sin versión y no entran en esta tabla.</p>}
+
         <h3 style={{ margin: '28px 0 6px' }}>Titulares × landings</h3>
         <p className="muted" style={{ marginBottom: 10 }}>
-          Cada visitante recibe uno de los 3 titulares al azar y lo mantiene en todas las landings (con ?t=1, ?t=2 o ?t=3 en el link se fija uno). Cada celda es la conversión en ventas por visita; mientras no haya ventas, el mejor se marca por clics en comprar.
+          Solo /lp/vsl y /lp/vsl2. Cada visitante recibe uno de los 3 titulares viejos al azar y lo mantiene en esas dos landings (con ?t=1, ?t=2 o ?t=3 en el link se fija uno). Cada celda es la conversión en ventas por visita; mientras no haya ventas, el mejor se marca por clics en comprar.
         </p>
         <div className="glass table-wrap">
           <table className="table">
@@ -198,7 +264,7 @@ export default function LandingsPage() {
                   <tr key={s.id}>
                     <td>{fmtDateTime(s.at)}</td>
                     <td>{s.landing ? NAMES[s.landing] ?? s.landing : <span className="muted">Sin landing</span>}</td>
-                    <td>{s.titular ? `Titular ${s.titular.slice(1)}` : <span className="muted">—</span>}</td>
+                    <td>{s.titular ? `${s.landing === 'vsl3' ? 'Versión' : 'Titular'} ${s.titular.slice(1)}` : <span className="muted">—</span>}</td>
                     <td>{s.plan === 'pro' ? 'USD 78 (completo)' : s.plan === 'base' ? 'USD 49' : '—'}</td>
                     <td>{s.amount != null ? `${s.currency ?? 'USD'} ${s.amount}` : '—'}</td>
                     <td>{s.email ?? '—'}</td>
