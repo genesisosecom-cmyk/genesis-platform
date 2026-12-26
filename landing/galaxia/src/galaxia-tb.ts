@@ -34,7 +34,10 @@ function mount(cv: HTMLCanvasElement) {
     (Object.keys(SHORTS) as AgentId[]).forEach((id) => { SHORT[id] = narrow && id !== sel ? '' : SHORTS[id]; });
     const zoom = narrow ? Math.max(0.62, Math.min(1, (w - 40) / 500)) : Math.max(0.55, Math.min(1, (w - 40) / 640));
     cam.cur.zoom = cam.to.zoom = zoom;
-    scene.paint(ctx, w, h, t, cam, { states, selected: sel, hover: null, inset: 0, head, working, still });
+    // En compu el panel del agente flota a la derecha: la galaxia se acomoda en el resto.
+    const pane = host.querySelector<HTMLElement>('.tbp5');
+    const inset = pane && w >= 700 && getComputedStyle(pane).position === 'absolute' ? pane.offsetWidth + 10 : 0;
+    scene.paint(ctx, w, h, t, cam, { states, selected: sel, hover: null, inset, head, working, still });
     if (idx !== last) { last = idx; host.dispatchEvent(new CustomEvent('tb:step', { detail: idx })); }
   });
 }

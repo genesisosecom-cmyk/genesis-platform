@@ -905,6 +905,29 @@ html.rv-on [data-rv].in{opacity:1;filter:none;transform:none}
 .ct5 b{display:block;font-size:14.5px;font-weight:500}.ct5 small{font-size:12.5px;color:var(--mut)}
 @media(max-width:520px){.ct5{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){.adc5,.fh-st,.fh-hit,.fh-th i,.ct5>div{opacity:1!important;transform:none!important;filter:none!important}.fh-pg i{transform:none!important}}
+/* v5b: ajustes tras revisar la vista previa */
+.band{padding:clamp(56px,6.5vw,96px) 0}
+.sep{display:none}
+.xs{padding:clamp(44px,5.5vw,84px) 0}
+.xs.lite{padding:clamp(36px,4.5vw,64px) 0}
+.xs.vl .xg{grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr)}
+@media(max-width:900px){.xs.vl .xg{grid-template-columns:1fr}}
+/* el orbe de Genesis al centro del cerebro: se ve aunque el 3D no cargue */
+.gai-stage::before{content:"";position:absolute;left:50%;top:50%;width:min(34%,150px);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,rgba(255,226,190,.9) 0,rgba(255,150,70,.55) 22%,rgba(240,100,31,.16) 52%,transparent 70%);filter:blur(2px);animation:x-br 4s ease-in-out infinite;pointer-events:none}
+.gai-stage::after{content:"";position:absolute;left:50%;top:50%;width:min(56%,250px);aspect-ratio:2.4;transform:translate(-50%,-50%) rotate(-12deg);border-radius:50%;border:1px solid rgba(255,170,110,.35);box-shadow:0 0 30px rgba(255,106,26,.15);pointer-events:none}
+.gai[data-act="1"] .gai-stage::before{animation-duration:1.2s}
+@keyframes x-br{0%,100%{opacity:.75;scale:1}50%{opacity:1;scale:1.08}}
+.gai-stage{height:clamp(240px,24vw,310px)}
+.gai-log{height:270px}
+@media(max-width:900px){.gai-stage{height:230px}.gai-log{height:330px}}
+@media(max-width:420px){.gai-log{height:370px}}
+/* panel del agente: una sola pestaña a la vista */
+.tbp5-b .pane{visibility:hidden;transition:opacity .3s,transform .3s,visibility 0s .3s}
+.tbp5-b .pane.on{visibility:visible;transition-delay:0s}
+.tbv{height:520px}
+/* anuncios: la fila de abajo entera */
+.ar-g{-webkit-mask-image:none;mask-image:none}
+.adc5-x{flex-wrap:wrap;row-gap:6px}
 </style>
 <script>
 /* titular (?t=1, 2 o 3; sin parámetro, uno al azar que queda fijo) y video (?v=1 o 2; sin parámetro, el 1) */
@@ -1034,7 +1057,7 @@ html.rv-on [data-rv].in{opacity:1;filter:none;transform:none}
   <div class="ar-top"><span class="ar-live"><i></i>En vivo</span><div class="ui-in"><svg class="lu" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="ty"></span><span class="ph">Buscá un producto, un problema o una marca</span><b class="ui-btn">Buscar</b></div></div>
   <div class="ar-pre"><span class="on">Ganadores en español</span><span>Ganadores del mes</span><span>Más duplicados</span><span>VSL</span><span>UGC</span><span>Suplementos</span></div>
   <div class="ar-meta"><span><b data-n>0</b> anuncios</span><span>Mejor rendimiento</span></div>
-  <div class="ar-g"><div class="adc5"><div class="adc5-h"><span class="lg">M</span><div><b>Marca de ejemplo</b><small><i></i><span data-d>38 días</span></small></div></div><div class="adc5-m"><span class="pl">▶</span><small>0:32</small></div><div class="adc5-x"><span data-vv>⧉ 6 versiones</span><span class="st">★★★★★</span><em>Ganador</em></div></div><div class="adc5"><div class="adc5-h"><span class="lg">M</span><div><b>Marca de ejemplo</b><small><i></i><span data-d>38 días</span></small></div></div><div class="adc5-m"><span class="pl">▶</span><small>0:32</small></div><div class="adc5-x"><span data-vv>⧉ 6 versiones</span><span class="st">★★★★★</span><em>Ganador</em></div></div><div class="adc5"><div class="adc5-h"><span class="lg">M</span><div><b>Marca de ejemplo</b><small><i></i><span data-d>38 días</span></small></div></div><div class="adc5-m"><span class="pl">▶</span><small>0:32</small></div><div class="adc5-x"><span data-vv>⧉ 6 versiones</span><span class="st">★★★★★</span><em>Ganador</em></div></div></div>
+  <div class="ar-g"><div class="adc5"><div class="adc5-h"><span class="lg">M</span><div><b>Marca de ejemplo</b><small><i></i><span data-d>38 días</span></small></div></div><div class="adc5-m"><span class="pl">▶</span><small>0:32</small></div><div class="adc5-x"><span data-vv>⧉ 6</span><span class="st">★★★★★</span><em>Ganador</em></div></div><div class="adc5"><div class="adc5-h"><span class="lg">M</span><div><b>Marca de ejemplo</b><small><i></i><span data-d>38 días</span></small></div></div><div class="adc5-m"><span class="pl">▶</span><small>0:32</small></div><div class="adc5-x"><span data-vv>⧉ 6</span><span class="st">★★★★★</span><em>Ganador</em></div></div><div class="adc5"><div class="adc5-h"><span class="lg">M</span><div><b>Marca de ejemplo</b><small><i></i><span data-d>38 días</span></small></div></div><div class="adc5-m"><span class="pl">▶</span><small>0:32</small></div><div class="adc5-x"><span data-vv>⧉ 6</span><span class="st">★★★★★</span><em>Ganador</em></div></div></div>
  </div>
 </div></section>
 
@@ -1261,12 +1284,12 @@ html.rv-on [data-rv].in{opacity:1;filter:none;transform:none}
   send.classList.add('hit');await zz(160);send.classList.remove('hit');
   ty.textContent='';inp.classList.remove('on');log.append(u());
   await pause(el,500);
-  const th=document.createElement('div');th.className='think x-in';th.innerHTML='Pensando<i></i><i></i><i></i>';log.append(th);brain.dataset.act='1';
+  const th=document.createElement('div');th.className='think x-in';th.innerHTML='Pensando<i></i><i></i><i></i>';log.append(th);brain.dataset.act='1';el.dataset.act='1';
   for(const c of lit){await pause(el,650);c.classList.add('lit')}
   await pause(el,700);th.firstChild.textContent='Escribiendo…';await pause(el,700);
   th.remove();const m=a();const ws=words(m);log.append(m);
   for(const w of ws){w.classList.add('on');await zz(38)}
-  await seen(el);brain.dataset.act='0';lit.forEach(c=>c.classList.remove('lit'));
+  await seen(el);brain.dataset.act='0';el.dataset.act='0';lit.forEach(c=>c.classList.remove('lit'));
   await pause(el,6500);log.classList.add('out');await pause(el,700);
  });
 
@@ -1309,7 +1332,7 @@ html.rv-on [data-rv].in{opacity:1;filter:none;transform:none}
    {q:'colágeno',p:0,ads:[['V','0:32','38 días','6',5,'Ganador','#6b3214','#2a170d'],['E','','25 días','3',4,'Escalando','#5c4a2a','#1f1710'],['C','','64 días','9',5,'Optimizado','#4a2a3a','#1a1014']]},
    {q:'insomnio',p:5,ads:[['V','0:47','21 días','4',4,'Creciendo','#2d3550','#11131c'],['V','1:05','52 días','11',5,'Ganador','#5a2a12','#20140c'],['E','','17 días','2',4,'En testeo','#3c4a3a','#121812']]}];
   const fill=(c,a)=>{const m=c.querySelector('.adc5-m');m.style.setProperty('--c1',a[6]);m.style.setProperty('--c2',a[7]);m.innerHTML=a[0]==='V'?'<span class="pl">▶</span><small>'+a[1]+'</small>':'<small>'+(a[0]==='E'?'Estático':'Carrusel')+'</small>';
-   c.querySelector('[data-d]').textContent=a[2];c.querySelector('[data-vv]').textContent='⧉ '+a[3]+' versiones';c.querySelector('.st').innerHTML='★'.repeat(a[4])+(a[4]<5?'<i>'+'★'.repeat(5-a[4])+'</i>':'');c.querySelector('em').textContent=a[5]};
+   c.querySelector('[data-d]').textContent=a[2];c.querySelector('[data-vv]').textContent='⧉ '+a[3];c.querySelector('.st').innerHTML='★'.repeat(a[4])+(a[4]<5?'<i>'+'★'.repeat(5-a[4])+'</i>':'');c.querySelector('em').textContent=a[5]};
   const set=(S,top)=>{pre.forEach((x,i)=>x.classList.toggle('on',i===S.p));cards.forEach((c,i)=>{fill(c,S.ads[i]);c.classList.toggle('top',top&&S.ads[i][5]==='Ganador')})};
   if(s){ty.textContent=SETS[0].q;set(SETS[0],true);n.textContent='24';cards.forEach(c=>c.classList.add('on'));return}
   for(const S of SETS){
