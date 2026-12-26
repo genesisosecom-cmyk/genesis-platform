@@ -57,6 +57,17 @@ for (const f of archivos) {
   });
   console.log('subido', `${canal}/${f}`);
 }
+// Copia con nombre fijo: el link de descarga que no cambia nunca y siempre baja la última versión.
+const fijo = plataforma === 'mac' ? 'Genesis-Campus-Mac.dmg' : 'Genesis-Campus-Windows.exe';
+const ultimo = plataforma === 'mac' ? archivos.find((f) => f.endsWith('.dmg')) : instalador;
+if (ultimo) {
+  await subir(`${canal}/${fijo}`, readFileSync(path.join(dir, ultimo)), {
+    ContentType: 'application/octet-stream',
+    ContentDisposition: `attachment; filename="${fijo}"`,
+    CacheControl: 'public, max-age=60',
+  });
+  console.log('subido', `${canal}/${fijo}`, '=', ultimo);
+}
 // latest.yml (o latest-mac.yml) al final y sin caché larga, así nadie ve una versión que todavía no
 // terminó de subir.
 await subir(`${canal}/${yml}`, latest, { ContentType: 'text/yaml', CacheControl: 'public, max-age=60' });

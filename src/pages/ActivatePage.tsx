@@ -113,7 +113,7 @@ export default function ActivatePage() {
       <FullScreenMessage
         title="Tu acceso ya está activo"
         text={`Entrá con ${email || 'tu mail'} y tu contraseña de siempre.`}
-        action={toLogin}
+        action={{ label: 'Bajar la app', onClick: () => navigate('/descargar') }}
       />
     );
   }

@@ -1,9 +1,13 @@
 import { useSearchParams } from 'react-router-dom';
+import { useAuth } from '../auth/AuthContext';
+import { LockedPanel } from '../access/Locked';
+import { canUse, UPGRADE_URL } from '../access/plan';
 import Explore from '../ads/Explore';
 import BrandScraper from '../ads/BrandScraper';
 
 /** Anuncios: Explorar (la biblioteca de GetHookd) y Brand Scraper (el Funnel Hacking de una marca). */
 export default function AdsLibraryPage({ embedded = false }: { embedded?: boolean }) {
+  const { profile } = useAuth();
   const [params, setParams] = useSearchParams();
   const mode = params.get('modo') === 'marcas' ? 'marcas' : 'explorar';
   const brandId = Number(params.get('marca')) || null;
@@ -13,6 +17,17 @@ export default function AdsLibraryPage({ embedded = false }: { embedded?: boolea
     setParams(p, { replace: true });
   };
   const openBrand = (id: number | null) => go({ modo: 'marcas', marca: id ? String(id) : null });
+
+  if (!canUse(profile, 'ads')) {
+    return (
+      <LockedPanel
+        title="Ad Radar y Funnel Hacking son parte del Plan completo"
+        text="Buscás los anuncios que están escalando y desarmás el embudo de una marca. Tu plan ya incluye el Fast Roadmap y el Test Builder con sus 13 agentes."
+        cta="Pasarme al Plan completo"
+        href={UPGRADE_URL}
+      />
+    );
+  }
 
   return (
     <div className={embedded ? 'ads ads--embedded' : 'ads fade-in'}>

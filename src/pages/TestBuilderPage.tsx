@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { canUse } from '../access/plan';
+import { useAuth } from '../auth/AuthContext';
 import AgentChat from '../testbuilder/AgentChat';
 import { useAnyChatBusy } from '../testbuilder/useAgentChat';
 import { STEP_SAVED, patchRun, runKey, useWorking } from '../testbuilder/runs';
@@ -96,6 +98,8 @@ const DEMO_CONNS: TbConnection[] = [
 ];
 
 export default function TestBuilderPage({ demo = false }: { demo?: boolean }) {
+  const { profile } = useAuth();
+  const navigate = useNavigate();
   // Demo sin tests (?vacio=1) para revisar el estado vacío; ?chat=<agente> abre ese chat.
   const q = demo ? new URLSearchParams(window.location.search) : null;
   const vacio = !!q?.has('vacio');
@@ -247,6 +251,8 @@ export default function TestBuilderPage({ demo = false }: { demo?: boolean }) {
   const config: ConfigItem[] = TUTORIALS.map((t) => ({ label: CFG_LABEL[t.id] ?? t.title, done: hecho(t.id) }));
 
   const select = (id: AgentId, deTest: string | null = testId) => {
+    // El núcleo es Genesis AI, que es del Plan completo: con el otro plan se ve el candado.
+    if (id === 'genesis' && !demo && !canUse(profile, 'ai')) return navigate('/ia');
     setSel(id);
     setLastSel(id);
     setVisited((v) => (v.includes(id) ? v : [...v, id]));

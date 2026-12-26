@@ -23,7 +23,7 @@ const pasos = (os: Os, email: string): Step[] => {
   };
   const claude = {
     title: 'Conectá tu Claude',
-    text: 'En el menú de arriba, IA › Conectar la IA. Entrás con tu cuenta de Claude (plan Pro, Max o Ultra) o con tu API key, y el Test Builder ya puede trabajar.',
+    text: 'Entrá al Test Builder y tocá "Iniciar sesión con Claude". Si tu compu no tiene Claude Code, la app te muestra el botón para instalarlo. Después iniciás sesión con tu plan Pro, Max o Ultra (el gratis no alcanza) o ponés tu API key.',
   };
   if (os === 'mac') {
     return [
@@ -35,9 +35,9 @@ const pasos = (os: Os, email: string): Step[] => {
     ];
   }
   return [
-    { title: 'Bajá el instalador', text: 'Tocá Descargar. Queda en tu carpeta de Descargas como Genesis-Campus-Setup.' },
-    { title: 'Abrí el instalador', text: 'Doble clic en el archivo. Si aparece un cartel azul que dice «Windows protegió su PC», tocá «Más información» y después «Ejecutar de todas formas».' },
-    { title: 'Instalala', text: 'Seguí los pasos del instalador sin cambiar nada y tocá Finalizar. La app se abre sola.' },
+    { title: 'Bajá el instalador', text: 'Tocá Descargar. Queda en tu carpeta de Descargas como Genesis-Campus-Setup. Si el navegador avisa que no es un archivo común, elegí Conservar.' },
+    { title: 'Abrí el instalador', text: 'Doble clic en el archivo. Si aparece un cartel azul que dice "Windows protegió su PC", tocá "Más información" y después "Ejecutar de todas formas". Sale porque la app es nueva para Windows.' },
+    { title: 'Instalala', text: 'Seguí los pasos del instalador sin cambiar nada y tocá Terminar. Se abre Genesis Campus, y te queda el ícono en el escritorio.' },
     cuenta,
     claude,
   ];
@@ -57,7 +57,9 @@ export default function DownloadPage() {
   const email = session?.user.email ?? '';
   const token = session?.access_token ?? '';
 
-  const [os, setOs] = useState<Os>(osDetectado);
+  // /descargar?os=mac o ?os=win abre directo esa versión (por si alguien baja para otra compu).
+  const pedido = params.get('os');
+  const [os, setOs] = useState<Os>(pedido === 'mac' || pedido === 'win' ? pedido : osDetectado);
   const [info, setInfo] = useState<Info | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [asking, setAsking] = useState(false);

@@ -93,3 +93,19 @@ export function openLoginTerminal() {
   }
   return true;
 }
+
+/**
+ * Para quien no tiene Claude Code: abre una terminal visible con el instalador oficial de Anthropic (los
+ * comandos de code.claude.com/docs/en/setup). No pide permisos de administrador y lo deja en
+ * ~/.local/bin, que es donde lo busca findInstalledClaude.
+ */
+export function openInstallTerminal() {
+  if (isWin) {
+    const ps = 'irm https://claude.ai/install.ps1 | iex; Write-Host ""; Write-Host "Cuando termine, volve a Genesis Campus."';
+    const b64 = Buffer.from(ps, 'utf16le').toString('base64');
+    spawn('cmd.exe', ['/c', 'start', '"Instalar Claude Code"', 'powershell', '-NoExit', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', b64], { detached: true, stdio: 'ignore', windowsVerbatimArguments: true }).unref();
+  } else if (process.platform === 'darwin') {
+    spawn('osascript', ['-e', 'tell application "Terminal" to do script "curl -fsSL https://claude.ai/install.sh | bash"', '-e', 'tell application "Terminal" to activate'], { detached: true, stdio: 'ignore' }).unref();
+  } else return false;
+  return true;
+}

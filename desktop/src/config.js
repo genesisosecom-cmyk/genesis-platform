@@ -13,6 +13,18 @@ const prueba = (() => {
   try { return existsSync(pruebaFile) ? JSON.parse(readFileSync(pruebaFile, 'utf8')) : null; } catch { return null; }
 })();
 
+/** "prueba" (vista previa, para el equipo) o "alumnos" (la oficial). Lo decide campus-prueba.json. */
+export const CANAL = prueba ? 'prueba' : 'alumnos';
+
+/** Identidad en Windows. Tiene que ser igual al appId con el que se arma cada app (package.json y la acción
+ * app-escritorio.yml): el acceso directo lleva ese id y Windows saca de ahí el nombre y el ícono de la barra
+ * de tareas. Si no coincide, muestra el nombre que se guardó la primera vez que vio el .exe. */
+export const APP_ID = CANAL === 'prueba' ? 'com.genesis.campus.desktop.prueba' : 'com.genesis.campus.desktop';
+
+/** Carpeta de datos de cada app (sesión del campus, ajustes, Fábrica). Van separadas para que las dos puedan
+ * estar instaladas y abiertas en la misma compu. La de prueba usa la de siempre: nadie pierde su sesión. */
+export const CARPETA_DATOS = CANAL === 'prueba' ? 'Genesis Campus' : 'Genesis Campus App';
+
 export const CAMPUS_URL = process.env.GENESIS_CAMPUS_URL || prueba?.url || 'https://genesis-platform-pi.vercel.app';
 
 /** Solo en la versión de prueba: sitios de inicio de sesión de Vercel que se abren dentro de la
@@ -44,8 +56,9 @@ export const UPDATE_URL = process.env.GENESIS_UPDATE_URL
  * herramientas del equipo de ventas. Se abren en el navegador. */
 export const BLOCKED_PREFIXES = ['/admin', '/sdr', '/closer', '/sops'];
 
-/** Rutas que son de la web pública (formularios para leads). */
-export const WEB_ONLY_PREFIXES = ['/f/'];
+/** Rutas que son de la web pública: formularios, landings, pagos y descarga de la app. No se abren adentro de
+ * la app: van al navegador. */
+export const WEB_ONLY_PREFIXES = ['/f/', '/lp/', '/api/', '/activar', '/descargar'];
 
 export function isBlockedPath(pathname) {
   return BLOCKED_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));

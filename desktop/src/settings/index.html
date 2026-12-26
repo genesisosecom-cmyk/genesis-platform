@@ -36,8 +36,10 @@
           <h2>Mi cuenta de Claude Code</h2>
           <span class="chip">En uso</span>
         </div>
-        <p>Usa la sesión que iniciaste en Claude Code con tu plan Pro, Max o Ultra. Para iniciarla, abrí Claude Code, escribí <code>/login</code> y seguí los pasos en el navegador.</p>
+        <p id="cuenta-texto">Usa la sesión que iniciaste en Claude Code con tu plan Pro, Max o Ultra. Para iniciarla, abrí Claude Code, escribí <code>/login</code> y seguí los pasos en el navegador.</p>
+        <p id="falta-texto" hidden>Claude Code es el programa de Anthropic que usa la app para trabajar con tu plan. Tocá Instalar: se abre una ventana negra, esperá a que termine y volvé acá.</p>
         <div class="actions">
+          <button class="btn btn--primary" id="install" hidden>Instalar Claude Code</button>
           <button class="btn btn--primary" id="use-cuenta">Usar mi cuenta</button>
           <button class="btn btn--ghost" id="login">Iniciar sesión en Claude Code</button>
           <button class="btn btn--ghost" id="refresh">Revisar de nuevo</button>

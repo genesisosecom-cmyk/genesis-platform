@@ -1,7 +1,8 @@
 # Publica la app de escritorio en Cloudflare R2 cada vez que cambia la versión de
 # desktop/package.json. Las apps instaladas la encuentran solas y se actualizan.
 #   - Ramas claude/app-prueba y claude/app-actualizaciones → canal "prueba" (app "Genesis Campus Prueba").
-#   - Rama main → canal "alumnos".
+#   - Rama main → canal "alumnos" (app "Genesis Campus", la oficial). Es la única rama que la puede publicar.
+#   - A mano desde otra rama con canal "alumnos": la arma y la prueba, pero no la sube.
 # Secretos del repo: R2_ACCESS_KEY_ID y R2_SECRET_ACCESS_KEY (clave de R2 con permiso de escritura
 # solo en el bucket), FABRICA_TOKEN (lectura del repo fabrica-genesis) y, para el canal de prueba,
 # VERCEL_BYPASS (la clave "Protection Bypass for Automation" del proyecto genesis-platform).
@@ -27,6 +28,11 @@ on:
       - '.github/workflows/app-escritorio.yml'
   workflow_dispatch:
     inputs:
+      canal:
+        description: 'Qué app armar (alumnos desde otra rama que no sea main: se arma y se prueba, no se sube)'
+        type: choice
+        options: ['prueba', 'alumnos']
+        default: prueba
       subir:
         description: 'Subir a R2 (no = solo armar, para probar que compila)'
         type: choice
@@ -36,6 +42,9 @@ on:
         description: 'Armar también la versión de Mac'
         type: boolean
         default: false
+
+permissions:
+  contents: read
 
 concurrency:
   group: app-escritorio-${{ github.ref }}
@@ -55,7 +64,9 @@ jobs:
         working-directory: desktop
         shell: bash
     env:
-      CANAL: ${{ github.ref_name == 'main' && 'alumnos' || 'prueba' }}
+      CANAL: ${{ (github.ref_name == 'main' || github.event.inputs.canal == 'alumnos') && 'alumnos' || 'prueba' }}
+      # La oficial se publica solo desde main.
+      PUBLICA: ${{ github.event.inputs.subir != 'no' && (github.ref_name == 'main' || github.event.inputs.canal != 'alumnos') && 'si' || 'no' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -156,7 +167,7 @@ jobs:
           node scripts/empaquetar-fabrica.mjs
           opciones=()
           if [ "$CANAL" = "prueba" ]; then
-            opciones+=(-c.productName="Genesis Campus Prueba" -c.appId=com.genesis.campus.desktop.prueba)
+            opciones+=(-c.productName="Genesis Campus Prueba" -c.appId=com.genesis.campus.desktop.prueba -c.extraMetadata.name=genesis-campus-prueba)
           fi
           case "$MODO_FIRMA" in
             azure)
@@ -176,6 +187,10 @@ jobs:
           rm -f src/campus-prueba.json
           ls -la release
 
+      - name: Revisar que la oficial no lleve nada de la de prueba
+        if: steps.ver.outputs.publicar == 'si' && env.CANAL == 'alumnos'
+        run: node scripts/revisar-oficial.mjs release
+
       - name: Revisar la firma de Windows
         if: steps.ver.outputs.publicar == 'si' && steps.firma.outputs.modo != 'ninguna'
         shell: pwsh
@@ -185,8 +200,24 @@ jobs:
           "$($exe.Name): $($firma.Status) — $($firma.SignerCertificate.Subject)"
           if ($firma.Status -ne 'Valid') { throw "El instalador no quedó firmado" }
 
+      - name: Instalarla en esta Windows limpia y ver que abra con su nombre
+        if: steps.ver.outputs.publicar == 'si'
+        shell: pwsh
+        run: |
+          $nombre = if ($env:CANAL -eq 'alumnos') { 'Genesis Campus' } else { 'Genesis Campus Prueba' }
+          $id = if ($env:CANAL -eq 'alumnos') { 'com.genesis.campus.desktop' } else { 'com.genesis.campus.desktop.prueba' }
+          $exe = (Get-ChildItem release -Filter '*Setup*.exe' | Select-Object -First 1).FullName
+          ./pruebas/instalacion.ps1 -Instalador $exe -Nombre $nombre -Id $id -Salida "$env:RUNNER_TEMP\instalacion"
+
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.ver.outputs.publicar == 'si'
+        with:
+          name: instalacion-windows
+          path: ${{ runner.temp }}/instalacion
+          retention-days: 7
+
       - name: Subir a R2
-        if: steps.ver.outputs.publicar == 'si' && github.event.inputs.subir != 'no'
+        if: steps.ver.outputs.publicar == 'si' && env.PUBLICA == 'si'
         env:
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
@@ -204,7 +235,9 @@ jobs:
         working-directory: desktop
         shell: bash
     env:
-      CANAL: ${{ github.ref_name == 'main' && 'alumnos' || 'prueba' }}
+      CANAL: ${{ (github.ref_name == 'main' || github.event.inputs.canal == 'alumnos') && 'alumnos' || 'prueba' }}
+      # La oficial se publica solo desde main.
+      PUBLICA: ${{ github.event.inputs.subir != 'no' && (github.ref_name == 'main' || github.event.inputs.canal != 'alumnos') && 'si' || 'no' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -269,7 +302,7 @@ jobs:
           node scripts/armar-captura-mac.mjs
           opciones=()
           if [ "$CANAL" = "prueba" ]; then
-            opciones+=(-c.productName="Genesis Campus Prueba" -c.appId=com.genesis.campus.desktop.prueba)
+            opciones+=(-c.productName="Genesis Campus Prueba" -c.appId=com.genesis.campus.desktop.prueba -c.extraMetadata.name=genesis-campus-prueba)
           fi
           if [ -n "$MAC_CSC_LINK" ]; then
             # Certificado "Developer ID Application" (.p12 en base64).
@@ -294,6 +327,10 @@ jobs:
           rm -f src/campus-prueba.json "$RUNNER_TEMP/AuthKey.p8"
           ls -la release
 
+      - name: Revisar que la oficial no lleve nada de la de prueba
+        if: steps.ver.outputs.publicar == 'si' && env.CANAL == 'alumnos'
+        run: node scripts/revisar-oficial.mjs release
+
       - name: Revisar la firma de Mac
         if: steps.ver.outputs.publicar == 'si'
         run: |
@@ -307,7 +344,7 @@ jobs:
           fi
 
       - name: Subir a R2
-        if: steps.ver.outputs.publicar == 'si' && github.event.inputs.subir != 'no'
+        if: steps.ver.outputs.publicar == 'si' && env.PUBLICA == 'si'
         env:
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}

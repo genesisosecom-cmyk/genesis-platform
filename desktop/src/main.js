@@ -1,11 +1,12 @@
 // Proceso principal de la app de escritorio del campus Genesis.
+import './identidad.js';
 import { app, BrowserWindow, dialog, ipcMain, Menu, session, shell } from 'electron';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as ai from './ai-bridge.js';
-import { authStatus, openLoginTerminal } from './claude.js';
-import { CAMPUS_ORIGIN, CAMPUS_START_URL, CAMPUS_URL, LOGIN_HOSTS, VERCEL_BYPASS, isBlockedPath, isWebOnlyPath } from './config.js';
+import { authStatus, openInstallTerminal, openLoginTerminal } from './claude.js';
+import { CAMPUS_ORIGIN, CAMPUS_START_URL, CANAL, CAMPUS_URL, LOGIN_HOSTS, VERCEL_BYPASS, isBlockedPath, isWebOnlyPath } from './config.js';
 import * as store from './settings-store.js';
 import * as meta from './meta.js';
 import * as fabrica from './fabrica.js';
@@ -45,6 +46,13 @@ function isLogin(url) {
   } catch {
     return false;
   }
+}
+
+/** Direcciones del mismo dominio que no son el campus del alumno (admin, landings, pagos): van al navegador. */
+function esDeAfuera(url) {
+  if (!isCampus(url)) return false;
+  const { pathname } = new URL(url);
+  return isBlockedPath(pathname) || isWebOnlyPath(pathname);
 }
 
 function isSettings(url) {
@@ -101,7 +109,8 @@ function shortcuts(win) {
       win.webContents.reload();
     } else if (mod && input.shift && input.key.toLowerCase() === 'i') {
       event.preventDefault();
-      win.webContents.toggleDevTools();
+      // Solo en desarrollo y en la de prueba: en la de los alumnos no se abre.
+      if (!app.isPackaged || CANAL === 'prueba') win.webContents.toggleDevTools();
     }
   });
 }
@@ -127,7 +136,7 @@ function createCampusWindow() {
     if (enModulos() && saleDelVideo(url, referrer?.url, CAMPUS_ORIGIN)) return { action: 'deny' };
     // Un link al mismo campus abierto "en otra pestaña" se queda en la app: en el navegador sería la
     // vista previa de Vercel, que pide iniciar sesión. Lo del equipo (admin) sigue yendo al navegador.
-    if (isCampus(url) && !isBlockedPath(new URL(url).pathname) && !isWebOnlyPath(new URL(url).pathname)) {
+    if (isCampus(url) && !esDeAfuera(url)) {
       win.loadURL(url);
       return { action: 'deny' };
     }
@@ -135,11 +144,17 @@ function createCampusWindow() {
     return { action: 'deny' };
   });
   win.webContents.on('will-navigate', (event, url) => {
-    if (!isCampus(url) && !isLogin(url)) {
+    if ((!isCampus(url) && !isLogin(url)) || esDeAfuera(url)) {
       event.preventDefault();
       if (enModulos() && saleDelVideo(url, event.initiator?.url, CAMPUS_ORIGIN)) return;
       if (url.startsWith('https://') || url.startsWith('mailto:')) shell.openExternal(url);
     }
+  });
+  // Una redirección del servidor tampoco puede sacar la ventana del campus (will-navigate no la ve).
+  win.webContents.on('will-redirect', (event, url, _enPagina, esPrincipal) => {
+    if (!esPrincipal || ((isCampus(url) || isLogin(url)) && !esDeAfuera(url))) return;
+    event.preventDefault();
+    if (url.startsWith('https://')) shell.openExternal(url);
   });
   // El campus es una SPA: los cambios de ruta no disparan will-navigate.
   win.webContents.on('did-navigate', (_e, url) => guardCampusUrl(win, url));
@@ -654,13 +669,23 @@ function registerIpc() {
     notifyIaChanged();
     return iaStatus();
   });
+  ipcMain.handle('genesis:settings:install-claude', (event) => {
+    if (!fromSettings(event)) throw new Error('No permitido');
+    return openInstallTerminal();
+  });
   ipcMain.handle('genesis:settings:login', (event) => {
     if (!fromSettings(event)) throw new Error('No permitido');
     return openLoginTerminal();
   });
 }
 
-if (process.platform === 'win32') app.setAppUserModelId('com.genesis.campus.desktop');
+// Una sola ventana por app: abrirla otra vez trae la que ya está (dos a la vez se pisan la sesión y la actualización).
+if (!app.requestSingleInstanceLock()) app.exit(0);
+app.on('second-instance', () => {
+  if (!campusWindow || campusWindow.isDestroyed()) return;
+  if (campusWindow.isMinimized()) campusWindow.restore();
+  campusWindow.focus();
+});
 
 app.whenReady().then(() => {
   // Versión de prueba: cada pedido a la vista previa lleva la clave de Vercel, así no pide login.

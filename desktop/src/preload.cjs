@@ -96,6 +96,7 @@ const settings = {
   saveKey: (key) => ipcRenderer.invoke('genesis:settings:save-key', key),
   clearKey: () => ipcRenderer.invoke('genesis:settings:clear-key'),
   login: () => ipcRenderer.invoke('genesis:settings:login'),
+  installClaude: () => ipcRenderer.invoke('genesis:settings:install-claude'),
   /** Foto del campus para el fondo desenfocado del modal. */
   backdrop: () => ipcRenderer.invoke('genesis:settings:backdrop'),
   close: () => ipcRenderer.invoke('genesis:settings:close'),
