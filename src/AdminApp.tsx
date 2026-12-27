@@ -13,6 +13,9 @@ import UpdatePasswordPage from './pages/UpdatePasswordPage';
 import SopsPage from './pages/SopsPage';
 import AdminLayout from './admin/AdminLayout';
 import OverviewPage from './admin/OverviewPage';
+import NegocioPage from './admin/negocio/NegocioPage';
+import PersonasPage from './admin/negocio/PersonasPage';
+import PersonaPage from './admin/negocio/PersonaPage';
 import UsersPage from './admin/UsersPage';
 import ResponsesPage from './admin/ResponsesPage';
 import ResponseDetailPage from './admin/ResponseDetailPage';
@@ -106,7 +109,10 @@ export default function AdminApp() {
             </RequireAuth>
           }
         >
-          <Route index element={<OverviewPage />} />
+          <Route index element={<NegocioPage />} />
+          <Route path="personas" element={<PersonasPage />} />
+          <Route path="personas/:clave" element={<PersonaPage />} />
+          <Route path="resumen-mentoria" element={<OverviewPage />} />
           <Route path="usuarios" element={<UsersPage />} />
           <Route path="respuestas" element={<ResponsesPage />} />
           <Route path="respuestas/:responseId" element={<ResponseDetailPage />} />

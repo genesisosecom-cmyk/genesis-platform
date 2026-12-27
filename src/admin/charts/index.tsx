@@ -234,13 +234,15 @@ export function Rings({ items, centerLabel, size = 200 }: {
 }
 
 /** Reparto de una cantidad (inversión, país, estado…): barras de progreso animadas, ordenadas como vienen. */
-export function BarRank({ rows, total, color = 'var(--chart-1)' }: {
+export function BarRank({ rows, total, max: tope, color = 'var(--chart-1)' }: {
   rows: { label: string; value: number; sub?: ReactNode }[];
   total?: number;
+  /** Con cuánto se llena la barra. Sin esto, con la fila más grande. */
+  max?: number;
   color?: string;
 }) {
   if (!rows.length) return <p className="muted">Sin datos en el rango.</p>;
-  const max = Math.max(1, ...rows.map((r) => r.value));
+  const max = Math.max(1, tope ?? 0, ...rows.map((r) => r.value));
   const sum = total ?? rows.reduce((a, r) => a + r.value, 0);
   const items = rows.map((r) => ({ label: r.label, value: r.value, maxValue: max, color }));
   const subs = rows.map((r) => r.sub);

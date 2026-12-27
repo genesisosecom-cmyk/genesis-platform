@@ -54,6 +54,8 @@ interface Item {
   end?: boolean;
   /** Tipos de funnel en los que se ve (con «Todos» se ve siempre). Sin esto, siempre. */
   kinds?: Funnel['kind'][];
+  /** Mira todo el negocio: no cambia con el funnel elegido. */
+  global?: boolean;
   /** Aviso con número al lado del ítem (por ahora, clientes inactivos en el campus). */
   badge?: 'inactivos';
 }
@@ -63,7 +65,10 @@ const GROUPS: { title: string; items: Item[] }[] = [
   {
     title: 'General',
     items: [
-      { to: '/admin', label: 'Resumen', icon: Home, end: true },
+      // El negocio entero (low ticket + mentoría) y cada persona con sus pagos, LTV, conexiones y uso.
+      { to: '/admin', label: 'Resumen', icon: Home, end: true, global: true },
+      { to: '/admin/personas', label: 'Personas', icon: UserCheck, global: true },
+      { to: '/admin/resumen-mentoria', label: 'Resumen de mentoría', icon: Chart },
       { to: '/admin/tareas', label: 'Tareas', icon: Checklist },
       { to: '/admin/sops', label: 'SOPs', icon: Folder },
     ],
@@ -342,7 +347,7 @@ export default function AdminLayout() {
               </motion.h1>
             </AnimatePresence>
             {/* Qué funnel y ciclo se está mirando (se cambia desde la barra lateral). */}
-            <span className="admin__scope muted">{funnel ? `${funnel.name}${launch ? ` · ${launch.name}` : ''}` : 'Todos los funnels'}</span>
+            <span className="admin__scope muted">{current?.global ? 'Todo el negocio' : funnel ? `${funnel.name}${launch ? ` · ${launch.name}` : ''}` : 'Todos los funnels'}</span>
           </div>
           <div className="admin__tools">
             <button type="button" className="icon-btn" onClick={toggleTheme} aria-label={theme === 'light' ? 'Pasar a modo oscuro' : 'Pasar a modo claro'} title={theme === 'light' ? 'Modo oscuro' : 'Modo claro'}>

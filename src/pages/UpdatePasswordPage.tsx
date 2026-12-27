@@ -32,7 +32,13 @@ export default function UpdatePasswordPage() {
     setSaving(true);
     const { error: err } = await supabase.auth.updateUser({ password });
     setSaving(false);
-    if (err) return setError(err.message);
+    if (err) {
+      return setError(
+        err.code === 'same_password' ? 'Es la misma contraseña que ya tenías. Elegí otra.'
+        : err.code === 'weak_password' ? 'Esa contraseña es muy fácil de adivinar. Probá con otra.'
+        : 'No pudimos guardar tu contraseña. Pedí un link nuevo desde el login.',
+      );
+    }
     navigate('/', { replace: true });
   };
 

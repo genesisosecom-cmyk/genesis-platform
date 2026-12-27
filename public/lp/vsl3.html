@@ -1082,7 +1082,7 @@ small,.hero-sub small{text-wrap:balance}
   <span class="eb"><b>El problema</b>Testear a ciegas</span>
    <h2>Testear a ciegas te dice si vendiste. <span class="grad">Yo quiero que sepas por qué.</span></h2>
   <p>Lo vi mil veces. Un producto tras otro, esperando que alguno explote. Se apaga, no sabés por qué, y la plata del testeo se va sin dejarte nada.</p>
-  <p>Por eso junté en un solo lugar el curso, la IA que lo arma con vos y mis contactos para fabricar, importar y registrar tu producto.</p>
+  <p>Por eso junté en un solo lugar el curso, la IA que lo arma con vos y mis contactos para fabricar y registrar tu marca.</p>
   <p class="strong">Sin adivinar. Sin arrancar cada producto de cero.</p>
   <div class="flow"><span>Aprendés</span><i>→</i><span>La IA lo arma</span><i>→</i><span>Vos aprobás</span></div>
  </div></div>
@@ -1166,7 +1166,7 @@ small,.hero-sub small{text-wrap:balance}
  <div class="xg">
  <div class="xt">
   <h2>Contactos: <span class="grad">los mismos que uso yo</span></h2>
-  <p>Para fabricar, importar y registrar tu producto sin buscar a ciegas.</p>
+  <p>Para fabricar y registrar tu marca sin buscar a ciegas. Y se suman más.</p>
  </div>
  <div class="xv lp-ct" aria-hidden="true"><div class="lp-ap__app lp-app" data-ct-app></div></div>
 </div>
@@ -1196,12 +1196,12 @@ small,.hero-sub small{text-wrap:balance}
    <label><input type="radio" name="plan" id="plan-base" value="base" checked>Fast Roadmap + Test Builder<small>Para arrancar</small></label>
    <label><input type="radio" name="plan" id="plan-pro" value="pro">Plan completo<small>Con mi cerebro en Genesis AI</small><em class="tilt">Todo incluido</em></label>
   </div>
-  <div class="pc-top"><del data-old>USD 1.000</del><div class="amount"><b data-amt>49</b><span>USD</span></div><small>cada 4 semanas</small></div>
+  <div class="pc-top"><div class="amount"><b data-amt>49</b><span>USD</span></div><small>cada 4 semanas</small></div>
   <p class="pc-list-t">Todo lo que te llevás hoy</p>
   <ul class="pc-list">
    <li>Fast Roadmap: 21 clases en orden.</li>
    <li>Test Builder: 13 agentes de IA.</li>
-   <li>Contactos para fabricar, importar y registrar.</li>
+   <li>Contactos para fabricar y registrar tu marca, y se suman más.</li>
    <li>Garantía de $5.000.000 de pesos en 45 días.</li>
    <li>Acceso inmediato.</li>
    <li class="pc-sub">Además, con el Plan completo</li>
@@ -1226,7 +1226,7 @@ small,.hero-sub small{text-wrap:balance}
  <details><summary>¿Qué diferencia hay entre los dos planes?</summary><p>El de USD 49 trae el Fast Roadmap, el Test Builder, los contactos y la garantía. El plan completo, de USD 78, suma Genesis AI, Ad Radar y Funnel Hacking.</p></details>
  <details><summary>¿Tiene garantía?</summary><p>Sí: $5.000.000 de pesos en 45 días o te devuelvo la plata.</p></details>
  <details><summary>¿Puedo cancelar?</summary><p>Sí, cuando quieras, desde tu cuenta de Whop. Se cobra cada 4 semanas y no hay permanencia.</p></details>
- <details><summary>¿Cuándo recibo el acceso?</summary><p>Apenas pagás. El acceso es inmediato.</p></details>
+ <details><summary>¿Cuándo recibo el acceso?</summary><p>Apenas pagás. Creás tu acceso y bajás la app de Genesis para Windows o Mac, que es donde están el Test Builder y Genesis AI.</p></details>
 </div></section>
 
 <!-- 20. Cierre -->
@@ -1277,7 +1277,7 @@ small,.hero-sub small{text-wrap:balance}
  const buy=document.querySelectorAll('[data-base]'),labels=document.querySelectorAll('[data-buy]'),amt=document.querySelector('[data-amt]'),old=document.querySelector('[data-old]');
  const plan=()=>document.getElementById('plan-pro')?.checked?'pro':'base';
  const pick=()=>{const p=plan(),pro=p==='pro';buy.forEach(b=>b.href=self.LP?LP.link(p):(pro?b.dataset.pro:b.dataset.base));
-  document.querySelectorAll('[data-buy]').forEach(l=>l.textContent=pro?'Empezar por USD 78':'Empezar por USD 49');if(amt)amt.textContent=pro?'78':'49';if(old)old.textContent=pro?'USD 2.500':'USD 1.000';
+  document.querySelectorAll('[data-buy]').forEach(l=>l.textContent=pro?'Empezar por USD 78':'Empezar por USD 49');if(amt)amt.textContent=pro?'78':'49';
   document.querySelectorAll('.pc-list .pro').forEach(li=>li.classList.toggle('off',!pro))};
  buy.forEach(b=>b.addEventListener('click',()=>self.LP&&LP.send('click',plan())));
  const of=document.getElementById('oferta');
