@@ -81,7 +81,7 @@ export const TUTORIALS: Tutorial[] = [
     usedBy: 'Meta, Lanzador y Analista',
     steps: [
       'Tocá "Abrir los conectores de Claude": se abre tu cuenta de Claude en el navegador.',
-      'Agregá un conector personalizado con esta dirección: https://mcp.facebook.com/ads. Seguí, dejale de nombre Meta y guardá.',
+      'Tocá + Add y después Add custom connector. Pegá esta dirección: https://mcp.facebook.com/ads y tocá Continue. De nombre dejale Meta y tocá Add.',
       'Tocá Conectar en el conector de Meta e iniciá sesión con Facebook. La contraseña y los códigos los escribís vos, en la página de Facebook.',
       'Elegí el Business Manager y la cuenta publicitaria del testeo, y aceptá los permisos que te pide Meta.',
       'Volvé acá y tocá Verificar.',

@@ -163,6 +163,8 @@ export function scriptLogin(ruta, plataforma = process.platform) {
 export function scriptInstalar(plataforma = process.platform) {
   if (plataforma === 'win32') {
     return [
+      // Con PowerShell 7 instalado, el de Windows puede heredar sus módulos y no encontrar los propios.
+      '$env:PSModulePath = "$PSHOME\\Modules;$env:PSModulePath"',
       "$ProgressPreference = 'SilentlyContinue'",
       '[Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12',
       `Write-Host ${ps(BAJANDO)}`,

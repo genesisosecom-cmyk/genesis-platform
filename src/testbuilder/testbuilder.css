@@ -430,6 +430,7 @@
 @media (max-width: 560px) {
   .tb2__side .tb2__new { grid-template-columns: 1fr; }
   .tb2__avisos .tbx-login { flex-wrap: wrap; }
+.tb2__new .btn { justify-content: center; }
 }
 /* Pantallas bajas (laptops de 768 a 820 de alto): la tarjeta de Configuración muestra solo el resumen,
    así no pisa los controles de zoom. */
@@ -727,5 +728,6 @@
 /* La ayuda del mouse y las referencias comparten renglón: con el chat abierto entran las dos solo en pantallas grandes. */
 @media (max-width: 1619px) { .tb2__stage.has-panel .tbg__hint { display: none; } }
 .tbx-login { flex-wrap: wrap; }
+.tb2__new .btn { justify-content: center; }
 .tbp__login { padding: 14px 24px 0; }
 .tbp__login .tbx-login { margin: 0; }

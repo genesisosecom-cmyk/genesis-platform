@@ -400,7 +400,7 @@ const PLANES_CLAUDE = 'https://claude.com/pricing';
 
 /** Páginas que el campus puede abrir en el navegador para una conexión (lista cerrada, nada que venga de la web). */
 const PAGINAS = {
-  'claude-conectores': 'https://claude.ai/settings/connectors',
+  'claude-conectores': 'https://claude.ai/customize/connectors',
   'meta-business': 'https://business.facebook.com/',
   'meta-eventos': 'https://business.facebook.com/events_manager2',
   'meta-anuncios': 'https://adsmanager.facebook.com/adsmanager/manage/campaigns',
