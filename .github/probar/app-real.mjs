@@ -17,11 +17,10 @@ const espera = app.waitForEvent('window'); await p.evaluate(() => { window.genes
 console.log('ajustes:', (await w.textContent('#status-text')), '|', await w.textContent('#cuenta-texto'));
 await w.click('#conectar'); await w.waitForTimeout(9000); await foto(w, 'esperando'); console.log('después:', await w.textContent('#status-text'), '|', await w.textContent('#paso-1'));
 const ventanas = process.platform === 'win32'
-  ? execFileSync('powershell', ['-NoProfile', '-Command', "Get-CimInstance Win32_Process -Filter \"Name='powershell.exe'\" | Where-Object { $_.CommandLine -like '*conectar-claude*' } | ForEach-Object { $q = Get-Process -Id $_.ProcessId; \"$($q.MainWindowHandle) '$($q.MainWindowTitle)' $($_.CommandLine)\" }"], { encoding: 'utf8' })
+  ? execFileSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(import.meta.dirname, 'ventanas.ps1'), '-Foto', path.resolve('/tmp/f/escritorio.png')], { encoding: 'utf8' })
   : execFileSync('/bin/bash', ['-c', "pgrep -fl conectar-claude || true"], { encoding: 'utf8' });
-console.log('ventana:', ventanas.trim()); assert.match(ventanas, /conectar-claude/);
-if (process.platform === 'win32') assert.doesNotMatch(ventanas, /^0 /);
-await app.close();
+console.log('ventana:', ventanas.trim()); assert.match(ventanas, process.platform === 'win32' ? /VISIBLE .*Conectar Claude/ : /conectar-claude/);
+await Promise.race([app.close(), new Promise((r) => setTimeout(r, 8000))]);
 // Sin conexión: un servidor propio que se corta y vuelve.
 let sirve = true; const srv = createServer((q, r) => { r.setHeader('content-type', 'text/html'); r.end('<h1>campus</h1>'); }); await new Promise((ok) => srv.listen(4555, ok)); const { app: a2, p: p2 } = await abrir({ GENESIS_CAMPUS_URL: 'http://localhost:4555' });
 await p2.waitForSelector('h1'); srv.close(); srv.closeAllConnections(); await new Promise((r) => setTimeout(r, 500)); await p2.reload().catch(() => {}); await p2.waitForSelector('#reintentar', { timeout: 15000 }); await foto(p2, 'sin-internet');
