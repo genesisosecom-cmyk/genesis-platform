@@ -36,7 +36,7 @@
 .tb2__picker select { min-width: 220px; }
 .tb2__start { display: flex; flex-direction: column; gap: 10px; }
 .tb2__start p { margin: 0; color: var(--muted); }
-.tb2__new { display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; padding: 14px; }
+.tb2__new { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; padding: 14px; }
 .tb2__progress { margin: 0; color: var(--muted); font-size: 14px; }
 .tb2__progress strong { color: var(--text); }
 
@@ -331,19 +331,20 @@
 .tb2__path--a11y { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .tb2__path--a11y:focus-within { position: static; width: auto; height: auto; overflow: visible; clip: auto; white-space: normal; }
 
-@media (max-width: 999px) {
+@media (max-width: 1239px), (max-height: 599px) {
   .tbg { height: 560px; }
   .tb2__stage.has-panel .tbg__legend { right: 8px; }
   /* En pantalla angosta el chat sube como una hoja desde abajo. */
-  .tb2__panel { position: fixed; inset: auto 0 0 0; width: auto; height: min(86vh, 760px); border-radius: 24px 24px 0 0; animation-name: tbp-up; }
+  .tb2__panel { position: fixed; inset: auto 0 0 var(--side-w, 0px); width: auto; height: min(86vh, 760px); border-radius: 24px 24px 0 0; animation-name: tbp-up; }
   @keyframes tbp-up { from { opacity: 0; transform: translateY(24px); } }
 }
 
 /* ===== Pantalla completa (18/12, pedido de Santi): sin scroll, galaxia de fondo en toda la ventana ===== */
-@media (min-width: 1000px) {
+@media (min-width: 1240px) and (min-height: 600px) {
   body:has(.tb2) { overflow: hidden; }
   .page:has(.tb2) { max-width: none; padding-top: 12px; padding-bottom: 0; }
-  .page:has(.tb2) .crumbs { position: relative; z-index: 2; margin-bottom: 18px; }
+  /* A lo ancho de su texto: si ocupa todo el renglón tapa los botones del chat. */
+  .page:has(.tb2) .crumbs { position: relative; z-index: 2; width: fit-content; margin-bottom: 18px; }
   .tb2 { padding: 0; gap: 18px; }
   .tb2 > :not(.tb2__stage) { position: relative; z-index: 2; }
   .tb2__head { pointer-events: none; max-width: calc(100% - var(--tbp-wh, var(--tbp-w, 480px)) - var(--tbp-r, 48px) - 24px); }
@@ -422,7 +423,7 @@
 .tb2__side .tb2__start strong { color: var(--text); font-weight: 500; }
 .tb2__side .tb2__new { grid-template-columns: 1fr 1fr auto; gap: 8px; padding: 0; background: none; border: 0; box-shadow: none; width: min(520px, 100%); }
 .tb2__side .tb2__new .field { min-width: 0; }
-@media (max-width: 999px) {
+@media (max-width: 1239px), (max-height: 599px) {
   .tb2__side { width: 100%; align-items: stretch; }
   .tb2__side .tb2__start, .tb2__side .tb2__new { width: 100%; }
 }
@@ -432,7 +433,7 @@
 }
 /* Pantallas bajas (laptops de 768 a 820 de alto): la tarjeta de Configuración muestra solo el resumen,
    así no pisa los controles de zoom. */
-@media (min-width: 1000px) and (max-height: 820px) {
+@media (min-width: 1240px) and (min-height: 600px) and (max-height: 820px) {
   .tbg__cfgrow { display: none; }
 }
 
@@ -492,7 +493,7 @@
 .tb2--grande .tb2__stage { z-index: 3; }
 .tb2__worktxt { display: flex; flex-direction: column; gap: 1px; } .tb2__worktxt small { color: var(--muted); font-size: 12px; }
 /* Agrandar y achicar el chat con la misma curva: al achicar, el panel vuelve a su ancho y el fondo se aclara. */
-@media (min-width: 1000px) {
+@media (min-width: 1240px) and (min-height: 600px) {
   .tb2__panel { transition: width 0.32s cubic-bezier(0.2, 0.8, 0.2, 1); }
   .tb2--grande .tbc__log { transition: padding 0.32s cubic-bezier(0.2, 0.8, 0.2, 1); }
   .tb2--achicando .tbc__log { padding-left: 0; padding-right: 0; }
@@ -602,9 +603,10 @@
 .tb2__worktxt small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Un "te espera" largo no parte la barra del chat en dos renglones: se corta y se lee entero al pasar el mouse. */
 .tbp__bar .tbp__chip { max-width: 340px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* Pestañas y estado en un solo renglón: el estado largo se corta antes de bajar de línea. */
-.tbp__bar { flex-wrap: nowrap; }
-.tbp__bar .tbp__chips { flex: 1 1 0; min-width: 0; flex-wrap: nowrap; }
+/* Pestañas y estado en un renglón si entran; si no, el estado baja entero al de abajo. */
+.tbp__bar { flex-wrap: wrap; }
+.tbp__bar .tbp__tabs { flex: none; }
+.tbp__bar .tbp__chips { flex: 0 1 auto; min-width: 0; max-width: 100%; flex-wrap: wrap; }
 .tbp__bar .tbp__chip { flex: 0 1 auto; min-width: 0; }
 .tbp__bar .tbp__chip.is-ok { flex: none; }
 
@@ -712,3 +714,18 @@
 @keyframes tbc-reveal { from { opacity: 0; transform: translateY(-4px); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
 @keyframes tbc-shimmer { to { background-position: -200% 0; } }
 @media (prefers-reduced-motion: reduce) { .tbc__chev, .tbc__claim { transition: none; } .tbc__spin { animation-duration: 1.6s; } }
+
+/* ---------- Ventanas angostas o bajas (27/12) ---------- */
+@media (max-width: 1239px), (max-height: 599px) {
+  /* El encabezado (y Contactos, que se despliega) queda por encima de la galaxia que tiene debajo. */
+  .tb2 > :not(.tb2__stage) { position: relative; z-index: 2; }
+  .tb2 { gap: 16px; }
+  .tbh__card { width: 100%; }
+  .tbg { height: clamp(440px, 72vh, 620px); }
+  .tbg__hint { display: none; }
+}
+/* La ayuda del mouse y las referencias comparten renglón: con el chat abierto entran las dos solo en pantallas grandes. */
+@media (max-width: 1619px) { .tb2__stage.has-panel .tbg__hint { display: none; } }
+.tbx-login { flex-wrap: wrap; }
+.tbp__login { padding: 14px 24px 0; }
+.tbp__login .tbx-login { margin: 0; }

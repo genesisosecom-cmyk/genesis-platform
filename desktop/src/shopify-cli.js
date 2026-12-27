@@ -15,7 +15,8 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { carpetaBin, npmCli } from './fabrica-incluida.js';
 
-const VERSION_CLI = '5';
+// Versión exacta: la misma en todas las compus, y ninguna nueva entra sin que la probemos.
+const VERSION_CLI = '5.2.9';
 const ALIAS = 'genesis';
 /** Los mismos permisos que pide Mi tienda (supabase/functions/shopify: REQUIRED_SCOPES + BUILD_SCOPES + PUBLISH_SCOPES). */
 export const PERMISOS = ['read_orders', 'read_products', 'write_products', 'read_themes', 'write_themes', 'write_online_store_pages', 'write_legal_policies', 'read_publications', 'write_publications'];

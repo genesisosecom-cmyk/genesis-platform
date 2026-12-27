@@ -109,11 +109,11 @@ function toolLabel(name: string) {
 
 /** El error de la app de escritorio, dicho para el alumno (la app vieja nombra la API key: acá no). */
 function errorText(code: string | undefined, message: string) {
-  if (code === 'authentication_failed') return 'Tu sesión de Claude no está activa en la app. Tocá Iniciar sesión con Claude arriba y volvé a mandar el mensaje.';
+  if (code === 'authentication_failed') return 'Tu sesión de Claude no está activa en la app. Tocá Conectar mi Claude y volvé a mandar el mensaje.';
   if (code === 'billing_error') return 'Tu plan de Claude no tiene uso disponible para esto ahora.';
   if (code === 'rate_limit') return 'Llegaste al límite de uso de tu plan de Claude. Probá de nuevo en un rato.';
   if (code === 'overloaded') return 'Claude está con mucha carga. Probá de nuevo en un rato.';
-  if (code === 'sin_claude') return 'No encontré Claude en esta compu. Cerrá y volvé a abrir la app.';
+  if (code === 'sin_claude') return 'Todavía falta Claude en esta compu. Tocá Conectar mi Claude y volvé a mandar el mensaje.';
   return message.replace(/\s*o una API key\.?/i, '.');
 }
 

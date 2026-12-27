@@ -59,12 +59,17 @@ export function protegerVentana(win, activa) {
 /**
  * Sin video flotante (picture in picture): es otra ventana, que quedaría afuera de la protección. Se
  * apaga con el permiso del documento, que también vale para el reproductor de adentro.
+ * `politica` es la Content-Security-Policy del campus (Electron acepta un solo oyente por evento: van juntas).
  */
-export function sinVideoFlotante(sesion, origen) {
+export function sinVideoFlotante(sesion, origen, politica = '') {
   sesion.webRequest.onHeadersReceived({ urls: [`${origen}/*`], types: ['mainFrame'] }, (d, cb) => {
     const responseHeaders = { ...d.responseHeaders };
     const nombre = Object.keys(responseHeaders).find((k) => k.toLowerCase() === 'permissions-policy') ?? 'Permissions-Policy';
     responseHeaders[nombre] = [...(responseHeaders[nombre] ?? []), 'picture-in-picture=()'];
+    if (politica) {
+      const csp = Object.keys(responseHeaders).find((k) => k.toLowerCase() === 'content-security-policy') ?? 'Content-Security-Policy';
+      responseHeaders[csp] = [...(responseHeaders[csp] ?? []), politica];
+    }
     cb({ responseHeaders });
   });
 }

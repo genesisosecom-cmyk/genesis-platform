@@ -51,15 +51,29 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     setRows({});
     if (!userId) return;
-    supabase
-      .from('lesson_progress')
-      .select('*')
-      .eq('user_id', userId)
-      .then(({ data }) => {
-        const map: Record<string, LessonProgressRow> = {};
-        for (const r of (data ?? []) as LessonProgressRow[]) map[key(r.module_id, r.lesson_id)] = r;
-        setRows(map);
+    let cancelled = false;
+    let timer = 0;
+    const leer = async (intento: number) => {
+      const { data, error } = await supabase.from('lesson_progress').select('*').eq('user_id', userId);
+      if (cancelled) return;
+      if (error) {
+        timer = window.setTimeout(() => void leer(intento + 1), Math.min(1000 * 2 ** intento, 15_000));
+        return;
+      }
+      const map: Record<string, LessonProgressRow> = {};
+      for (const r of (data ?? []) as LessonProgressRow[]) map[key(r.module_id, r.lesson_id)] = r;
+      // Lo que el alumno marcó mientras cargaba no se pisa.
+      setRows((prev) => {
+        const junto = { ...map };
+        for (const [k, r] of Object.entries(prev)) junto[k] = { ...r, completed: r.completed || Boolean(map[k]?.completed), completed_at: r.completed_at ?? map[k]?.completed_at ?? null };
+        return junto;
       });
+    };
+    void leer(0);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
   }, [userId]);
 
   // Ref con el último estado para armar la fila a guardar sin efectos dentro de setState.
@@ -82,7 +96,8 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       setRows((prev) => ({ ...prev, [k]: next }));
       supabase
         .from('lesson_progress')
-        .upsert(next)
+        // Solo lo que cambió: si el avance todavía no se había leído, no se pisa lo que ya estaba guardado.
+        .upsert({ user_id: userId, module_id: moduleId, lesson_id: lessonId, ...patch })
         .then(({ error }) => error && console.error('No se pudo guardar el progreso', error));
     },
     [userId],

@@ -17,6 +17,7 @@ import FabricaView from '../testbuilder/FabricaView';
 import { LoginClaude, useClaudeOk, ResumenConexiones } from '../testbuilder/Conexiones';
 import Contactos from '../testbuilder/Contactos';
 import { PASO_CONEXIONES, PASO_DE, TUTORIALS, partDone, tutorial } from '../testbuilder/tutorials';
+import VerVideo from '../ayuda/VerVideo';
 import '../testbuilder/testbuilder.css';
 
 const TEST_KEY = 'genesis-tb-test';
@@ -27,13 +28,24 @@ const agenteGuardado = (testId: string | null): AgentId | null => {
   const id = localStorage.getItem(AGENTE_KEY(testId)) as AgentId | null;
   return id && AGENT[id] ? id : null;
 };
-const STATUS: Record<StepStatus, string> = { sin_empezar: 'Sin empezar', trabajando: 'Trabajando', esperando: 'Frenado', listo: 'Listo' };
+const STATUS: Record<StepStatus, string> = { sin_empezar: 'Sin empezar', trabajando: 'En curso', esperando: 'Frenado', listo: 'Listo' };
 const CONN: Record<ConnectionId, string> = { claude: 'Claude', meta: 'Meta', shopify: 'Shopify', fabrica: 'Fábrica', marca: 'Marca', fiscal: 'Fiscal' };
 const pad = (n: number) => String(n).padStart(2, '0');
 const FASE_TXT: Record<Fase, string> = { hecho: 'hecho', curso: 'en curso', frenado: 'frenado, te espera', pendiente: 'por hacer' };
 const FASE_RESUMEN: Record<Fase, [string, string]> = { hecho: ['hecho', 'hechos'], curso: ['en curso', 'en curso'], frenado: ['frenado', 'frenados'], pendiente: ['por hacer', 'por hacer'] };
 /** El chat flotante: ancho según la pantalla (en angosta se abre como hoja desde abajo). */
-const WIDE = 1000;
+const WIDE = '(min-width: 1240px) and (min-height: 600px)'; // el mismo corte que testbuilder.css
+function useWide() {
+  const [ok, setOk] = useState(() => typeof window === 'undefined' || window.matchMedia(WIDE).matches);
+  useEffect(() => {
+    const m = window.matchMedia(WIDE);
+    const on = () => setOk(m.matches);
+    on();
+    m.addEventListener('change', on);
+    return () => m.removeEventListener('change', on);
+  }, []);
+  return ok;
+}
 const panelWidth = (w: number) => Math.round(Math.min(600, Math.max(440, w * 0.36)));
 const panelRight = (w: number) => Math.round(Math.min(48, Math.max(16, w * 0.03)));
 /** El ancho que queda para el Test Builder (la ventana menos la barra lateral). */
@@ -129,7 +141,7 @@ export default function TestBuilderPage({ demo = false }: { demo?: boolean }) {
   const [conns, setConns] = useState<TbConnection[]>(demo ? DEMO_CONNS.filter((c) => !(q?.get('sinshopify') && c.provider === 'shopify')) : []);
   const [sel, setSel] = useState<AgentId | null>(demo ? (vacio ? ((q?.get('chat') as AgentId) || null) : ((q?.get('chat') as AgentId) || 'validador')) : null);
   const vw = useViewport();
-  const wide = (typeof window === 'undefined' ? vw : window.innerWidth) >= WIDE;
+  const wide = useWide();
   // El chat se puede agrandar casi a pantalla completa, encima de la galaxia.
   const [grande, setGrande] = useState(false);
   // Al achicar, el chat vuelve a su tamaño con la misma animación que al agrandarse (y el fondo se aclara de a poco).
@@ -278,6 +290,9 @@ export default function TestBuilderPage({ demo = false }: { demo?: boolean }) {
     const guardado = agenteGuardado(testId);
     if (!guardado && testId && stepsDe !== testId) return;
     abiertoDe.current = testId;
+    // Sin tests, primero se crea uno: el panel abierto taparía ese paso. En angosto el chat es una hoja que tapa
+    // casi todo: ahí se abre solo si ya venías trabajando con un agente.
+    if (!testId || (!guardado && !wide)) return;
     select(guardado ?? (next ?? PATH[0]).id);
   }, [demo, tests, testId, stepsDe]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -331,6 +346,7 @@ export default function TestBuilderPage({ demo = false }: { demo?: boolean }) {
             <div className="tb2__start">
               <p><strong>Arrancá tu primer test:</strong> ponele un nombre y tocá Crear test.</p>
               {newForm}
+              <VerVideo id="primer-test" />
             </div>
           )}
           {!(tests && tests.length === 0) && (
@@ -385,10 +401,10 @@ export default function TestBuilderPage({ demo = false }: { demo?: boolean }) {
           </button>
           {/* Los contactos que brinda Genesis: se ven al tocar Reclamar y el pedido queda registrado. */}
           <Contactos demo={demo} />
-          {(error || claudeOk === false || (!desktop() && !demo)) && (
+          {(error || (claudeOk === false && !sel) || (!desktop() && !demo)) && (
             <div className="tb2__avisos">
               {error && <p className="ia__notice" role="status">{error}</p>}
-              {claudeOk === false && <LoginClaude />}
+              {claudeOk === false && !sel && <LoginClaude />}
               {!desktop() && !demo && (
                 <p className="ia__notice">Los agentes trabajan con tu Claude desde la app de escritorio de Genesis. Acá podés ver tu avance y los tutoriales; para hablar con los agentes, abrí el campus desde la app.</p>
               )}
@@ -567,6 +583,7 @@ function AgentPanel({
         </div>
       )}
       </div>
+      {claudeOk === false && tab === 'chat' && <div className="tbp__login"><LoginClaude /></div>}
       {isStep && !test && <p className="ia__notice tbp__pad">{sinTests ? 'Primero creá tu test arriba, en Arrancá tu primer test: ponele un nombre y tocá Crear test. Después trabajás acá con este agente.' : 'Elegí un test arriba para trabajar con este agente.'}</p>}
       <div className="tbp__body">
         {chats}

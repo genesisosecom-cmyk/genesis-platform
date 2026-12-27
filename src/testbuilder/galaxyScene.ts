@@ -124,6 +124,9 @@ function trace(ctx: CanvasRenderingContext2D, pts: (Pt | null)[], a: number, b: 
   ctx.stroke();
 }
 
+type Caja = { x0: number; x1: number; y0: number; y1: number };
+const pisa = (a: Caja, b: Caja) => Math.max(0, Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0)) * Math.max(0, Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0));
+
 export function createGalaxyScene() {
   const pos = galaxyLayout();
   const dust = galaxyDust();
@@ -144,6 +147,34 @@ export function createGalaxyScene() {
   let layout: { b: number; cx: number; cy: number } | null = null;
   let shoot: Shoot | null = null;
   const bursts: Burst[] = [];
+  // Dónde va el nombre de cada estrella respecto de su lugar de siempre (arriba): lo decide acomodarNombres.
+  const lugares = new Map<AgentId, { x: number; y: number; tx: number; ty: number; cual: number; listo: boolean }>();
+  for (const a of PATH) lugares.set(a.id, { x: 0, y: 0, tx: 0, ty: 0, cual: 0, listo: false });
+
+  /** Elige para cada nombre el lugar donde menos pisa a los otros nombres y a las otras estrellas. */
+  function acomodarNombres(Q: Pt[], anchos: number[], lift: number, w: number) {
+    const puestas: Caja[] = [];
+    PATH.forEach((a, i) => {
+      const q = Q[i], tw = anchos[i], l = lugares.get(a.id)!;
+      const lado = tw / 2 + 18;
+      const opciones = [
+        { x: 0, y: 0 }, { x: 0, y: lift + 34 }, { x: lado, y: lift + 4 }, { x: -lado, y: lift + 4 },
+        { x: 0, y: -24 }, { x: 0, y: lift + 58 }, { x: lado * 0.7, y: -6 }, { x: -lado * 0.7, y: -6 }, { x: lado * 0.7, y: lift + 32 }, { x: -lado * 0.7, y: lift + 32 },
+      ];
+      let mejor = Infinity;
+      let elegida: Caja | null = null;
+      opciones.forEach((o, n) => {
+        const x = q.x + o.x, y = q.y - lift + o.y;
+        const c = { x0: x - tw / 2 - 3, x1: x + tw / 2 + 3, y0: y - 18, y1: y + 10 };
+        let costo = n * 6 - (l.cual === n ? 30 : 0);
+        for (const p of puestas) costo += pisa(c, p) * 4;
+        Q.forEach((s, j) => { if (j !== i) costo += pisa(c, { x0: s.x - 7, x1: s.x + 7, y0: s.y - 7, y1: s.y + 7 }) * 1.5; });
+        costo += (Math.max(0, 4 - c.x0) + Math.max(0, c.x1 - w + 4)) * 20;
+        if (costo < mejor) { mejor = costo; elegida = c; l.tx = o.x; l.ty = o.y; l.cual = n; }
+      });
+      if (elegida) puestas.push(elegida);
+    });
+  }
 
   function paint(ctx: CanvasRenderingContext2D, w: number, h: number, t: number, cam: CamState, input: SceneInput) {
     const { still } = input;
@@ -370,6 +401,12 @@ export function createGalaxyScene() {
     const H: Hit[] = [];
     const fs = w < 520 ? 11 : 12;
     const kk = ease(0.8);
+    const nombre = (a: (typeof PATH)[number], i: number, puntos: string) => {
+      const live = Boolean(input.working?.[a.id]);
+      return `${pad(i + 1)}  ${SHORT[a.id] ?? a.name}${live ? `  · trabajando${puntos}` : faseDe(status(a.id), i === cur, live) === 'frenado' ? '  · frenado' : ''}`;
+    };
+    ctx.font = `500 ${fs}px Geist, "DM Sans", system-ui, sans-serif`;
+    acomodarNombres(Q, PATH.map((a, i) => ctx.measureText(nombre(a, i, '...')).width + 32), 20 * clamp(Math.sqrt(zoom), 1, 1.6), w);
     PATH.forEach((a, i) => {
       const appear = still ? 1 : clamp((intro - (0.32 + i * 0.035)) / 0.2, 0, 1);
       if (appear <= 0) return;
@@ -454,24 +491,31 @@ export function createGalaxyScene() {
       }
       // Nombre en una pastilla, que entra subiendo un poco
       const dots = live && !still ? '.'.repeat(1 + (Math.floor(t / 450) % 3)).padEnd(3, ' ') : '';
-      const label = `${pad(i + 1)}  ${SHORT[a.id] ?? a.name}${live ? `  · trabajando${still ? '…' : dots}` : fase === 'frenado' ? '  · frenado' : ''}`;
+      const label = nombre(a, i, still ? '…' : dots);
       ctx.font = `500 ${fs}px Geist, "DM Sans", system-ui, sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'alphabetic';
       const lift = 20 + 10 * an.sel;
-      const ty = q.y - lift * z + (1 - appear) * 8;
       // La pastilla lleva adelante la marca del estado (tilde, punto, pausa o círculo), como un stepper.
       const ico = 14;
       const tw = ctx.measureText(label).width + 18 + ico;
+      // El lugar de siempre es arriba de la estrella. Si ahí pisa a otra pastilla, prueba abajo y a los costados.
+      const lugar = lugares.get(a.id)!;
+      const paso = still || !lugar.listo ? 1 : kk;
+      lugar.x += (lugar.tx - lugar.x) * paso;
+      lugar.y += (lugar.ty - lugar.y) * paso;
+      lugar.listo = true;
+      const tx = q.x + lugar.x;
+      const ty = q.y - lift * z + lugar.y + (1 - appear) * 8;
       ctx.globalAlpha = appear;
       ctx.fillStyle = 'rgba(14,10,8,0.72)';
       ctx.strokeStyle = sel || live ? 'rgba(255,106,26,0.8)' : fase === 'frenado' ? 'rgba(255,210,122,0.55)' : hov ? 'rgba(255,170,110,0.45)' : 'rgba(255,255,255,0.12)';
       ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.roundRect(q.x - tw / 2, ty - 15, tw, 22, 11);
+      ctx.roundRect(tx - tw / 2, ty - 15, tw, 22, 11);
       ctx.fill();
       ctx.stroke();
-      const ix = q.x - tw / 2 + 13, iy = ty - 4;
+      const ix = tx - tw / 2 + 13, iy = ty - 4;
       if (fase === 'hecho') {
         ctx.strokeStyle = '#7fdcaa';
         ctx.lineWidth = 1.6;
@@ -497,10 +541,10 @@ export function createGalaxyScene() {
         ctx.stroke();
       }
       ctx.fillStyle = sel || live ? '#ff8a45' : done ? '#7fdcaa' : fase === 'frenado' ? '#ffd27a' : '#f3ece6';
-      ctx.fillText(label, q.x + ico / 2, ty);
+      ctx.fillText(label, tx + ico / 2, ty);
       if (appear > 0.6) {
         H.push({ id: a.id, x: q.x, y: q.y, r: 22 * z });
-        H.push({ id: a.id, x: q.x, y: ty - 4, r: Math.max(14, tw / 2) });
+        H.push({ id: a.id, x: tx, y: ty - 4, r: Math.max(14, tw / 2) });
       }
     });
 

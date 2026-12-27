@@ -26,7 +26,11 @@ function Delta({ pct, range }: { pct: number | null; range: Range }) {
  * Sin userId es la del usuario logueado (puede conectar); con userId la ve un admin.
  */
 /** `admin`: dentro del panel (ficha del cliente), con los gráficos del panel. */
-export default function StoreView({ userId, admin = false }: { userId?: string; admin?: boolean }) {
+export default function StoreView({ userId, admin = false, conectar }: {
+  userId?: string; admin?: boolean;
+  /** La app de escritorio conecta la tienda sola: reemplaza a los pasos a mano. */
+  conectar?: (listo: () => void) => React.ReactNode;
+}) {
   const asAdmin = Boolean(userId);
   const [res, setRes] = useState<StoreResponse | null>(null);
   const [range, setRange] = useState<Range>(30);
@@ -70,7 +74,7 @@ export default function StoreView({ userId, admin = false }: { userId?: string; 
     return (
       <>
         {res.error && <p className="state--error">{res.error}</p>}
-        <ConnectStore onConnected={() => load()} />
+        {conectar ? conectar(() => void load()) : <ConnectStore onConnected={() => load()} />}
       </>
     );
   }

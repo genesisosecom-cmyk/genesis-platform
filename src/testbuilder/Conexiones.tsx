@@ -6,7 +6,7 @@
 // de cada plataforma.
 import { useCallback, useEffect, useState } from 'react';
 import { connectStore } from '../store/api';
-import {
+import { desktop,
   desktopConexiones,
   desktopFabrica,
   desktopShopify,
@@ -400,22 +400,23 @@ export function ResumenConexiones({
 export function useClaudeOk(): boolean | null {
   const [ok, setOk] = useState<boolean | null>(null);
   useEffect(() => {
-    const ia = (window as unknown as { genesisDesktop?: { ia?: { status(): Promise<{ connected: boolean }> } } }).genesisDesktop?.ia;
+    const ia = desktop();
     if (!ia) return;
     const revisar = () => ia.status().then((s) => setOk(!!s.connected)).catch(() => setOk(false));
     void revisar();
     window.addEventListener('focus', revisar);
-    return () => window.removeEventListener('focus', revisar);
+    const soltar = ia.onChange?.(revisar);
+    return () => { window.removeEventListener('focus', revisar); soltar?.(); };
   }, []);
   return ok;
 }
 
 export function LoginClaude() {
-  const abrir = () => (window as unknown as { genesisDesktop?: { ia?: { openSettings(): Promise<void> } } }).genesisDesktop?.ia?.openSettings();
+  const abrir = () => desktop()?.openSettings();
   return (
     <div className="ia__notice tbx-login">
-      <span><span className="tbx__badge">Te toca</span> Iniciá sesión con tu cuenta de Claude. Es lo único que se pide al entrar; lo demás se conecta en el paso que lo usa.</span>
-      <button type="button" className="btn btn--primary btn--sm" onClick={() => void abrir()}>Iniciar sesión con Claude</button>
+      <span><span className="tbx__badge">Te toca</span> Conectá tu cuenta de Claude: es con lo que trabajan los agentes.</span>
+      <button type="button" className="btn btn--primary btn--sm" onClick={() => void abrir()}>Conectar mi Claude</button>
     </div>
   );
 }

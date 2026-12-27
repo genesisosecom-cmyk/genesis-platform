@@ -1,6 +1,6 @@
 // Proceso principal de la app de escritorio del campus Genesis.
 import './identidad.js';
-import { app, BrowserWindow, dialog, ipcMain, Menu, session, shell } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, Menu, screen, session, shell } from 'electron';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -14,11 +14,15 @@ import * as conectores from './conectores.js';
 import * as subidaMeta from './subida-meta.js';
 import * as shopifyCli from './shopify-cli.js';
 import { esModulos, protegerModulos, protegerVentana, saleDelVideo, sinVideoFlotante } from './proteccion.js';
+import { cuidarConexion } from './sin-conexion.js';
+import { limitarPermisos, politicaDeContenido } from './permisos.js';
+import { sistema } from './sistema.js';
 import { alCambiar, alVolverALaApp, buscarAhora, estadoActual, iniciarActualizaciones, reiniciarYActualizar } from './updater.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const preload = path.join(here, 'preload.cjs');
 let campusWindow = null;
+let conexion = null;
 let settingsWindow = null;
 let actualizacionWindow = null;
 
@@ -28,6 +32,8 @@ const secure = {
   sandbox: true,
   nodeIntegration: false,
   webSecurity: true,
+  // Versión, canal y sistema para el campus (los lee preload.cjs).
+  additionalArguments: [`--genesis-app=${JSON.stringify({ version: app.getVersion(), canal: CANAL, sistema: sistema() })}`],
 };
 
 function isCampus(url) {
@@ -93,10 +99,6 @@ ${isMac ? '.topbar { padding-left: calc(clamp(16px, 4vw, 48px) + 72px) !importan
 html:not(:has(.topbar)) body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; height: ${TITLE_BAR}px; -webkit-app-region: drag; z-index: 2147483000; }
 /* El dashboard de admin y los SOPs del equipo no van en la app. */
 .topbar__nav a[href="/admin"], .topbar__nav a[href="/sops"] { display: none !important; }
-.gd-ia-btn { position: relative; }
-.gd-ia-btn .gd-dot { position: absolute; top: 6px; right: 6px; width: 7px; height: 7px; border-radius: 50%; background: var(--muted, #a8a09a); }
-.gd-ia-btn.is-on { color: var(--text, #f3ece6); }
-.gd-ia-btn.is-on .gd-dot { background: var(--good, #7fdcaa); }
 `;
 
 /** Atajos que antes daba el menú. */
@@ -116,18 +118,23 @@ function shortcuts(win) {
 }
 
 function createCampusWindow() {
+  // En una notebook chica (1366x768) o con el zoom de Windows en 125 %, la medida cómoda no entra: se abre maximizada.
+  const { width: ancho, height: alto } = screen.getPrimaryDisplay().workAreaSize;
+  const chica = ancho < 1400 || alto < 880;
   const win = new BrowserWindow({
-    width: 1360,
-    height: 880,
-    minWidth: 960,
-    minHeight: 640,
+    width: Math.min(1360, ancho),
+    height: Math.min(880, alto),
+    minWidth: Math.min(900, ancho),
+    minHeight: Math.min(560, alto),
     title: 'Genesis',
     icon,
     backgroundColor: BG,
     ...frame,
     webPreferences: secure,
   });
+  if (chica) win.maximize();
   protegerModulos(win, CAMPUS_ORIGIN);
+  conexion = cuidarConexion(win, { inicio: CAMPUS_START_URL, esCampus: isCampus });
   const enModulos = () => esModulos(win.webContents.getURL(), CAMPUS_ORIGIN);
   win.webContents.on('dom-ready', () => {
     if (isCampus(win.webContents.getURL())) win.webContents.insertCSS(CAMPUS_CSS);
@@ -332,13 +339,17 @@ async function iaStatus() {
     claudeSource: status.source,
     // Con API key la sesión de Claude Code no hace falta.
     connected: mode === 'apiKey' ? store.hasApiKey() && status.installed : status.loggedIn,
+    // Está instalado pero no contesta: casi siempre es una versión vieja o una instalación a medias.
+    noContesta: Boolean(status.installed && status.error),
     authMethod: status.authMethod,
   };
 }
 
 /** Solo el campus y la ventana de ajustes pueden hablar con la app. */
 function fromCampus(event) {
-  return isCampus(event.senderFrame?.url ?? '');
+  // Las otras páginas del dominio (landings, formularios, admin) no: aunque se abrieran acá, no hablan con la app.
+  const url = event.senderFrame?.url ?? '';
+  return isCampus(url) && !esDeAfuera(url);
 }
 function fromSettings(event) {
   return isSettings(event.senderFrame?.url ?? '');
@@ -383,6 +394,9 @@ async function unaVez(clave, fn) {
 }
 /** La última app de Shopify que creó la app (para abrir su instalación sin que la web elija el link). */
 let instalarShopify = null;
+
+/** Los planes de Claude, para quien todavía no tiene uno pago. */
+const PLANES_CLAUDE = 'https://claude.com/pricing';
 
 /** Páginas que el campus puede abrir en el navegador para una conexión (lista cerrada, nada que venga de la web). */
 const PAGINAS = {
@@ -615,7 +629,23 @@ function registerIpc() {
     if (fromCampus(event)) openSettings();
   });
 
+  ipcMain.handle('genesis:app:buscar-actualizaciones', (event) => {
+    if (!fromCampus(event)) throw new Error('No permitido');
+    buscarActualizaciones();
+    return true;
+  });
+  ipcMain.handle('genesis:sin-conexion:reintentar', (event) => {
+    const url = event.senderFrame?.url ?? '';
+    if (!url.startsWith('file:') || !url.includes('/sin-conexion/')) throw new Error('No permitido');
+    return conexion?.reintentar() ?? false;
+  });
+
   // Ajustes de la IA (solo desde la ventana local de ajustes).
+  ipcMain.handle('genesis:settings:ver-planes', (event) => {
+    if (!fromSettings(event)) throw new Error('No permitido');
+    shell.openExternal(PLANES_CLAUDE);
+    return true;
+  });
   ipcMain.handle('genesis:settings:backdrop', (event) => {
     if (!fromSettings(event)) throw new Error('No permitido');
     return settingsBackdrop;
@@ -694,7 +724,8 @@ app.whenReady().then(() => {
       cb({ requestHeaders: { ...d.requestHeaders, 'x-vercel-protection-bypass': VERCEL_BYPASS } });
     });
   }
-  sinVideoFlotante(session.defaultSession, CAMPUS_ORIGIN);
+  sinVideoFlotante(session.defaultSession, CAMPUS_ORIGIN, politicaDeContenido({ local: CAMPUS_ORIGIN.startsWith('http://localhost') }));
+  limitarPermisos(session.defaultSession);
   registerIpc();
   buildMenu();
   campusWindow = createCampusWindow();

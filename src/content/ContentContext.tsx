@@ -33,16 +33,27 @@ export function ContentProvider({ children }: { children: ReactNode }) {
       return;
     }
     let cancelled = false;
-    Promise.all([fetchModules(), fetchTools()])
-      .then(([m, t]) => {
-        if (cancelled) return;
-        setAllModules(m);
-        setAllTools(t);
-      })
-      .catch((e) => console.error('No se pudo cargar el contenido', e))
-      .finally(() => !cancelled && setLoadedFor(userId));
+    let timer = 0;
+    const leer = (intento: number) => {
+      Promise.all([fetchModules(), fetchTools()])
+        .then(([m, t]) => {
+          if (cancelled) return;
+          setAllModules(m);
+          setAllTools(t);
+          setLoadedFor(userId);
+        })
+        .catch((e) => {
+          if (cancelled) return;
+          console.error('No se pudo cargar el contenido', e);
+          // A los pocos intentos deja de mostrar "cargando", pero lo sigue probando.
+          if (intento >= 3) setLoadedFor(userId);
+          timer = window.setTimeout(() => leer(intento + 1), Math.min(1000 * 2 ** intento, 15_000));
+        });
+    };
+    leer(0);
     return () => {
       cancelled = true;
+      window.clearTimeout(timer);
     };
   }, [userId, tick]);
 

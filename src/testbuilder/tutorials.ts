@@ -81,7 +81,7 @@ export const TUTORIALS: Tutorial[] = [
     usedBy: 'Meta, Lanzador y Analista',
     steps: [
       'Tocá "Abrir los conectores de Claude": se abre tu cuenta de Claude en el navegador.',
-      'Tocá "Agregar conector personalizado". Nombre: Meta. Dirección: https://mcp.facebook.com/ads. Guardá.',
+      'Agregá un conector personalizado con esta dirección: https://mcp.facebook.com/ads. Seguí, dejale de nombre Meta y guardá.',
       'Tocá Conectar en el conector de Meta e iniciá sesión con Facebook. La contraseña y los códigos los escribís vos, en la página de Facebook.',
       'Elegí el Business Manager y la cuenta publicitaria del testeo, y aceptá los permisos que te pide Meta.',
       'Volvé acá y tocá Verificar.',
@@ -100,7 +100,7 @@ export const TUTORIALS: Tutorial[] = [
     steps: [
       'En Shopify, instalá la app de Facebook e Instagram de Meta.',
       'Conectá la cuenta de Facebook, el portafolio, la página, la cuenta publicitaria y el píxel.',
-      'Compartí los datos en el nivel máximo, así manda también la API de conversiones y no solo el píxel del navegador.',
+      'Dejá activado compartir datos con Meta: así Shopify manda también la API de conversiones y no solo el píxel del navegador.',
       'Con la extensión Meta Pixel Helper, recorré la compra: página de producto, agregar al carrito e iniciar pago. Cada paso tiene que aparecer con tu píxel.',
       'Hacé un pedido de prueba real y fijate en el Administrador de eventos que la compra llegue con su valor y su moneda. Mirá la calidad de coincidencia (o pedíselo al agente de Meta: lo lee con el conector).',
       'Si vendés con suscripción, excluí los cobros recurrentes del píxel: no cuentan como compra nueva.',

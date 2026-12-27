@@ -2,23 +2,48 @@ const api = window.genesisDesktop.settings;
 const $ = (id) => document.getElementById(id);
 if (navigator.userAgent.includes('Mac')) document.body.classList.add('mac');
 
+// Mientras el alumno instala o inicia sesión en la otra ventana, se revisa solo hasta que quede conectado.
+const CADA = 4000;
+const HASTA = 20 * 60 * 1000;
+let espera = null; // { desde, timer }
+let ultimo = null;
+
 function render(s) {
-  $('card-cuenta').classList.toggle('active', s.mode === 'cuenta');
-  $('card-key').classList.toggle('active', s.mode === 'apiKey');
-  $('use-cuenta').hidden = s.mode === 'cuenta';
-  // Sin Claude Code, lo primero es instalarlo: el inicio de sesión aparece después.
-  $('install').hidden = $('falta-texto').hidden = s.installed;
-  $('login').hidden = $('cuenta-texto').hidden = !s.installed;
+  ultimo = s;
+  const conKey = s.mode === 'apiKey';
+  if (s.connected) dejarDeEsperar();
+  const esperando = Boolean(espera);
+
   const status = $('status');
   status.classList.toggle('is-on', Boolean(s.connected));
   status.classList.toggle('is-warn', !s.connected);
-  let text;
-  if (!s.installed) text = 'Falta instalar Claude Code en esta compu';
-  else if (s.connected) text = `IA conectada con ${s.mode === 'apiKey' ? 'tu API key' : 'tu cuenta de Claude Code'}`;
-  else if (s.mode === 'apiKey') text = 'Falta guardar una API key';
-  else text = 'Claude Code no tiene una sesión iniciada';
-  $('status-text').textContent = text;
-  $('clear-key').disabled = !s.hasApiKey;
+  status.classList.toggle('is-espera', esperando);
+  $('status-text').textContent = s.connected
+    ? conKey ? 'Conectado con tu API key' : 'Tu Claude está conectado'
+    : esperando ? 'Esperando que termines…'
+      : conKey ? 'Falta una API key' : 'Todavía no está conectado';
+
+  $('cuenta-texto').textContent = s.connected
+    ? 'Ya podés usar los agentes del campus.'
+    : esperando ? ''
+      : !s.installed ? 'La app instala Claude Code, el programa oficial de Anthropic, y te lleva a iniciar sesión. Lo hacés una sola vez.'
+        : s.noContesta ? 'Claude Code está en tu compu pero no responde. Tocá el botón para instalarlo de nuevo e iniciar sesión.'
+          : 'Iniciás sesión en la página de Claude, una sola vez.';
+  $('cuenta-texto').hidden = !$('cuenta-texto').textContent;
+  $('pasos').hidden = !esperando || s.connected;
+  $('paso-1').textContent = !s.installed || s.noContesta
+    ? 'Se abrió una ventana que instala Claude Code. Puede tardar unos minutos: no la cierres.'
+    : 'Se abrió una ventana de Claude. Dejala abierta.';
+
+  $('conectar').hidden = s.connected;
+  $('conectar').textContent = esperando ? 'Abrir la ventana otra vez' : 'Conectar mi Claude';
+  $('conectar').classList.toggle('btn--primary', !esperando);
+  $('listo').hidden = !s.connected;
+  $('planes').hidden = s.connected;
+
+  $('card-key').hidden = esperando;
+  $('use-cuenta').hidden = !conKey;
+  $('clear-key').hidden = !s.hasApiKey;
 }
 
 async function act(fn) {
@@ -30,18 +55,33 @@ async function act(fn) {
   }
 }
 
+function dejarDeEsperar() {
+  clearInterval(espera?.timer);
+  espera = null;
+}
+function esperar() {
+  dejarDeEsperar();
+  const desde = Date.now();
+  espera = {
+    timer: setInterval(() => {
+      if (Date.now() - desde > HASTA) dejarDeEsperar();
+      act(() => api.status());
+    }, CADA),
+  };
+}
+
+$('conectar').onclick = () =>
+  act(async () => {
+    if (ultimo?.mode === 'apiKey') await api.setMode('cuenta');
+    const s = await api.status();
+    if (s.connected) return s;
+    const abrio = s.installed && !s.noContesta ? await api.login() : await api.installClaude();
+    if (!abrio) throw new Error('No pude abrir la ventana para conectar Claude. Cerrá y abrí la app, y probá de nuevo.');
+    esperar();
+    return s;
+  });
+$('ver-planes').onclick = () => api.verPlanes().catch(() => {});
 $('use-cuenta').onclick = () => act(() => api.setMode('cuenta'));
-$('refresh').onclick = () => act(() => api.status());
-$('install').onclick = () =>
-  act(async () => {
-    if (!(await api.installClaude())) throw new Error('No pude abrir el instalador de Claude Code.');
-    return api.status();
-  });
-$('login').onclick = () =>
-  act(async () => {
-    if (!(await api.login())) throw new Error('No encontré Claude Code para abrirlo.');
-    return api.status();
-  });
 $('save-key').onclick = () =>
   act(async () => {
     const s = await api.saveKey($('key').value);
@@ -50,7 +90,11 @@ $('save-key').onclick = () =>
   });
 $('clear-key').onclick = () => act(() => api.clearKey());
 
-act(() => api.status());
+act(async () => {
+  const s = await api.status();
+  $('card-key').open = s.mode === 'apiKey';
+  return s;
+});
 window.addEventListener('focus', () => act(() => api.status()));
 
 // Modal: fondo con el campus desenfocado; se cierra con la cruz, con Escape o tocando afuera.
@@ -59,6 +103,7 @@ api.backdrop().then((src) => {
 }).catch(() => {});
 const close = () => api.close().catch(() => window.close());
 $('close').onclick = close;
+$('listo').onclick = close;
 $('scrim').onclick = close;
 window.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
 

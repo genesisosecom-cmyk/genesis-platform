@@ -2230,7 +2230,7 @@ a.card:hover, button.card:hover { border-color: rgba(255, 255, 255, 0.14); }
 .module-card:hover .module-card__media .cover { transform: scale(1.04); }
 .module-card__num { position: absolute; left: 22px; bottom: 16px; font-size: 44px; color: var(--text); text-shadow: 0 2px 18px rgba(0, 0, 0, 0.6); }
 .module-card__badge { position: absolute; top: 14px; right: 14px; background: rgba(9, 7, 5, 0.65); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
-.module-card__top { display: none; }
+.module-card:not(.is-locked) .module-card__top { display: none; }
 .module-card__body { display: flex; flex-direction: column; gap: 10px; padding: 22px 24px 24px; flex: 1; }
 .module-card__meta { padding-top: 8px; }
 .lp-nav__cover { border-radius: 14px; border: 1px solid rgba(255, 255, 255, 0.07); }
@@ -3019,7 +3019,7 @@ button.fn__thumb { padding: 0; border: 0; font: inherit; cursor: pointer; }
   .topbar__menu { display: grid; }
 }
 /* El Test Builder ocupa el lugar que deja la barra lateral. */
-@media (min-width: 1000px) {
+@media (min-width: 1240px) and (min-height: 600px) {
   .shell--side .tb2__stage, .shell--side .tb2__stage.has-panel { left: var(--side-w, 0px); }
 }
 
@@ -3124,3 +3124,12 @@ button.fn__thumb { padding: 0; border: 0; font: inherit; cursor: pointer; }
   .dl__card .btn { justify-content: center; }
   .dl__step-body { padding-left: 16px; }
 }
+
+/* Módulos con candado (27/12): la tarjeta sin portada lleva su propio aire y el aviso a la vista. */
+.module-card.is-locked { padding: 22px 24px 24px; gap: 10px; opacity: 1; color: var(--muted); }
+.module-card.is-locked .module-card__top { display: flex; align-items: center; justify-content: space-between; }
+.module-card.is-locked .module-card__num { position: static; font-size: 15px; text-shadow: none; color: var(--muted); }
+.module-card.is-locked .module-card__meta { margin-top: auto; }
+.mini-cover.is-locked .cover { filter: grayscale(1) brightness(0.55); }
+.mini-cover.is-locked .mini-cover__title { color: var(--muted); }
+.mini-cover__lock { position: absolute; z-index: 1; right: 18px; bottom: 18px; color: var(--muted); }
