@@ -1,5 +1,6 @@
 /* Negocio, Personas y ficha: primero el celular, después la pantalla grande. */
 .neg { min-width: 0; }
+.neg .panel__title { margin: 0; }
 .neg__sec { margin-top: 16px; }
 .neg__nota { margin: 8px 0 0; font-size: 12px; line-height: 16px; }
 .neg__kpis .kpi { min-width: 0; }
@@ -40,7 +41,7 @@
 /* Personas */
 .neg__buscar { flex: 1 1 200px; min-height: 36px; }
 body.admin-ui .neg__buscar { max-width: none; }
-.neg__tipos { display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-bottom: 12px; }
+.neg__tipos { display: flex; flex-wrap: wrap; margin-bottom: 12px; }
 .neg__tipos .chip { flex: none; min-height: 36px; }
 .neg__filtros { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 16px; }
 .neg__filtros .field { width: 100%; min-width: 0; min-height: 36px; text-overflow: ellipsis; }
@@ -80,8 +81,9 @@ body.admin-ui .neg__buscar { max-width: none; }
   .neg .table tr { padding: 12px 0; border-bottom: 1px solid var(--p-border-2); }
   .neg .table tr:first-child { padding-top: 0; }
   .neg .table tr:last-child { border-bottom: 0; padding-bottom: 0; }
-  body.admin-ui .neg .table td { display: flex; justify-content: space-between; gap: 16px; padding: 3px 0; border: 0; text-align: right; }
-  .neg .table td::before { content: attr(data-l); color: var(--p-text-2); text-align: left; flex: none; }
+  body.admin-ui .neg .table td { display: flex; justify-content: flex-end; gap: 10px; padding: 3px 0; border: 0; text-align: right; }
+  body.admin-ui .neg .table td.neg__mm { display: none; } /* en la lista del celular sobra: está en la ficha */
+  .neg .table td::before { content: attr(data-l); color: var(--p-text-2); text-align: left; flex: none; margin-right: auto; }
   .neg .table td > .cell-sub { margin: 0; align-self: center; }
   body.admin-ui .neg__lista { background: none; border: 0; box-shadow: none; padding: 0; }
   body.admin-ui .neg__lista .table { display: grid; gap: 10px; }

@@ -1,6 +1,7 @@
 // Datos del negocio (mentoría + low ticket) para el admin. Los arma la base en las funciones negocio_*,
 // que exigen ser del equipo. Acá solo se leen, se filtran y se les pone nombre.
 import { supabase, unwrap } from '../../lib/supabase';
+import { fmtDate } from '../../lib/format';
 
 export type Conexion = 'conectado' | 'pendiente' | 'error' | null;
 export type ConexionId = 'claude' | 'shopify' | 'meta' | 'fabrica' | 'marca' | 'fiscal';
@@ -105,6 +106,10 @@ export const ALERTA: Record<AlertaTipo, { label: string; tone: 'bad' | 'warn' | 
 };
 export const ALERTAS = Object.keys(ALERTA) as AlertaTipo[];
 
+/** «22 dic 2026»: la fecha de siempre, más corta para que entre en el celular. */
+export const fecha = (v: string | null | undefined) => fmtDate(v).replace(/ de /g, ' ');
+const MEMBRESIA: Record<string, string> = { active: 'Activa', trialing: 'En período de prueba', past_due: 'Con un cobro pendiente', canceling: 'Se cancela al final del período', canceled: 'Cancelada', cancelled: 'Cancelada', expired: 'Vencida', completed: 'Terminada', unresolved: 'Con un cobro sin resolver' };
+export const membresiaLabel = (m: string | null) => (m ? MEMBRESIA[m] ?? m : null);
 export const nombreDe = (p: Persona) => p.nombre || p.email || 'Sin nombre';
 export const planLabel = (plan: string | null | undefined) => (plan === 'pro' ? 'Completo (USD 78)' : plan === 'base' ? 'Base (USD 49)' : 'Sin plan');
 export const osLabel = (os: string | null) => (!os ? '—' : os.split(',').map((o) => (o === 'win' ? 'Windows' : o === 'mac' ? 'Mac' : o.charAt(0).toUpperCase() + o.slice(1))).join(' y '));

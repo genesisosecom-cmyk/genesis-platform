@@ -2,10 +2,10 @@ import { useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAsync } from '../../lib/useAsync';
 import { useLiveReload } from '../../lib/realtime';
-import { fmtDate, relativeTime } from '../../lib/format';
+import { relativeTime } from '../../lib/format';
 import { Pill, State } from '../ui';
 import {
-  ALERTA, ALERTAS, CONEXION, CONEXIONES, LANDING, bajarCsv, fetchPersonas, ltvTexto, nombreDe, osLabel, pasoLabel, planLabel, tiposDe,
+  ALERTA, ALERTAS, CONEXION, CONEXIONES, LANDING, bajarCsv, fecha, fetchPersonas, ltvTexto, nombreDe, osLabel, pasoLabel, planLabel, tiposDe,
   type AlertaTipo, type ConexionId, type Persona, type Tipo,
 } from './api';
 import './negocio.css';
@@ -16,12 +16,12 @@ const ESTADOS: [string, string][] = [['', 'Cualquier estado'], ['activado', 'Act
 const POR_PAGINA = 60;
 
 const usd = (p: Persona) => p.ltv.find((l) => l.moneda === 'USD')?.ltv ?? p.ltv[0]?.ltv ?? 0;
-const fecha = (v: string | null | undefined) => v ?? '';
+const cuando = (v: string | null | undefined) => v ?? '';
 const comparar: Record<keyof typeof ORDEN, (a: Persona, b: Persona) => number> = {
-  pago: (a, b) => fecha(b.ultimo_pago).localeCompare(fecha(a.ultimo_pago)),
+  pago: (a, b) => cuando(b.ultimo_pago).localeCompare(cuando(a.ultimo_pago)),
   ltv: (a, b) => usd(b) - usd(a),
-  actividad: (a, b) => fecha(b.ultima_actividad).localeCompare(fecha(a.ultima_actividad)),
-  alta: (a, b) => fecha(b.primer_pago ?? b.cuenta_desde).localeCompare(fecha(a.primer_pago ?? a.cuenta_desde)),
+  actividad: (a, b) => cuando(b.ultima_actividad).localeCompare(cuando(a.ultima_actividad)),
+  alta: (a, b) => cuando(b.primer_pago ?? b.cuenta_desde).localeCompare(cuando(a.primer_pago ?? a.cuenta_desde)),
   nombre: (a, b) => nombreDe(a).localeCompare(nombreDe(b), 'es'),
 };
 function pasaEstado(p: Persona, e: string) {
@@ -138,14 +138,14 @@ export default function PersonasPage() {
                     <td className="neg__p">
                       <Link to={`/admin/personas/${p.clave}`} className="neg__nombre" onClick={(e) => e.stopPropagation()}>{nombreDe(p)}</Link>
                       {p.email && p.nombre && <div className="cell-sub neg__mail">{p.email}</div>}
-                      <div className="neg__pills"><EstadoPersona p={p} />{p.alertas.map((a) => <Pill key={a.tipo} tone={ALERTA[a.tipo].tone}>{ALERTA[a.tipo].label}</Pill>)}</div>
+                      <div className="neg__pills"><EstadoPersona p={p} />{/* «Pagó, sin activar» y «Baja» ya los dice el estado. */}{p.alertas.filter((a) => a.tipo !== 'sin_activar' && a.tipo !== 'baja').map((a) => <Pill key={a.tipo} tone={ALERTA[a.tipo].tone}>{ALERTA[a.tipo].label}</Pill>)}</div>
                     </td>
                     <td data-l="LTV"><strong>{ltvTexto(p) ?? '—'}</strong>{p.pagos > 1 && <div className="cell-sub">{p.pagos} pagos</div>}</td>
-                    <td data-l="Último pago">{p.ultimo_pago ? fmtDate(p.ultimo_pago) : '—'}</td>
-                    <td data-l="Próximo">{pr ? <>{fmtDate(pr.v)}<div className="cell-sub">{pr.t}</div></> : '—'}</td>
+                    <td data-l="Último pago" className="neg__mm">{p.ultimo_pago ? fecha(p.ultimo_pago) : '—'}</td>
+                    <td data-l="Próximo">{pr ? <>{fecha(pr.v)}<div className="cell-sub">{pr.t}</div></> : '—'}</td>
                     <td data-l="Conexiones"><Conexiones p={p} /></td>
                     <td data-l="App">{p.app.bajadas || p.app.abierta_at ? <>{osLabel(p.app.os)}<div className="cell-sub">{p.app.version ? `Versión ${p.app.version}` : p.app.version_bajada ? `Bajó la ${p.app.version_bajada}` : ''}</div></> : <span className="muted">{p.app.pedidas ? 'Pidió el link' : 'No la bajó'}</span>}</td>
-                    <td data-l="Avance">{p.avance.total ? `${p.avance.hechas}/${p.avance.total}` : '—'}{p.uso.tests > 0 && <div className="cell-sub">Test en {pasoLabel(p.uso.paso)}</div>}</td>
+                    <td data-l="Avance" className="neg__mm">{p.avance.total ? `${p.avance.hechas}/${p.avance.total}` : '—'}{p.uso.tests > 0 && <div className="cell-sub">Test en {pasoLabel(p.uso.paso)}</div>}</td>
                     <td data-l="Actividad">{p.cuenta === 'sin_cuenta' ? <span className="muted">Sin cuenta</span> : relativeTime(p.ultima_actividad)}</td>
                   </tr>
                 );

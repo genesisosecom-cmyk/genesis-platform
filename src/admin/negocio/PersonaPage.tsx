@@ -2,12 +2,12 @@ import type { ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useAsync } from '../../lib/useAsync';
 import { useLiveReload } from '../../lib/realtime';
-import { fmtDate, fmtDateTime, relativeTime } from '../../lib/format';
+import { fmtDateTime, relativeTime } from '../../lib/format';
 import ProgressBar from '../../components/ProgressBar';
 import { ArrowLeft } from '../../components/Icons';
 import { EmptyState, Kpi, Pill, State } from '../ui';
 import { EstadoPersona } from './PersonasPage';
-import { ALERTA, CONEXION, CONEXIONES, LANDING, fetchFicha, ltvTexto, nombreDe, osLabel, pasoLabel, planLabel, plata, type Conexion, type Ficha } from './api';
+import { ALERTA, CONEXION, CONEXIONES, LANDING, fecha, fetchFicha, ltvTexto, membresiaLabel, nombreDe, osLabel, pasoLabel, planLabel, plata, type Conexion, type Ficha } from './api';
 import './negocio.css';
 
 const CUENTA = { sin_cuenta: 'No tiene cuenta', sin_acceso: 'Sin acceso', clave_temporal: 'Con clave temporal, todavía no eligió la suya', activa: 'Activa' };
@@ -63,17 +63,17 @@ function Detalle({ f }: { f: Ficha }) {
       {p.alertas.length > 0 && (
         <ul className="neg__avisos">
           {p.alertas.map((a) => (
-            <li key={a.tipo}><Pill tone={ALERTA[a.tipo].tone}>{ALERTA[a.tipo].label}</Pill><span>{ALERTA[a.tipo].que}</span>{a.at && <span className="muted">{fmtDate(a.at)}</span>}</li>
+            <li key={a.tipo}><Pill tone={ALERTA[a.tipo].tone}>{ALERTA[a.tipo].label}</Pill><span>{ALERTA[a.tipo].que}</span>{a.at && <span className="muted">{fecha(a.at)}</span>}</li>
           ))}
         </ul>
       )}
 
       <div className="kpis kpis--4 neg__kpis">
         <Kpi label="LTV" value={ltvTexto(p) ?? 'Sin pagos'} hint={devuelto ? `Ya restados ${devuelto} devueltos` : p.pagos ? `${p.pagos} pago${p.pagos === 1 ? '' : 's'}` : 'No hay pagos registrados'} tone={p.ltv.some((l) => l.ltv > 0) ? 'ok' : undefined} />
-        <Kpi label="Último pago" value={p.ultimo_pago ? fmtDate(p.ultimo_pago) : '—'} hint={p.primer_pago && p.pagos > 1 ? `El primero, ${fmtDate(p.primer_pago)}` : undefined} />
+        <Kpi label="Último pago" value={p.ultimo_pago ? fecha(p.ultimo_pago) : '—'} hint={p.primer_pago && p.pagos > 1 ? `El primero, ${fecha(p.primer_pago)}` : undefined} />
         {vivo && low.renueva
-          ? <Kpi label={low.cancela ? 'Termina' : 'Próxima renovación'} value={fmtDate(low.renueva)} hint={low.cancela ? 'Pidió la baja' : low.renueva_estimada ? 'Estimada: 4 semanas después del último pago' : 'Según Whop'} />
-          : <Kpi label="Próxima cuota" value={p.mentoria?.proxima ? fmtDate(p.mentoria.proxima) : '—'} tone={p.mentoria?.vencidas ? 'warn' : undefined} hint={p.mentoria?.vencidas ? `${p.mentoria.vencidas} vencida${p.mentoria.vencidas === 1 ? '' : 's'}` : undefined} />}
+          ? <Kpi label={low.cancela ? 'Termina' : 'Próxima renovación'} value={fecha(low.renueva)} hint={low.cancela ? 'Pidió la baja' : low.renueva_estimada ? 'Estimada: 4 semanas después del último pago' : 'Según Whop'} />
+          : <Kpi label="Próxima cuota" value={p.mentoria?.proxima ? fecha(p.mentoria.proxima) : '—'} tone={p.mentoria?.vencidas ? 'warn' : undefined} hint={p.mentoria?.vencidas ? `${p.mentoria.vencidas} vencida${p.mentoria.vencidas === 1 ? '' : 's'}` : undefined} />}
         <Kpi label="Última actividad" value={p.profile_id ? relativeTime(p.ultima_actividad) : 'Sin cuenta'} hint={p.uso.mensajes ? `${p.uso.mensajes} mensajes a los agentes` : undefined} />
       </div>
 
@@ -83,12 +83,12 @@ function Detalle({ f }: { f: Ficha }) {
           <Datos filas={[
             ...(low ? [
               ['Low ticket', planLabel(low.plan)],
-              ['Estado', low.estado === 'activado' ? `Activo desde el ${fmtDate(low.activado)}` : low.estado === 'pagado' ? 'Pagó y todavía no creó su cuenta' : low.estado === 'baja' ? (low.baja_at ? `Baja el ${fmtDate(low.baja_at)}` : 'Baja') : null],
-              ['En Whop', low.membresia],
+              ['Estado', low.estado === 'activado' ? `Activo desde el ${fecha(low.activado)}` : low.estado === 'pagado' ? 'Pagó y todavía no creó su cuenta' : low.estado === 'baja' ? (low.baja_at ? `Baja el ${fecha(low.baja_at)}` : 'Baja') : null],
+              ['En Whop', membresiaLabel(low.membresia)],
             ] as [string, ReactNode][] : []),
-            ...(p.mentoria ? [['Mentoría', p.mentoria.programa ?? '—'], ['Cliente', `${p.mentoria.estado} desde el ${fmtDate(p.mentoria.desde)}`]] as [string, ReactNode][] : []),
+            ...(p.mentoria ? [['Mentoría', p.mentoria.programa ?? '—'], ['Cliente', `${p.mentoria.estado} desde el ${fecha(p.mentoria.desde)}`]] as [string, ReactNode][] : []),
             ['Cuenta del campus', CUENTA[p.cuenta]],
-            ...(p.cuenta_desde ? [['Cuenta creada', fmtDate(p.cuenta_desde)]] as [string, ReactNode][] : []),
+            ...(p.cuenta_desde ? [['Cuenta creada', fecha(p.cuenta_desde)]] as [string, ReactNode][] : []),
             ...(p.profile_id ? [['Onboarding', p.onboarding === 'completo' ? 'Completo' : p.onboarding === 'en_curso' ? 'A medio hacer' : 'Sin empezar']] as [string, ReactNode][] : []),
           ]} />
         </section>
@@ -147,7 +147,7 @@ function Detalle({ f }: { f: Ficha }) {
           {f.tests.map((t) => (
             <div key={t.creado} className="neg__test">
               <div><strong>{t.nombre}</strong>{t.archivado && <Pill tone="muted">Archivado</Pill>}</div>
-              <span className="muted">{t.producto || 'Sin producto todavía'} · en {pasoLabel(t.paso)} · {fmtDate(t.creado)}</span>
+              <span className="muted">{t.producto || 'Sin producto todavía'} · en {pasoLabel(t.paso)} · {fecha(t.creado)}</span>
               {t.pasos.length > 0 && <div className="neg__pills">{t.pasos.map((s) => <Pill key={s.paso} tone={s.estado === 'listo' ? 'ok' : s.estado === 'esperando' ? 'warn' : 'muted'}>{pasoLabel(s.paso)}: {PASO_ESTADO[s.estado] ?? s.estado}</Pill>)}</div>}
             </div>
           ))}
@@ -162,11 +162,11 @@ function Detalle({ f }: { f: Ficha }) {
             <tbody>
               {f.pagos.map((g) => (
                 <tr key={g.id}>
-                  <td data-l="Fecha">{fmtDate(g.at)}</td>
+                  <td data-l="Fecha">{fecha(g.at)}</td>
                   <td data-l="Qué pagó">{g.concepto}{g.origen === 'low_ticket' && <div className="cell-sub">{g.motivo === 'subscription_create' ? 'Primera compra' : g.motivo === 'subscription_cycle' ? 'Renovación' : 'Low ticket'}</div>}{g.duplicado && <div className="cell-sub">Ya está cargado como cuota: no suma dos veces</div>}</td>
                   <td data-l="Medio">{g.medio ? MEDIO[g.medio] ?? g.medio : '—'}</td>
                   <td data-l="Monto"><strong>{plata(g.monto, g.moneda)}</strong></td>
-                  <td data-l="Devuelto">{g.devuelto > 0 ? <>{plata(g.devuelto, g.moneda)}{g.devuelto_at && <div className="cell-sub">{fmtDate(g.devuelto_at)}</div>}</> : g.origen !== 'mentoria' && !fuentes.reembolsos ? <span className="muted">Sin datos</span> : '—'}{g.disputa && <div className="cell-sub">Contracargo: {g.disputa}</div>}</td>
+                  <td data-l="Devuelto">{g.devuelto > 0 ? <>{plata(g.devuelto, g.moneda)}{g.devuelto_at && <div className="cell-sub">{fecha(g.devuelto_at)}</div>}</> : g.origen !== 'mentoria' && !fuentes.reembolsos ? <span className="muted">Sin datos</span> : '—'}{g.disputa && <div className="cell-sub">Contracargo: {g.disputa}</div>}</td>
                   <td data-l="Comisión de Whop">{g.comision != null ? plata(g.comision, g.moneda) : '—'}</td>
                 </tr>
               ))}
@@ -184,7 +184,7 @@ function Detalle({ f }: { f: Ficha }) {
             <h4 className="section-title section-title--sm">Cuotas por cobrar</h4>
             <ul className="mini-list">{f.cuotas.map((c, i) => {
               const vencida = !!c.vence && new Date(`${c.vence}T23:59:59`) < new Date();
-              return <li key={i} className="mini-list__item"><span>{c.n ? `Cuota ${c.n}` : 'Cuota'} · {plata(c.monto, c.moneda)} {vencida && <Pill tone="warn">Vencida</Pill>}</span><span className="muted">{c.vence ? fmtDate(c.vence) : 'Sin fecha'}</span></li>;
+              return <li key={i} className="mini-list__item"><span>{c.n ? `Cuota ${c.n}` : 'Cuota'} · {plata(c.monto, c.moneda)} {vencida && <Pill tone="warn">Vencida</Pill>}</span><span className="muted">{c.vence ? fecha(c.vence) : 'Sin fecha'}</span></li>;
             })}</ul>
           </>
         )}
