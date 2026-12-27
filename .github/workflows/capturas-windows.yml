@@ -8,15 +8,15 @@ permissions:
   contents: write
 jobs:
   capturas:
-    strategy: { fail-fast: false, max-parallel: 2, matrix: { os: [windows-11-arm, windows-latest] } }
+    strategy: { fail-fast: false, max-parallel: 2, matrix: { os: [windows-11-arm] } }
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 25
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - name: Sacar las capturas
         shell: pwsh
         env: { IDIOMA: "${{ contains(github.event.head_commit.message, 'idioma') && 'si' || 'no' }}" }
-        timeout-minutes: 14
+        timeout-minutes: 30
         run: ./.github/capturas/instalar.ps1 -Salida "$PWD\salida\${{ matrix.os }}"
       - name: Guardarlas en esta rama
         if: always()
