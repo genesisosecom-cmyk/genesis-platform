@@ -2,50 +2,65 @@
 //
 //   POST /lp/evento     { landing, event, session, plan?, utm?, titular? }   → registra visita, llegada a la oferta o clic
 //   GET  /lp/checkout?landing=&plan=&session=&utm_source=…         → crea el checkout en Whop con la landing y un
-//                                                                     código de acceso (claim) en la metadata, y
-//                                                                     redirige al pago. Whop devuelve al comprador a
-//                                                                     /activar?c=<claim>
-//   GET  /lp/activar?c=                                             → estado del código: pendiente, listo, existe, usado
+//                                                                     código de acceso (claim) en la metadata, lo deja
+//                                                                     en una cookie y redirige al pago. Whop devuelve
+//                                                                     al comprador a /activar?c=<claim>&payment_id=…
+//   GET  /lp/activar?c=&p=                                          → estado de la compra: pendiente, listo, usado, baja.
+//                                                                     c: uno o varios códigos; p: id del pago de Whop
 //   POST /lp/activar    { c, full_name, password, email? }          → crea la cuenta del campus con acceso al low ticket
-//   POST /lp/whop                                                   → webhook de Whop: payment.succeeded guarda la venta
-//                                                                     y el acceso; membership.updated da de baja o
-//                                                                     reactiva la cuenta según el estado
+//   POST /lp/activar    { c, sumar: true } (con sesión)             → suma la compra a la cuenta con la que entró
+//   GET  /lp/ayuda                                                  → qué formas de recuperar el acceso están prendidas
+//   POST /lp/recuperar  { email }                                   → manda el link para activar o para cambiar la
+//                                                                     contraseña. Apagado hasta que haya mails (correos.ts)
+//   POST /lp/whop                                                   → webhook de Whop. Todo evento queda en whop_eventos;
+//                                                                     los pagos dan acceso, las membresías lo sacan o lo
+//                                                                     devuelven, y los reembolsos y contracargos quedan
+//                                                                     anotados en la venta sin tocar el acceso
+//   POST /lp/interno    { accion } (header x-lp-clave)              → estado de la conexión con Whop, y repaso: busca
+//                                                                     pagos que el webhook no avisó. Lo llama el cron
 //   GET  /lp/descarga   (con la sesión del campus)                  → qué versión de la app hay para Windows y Mac
 //   POST /lp/descarga   { os } (con la sesión del campus)           → link de descarga propio de ese usuario, 10 minutos
 //   GET  /lp/bajar?t=                                               → canjea el link y redirige al instalador
 //
 // Pública (desplegar con --no-verify-jwt). Secrets:
-//   WHOP_API_KEY          clave de la API de Whop (crear checkouts). Sin ella el checkout igual funciona, con el
-//                         link directo del plan, pero sin landing ni código de acceso: el alta se hace a mano.
-//   WHOP_WEBHOOK_SECRET   secreto del webhook de Whop (eventos de pagos y membresías).
+//   WHOP_API_KEY          clave de la API de Whop (crear checkouts y revisar pagos). Sin ella el checkout igual
+//                         funciona, con el link directo del plan, pero sin landing ni código de acceso.
+//   WHOP_WEBHOOK_SECRET   secreto del webhook de Whop.
 //   WHOP_PLAN_BASE        id del plan de USD 49 (plan_…).
 //   WHOP_PLAN_PRO         id del plan de USD 78 (plan_…).
+//   WHOP_PRODUCTOS        (opcional) ids de producto de Whop del low ticket, separados por coma.
 //   SITE_URL              (opcional) dominio del campus; por defecto https://genesis-platform-pi.vercel.app
 //   APP_DOWNLOAD_BASE     (opcional) dirección pública del bucket con los instaladores de la app.
 //   APP_CANAL             (opcional) carpeta del bucket que se ofrece: "alumnos" (por defecto) o "prueba".
 // Las claves nunca salen de acá: no van en las respuestas, ni en los errores, ni en los logs.
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
+import { correosPrendidos, enviar, type TipoCorreo } from './correos.ts';
 
 const LANDINGS = new Set(['digital', 'producto', 'vsl', 'vsl2', 'vsl3']);
-const EVENTS = new Set(['visita', 'oferta', 'click']);
+const EVENTS = new Set(['visita', 'oferta', 'click', 'fijo']);
 const PLANS = new Set(['base', 'pro']);
 const TITULARES = new Set(['t1', 't2', 't3']);
 const UTM_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'fbclid'];
 // Módulos del low ticket: Fast Roadmap. Día cero es solo de la mentoría.
 const LOW_TICKET_MODULES = ['4df41864-48a3-4b56-b893-fd28bff3a7d6'];
-// Estados de la membresía de Whop que dan acceso.
-const ACTIVE = new Set(['active', 'trialing', 'past_due']);
+// Estados de la membresía de Whop que dan acceso. 'completed' es una compra única: conserva el acceso.
+const ACTIVE = new Set(['active', 'trialing', 'past_due', 'completed']);
+// Los que lo sacan. Cualquier otro estado (unresolved, drafted…) se guarda y no cambia nada.
+const ENDED = new Set(['canceled', 'expired']);
 
 const env = (k: string) => (Deno.env.get(k) ?? '').trim();
 const API_KEY = env('WHOP_API_KEY');
 const HOOK_SECRET = env('WHOP_WEBHOOK_SECRET');
 const PLAN_ID: Record<string, string> = { base: env('WHOP_PLAN_BASE'), pro: env('WHOP_PLAN_PRO') };
+const PRODUCTOS = new Set((env('WHOP_PRODUCTOS') || 'prod_bNpPCb5oNq7iK').split(',').map((x) => x.trim()).filter(Boolean));
+const WHOP = env('WHOP_API_URL') || 'https://api.whop.com/api/v1';
 const SITE = (env('SITE_URL') || 'https://genesis-platform-pi.vercel.app').replace(/\/$/, '');
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': '*',
   'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+  'Cache-Control': 'no-store',
 };
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
@@ -68,6 +83,34 @@ function newClaim() {
 const pick = (o: unknown, ...path: string[]): unknown =>
   path.reduce<unknown>((v, k) => (v && typeof v === 'object' ? (v as Record<string, unknown>)[k] : undefined), o);
 const str = (v: unknown) => (typeof v === 'string' && v ? v : null);
+/** Whop manda los montos como { amount: "49.00", currency } en la API actual y como número en la anterior. */
+const monto = (v: unknown): number | null => {
+  const n = Number(v && typeof v === 'object' ? (v as Record<string, unknown>).amount : v ?? NaN);
+  return Number.isFinite(n) ? n : null;
+};
+const fecha = (v: unknown): string | null => {
+  const t = typeof v === 'number' ? v * (v < 1e12 ? 1000 : 1) : typeof v === 'string' ? Date.parse(v) : NaN;
+  return Number.isFinite(t) ? new Date(t).toISOString() : null;
+};
+type Obj = Record<string, unknown>;
+
+/** Lectura de la API de Whop. null si no hay clave, si no hay permiso o si Whop no contesta a tiempo. */
+async function leerWhop(path: string, ms = 5000): Promise<{ status: number; data: Obj | null }> {
+  if (!API_KEY) return { status: 0, data: null };
+  try {
+    const r = await fetch(`${WHOP}${path}`, { headers: { Authorization: `Bearer ${API_KEY}` }, signal: AbortSignal.timeout(ms) });
+    return { status: r.status, data: r.ok ? ((await r.json()) as Obj) : null };
+  } catch {
+    return { status: 0, data: null };
+  }
+}
+
+/** Deja una tarea corriendo después de responder (los mails no demoran al comprador ni al webhook). */
+function despues(tarea: Promise<unknown>) {
+  const rt = (globalThis as { EdgeRuntime?: { waitUntil(p: Promise<unknown>): void } }).EdgeRuntime;
+  const segura = tarea.catch((e) => console.error('despues', e instanceof Error ? e.message : String(e)));
+  if (rt) rt.waitUntil(segura);
+}
 
 // ---------- Eventos de la landing ----------
 async function evento(req: Request) {
@@ -89,7 +132,14 @@ async function evento(req: Request) {
 }
 
 // ---------- Checkout: crea la sesión de Whop con la landing y el código de acceso en la metadata ----------
-async function checkout(url: URL) {
+// El código también queda en una cookie del navegador: si la persona cierra la pestaña después de pagar, /activar
+// lo encuentra solo. Guarda los últimos 5, porque se puede tocar "comprar" más de una vez antes de pagar.
+const COOKIE = 'gz_compra';
+const claimsDe = (v: unknown) => [...new Set(String(v ?? '').split(/[.,]/).filter((x) => /^[\w-]{16,80}$/.test(x)))].slice(0, 5);
+const cookieDe = (req: Request) => claimsDe(new RegExp(`(?:^|;\\s*)${COOKIE}=([^;]+)`).exec(req.headers.get('cookie') ?? '')?.[1]);
+const ir = (to: string, extra: Record<string, string> = {}) => new Response(null, { status: 302, headers: { Location: to, 'Cache-Control': 'no-store', ...extra } });
+
+async function checkout(req: Request, url: URL) {
   const p = url.searchParams;
   const landing = LANDINGS.has(p.get('landing') ?? '') ? p.get('landing')! : null;
   const plan = PLANS.has(p.get('plan') ?? '') ? p.get('plan')! : 'base';
@@ -98,10 +148,11 @@ async function checkout(url: URL) {
   const planId = PLAN_ID[plan];
   if (!planId) return json({ error: 'falta configurar el plan' }, 503);
   const direct = `https://whop.com/checkout/${encodeURIComponent(planId)}/`;
-  if (!API_KEY) return Response.redirect(direct, 302);
+  if (!API_KEY) return ir(direct);
   const claim = newClaim();
   const metadata = { landing, titular, plan, session, claim, ...utmOf(p) };
   const redirect_url = `${SITE}/activar?c=${claim}`;
+  const cookie = `${COOKIE}=${[claim, ...cookieDe(req)].slice(0, 5).join('.')}; Path=/; Max-Age=${60 * 86400}; Secure; SameSite=Lax`;
   // La API documenta dos formas del mismo pedido (plan_id y variant_id): se prueba una y después la otra.
   const bodies = [
     { mode: 'payment', plan_id: planId, metadata, redirect_url },
@@ -109,62 +160,159 @@ async function checkout(url: URL) {
   ];
   for (const body of bodies) {
     try {
-      const r = await fetch('https://api.whop.com/api/v1/checkout_configurations', {
+      const r = await fetch(`${WHOP}/checkout_configurations`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${API_KEY}`, 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
+        signal: AbortSignal.timeout(6000),
       });
       const c = await r.json().catch(() => ({}));
       const to = typeof c?.purchase_url === 'string' ? c.purchase_url : '';
-      if (r.ok && to) return Response.redirect(to.startsWith('http') ? to : `https://${to}`, 302);
+      if (r.ok && to) {
+        despues((async () => {
+          const { error } = await db.from('lp_checkouts').insert({ claim, landing, titular, plan, session: session || null, utm: utmOf(p) });
+          if (error) console.error('lp_checkouts', error.message);
+        })());
+        return ir(to.startsWith('http') ? to : `https://${to}`, { 'Set-Cookie': cookie });
+      }
       console.error('whop checkout', r.status, JSON.stringify(c?.error ?? c).slice(0, 300));
     } catch (e) {
       console.error('whop checkout', e instanceof Error ? e.message : String(e));
     }
   }
-  return Response.redirect(direct, 302);
+  return ir(direct);
 }
 
 // ---------- Acceso al campus ----------
-async function profileByEmail(email: string) {
-  const { data } = await db.from('profiles').select('id, modules_restricted, active').ilike('email', email).maybeSingle();
-  return data as { id: string; modules_restricted: boolean; active: boolean } | null;
+type Perfil = { id: string; email: string; modules_restricted: boolean; active: boolean; role: string | null; plan: string | null };
+type Acceso = {
+  claim: string; created_at: string; paid_at: string | null; status: string; email: string | null; membership_id: string | null;
+  plan: string | null; profile_id: string | null; created_user: boolean; cancel_at_period_end: boolean | null;
+};
+
+async function perfilPorMail(email: string | null) {
+  if (!email) return null;
+  const { data, error } = await db.rpc('lp_perfil_por_mail', { p_email: email });
+  if (error) throw new Error(`perfil: ${error.message}`);
+  return ((data ?? []) as Perfil[])[0] ?? null;
 }
 /** Suma los módulos del low ticket a una cuenta restringida. A una cuenta sin restricción (alumno completo) no la toca. */
-async function grantModules(profile: { id: string; modules_restricted: boolean }) {
-  if (!profile.modules_restricted) return;
-  const rows = LOW_TICKET_MODULES.map((module_id) => ({ user_id: profile.id, module_id }));
+async function grantModules(id: string) {
+  const rows = LOW_TICKET_MODULES.map((module_id) => ({ user_id: id, module_id }));
   const { error } = await db.from('member_module_access').upsert(rows, { onConflict: 'user_id,module_id', ignoreDuplicates: true });
-  if (error) console.error('grant', error.message);
+  if (error) throw new Error(`módulos: ${error.message}`);
 }
 /**
- * Plan y estado de una cuenta restringida según sus compras de Whop que siguen activas:
- * alguna del plan completo → 'pro'; alguna otra → 'base'. Si la cuenta la creó la compra y no le queda
- * ninguna activa, se desactiva. A un alumno completo (sin restricción) no se le toca nada.
+ * Plan y estado de una cuenta según sus compras de Whop que siguen activas.
+ * - Cuenta que maneja la compra (created_user): el plan es el mayor de sus compras activas, y sin ninguna se desactiva.
+ * - Cuenta que ya existía: la compra puede subirle el plan si tenía uno, nunca bajarlo ni ponerle uno. Las cuentas
+ *   de la mentoría no tienen plan (todo abierto): ponerles 'base' les cerraría herramientas.
  */
 async function syncPlan(profileId: string) {
-  const { data: p } = await db.from('profiles').select('modules_restricted, role').eq('id', profileId).maybeSingle();
+  const { data: p } = await db.from('profiles').select('modules_restricted, role, plan').eq('id', profileId).maybeSingle();
   if (!p || !p.modules_restricted || p.role === 'superadmin') return;
-  const { data: rows } = await db.from('whop_access').select('plan, status, created_user').eq('profile_id', profileId);
+  const { data: rows, error: e1 } = await db.from('whop_access').select('plan, status, created_user').eq('profile_id', profileId);
+  if (e1) throw new Error(`accesos: ${e1.message}`);
   const live = (rows ?? []).filter((r) => r.status !== 'baja');
-  const createdByWhop = (rows ?? []).some((r) => r.created_user);
-  const plan = live.some((r) => r.plan === 'pro') ? 'pro' : live.length || createdByWhop ? 'base' : null;
-  const update: Record<string, unknown> = { plan };
-  if (createdByWhop) update.active = live.length > 0;
+  const pro = live.some((r) => r.plan === 'pro');
+  const update: Record<string, unknown> = {};
+  if ((rows ?? []).some((r) => r.created_user)) Object.assign(update, { plan: pro ? 'pro' : 'base', active: live.length > 0 });
+  else if (p.plan === 'base' && pro) update.plan = 'pro';
+  if (!Object.keys(update).length) return;
   const { error } = await db.from('profiles').update(update).eq('id', profileId);
-  if (error) console.error('syncPlan', error.message);
+  if (error) throw new Error(`plan: ${error.message}`);
 }
 
+/** Suma una compra pagada a una cuenta que ya existe. */
+async function sumarA(perfil: Perfil, claim: string) {
+  const cambio: Record<string, unknown> = { status: 'activado', profile_id: perfil.id, activated_at: new Date().toISOString() };
+  if (perfil.role !== 'superadmin') {
+    if (!perfil.active) {
+      const { count } = await db.from('whop_access').select('claim', { count: 'exact', head: true }).eq('profile_id', perfil.id).eq('created_user', true);
+      if (!count) {
+        // Cuenta vieja apagada: pagó el low ticket, así que vuelve con el low ticket y nada más. Queda anotado lo que tenía.
+        const { data: mods } = await db.from('member_module_access').select('module_id').eq('user_id', perfil.id);
+        cambio.previo = { active: false, modules_restricted: perfil.modules_restricted, plan: perfil.plan, modules: (mods ?? []).map((m) => m.module_id) };
+        cambio.created_user = true;
+        const { error } = await db.from('member_module_access').delete().eq('user_id', perfil.id);
+        if (error) throw new Error(`módulos previos: ${error.message}`);
+        const { error: e2 } = await db.from('profiles').update({ modules_restricted: true, active: true }).eq('id', perfil.id);
+        if (e2) throw new Error(`reactivar: ${e2.message}`);
+        perfil = { ...perfil, modules_restricted: true, active: true };
+      }
+    }
+    if (perfil.modules_restricted) await grantModules(perfil.id);
+  }
+  const { error } = await db.from('whop_access').update(cambio).eq('claim', claim).eq('status', 'pagado');
+  if (error) throw new Error(`acceso: ${error.message}`);
+  await syncPlan(perfil.id);
+}
+
+const CAMPOS = 'claim, created_at, paid_at, status, email, membership_id, plan, profile_id, created_user, cancel_at_period_end';
+const PAGO_ID = /^pay_\w{8,40}$/;
+
+/** Estado de una compra para /activar. Con varios códigos (cookie) gana el que todavía falta activar. */
 async function activarEstado(url: URL) {
-  const c = clean(url.searchParams.get('c'), 80);
-  if (c.length < 16) return json({ status: 'invalido' });
-  const { data } = await db.from('whop_access').select('status, email').eq('claim', c).maybeSingle();
-  // Whop puede tardar unos segundos en avisar el pago: mientras tanto, pendiente.
-  if (!data) return json({ status: 'pendiente' });
-  if (data.status === 'baja') return json({ status: 'baja' });
-  if (data.status === 'activado') return json({ status: 'usado', email: data.email });
-  if (data.email && (await profileByEmail(data.email))) return json({ status: 'existe', email: data.email });
-  return json({ status: 'listo', email: data.email });
+  const claims = claimsDe(url.searchParams.get('c'));
+  const pago = PAGO_ID.test(url.searchParams.get('p') ?? '') ? url.searchParams.get('p')! : null;
+  if (!claims.length && !pago) return json({ status: 'invalido' });
+
+  const buscar = async () => {
+    const out: { row: Acceso; porCodigo: boolean }[] = [];
+    if (pago) {
+      const { data } = await db.from('whop_access').select(CAMPOS).eq('payment_id', pago).limit(1);
+      for (const row of (data ?? []) as Acceso[]) out.push({ row, porCodigo: claims.includes(row.claim) });
+    }
+    if (claims.length) {
+      const { data } = await db.from('whop_access').select(CAMPOS).in('claim', claims);
+      for (const row of (data ?? []) as Acceso[]) if (!out.some((x) => x.row.claim === row.claim)) out.push({ row, porCodigo: true });
+    }
+    return out;
+  };
+  let filas = await buscar();
+  // El aviso de Whop no llegó: se le pregunta a Whop por el pago con el que volvió el comprador.
+  if (pago && !filas.length && url.searchParams.get('v') === '1' && (await confirmarPago(pago))) filas = await buscar();
+
+  // La membresía puede avisar un segundo antes que el pago, y es el pago el que trae el mail.
+  const lista = (r: Acceso) => Boolean(r.paid_at) || Date.now() - Date.parse(r.created_at) > 60_000;
+  const orden: Record<string, number> = { pagado: 0, activado: 1, baja: 2 };
+  // El pago con el que acaba de volver manda por encima de los códigos guardados.
+  filas.sort((a, b) => orden[a.row.status] - orden[b.row.status] || Date.parse(b.row.created_at) - Date.parse(a.row.created_at));
+  let f = filas.find((x) => lista(x.row));
+  if (!f) return json({ status: 'pendiente' });
+
+  if (f.row.status === 'pagado') {
+    const perfil = await perfilPorMail(f.row.email);
+    if (!perfil) return json({ status: 'listo', c: f.row.claim, email: f.row.email, plan: f.row.plan });
+    await sumarA(perfil, f.row.claim);
+    f = { ...f, row: { ...f.row, status: 'activado', profile_id: perfil.id, created_user: false } };
+  }
+  if (f.row.status === 'baja') return json({ status: 'baja' });
+  // Compró el plan completo y sigue pagando el otro: son dos suscripciones, hay que avisarle.
+  let doble = false;
+  if (f.row.profile_id) {
+    const { data } = await db.from('whop_access').select('membership_id, plan, cancel_at_period_end').eq('profile_id', f.row.profile_id).neq('status', 'baja');
+    const vivas = (data ?? []).filter((r) => r.membership_id && !r.cancel_at_period_end);
+    doble = new Set(vivas.map((r) => r.membership_id)).size > 1 && vivas.some((r) => r.plan === 'pro') && vivas.some((r) => r.plan !== 'pro');
+  }
+  let email: string | null = null;
+  if (f.porCodigo && f.row.profile_id) {
+    const { data } = await db.from('profiles').select('email').eq('id', f.row.profile_id).maybeSingle();
+    email = data?.email ?? f.row.email;
+  }
+  return json({ status: 'usado', email, plan: f.row.plan, sumada: !f.row.created_user, doble });
+}
+
+/** Consulta un pago en Whop y, si está cobrado y es del low ticket, lo procesa como si hubiera llegado el aviso. */
+let consultas: number[] = [];
+async function confirmarPago(id: string) {
+  consultas = consultas.filter((t) => Date.now() - t < 60_000);
+  if (consultas.length >= 40) return false;
+  consultas.push(Date.now());
+  const { data } = await leerWhop(`/payments/${id}`);
+  const d = data && typeof data.data === 'object' && data.data ? (data.data as Obj) : data;
+  if (!d || d.id !== id) return false;
+  return await procesarPagoLeido(d);
 }
 
 async function activar(req: Request) {
@@ -174,37 +322,120 @@ async function activar(req: Request) {
   } catch {
     return json({ error: 'json inválido' }, 400);
   }
-  const c = clean(b.c, 80);
+  const c = claimsDe(b.c)[0] ?? '';
+  const { data } = c ? await db.from('whop_access').select(CAMPOS).eq('claim', c).maybeSingle() : { data: null };
+  const row = data as Acceso | null;
+  if (!row) return json({ error: 'Todavía no nos llegó tu pago. Esperá unos segundos y probá de nuevo.' }, 404);
+  if (row.status === 'baja') return json({ error: 'Esta suscripción no está activa.', codigo: 'baja' }, 409);
+  if (row.status !== 'pagado') return json({ error: 'Este acceso ya se activó. Entrá con tu mail y tu contraseña.', codigo: 'usado' }, 409);
+
+  // Con sesión: suma la compra a la cuenta con la que entró, aunque haya pagado con otro mail.
+  if (b.sumar === true) {
+    const token = (req.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '').trim();
+    const { data: u } = token ? await db.auth.getUser(token) : { data: { user: null } };
+    if (!u.user) return json({ error: 'Entrá con tu cuenta para sumarle la compra.' }, 401);
+    const { data: p } = await db.from('profiles').select('id, email, modules_restricted, active, role, plan').eq('id', u.user.id).maybeSingle();
+    if (!p) return json({ error: 'No encontramos tu cuenta.' }, 404);
+    await sumarA(p as Perfil, row.claim);
+    return json({ ok: true, existing: true, email: p.email });
+  }
+
   const fullName = String(b.full_name ?? '').trim().slice(0, 120);
   const password = String(b.password ?? '');
-  const { data: row } = await db.from('whop_access').select('*').eq('claim', c).maybeSingle();
-  if (!row) return json({ error: 'Todavía no nos llegó tu pago. Esperá unos segundos y probá de nuevo.' }, 404);
-  if (row.status !== 'pagado') return json({ error: 'Este acceso ya se activó. Entrá con tu mail y tu contraseña.' }, 409);
-  const email = String(row.email || b.email || '').trim().toLowerCase();
-  if (!/^\S+@\S+\.\S+$/.test(email)) return json({ error: 'Escribí un mail válido' }, 400);
+  const email = String(b.email || row.email || '').trim().toLowerCase().slice(0, 200);
+  if (!/^[^\s@,]+@[^\s@,]+\.[^\s@,]+$/.test(email)) return json({ error: 'Escribí un mail válido' }, 400);
 
-  const now = new Date().toISOString();
-  const existing = await profileByEmail(email);
+  const existing = await perfilPorMail(email);
   if (existing) {
-    await grantModules(existing);
-    await db.from('whop_access').update({ status: 'activado', email, profile_id: existing.id, activated_at: now }).eq('claim', c);
-    await syncPlan(existing.id);
+    // Con el mail de la compra se suma sola. Con otro mail tiene que entrar primero: así se sabe que la cuenta es suya.
+    if (email !== (row.email ?? '').toLowerCase()) return json({ error: 'Ese mail ya tiene una cuenta. Entrá con ella y sumale esta compra.', codigo: 'entrar' }, 409);
+    await sumarA(existing, row.claim);
     return json({ ok: true, existing: true, email });
   }
   if (password.length < 8) return json({ error: 'La contraseña tiene que tener al menos 8 caracteres' }, 400);
   if (!fullName) return json({ error: 'Escribí tu nombre' }, 400);
 
-  const { data, error } = await db.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { full_name: fullName } });
-  if (error || !data.user) {
+  const { data: nuevo, error } = await db.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { full_name: fullName } });
+  if (error || !nuevo.user) {
+    // Doble toque en el botón: el primero ya la creó.
+    const { data: otra } = await db.from('whop_access').select('status').eq('claim', c).maybeSingle();
+    if (otra?.status === 'activado' || (await perfilPorMail(email))) return json({ error: 'Tu cuenta ya está creada. Entrá con tu mail y tu contraseña.', codigo: 'usado' }, 409);
     console.error('activar createUser', error?.message);
-    return json({ error: 'No pudimos crear tu cuenta. Escribinos y te la activamos.' }, 500);
+    if (/password/i.test(error?.message ?? '')) return json({ error: 'Esa contraseña es muy fácil de adivinar. Probá con otra.' }, 400);
+    return json({ error: 'No pudimos crear tu cuenta. Probá de nuevo en un minuto.', codigo: 'fallo' }, 500);
   }
-  const id = data.user.id;
-  await db.from('profiles').update({ full_name: fullName, role: 'member', active: true, modules_restricted: true, must_change_password: false, plan: row.plan === 'pro' ? 'pro' : 'base' }).eq('id', id);
-  await grantModules({ id, modules_restricted: true });
-  await db.from('whop_access').update({ status: 'activado', email, profile_id: id, created_user: true, activated_at: now }).eq('claim', c);
+  const id = nuevo.user.id;
+  // Una cuenta nueva nace sin restricciones: si no se le puede poner el plan, no puede quedar abierta.
+  const { error: e2 } = await db.from('profiles').update({
+    full_name: fullName, role: 'member', active: true, modules_restricted: true, must_change_password: false, plan: row.plan === 'pro' ? 'pro' : 'base',
+  }).eq('id', id);
+  if (e2) {
+    console.error('activar perfil', e2.message);
+    await db.auth.admin.deleteUser(id);
+    return json({ error: 'No pudimos crear tu cuenta. Probá de nuevo en un minuto.', codigo: 'fallo' }, 500);
+  }
+  await grantModules(id);
+  const { error: e3 } = await db.from('whop_access').update({
+    status: 'activado', email: row.email ?? email, profile_id: id, created_user: true, activated_at: new Date().toISOString(),
+  }).eq('claim', c);
+  if (e3) throw new Error(`activar acceso: ${e3.message}`);
   await syncPlan(id);
   return json({ ok: true, email });
+}
+
+// ---------- Mails de acceso (apagados hasta que haya remitente; ver correos.ts) ----------
+/** Manda un mail y lo anota. Con claim, cada tipo sale una sola vez por compra, salvo que lo pida la persona. */
+async function correo(tipo: TipoCorreo, para: string, link: string, claim: string | null, origen: string) {
+  if (!correosPrendidos()) return;
+  if (claim && origen === 'compra') {
+    const { count } = await db.from('lp_correos').select('id', { count: 'exact', head: true }).eq('claim', claim).eq('tipo', tipo).neq('estado', 'error');
+    if (count) return;
+  }
+  const { data } = await db.from('lp_correos').insert({ email: para, tipo, claim, origen }).select('id').single();
+  const r = await enviar(tipo, para, link);
+  if (!r.ok) console.error('correo', tipo, r.detalle);
+  if (data) await db.from('lp_correos').update({ estado: r.ok ? 'enviado' : 'error', detalle: r.detalle }).eq('id', data.id);
+}
+
+const POR_MAIL_HORA = 3;
+const POR_ORIGEN_HORA = 12;
+async function huella(req: Request) {
+  const ip = (req.headers.get('x-forwarded-for') ?? '').split(',')[0].trim() || 'sin-ip';
+  const h = new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(`${ip}|${env('SUPABASE_SERVICE_ROLE_KEY').slice(-24)}`)));
+  return Array.from(h.slice(0, 12), (x) => x.toString(16).padStart(2, '0')).join('');
+}
+
+/** Link para activar la compra o para cambiar la contraseña. Responde siempre igual: no dice si el mail existe. */
+async function recuperar(req: Request) {
+  if (!correosPrendidos()) return json({ error: 'apagado' }, 503);
+  let b: Record<string, unknown>;
+  try {
+    b = JSON.parse(await req.text());
+  } catch {
+    return json({ error: 'json inválido' }, 400);
+  }
+  const email = String(b.email ?? '').trim().toLowerCase().slice(0, 200);
+  if (!/^[^\s@,]+@[^\s@,]+\.[^\s@,]+$/.test(email)) return json({ error: 'Escribí un mail válido' }, 400);
+  const origen = await huella(req);
+  despues((async () => {
+    const hora = new Date(Date.now() - 3600_000).toISOString();
+    const [a, o] = await Promise.all([
+      db.from('lp_correos').select('id', { count: 'exact', head: true }).eq('email', email).neq('origen', 'compra').gte('at', hora),
+      db.from('lp_correos').select('id', { count: 'exact', head: true }).eq('origen', origen).gte('at', hora),
+    ]);
+    if ((a.count ?? 0) >= POR_MAIL_HORA || (o.count ?? 0) >= POR_ORIGEN_HORA) return;
+    const perfil = await perfilPorMail(email);
+    if (!perfil) {
+      const { data } = await db.from('whop_access').select('claim').eq('email', email).eq('status', 'pagado').order('paid_at', { ascending: false }).limit(1);
+      const claim = data?.[0]?.claim;
+      if (claim) await correo('activar', email, `${SITE}/activar?c=${claim}`, claim, origen);
+      return;
+    }
+    const { data, error } = await db.auth.admin.generateLink({ type: 'recovery', email: perfil.email, options: { redirectTo: `${SITE}/actualizar-clave` } });
+    if (error || !data.properties?.action_link) return console.error('recuperar', error?.message);
+    await correo('clave', perfil.email, data.properties.action_link, null, origen);
+  })());
+  return json({ ok: true });
 }
 
 // ---------- Webhook de Whop (Standard Webhooks: webhook-id, webhook-timestamp, webhook-signature) ----------
@@ -221,109 +452,317 @@ async function verify(req: Request, body: string) {
   const id = req.headers.get('webhook-id') ?? '', ts = req.headers.get('webhook-timestamp') ?? '';
   const sigs = (req.headers.get('webhook-signature') ?? '').split(' ').map((s) => s.split(',')[1]).filter(Boolean);
   if (!id || !ts || !sigs.length) return false;
-  if (Math.abs(Date.now() / 1000 - Number(ts)) > 600) return false;
+  if (!(Math.abs(Date.now() / 1000 - Number(ts)) <= 600)) return false;
   const key = await crypto.subtle.importKey('raw', keyBytes(HOOK_SECRET), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   const mac = new Uint8Array(await crypto.subtle.sign('HMAC', key, enc.encode(`${id}.${ts}.${body}`)));
   const expected = btoa(String.fromCharCode(...mac));
   return sigs.some((s) => s === expected);
 }
 
-function planOf(meta: Record<string, unknown>, planId: string) {
-  if (PLANS.has(String(meta.plan))) return String(meta.plan);
-  if (planId && planId === PLAN_ID.pro) return 'pro';
-  if (planId && planId === PLAN_ID.base) return 'base';
-  return null;
+const varianteDe = (d: Obj) => String(d.variant_id ?? d.plan_id ?? pick(d, 'plan', 'id') ?? pick(d, 'variant', 'id') ?? '');
+const productoDe = (d: Obj) => String(d.product_id ?? pick(d, 'product', 'id') ?? '');
+const planPorId = (id: string) => (id && id === PLAN_ID.pro ? 'pro' : id && id === PLAN_ID.base ? 'base' : null);
+/** El plan lo dice la variante cobrada. La metadata es la del checkout original: después de un cambio de plan queda vieja. */
+const planOf = (d: Obj, meta: Obj) => planPorId(varianteDe(d)) ?? (PLANS.has(String(meta.plan)) ? String(meta.plan) : null);
+/** La cuenta de Whop puede vender otras cosas: esas no dan acceso al low ticket ni cuentan como venta de acá. */
+const esLowTicket = (d: Obj, meta: Obj) =>
+  Boolean(planPorId(varianteDe(d))) || PRODUCTOS.has(productoDe(d)) || (typeof meta.claim === 'string' && PLANS.has(String(meta.plan)));
+const metaDe = (d: Obj) => (d.metadata && typeof d.metadata === 'object' ? (d.metadata as Obj) : {});
+const mailDe = (d: Obj) =>
+  (str(d.customer_email) ?? str(pick(d, 'user', 'email')) ?? str(pick(d, 'buyer', 'email')) ?? str(pick(d, 'payment', 'user', 'email')) ?? '').trim().toLowerCase().slice(0, 200) || null;
+
+/** Lo que pasó después con un cobro: reembolsos y contracargos. No toca el acceso de nadie. */
+async function actualizarVenta(id: string, d: Obj) {
+  const u: Record<string, unknown> = {};
+  const devuelto = monto(d.refunded_amount);
+  if (devuelto != null && devuelto > 0) Object.assign(u, { refunded_amount: devuelto, refunded_at: fecha(d.refunded_at) ?? new Date().toISOString() });
+  const disputa = fecha(d.dispute_created_at);
+  if (disputa) u.disputed_at = disputa;
+  const sub = String(d.substatus ?? '');
+  if (sub.startsWith('dispute')) u.dispute_status = sub.replace(/^dispute_?/, '') || 'abierta';
+  if (!Object.keys(u).length) return;
+  const { error } = await db.from('lp_sales').update(u).eq('whop_id', id);
+  if (error) throw new Error(`venta: ${error.message}`);
 }
 
-async function pago(e: Record<string, unknown>) {
-  const d = (e.data ?? {}) as Record<string, unknown>;
-  const meta = (d.metadata ?? {}) as Record<string, unknown>;
+/** Un cobro que salió bien: guarda la venta y da (o renueva) el acceso. Se puede repetir sin duplicar nada. */
+async function pago(e: Obj, conAcceso = true) {
+  const d = (e.data ?? {}) as Obj;
+  const meta = metaDe(d);
+  if (!esLowTicket(d, meta)) return;
   const landing = LANDINGS.has(String(meta.landing)) ? String(meta.landing) : null;
-  const planId = String(d.variant_id ?? d.plan_id ?? pick(d, 'plan', 'id') ?? '');
-  const plan = planOf(meta, planId);
-  // Whop manda el total como { amount: "49.00", currency: "usd" }.
-  const amount = Number(pick(d, 'total', 'amount') ?? (typeof d.total !== 'object' ? d.total : undefined) ?? d.subtotal ?? NaN);
-  const email = (str(d.customer_email) ?? str(pick(d, 'user', 'email')) ?? '').toLowerCase().slice(0, 200) || null;
-  const paymentId = String(d.id ?? e.id ?? crypto.randomUUID());
+  const plan = planOf(d, meta);
+  const amount = monto(d.total) ?? monto(d.subtotal);
+  const email = mailDe(d);
+  const paymentId = str(d.id);
+  if (!paymentId) throw new Error('pago sin id');
   const membershipId = str(d.membership_id) ?? str(pick(d, 'membership', 'id'));
+  const paidAt = fecha(d.paid_at) ?? fecha(e.timestamp) ?? new Date().toISOString();
   const { error } = await db.from('lp_sales').upsert({
     whop_id: paymentId,
+    at: paidAt,
     landing,
     titular: TITULARES.has(String(meta.titular)) ? String(meta.titular) : null,
     session: meta.session ? clean(meta.session, 64) : null,
     plan,
-    amount: Number.isFinite(amount) ? amount : null,
-    currency: String(d.currency ?? pick(d, 'total', 'currency') ?? 'usd').toUpperCase().slice(0, 8),
+    amount,
+    currency: String(pick(d, 'total', 'currency') ?? d.currency ?? 'usd').toUpperCase().slice(0, 8),
     email,
     utm: utmOf(meta),
+    membership_id: membershipId,
+    billing_reason: str(d.billing_reason),
     raw: e,
   }, { onConflict: 'whop_id', ignoreDuplicates: true });
-  if (error) {
-    console.error('lp_sales', error.message);
-    return json({ error: 'no se pudo guardar' }, 500);
-  }
+  if (error) throw new Error(`lp_sales: ${error.message}`);
+  await actualizarVenta(paymentId, d);
+  if (!conAcceso) return;
 
-  // Renovación de una suscripción que ya tiene acceso: solo se reactiva si estaba de baja.
-  const now = new Date().toISOString();
-  if (membershipId) {
-    const { data: prev } = await db.from('whop_access').select('claim, status, profile_id, created_user')
-      .eq('membership_id', membershipId).limit(1).maybeSingle();
-    if (prev) {
-      const status = prev.status === 'baja' ? (prev.profile_id ? 'activado' : 'pagado') : prev.status;
-      await db.from('whop_access').update({ paid_at: now, status }).eq('claim', prev.claim);
-      if (prev.profile_id) await syncPlan(prev.profile_id);
-      return json({ ok: true });
-    }
-  }
-
-  // Compra nueva. Sin código (link directo o tienda de Whop) se arma uno igual, para el alta a mano desde el admin.
-  const claim = typeof meta.claim === 'string' && meta.claim.length >= 16 ? clean(meta.claim, 80) : `whop_${clean(paymentId, 60)}`;
-  const row: Record<string, unknown> = {
-    claim, paid_at: now, status: 'pagado', email, whop_user_id: str(pick(d, 'user', 'id')), membership_id: membershipId,
-    payment_id: paymentId, plan, landing,
-  };
-  // Si ya tiene cuenta en el campus con ese mail, el acceso queda activo sin que haga nada.
-  const existing = email ? await profileByEmail(email) : null;
-  if (existing) {
-    await grantModules(existing);
-    Object.assign(row, { status: 'activado', profile_id: existing.id, activated_at: now });
-  }
-  const { error: accErr } = await db.from('whop_access').upsert(row, { onConflict: 'claim', ignoreDuplicates: true });
-  if (accErr) console.error('whop_access', accErr.message);
-  if (existing) await syncPlan(existing.id);
-  return json({ ok: true });
+  // Sin código (link directo o tienda de Whop) se arma uno igual: con él, el equipo le puede pasar su link.
+  const claim = claimsDe(meta.claim)[0] ?? `whop_${clean(paymentId, 60)}`;
+  const { data, error: e2 } = await db.rpc('lp_registrar_acceso', {
+    p: { claim, paid_at: paidAt, email, whop_user_id: str(pick(d, 'user', 'id')) ?? str(d.user_id), membership_id: membershipId, payment_id: paymentId, plan, landing },
+  });
+  if (e2) throw new Error(`acceso: ${e2.message}`);
+  await completar((Array.isArray(data) ? data[0] : data) as Acceso);
 }
 
-/** membership.updated (y activated): con la membresía vencida o cancelada se desactiva la cuenta creada por la compra. */
-async function membresia(e: Record<string, unknown>) {
-  const d = (e.data ?? {}) as Record<string, unknown>;
-  const id = str(d.id);
-  const status = String(d.status ?? '');
-  if (!id || !status) return json({ ok: true, ignored: 'sin estado' });
-  const on = ACTIVE.has(status);
-  const { data: rows } = await db.from('whop_access').select('claim, status, profile_id, created_user').eq('membership_id', id);
-  for (const r of rows ?? []) {
-    if (!on && r.status !== 'baja') await db.from('whop_access').update({ status: 'baja' }).eq('claim', r.claim);
-    else if (on && r.status === 'baja') await db.from('whop_access').update({ status: r.profile_id ? 'activado' : 'pagado' }).eq('claim', r.claim);
-    else continue;
-    if (r.profile_id) await syncPlan(r.profile_id);
+/** Con el acceso guardado: si el mail ya tiene cuenta se suma solo; si no, queda esperando su contraseña. */
+async function completar(row: Acceso) {
+  if (row.status === 'activado' && row.profile_id) return await syncPlan(row.profile_id);
+  if (row.status !== 'pagado' || !row.email) return;
+  const perfil = await perfilPorMail(row.email);
+  if (perfil) {
+    await sumarA(perfil, row.claim);
+    despues(correo('sumada', row.email, `${SITE}/descargar`, row.claim, 'compra'));
+  } else {
+    despues(correo('activar', row.email, `${SITE}/activar?c=${row.claim}`, row.claim, 'compra'));
   }
-  return json({ ok: true });
+}
+
+/** Cambio de estado de una membresía: cancelada o vencida saca el acceso; activa lo devuelve. */
+async function membresia(e: Obj) {
+  const d = (e.data ?? {}) as Obj;
+  const id = str(d.id), status = str(d.status);
+  if (!id || !status) return;
+  const cambio = {
+    membership_id: id, status, at: fecha(d.updated_at) ?? fecha(e.timestamp), plan: planPorId(varianteDe(d)),
+    cancel_at_period_end: typeof d.cancel_at_period_end === 'boolean' ? d.cancel_at_period_end : null,
+    renews_at: fecha(d.current_period_end) ?? fecha(d.renewal_period_end), whop_user_id: str(d.user_id) ?? str(pick(d, 'user', 'id')),
+  };
+  const aplicar = async () => {
+    const { data, error } = await db.rpc('lp_membresia', { p: cambio });
+    if (error) throw new Error(`membresía: ${error.message}`);
+    return (data ?? []) as Acceso[];
+  };
+  let rows = await aplicar();
+  const meta = metaDe(d);
+  if (!rows.length && ACTIVE.has(status) && esLowTicket(d, meta)) {
+    // Membresía sin pago (cupón del 100 %, alta a mano en Whop) o que llegó antes que el aviso del pago.
+    const { count } = await db.from('whop_access').select('claim', { count: 'exact', head: true }).eq('membership_id', id);
+    if (count) return;
+    const claim = claimsDe(meta.claim)[0] ?? `whop_${clean(id, 60)}`;
+    const { error } = await db.rpc('lp_registrar_acceso', {
+      p: { claim, email: mailDe(d), whop_user_id: cambio.whop_user_id, membership_id: id, plan: planOf(d, meta), landing: LANDINGS.has(String(meta.landing)) ? String(meta.landing) : null },
+    });
+    if (error) throw new Error(`acceso: ${error.message}`);
+    rows = await aplicar();
+  }
+  for (const r of rows) await completar(r).then(() => (r.status === 'baja' && r.profile_id ? syncPlan(r.profile_id) : undefined));
+}
+
+/** Reembolso: queda anotado en la venta. Whop avisa aparte si además corta la membresía. */
+async function reembolso(pagoId: string | null) {
+  if (!pagoId) return;
+  const { data } = await leerWhop(`/payments/${pagoId}`, 3000);
+  if (data && data.id === pagoId && monto(data.refunded_amount)) return await actualizarVenta(pagoId, data);
+  // Sin permiso para leer el pago: se suma lo que dicen los avisos, uno por reembolso.
+  const { data: ev } = await db.from('whop_eventos').select('objeto_id, amount, estado, at').eq('payment_id', pagoId).like('tipo', 'refund.%').order('at');
+  const porId = new Map<string, { amount: number | null; estado: string | null; at: string }>();
+  for (const x of ev ?? []) porId.set(x.objeto_id ?? '', x);
+  const hechos = [...porId.values()].filter((x) => x.estado === 'succeeded');
+  if (!hechos.length) return;
+  await actualizarVenta(pagoId, { refunded_amount: hechos.reduce((a, x) => a + Number(x.amount ?? 0), 0), refunded_at: hechos[hechos.length - 1].at });
+}
+
+/** Contracargo: el estado de la venta es el del último aviso, aunque hayan llegado desordenados. */
+async function contracargo(pagoId: string | null, d: Obj) {
+  if (!pagoId) return;
+  const { data: ev } = await db.from('whop_eventos').select('estado').eq('payment_id', pagoId).like('tipo', 'dispute.%').order('at', { ascending: false }).limit(1);
+  const { error } = await db.from('lp_sales').update({ dispute_status: ev?.[0]?.estado ?? str(d.status), ...(fecha(d.created_at) ? { disputed_at: fecha(d.created_at) } : {}) }).eq('whop_id', pagoId);
+  if (error) throw new Error(`contracargo: ${error.message}`);
+}
+
+/** La fila de whop_eventos: lo que el admin necesita ver, más el evento completo. */
+async function fila(id: string, tipo: string, e: Obj) {
+  const d = (e.data ?? {}) as Obj;
+  const fam = tipo.split('.')[0];
+  const paymentId = fam === 'payment' ? str(d.id) : str(d.payment_id) ?? str(pick(d, 'payment', 'id'));
+  const membershipId = fam === 'membership' ? str(d.id) : str(d.membership_id) ?? str(pick(d, 'membership', 'id')) ?? str(pick(d, 'payment', 'membership', 'id'));
+  let lowTicket: boolean | null = esLowTicket(d, metaDe(d));
+  if (!lowTicket && paymentId) {
+    const { count } = await db.from('lp_sales').select('id', { count: 'exact', head: true }).eq('whop_id', paymentId);
+    lowTicket = Boolean(count);
+  }
+  if (!lowTicket && membershipId) {
+    const { count } = await db.from('whop_access').select('claim', { count: 'exact', head: true }).eq('membership_id', membershipId);
+    lowTicket = Boolean(count);
+  }
+  if (!lowTicket && !varianteDe(d) && !productoDe(d)) lowTicket = null;
+  const total = fam === 'payment' ? d.total : d.amount;
+  return {
+    id, tipo, at: fecha(d.updated_at) ?? fecha(e.timestamp) ?? new Date().toISOString(), low_ticket: lowTicket, objeto_id: str(d.id), payment_id: paymentId, membership_id: membershipId,
+    whop_user_id: str(d.user_id) ?? str(pick(d, 'user', 'id')) ?? str(pick(d, 'buyer', 'user_id')) ?? str(pick(d, 'payment', 'user', 'id')), email: mailDe(d), plan: planOf(d, metaDe(d)),
+    amount: monto(total), currency: (str(pick(total, 'currency')) ?? str(d.currency))?.toUpperCase().slice(0, 8) ?? null,
+    estado: fam === 'payment' ? str(d.substatus) ?? str(d.status) : str(d.status),
+    motivo: (str(d.failure_message) ?? str(d.decline_code) ?? str(d.reason) ?? str(d.cancellation_reason) ?? str(d.cancel_option))?.slice(0, 500) ?? null,
+    raw: e,
+  };
+}
+
+/** Guarda el evento, lo procesa y anota cómo salió. Un evento ya procesado no se repite. */
+async function recibir(id: string, tipo: string, e: Obj, conAcceso = true) {
+  const f = await fila(id, tipo, e);
+  const { error } = await db.from('whop_eventos').upsert(f, { onConflict: 'id', ignoreDuplicates: true });
+  if (error) console.error('whop_eventos', error.message);
+  const { data: ya } = await db.from('whop_eventos').select('procesado_at').eq('id', id).maybeSingle();
+  if (ya?.procesado_at) return;
+  try {
+    if (tipo === 'payment.succeeded') await pago(e, conAcceso);
+    else if (tipo.startsWith('membership.')) await membresia(e);
+    else if (tipo.startsWith('refund.')) await reembolso(f.payment_id);
+    else if (tipo.startsWith('dispute.')) await contracargo(f.payment_id, (e.data ?? {}) as Obj);
+    await db.from('whop_eventos').update({ procesado_at: new Date().toISOString(), error: null }).eq('id', id);
+  } catch (err) {
+    const m = err instanceof Error ? err.message : String(err);
+    await db.from('whop_eventos').update({ error: m.slice(0, 500) }).eq('id', id);
+    throw err;
+  }
 }
 
 async function whop(req: Request) {
   const body = await req.text();
   if (!(await verify(req, body))) return json({ error: 'firma inválida' }, 401);
-  let e: Record<string, unknown>;
+  let e: Obj;
   try {
     e = JSON.parse(body);
   } catch {
     return json({ error: 'json inválido' }, 400);
   }
-  const type = String(e.type ?? e.action ?? '');
-  if (type === 'payment.succeeded') return await pago(e);
-  if (type.startsWith('membership.')) return await membresia(e);
-  return json({ ok: true, ignored: type });
+  const tipo = String(e.type ?? e.action ?? '').slice(0, 80);
+  try {
+    await recibir(clean(req.headers.get('webhook-id'), 120), tipo, e);
+  } catch (err) {
+    // Con un error, Whop vuelve a mandar el mismo aviso durante unos 3 días.
+    console.error('whop', tipo, err instanceof Error ? err.message : String(err));
+    return json({ error: 'no se pudo procesar' }, 500);
+  }
+  return json({ ok: true });
+}
+
+// ---------- Repaso: lo que el webhook no avisó ----------
+/** Procesa un pago leído de la API de Whop. true si quedó un acceso para darle. */
+async function procesarPagoLeido(d: Obj): Promise<boolean> {
+  if (!esLowTicket(d, metaDe(d)) || !['paid', 'succeeded'].includes(String(d.status))) return false;
+  const id = String(d.id);
+  // Reembolsado, con contracargo o con la membresía cortada: se guarda la venta y no se da acceso.
+  let conAcceso = !(monto(d.refunded_amount) ?? 0) && !d.dispute_created_at;
+  const mem = str(d.membership_id) ?? str(pick(d, 'membership', 'id'));
+  if (conAcceso && mem) {
+    const m = await leerWhop(`/memberships/${mem}`, 3000);
+    if (m.data && ENDED.has(String(m.data.status))) conAcceso = false;
+  }
+  await recibir(`repaso_${id}`, 'payment.succeeded', { type: 'payment.succeeded', timestamp: d.paid_at ?? d.created_at, repaso: true, data: d }, conAcceso);
+  return conAcceso;
+}
+
+async function cuentaWhop() {
+  const { data } = await db.from('lp_sales').select('cuenta:raw->>account_id').order('at', { ascending: false }).limit(1);
+  return (data?.[0] as { cuenta?: string } | undefined)?.cuenta ?? null;
+}
+
+async function listar(filtros: Record<string, string>) {
+  const cuenta = await cuentaWhop();
+  const out: Obj[] = [];
+  let after = '', status = 0;
+  for (let i = 0; i < 5; i++) {
+    const q = new URLSearchParams({ first: '100', ...(cuenta ? { account_id: cuenta } : {}), ...filtros, ...(after ? { after } : {}) });
+    const r = await leerWhop(`/payments?${q}`, 10_000);
+    status = r.status;
+    if (!r.data) break;
+    out.push(...((r.data.data ?? []) as Obj[]));
+    after = String(pick(r.data, 'page_info', 'end_cursor') ?? '');
+    if (!pick(r.data, 'page_info', 'has_next_page') || !after) break;
+  }
+  return { status, pagos: out };
+}
+
+async function repasar(horas: number) {
+  const desde = new Date(Date.now() - horas * 3600_000).toISOString();
+  const res = { whop: 0, vistos: 0, recuperados: 0, actualizados: 0, rechazados: 0, errores: 0 };
+  const recientes = await listar({ created_after: desde });
+  res.whop = recientes.status;
+  const nuestros = recientes.pagos.filter((d) => str(d.id) && esLowTicket(d, metaDe(d)));
+  res.vistos = nuestros.length;
+  const ids = nuestros.map((d) => String(d.id));
+  const { data: ya } = ids.length ? await db.from('lp_sales').select('whop_id').in('whop_id', ids) : { data: [] };
+  const { data: fallos } = ids.length ? await db.from('whop_eventos').select('payment_id').eq('tipo', 'payment.failed').in('payment_id', ids) : { data: [] };
+  const guardados = new Set((ya ?? []).map((x) => x.whop_id)), conFallo = new Set((fallos ?? []).map((x) => x.payment_id));
+  // Un cobro recién hecho lo avisa el webhook en segundos: se le da un minuto antes de tomarlo de acá.
+  const viejo = (d: Obj) => Date.now() - Date.parse(fecha(d.paid_at) ?? fecha(d.created_at) ?? '') > 60_000;
+  for (const d of nuestros) {
+    try {
+      if (['paid', 'succeeded'].includes(String(d.status))) {
+        if (!guardados.has(String(d.id)) && viejo(d)) {
+          await procesarPagoLeido(d);
+          res.recuperados++;
+        }
+      } else if ((d.substatus === 'failed' || Number(d.payments_failed) > 0) && !conFallo.has(String(d.id)) && viejo(d)) {
+        await recibir(`repaso_${d.id}_rechazo`, 'payment.failed', { type: 'payment.failed', timestamp: d.last_payment_attempt_at ?? d.created_at, repaso: true, data: d });
+        res.rechazados++;
+      }
+    } catch (e) {
+      res.errores++;
+      console.error('repaso', String(d.id), e instanceof Error ? e.message : String(e));
+    }
+  }
+  // Reembolsos y contracargos de cualquier venta anterior.
+  for (const filtro of ['refunded_after', 'dispute_created_after']) {
+    for (const d of (await listar({ [filtro]: desde })).pagos) {
+      if (!str(d.id) || !esLowTicket(d, metaDe(d))) continue;
+      await actualizarVenta(String(d.id), d).then(() => res.actualizados++, () => res.errores++);
+    }
+  }
+  return res;
+}
+
+/** Los avisos que el webhook de Whop tiene que tener marcados. */
+const EVENTOS_WHOP = ['payment.succeeded', 'payment.failed', 'refund.created', 'refund.updated', 'dispute.created', 'dispute.updated', 'membership.activated', 'membership.updated'];
+
+async function interno(req: Request) {
+  const { data: ok } = await db.rpc('lp_clave_ok', { p_token: req.headers.get('x-lp-clave') ?? '' });
+  if (ok !== true) return json({ error: 'no autorizado' }, 401);
+  const b = (await req.json().catch(() => ({}))) as Obj;
+  if (b.accion === 'repasar') return json(await repasar(Math.min(Math.max(Number(b.horas) || 72, 1), 24 * 30)));
+  if (b.accion !== 'estado') return json({ error: 'acción inválida' }, 400);
+
+  const cuenta = await cuentaWhop();
+  const q = cuenta ? `account_id=${cuenta}` : '';
+  const { data: v } = await db.from('lp_sales').select('whop_id, membership_id').order('at', { ascending: false }).limit(1);
+  const [hooks, pagos, unPago, mem, base, pro] = await Promise.all([
+    leerWhop(`/webhooks?${q}`), leerWhop(`/payments?first=1&${q}`), leerWhop(`/payments/${v?.[0]?.whop_id ?? 'x'}`), leerWhop(`/memberships/${v?.[0]?.membership_id ?? 'x'}`),
+    leerWhop(`/plans/${PLAN_ID.base}`), leerWhop(`/plans/${PLAN_ID.pro}`),
+  ]);
+  const lista = ((hooks.data?.data ?? []) as Obj[]).map((h) => ({
+    nuestro: String(h.url ?? '').includes('/lp/whop'), activo: h.enabled ?? null, eventos: h.events ?? [], version: h.api_version ?? null,
+    faltan: EVENTOS_WHOP.filter((x) => !((h.events ?? []) as string[]).some((y) => y.replace(/_/g, '.') === x.replace(/_/g, '.'))),
+  }));
+  const plan = (r: { status: number; data: Obj | null }) => ({ lectura: r.status, producto: r.data ? productoDe(r.data) : null, precio: monto(r.data?.initial_price), renovacion: monto(r.data?.renewal_price), dias: r.data?.billing_period ?? null });
+  return json({
+    config: { api_key: Boolean(API_KEY), webhook_secret: Boolean(HOOK_SECRET), plan_base: Boolean(PLAN_ID.base), plan_pro: Boolean(PLAN_ID.pro), site: SITE, canal: APP_CANAL, mails: correosPrendidos() },
+    permisos: { webhooks: hooks.status, listar_pagos: pagos.status, leer_pago: unPago.status, leer_membresia: mem.status },
+    membresia_ultima: mem.data?.status ?? null,
+    webhooks: lista, planes: { base: plan(base), pro: plan(pro) },
+  });
 }
 
 // ---------- Descarga de la app de escritorio ----------
@@ -388,7 +827,7 @@ async function descargaLink(req: Request) {
   const canal = canalDe(b.canal, u);
   const desde = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
   const { count } = await db.from('app_downloads').select('id', { count: 'exact', head: true }).eq('user_id', u.id).gte('created_at', desde);
-  if ((count ?? 0) >= LINKS_POR_DIA) return json({ error: 'Pediste muchos links hoy. Probá de nuevo mañana o escribinos.' }, 429);
+  if ((count ?? 0) >= LINKS_POR_DIA) return json({ error: 'Pediste muchos links hoy. Probá de nuevo mañana.' }, 429);
   const i = await instalador(canal, os);
   if (!i) return json({ error: 'no publicada' }, 404);
   const token = newClaim() + newClaim();
@@ -419,9 +858,12 @@ Deno.serve(async (req) => {
   const route = url.pathname.split('/').filter(Boolean).pop();
   try {
     if (route === 'evento' && req.method === 'POST') return await evento(req);
-    if (route === 'checkout' && req.method === 'GET') return await checkout(url);
+    if (route === 'checkout' && req.method === 'GET') return await checkout(req, url);
     if (route === 'activar' && req.method === 'GET') return await activarEstado(url);
     if (route === 'activar' && req.method === 'POST') return await activar(req);
+    if (route === 'ayuda' && req.method === 'GET') return json({ mails: correosPrendidos() });
+    if (route === 'recuperar' && req.method === 'POST') return await recuperar(req);
+    if (route === 'interno' && req.method === 'POST') return await interno(req);
     if (route === 'whop' && req.method === 'POST') return await whop(req);
     if (route === 'descarga' && req.method === 'GET') return await descargaInfo(req, url);
     if (route === 'descarga' && req.method === 'POST') return await descargaLink(req);
