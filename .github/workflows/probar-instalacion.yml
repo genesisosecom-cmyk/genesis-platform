@@ -128,8 +128,5 @@ jobs:
         shell: bash
         env: { PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1' }
       - if: always()
-        shell: bash
-        run: ls -la /tmp/f /c/tmp/f /d/tmp/f 2>/dev/null || true
-      - if: always()
         uses: actions/upload-artifact@v4
-        with: { name: "fotos-${{ matrix.os }}", path: "/tmp/f/*.png\nD:/tmp/f/*.png\nC:/tmp/f/*.png", if-no-files-found: ignore }
+        with: { name: "fotos-${{ matrix.os }}", path: fotos-app, if-no-files-found: ignore }

@@ -2,8 +2,8 @@
 // abran, que "Conectar mi Claude" abra una ventana a la vista y que sin internet se recupere.
 import { createRequire } from 'node:module'; import { execFileSync } from 'node:child_process'; import { mkdirSync } from 'node:fs'; import path from 'node:path'; import assert from 'node:assert/strict'; import { createServer } from 'node:http';
 const { _electron } = createRequire(import.meta.url)('playwright');
-const raiz = path.resolve(import.meta.dirname, '../..'); mkdirSync('/tmp/f', { recursive: true });
-const foto = (p, n) => p.screenshot({ path: `/tmp/f/${process.platform}-${n}.png` }).catch((e) => console.log('foto', n, e.message.slice(0, 80)));
+const raiz = path.resolve(import.meta.dirname, '../..'); mkdirSync('fotos-app', { recursive: true });
+const foto = (p, n) => p.screenshot({ path: `fotos-app/${process.platform}-${n}.png` }).catch((e) => console.log('foto', n, e.message.slice(0, 80)));
 const exe = createRequire(path.join(raiz, 'desktop/package.json'))('electron');
 const abrir = async (env) => { const app = await _electron.launch({ executablePath: exe, args: [path.join(raiz, 'desktop')], env: { ...process.env, GENESIS_DATOS: path.join(process.env.RUNNER_TEMP, `d${Date.now()}`), GENESIS_NO_UPDATE: '1', ...env } }); return { app, p: await app.firstWindow() }; };
 const { app, p } = await abrir({}); const mal = []; p.on('console', (m) => { if (/Content Security|Refused|violates/i.test(m.text())) mal.push(m.text()); });
@@ -17,9 +17,9 @@ const espera = app.waitForEvent('window'); await p.evaluate(() => { window.genes
 console.log('ajustes:', (await w.textContent('#status-text')), '|', await w.textContent('#cuenta-texto'));
 await w.click('#conectar'); await w.waitForTimeout(9000); await foto(w, 'esperando'); console.log('después:', await w.textContent('#status-text'), '|', await w.textContent('#paso-1'));
 const ventanas = process.platform === 'win32'
-  ? execFileSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(import.meta.dirname, 'ventanas.ps1'), '-Foto', path.resolve('/tmp/f/escritorio.png')], { encoding: 'utf8' })
+  ? execFileSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(import.meta.dirname, 'ventanas.ps1'), '-Foto', path.resolve('fotos-app/escritorio.png')], { encoding: 'utf8' })
   : execFileSync('/bin/bash', ['-c', "pgrep -fl conectar-claude || true"], { encoding: 'utf8' });
-console.log('ventana:', ventanas.trim()); assert.match(ventanas, process.platform === 'win32' ? /VISIBLE .*Conectar Claude/ : /conectar-claude/);
+console.log('ventana:', ventanas.trim()); assert.match(ventanas, process.platform === 'win32' ? /VISIBLE CASCADIA\S* \| (claude|Conectar Claude)|VISIBLE Console\S* \| (claude|Conectar Claude)/i : /conectar-claude/);
 await Promise.race([app.close(), new Promise((r) => setTimeout(r, 8000))]);
 // Sin conexión: un servidor propio que se corta y vuelve.
 let sirve = true; const srv = createServer((q, r) => { r.setHeader('content-type', 'text/html'); r.end('<h1>campus</h1>'); }); await new Promise((ok) => srv.listen(4555, ok)); const { app: a2, p: p2 } = await abrir({ GENESIS_CAMPUS_URL: 'http://localhost:4555' });
