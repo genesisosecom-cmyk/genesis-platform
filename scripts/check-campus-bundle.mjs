@@ -26,7 +26,8 @@ if (hits.length) {
 }
 
 // El campus del navegador (entrada-web) no puede arrastrar nada de lo que es solo de la app de escritorio.
-const SOLO_APP = ['test-builder', 'Test Builder', 'genesis-ai', 'Genesis AI', '/anuncios', '/ia"', 'gethookd', 'genesis_contactos'];
+// (La página de descarga nombra el Test Builder: es la guía de la app, fuera del menú del campus.)
+const SOLO_APP = ['test-builder', 'genesis-ai', 'Genesis AI', '/anuncios', '/ia"', 'gethookd', 'genesis_contactos'];
 const inicio = files.find((f) => f.startsWith('entrada-web'));
 if (!inicio) {
   console.error('No encontré el campus del navegador (entrada-web) en el build.');
