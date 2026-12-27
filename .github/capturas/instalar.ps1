@@ -28,7 +28,7 @@ if (Tocar '.' '^(M.s informaci.n|More info)$') { Start-Sleep 2; Foto 'cartel-mas
 $inst = '^Instalaci.n de Genesis'
 foreach ($k in 1..14) {
   AlFrente $inst; Start-Sleep 1; Foto "instalador-$k"; Anotar $inst "instalador-$k-controles"
-  $bot = @(Controles $inst | Where-Object { $_.tipo -match 'Button' -and $_.nombre -match '^(Siguiente|Instalar|Terminar|Cerrar)' })
+  $bot = @(Controles $inst | Where-Object { $_.nombre -match '^(Siguiente|Instalar|Terminar)( >)?$' })
   Write-Host "BOTONES $($bot.nombre -join ',')"
   if (-not $bot) { Start-Sleep 8; continue }
   if ($bot.nombre -match 'Terminar') { break }
