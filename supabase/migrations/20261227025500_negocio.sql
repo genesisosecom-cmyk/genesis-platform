@@ -76,7 +76,7 @@ as $$
       coalesce(kp.clave, km.clave, ke.clave, 'e_' || md5(nullif(lower(trim(s.email)), '')), 'w_' || s.id) as clave,
       case when s.plan in ('base', 'pro') then 'low_ticket' else 'whop_otro' end as origen,
       s.at, coalesce(s.amount, 0) as amount, upper(coalesce(s.currency, 'USD')) as currency,
-      case when lower(coalesce(s.j->>'dispute_status', '')) = 'lost' then coalesce(s.amount, 0)
+      case when lower(coalesce(s.j->>'dispute_status', '')) in ('lost', 'prevented') then coalesce(s.amount, 0)
            else least(coalesce(s.amount, 0), greatest(coalesce((s.j->>'refunded_amount')::numeric, 0), coalesce((s.d->'refunded_amount'->>'amount')::numeric, 0))) end as devuelto,
       coalesce((s.j->>'refunded_at')::timestamptz, (s.d->>'refunded_at')::timestamptz, (s.j->>'disputed_at')::timestamptz) as devuelto_at,
       nullif(s.j->>'dispute_status', '') as disputa,
@@ -175,7 +175,7 @@ as $$
       (array_agg(landing order by at))[1] as landing, (array_agg(titular order by at))[1] as titular, (array_agg(utm order by at))[1] as utm,
       (array_agg(amount order by at desc))[1] as cuota, (array_agg(currency order by at desc))[1] as moneda,
       max(devuelto_at) as reembolso_at, sum(devuelto) as devuelto,
-      max(coalesce(disputa_at, at)) filter (where disputa is not null and lower(disputa) not in ('won', 'lost')) as disputa_at
+      max(coalesce(disputa_at, at)) filter (where disputa is not null and lower(disputa) not in ('won', 'lost', 'prevented', 'warning_closed')) as disputa_at
     from pg where origen = 'low_ticket' group by clave
   ),
   pn as (select distinct on (clave) clave, nombre, email from pg where nombre is not null or email is not null order by clave, at desc),
