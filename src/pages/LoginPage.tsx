@@ -59,8 +59,11 @@ export default function LoginPage({ title }: { title?: string }) {
         if (await pedirClave(email.trim(), sendPasswordReset)) setInfo('Si el mail está registrado, te llega un link para elegir una nueva. Mirá también en correo no deseado.');
         else setSinMail(true);
       }
-    } catch {
-      setError(mode === 'login' ? 'Email o contraseña incorrectos' : 'No pudimos enviar el email. Probá de nuevo.');
+    } catch (e) {
+      // Sin conexión (o con el servidor caído) no es la contraseña: Supabase lo marca con este nombre.
+      const sinRed = !navigator.onLine || (e as { name?: string } | null)?.name === 'AuthRetryableFetchError';
+      if (sinRed) setError('No pudimos conectarnos. Revisá tu internet y probá de nuevo.');
+      else setError(mode === 'login' ? 'Email o contraseña incorrectos' : 'No pudimos enviar el email. Probá de nuevo.');
     } finally {
       setLoading(false);
     }
