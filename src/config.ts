@@ -9,11 +9,11 @@ export const ADMIN_URL = trimSlash(import.meta.env.VITE_ADMIN_URL as string | un
 
 /**
  * CONTACTO DE SOPORTE: el único lugar donde se carga. Todas las pantallas de acceso lo leen de acá
- * (components/Soporte.tsx). Mientras los dos estén vacíos, ninguna pantalla ofrece escribir a nadie.
- *   whatsapp  número con código de país, solo dígitos (ej. 5491122334455)
+ * (components/Soporte.tsx). Con los dos vacíos, ninguna pantalla ofrece escribir a nadie.
+ *   whatsapp  número con código de país, como se muestra (el link se arma solo con los dígitos)
  *   mail      dirección que alguien del equipo lea todos los días
  */
-export const SOPORTE: { whatsapp: string; mail: string } = { whatsapp: '', mail: '' };
+export const SOPORTE: { whatsapp: string; mail: string } = { whatsapp: '+54 9 2267 63-7954', mail: '' };
 
 /** Donde el comprador ve, cancela o reactiva su suscripción (entra con su cuenta de Whop). */
 export const WHOP_COMPRAS_URL = 'https://whop.com/@me/settings/orders/';

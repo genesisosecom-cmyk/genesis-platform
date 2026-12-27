@@ -13,6 +13,7 @@ export default function Soporte({ antes, mensaje = 'Hola, necesito ayuda con mi 
       <a className="login__request" href={href} target="_blank" rel="noreferrer">
         {whatsapp ? 'Escribinos por WhatsApp' : `Escribinos a ${mail}`}
       </a>
+      {whatsapp && <span className="soporte__num"> {whatsapp}</span>}
     </p>
   );
 }
