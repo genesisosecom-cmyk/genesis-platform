@@ -1,0 +1,25 @@
+# Solo para sacar capturas reales de Windows para los tutoriales. No se mergea.
+name: Capturas de Windows
+on:
+  push:
+    branches: [claude/capturas-windows]
+    paths: ['.github/**']
+permissions:
+  contents: write
+jobs:
+  capturas:
+    strategy: { fail-fast: false, max-parallel: 2, matrix: { os: [windows-11-arm, windows-latest] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Sacar las capturas
+        shell: pwsh
+        run: ./.github/capturas/instalar.ps1 -Salida "$PWD\salida\${{ matrix.os }}"
+      - name: Guardarlas en esta rama
+        if: always()
+        shell: bash
+        run: |
+          git config user.name "capturas"; git config user.email "capturas@users.noreply.github.com"
+          git add -f salida && git commit -qm "Capturas de ${{ matrix.os }} [skip ci]" || exit 0
+          for i in 1 2 3 4 5; do git pull -q --rebase && git push -q && exit 0; sleep 5; done; exit 1
