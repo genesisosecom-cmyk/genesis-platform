@@ -23,7 +23,7 @@ const pasos = (os: Os, email: string): Step[] => {
   };
   const claude = {
     title: 'Conectá tu Claude',
-    text: 'Entrá al Test Builder y tocá "Iniciar sesión con Claude". Si tu compu no tiene Claude Code, la app te muestra el botón para instalarlo. Después iniciás sesión con tu plan Pro, Max o Ultra (el gratis no alcanza) o ponés tu API key.',
+    text: 'En la app, abrí el menú IA, arriba, y elegí Conectar la IA. Si tu compu no tiene Claude Code, te muestra el botón para instalarlo. Después iniciás sesión con tu plan Pro, Max o Ultra (el gratis no alcanza) o ponés tu API key.',
   };
   if (os === 'mac') {
     return [
@@ -138,7 +138,7 @@ export default function DownloadPage() {
         <span className="eyebrow">{nuevo ? 'Tu acceso ya está activo' : 'App de escritorio'}</span>
         <h1 className="page__title page__title--sm">Bajá la app de Genesis</h1>
         <p className="muted">
-          El Test Builder trabaja desde la app, con tu cuenta de Claude. Las clases también las podés ver desde el navegador.
+          La app trabaja con tu cuenta de Claude. Las clases también las podés ver desde el navegador.
         </p>
       </header>
 
