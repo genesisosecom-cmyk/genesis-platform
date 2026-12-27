@@ -1,3 +1,5 @@
+import VerTutorial from '../ayuda/VerTutorial';
+import { TUTORIALES } from '../ayuda/tutoriales';
 import { useCallback, useEffect, useState } from 'react';
 import { breakEvenUsd, confirmTrackerSet, listTrackerDays, listTrackerSets, type TbTest } from './api';
 import { metaClient } from './metaClient';
@@ -63,6 +65,7 @@ export default function TrackerView({ test, refreshKey }: { test: TbTest; refres
 
   return (
     <div className="tbk">
+      <VerTutorial t={TUTORIALES.analista} texto="Cómo leer tu tracker" />
       <div className="tbk__top">
         <span>Equilibrio <strong>{usd(data.be)}</strong></span>
         <span>Gasto en la ventana <strong>{usd(summary.gasto_total_usd)}</strong></span>

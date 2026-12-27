@@ -7,7 +7,8 @@ import { desktop, desktopConexiones, desktopFabrica, desktopShopify } from './de
 import MetaConnect from './MetaConnect';
 import { partDone, TUTORIALS, type Tutorial } from './tutorials';
 import { SHOPIFY_FN } from '../lib/functions';
-import VerVideo from '../ayuda/VerVideo';
+import VerTutorial from '../ayuda/VerTutorial';
+import { tutorialDe } from '../ayuda/tutoriales';
 
 /**
  * Los tutoriales de conexión, con el estado de cada uno y su botón para verificar. Con `ids`, solo esos
@@ -113,7 +114,7 @@ export default function ConfigTutorials({ connections, onChange, ids, titulo }: 
                   <p className="muted">{t.why}</p>
                   <ol className="tbt__steps">{t.steps.map((s) => <li key={s}>{s}</li>)}</ol>
                   {t.claude && <LoHaceClaude>{t.claude}</LoHaceClaude>}
-                  <VerVideo id={t.id} />
+                  <VerTutorial t={tutorialDe(t.id)} />
                   {t.pending && <p className="tbt__pending">{t.pending}</p>}
                   {t.id === 'meta-conector' && (
                     <>

@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
+import VerTutorial from '../ayuda/VerTutorial';
+import { TUTORIALES } from '../ayuda/tutoriales';
 import { useConexiones } from './Conexiones';
 import { desktopFabrica, desktopMeta, type FabricaOk, type FabricaStatus } from './desktop';
 
@@ -110,6 +112,7 @@ export default function FabricaView({ modo }: { modo: 'creativos' | 'lanzador' }
 
   return (
     <div className="tbf">
+      <VerTutorial t={TUTORIALES.lanzador} texto="Cómo aprobar y subir tus anuncios" />
       <div className="tbf__bar">
         <span className={`tbf__dot${st.prendida ? ' is-on' : ''}`} aria-hidden="true" />
         <span>{st.prendida ? 'Fábrica prendida' : 'Fábrica apagada'}{st.version ? <small className="muted"> · {st.version}</small> : null}</span>

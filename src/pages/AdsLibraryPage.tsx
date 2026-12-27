@@ -2,6 +2,8 @@ import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { LockedPanel } from '../access/Locked';
 import { canUse, UPGRADE_URL } from '../access/plan';
+import VerTutorial from '../ayuda/VerTutorial';
+import { TUTORIALES } from '../ayuda/tutoriales';
 import Explore from '../ads/Explore';
 import BrandScraper from '../ads/BrandScraper';
 
@@ -40,6 +42,7 @@ export default function AdsLibraryPage({ embedded = false }: { embedded?: boolea
               ? 'Buscá entre los anuncios activos de Meta y filtrá por nicho, formato y rendimiento.'
               : 'Buscá una marca y mirá sus funnels: qué anuncios corre, a qué página manda y qué promete.'}
           </p>
+          <VerTutorial t={TUTORIALES.anuncios} />
         </div>
         <div className="ads__modes" role="tablist" aria-label="Herramientas de anuncios">
           <button type="button" role="tab" aria-selected={mode === 'explorar'} className={`ads__mode${mode === 'explorar' ? ' is-on' : ''}`} onClick={() => go({ modo: null, marca: null })}>

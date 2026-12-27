@@ -17,7 +17,8 @@ import FabricaView from '../testbuilder/FabricaView';
 import { LoginClaude, useClaudeOk, ResumenConexiones } from '../testbuilder/Conexiones';
 import Contactos from '../testbuilder/Contactos';
 import { PASO_CONEXIONES, PASO_DE, TUTORIALS, partDone, tutorial } from '../testbuilder/tutorials';
-import VerVideo from '../ayuda/VerVideo';
+import VerTutorial from '../ayuda/VerTutorial';
+import { TUTORIALES } from '../ayuda/tutoriales';
 import '../testbuilder/testbuilder.css';
 
 const TEST_KEY = 'genesis-tb-test';
@@ -346,7 +347,7 @@ export default function TestBuilderPage({ demo = false }: { demo?: boolean }) {
             <div className="tb2__start">
               <p><strong>Arrancá tu primer test:</strong> ponele un nombre y tocá Crear test.</p>
               {newForm}
-              <VerVideo id="primer-test" />
+              <VerTutorial t={TUTORIALES['primer-test']} />
             </div>
           )}
           {!(tests && tests.length === 0) && (

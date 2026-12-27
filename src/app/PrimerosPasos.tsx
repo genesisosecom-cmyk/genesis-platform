@@ -1,11 +1,12 @@
 import { Link } from 'react-router-dom';
-import VerVideo from '../ayuda/VerVideo';
+import VerTutorial from '../ayuda/VerTutorial';
+import { tutorialDe } from '../ayuda/tutoriales';
 import { Check } from '../components/Icons';
 import { desktop } from '../testbuilder/desktop';
 import type { EstadoClaude } from './escritorio';
 import './app-inicio.css';
 
-type Paso = { id: string; titulo: string; texto: string; hecho: boolean; accion: React.ReactNode; video?: string };
+type Paso = { id: string; titulo: string; texto: string; hecho: boolean; accion: React.ReactNode; tutorial?: string };
 
 /**
  * Lo primero que ve quien recién compró: tres pasos en orden, con el que toca abierto y su botón. Cuando están los
@@ -14,7 +15,7 @@ type Paso = { id: string; titulo: string; texto: string; hecho: boolean; accion:
 export default function PrimerosPasos({ claude, clase, vioClase, tieneTest }: { claude: EstadoClaude; clase: string | null; vioClase: boolean; tieneTest: boolean }) {
   const pasos: Paso[] = [
     {
-      id: 'claude', titulo: 'Conectá tu Claude', hecho: claude === 'conectado', video: 'conectar-claude',
+      id: 'claude', titulo: 'Conectá tu Claude', hecho: claude === 'conectado', tutorial: 'conectar-claude',
       texto: 'Los agentes trabajan con tu cuenta de Claude. Necesitás un plan pago (Pro, Max o Ultra).',
       accion: <button type="button" className="btn btn--primary" onClick={() => void desktop()?.openSettings()}>Conectar mi Claude</button>,
     },
@@ -48,7 +49,7 @@ export default function PrimerosPasos({ claude, clase, vioClase, tieneTest }: { 
                 <strong>{p.titulo}{p.hecho && <span className="solo-lector"> (listo)</span>}</strong>
                 {abierto && <p>{p.texto}</p>}
                 {abierto && <div className="pasos1__accion">{p.accion}</div>}
-                {abierto && p.video && <VerVideo id={p.video} />}
+                {abierto && p.tutorial && <VerTutorial t={tutorialDe(p.tutorial)} />}
               </div>
             </li>
           );

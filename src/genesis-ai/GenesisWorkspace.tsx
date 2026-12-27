@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../auth/AuthContext';
 import GenesisBrain from '../brand/GenesisBrain';
+import VerTutorial from '../ayuda/VerTutorial';
+import { TUTORIALES } from '../ayuda/tutoriales';
 import GenesisOrb from '../brand/GenesisOrb';
 import { newLook, type BrainLook, type BrainState } from '../brand/BrainHologram';
 import { useAdjuntos } from '../testbuilder/capturas';
@@ -291,6 +293,7 @@ export default function GenesisWorkspace() {
             </button>
           ))}
         </div>
+        {!categoria && fase === 'inicio' && <VerTutorial t={TUTORIALES['genesis-ai']} texto="Cómo usarlo" />}
         <div className={`gai-sugs${categoria ? ' is-open' : ''}`}>
           {categoria && (
             <ul key={categoria.id} aria-label={`Ideas sobre ${categoria.label}`}>

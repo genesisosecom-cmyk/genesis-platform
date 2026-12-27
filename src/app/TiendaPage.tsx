@@ -3,7 +3,8 @@ import StoreView from '../store/StoreView';
 import ConnectStore from '../store/ConnectStore';
 import { ShopifyAuto } from '../testbuilder/Conexiones';
 import { desktopShopify } from '../testbuilder/desktop';
-import VerVideo from '../ayuda/VerVideo';
+import VerTutorial from '../ayuda/VerTutorial';
+import { TUTORIALES } from '../ayuda/tutoriales';
 import type { StoreResponse } from '../store/api';
 
 /** Conectar la tienda desde la app: Claude crea la app de Shopify y la conecta. Los pasos a mano quedan como alternativa. */
@@ -14,7 +15,7 @@ function ConectarDesdeLaApp({ onConnected }: { onConnected: (r?: StoreResponse) 
         <h3 className="panel__title">Conectá tu tienda</h3>
         <p className="muted">Iniciás sesión en Shopify y la app hace el resto. Usá la cuenta dueña de la tienda.</p>
         <ShopifyAuto onConectada={async () => onConnected()} />
-        <VerVideo id="shopify" />
+        <VerTutorial t={TUTORIALES.shopify} />
       </section>
       <details className="tienda-a-mano">
         <summary>Prefiero conectarla a mano (10 minutos)</summary>

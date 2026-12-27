@@ -3,6 +3,10 @@ import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { ArrowRight, Check, Copy } from '../components/Icons';
 import Soporte from '../components/Soporte';
+import Captura from '../ayuda/Captura';
+import VerTutorial from '../ayuda/VerTutorial';
+import { ARRANQUE } from '../ayuda/arranque';
+import type { PasoTutorial, Tutorial } from '../ayuda/pasos';
 
 // Página de gracias del low ticket (/descargar): a donde cae el comprador después de activar su acceso.
 // Pide el link de descarga de la app con su sesión (vence a los 10 minutos y queda registrado) y lo guía
@@ -16,7 +20,8 @@ type Info = { win: Build; mac: Build; minutos: number };
 const OS_NAME: Record<Os, string> = { win: 'Windows', mac: 'Mac' };
 const REQUISITO: Record<Os, string> = { win: 'Windows 10 u 11', mac: 'Mac con Intel o Apple Silicon' };
 
-type Step = { title: string; text: string };
+/** `captura`: la imagen del paso. `tutorial`: el paso tiene su propio tutorial, que se abre con un botón. */
+type Step = { title: string; text: string; captura?: PasoTutorial; tutorial?: Tutorial };
 const pasos = (os: Os, email: string): Step[] => {
   const cuenta = {
     title: 'Entrá con tu cuenta',
@@ -24,7 +29,8 @@ const pasos = (os: Os, email: string): Step[] => {
   };
   const claude = {
     title: 'Conectá tu Claude',
-    text: 'En la app, entrá al Test Builder y tocá "Iniciar sesión con Claude". Si tu compu no tiene Claude Code, la app te muestra el botón para instalarlo. Después iniciás sesión con tu plan Pro, Max o Ultra (el gratis no alcanza) o ponés tu API key.',
+    text: 'En el inicio de la app, tocá "Conectar mi Claude" y seguí los pasos. Necesitás un plan pago (Pro, Max o Ultra): el gratis no alcanza.',
+    tutorial: ARRANQUE['conectar-claude'],
   };
   if (os === 'mac') {
     return [
@@ -36,10 +42,8 @@ const pasos = (os: Os, email: string): Step[] => {
     ];
   }
   return [
-    { title: 'Bajá el instalador', text: 'Tocá Descargar. Queda en tu carpeta de Descargas como Genesis-Campus-Setup. Si el navegador avisa que no es un archivo común, elegí Conservar.' },
-    { title: 'Abrí el instalador', text: 'Doble clic en el archivo. Si aparece un cartel azul que dice "Windows protegió su PC", tocá "Más información" y después "Ejecutar de todas formas". Sale porque la app es nueva para Windows. Si en cambio dice que el Control inteligente de aplicaciones la bloqueó y no te deja seguir, esa compu todavía no la permite: probá en otra.' },
-    { title: 'Instalala', text: 'Seguí los pasos del instalador sin cambiar nada y tocá Terminar. Se abre Genesis Campus, y te queda el ícono en el escritorio.' },
-    cuenta,
+    ...ARRANQUE['instalar-windows'].pasos.filter((p) => p.img !== 'instalar-login').map((p) => ({ title: p.titulo, text: p.texto, captura: p })),
+    { ...cuenta, captura: ARRANQUE['instalar-windows'].pasos.find((p) => p.img === 'instalar-login') },
     claude,
   ];
 };
@@ -164,6 +168,7 @@ export default function DownloadPage() {
               Mandate este link y abrilo desde tu Windows o tu Mac. Entrás con {email || 'tu mail'} y tu contraseña, y la bajás.
             </p>
           </div>
+          <VerTutorial t={ARRANQUE['instalar-windows']} texto="Mirá cómo se instala en Windows" />
           <code className="dl__link">{urlDescarga.replace(/^https?:\/\//, '')}</code>
           <div className="dl__actions dl__actions--col">
             {puedeCompartir ? (
@@ -248,6 +253,8 @@ export default function DownloadPage() {
                     {i === paso && (
                       <div className="dl__step-body">
                         <p>{s.text}</p>
+                        {s.captura && <Captura paso={s.captura} />}
+                        {s.tutorial && <VerTutorial t={s.tutorial} />}
                         <div className="dl__actions">
                           {i > 0 && (
                             <button className="btn btn--ghost btn--sm" type="button" onClick={() => setPaso(i - 1)}>
