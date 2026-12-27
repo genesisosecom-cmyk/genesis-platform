@@ -1,0 +1,4 @@
+196732|Shell_TrayWnd||0,1032,1920,48
+131396|CASCADIA_HOSTING_WINDOW_CLASS|C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent|40,37,1044,635
+131274|EdgeUiInputTopWndClass||15,0,1905,4
+65716|Progman|Program Manager|0,0,1920,1080
