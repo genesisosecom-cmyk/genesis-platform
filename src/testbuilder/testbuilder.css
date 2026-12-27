@@ -731,3 +731,8 @@
 .tb2__new .btn { justify-content: center; }
 .tbp__login { padding: 14px 24px 0; }
 .tbp__login .tbx-login { margin: 0; }
+/* En pantallas bajas los controles van acostados: parados quedan debajo de la tarjeta. */
+@media (min-width: 1240px) and (min-height: 600px) and (max-height: 820px) {
+  .tbg__controls { flex-direction: row; }
+  .tbg__hint { display: none; }
+}
