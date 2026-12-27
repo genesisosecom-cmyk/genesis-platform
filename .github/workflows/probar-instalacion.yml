@@ -102,7 +102,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - shell: pwsh
-        run: ./.github/probar/actualizar.ps1
+        run: ./.github/probar/actualizar.ps1 -Canal ${{ contains(github.event.head_commit.message, 'alumnos') && 'alumnos' || 'prueba' }}
   limpia:
     if: contains(github.event.head_commit.message, 'limpia')
     strategy: { fail-fast: false, matrix: { os: [windows-latest, macos-latest] } }
