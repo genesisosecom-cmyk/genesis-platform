@@ -44,6 +44,27 @@ jobs:
       - run: cp .github/probar/comparar-web.mjs ./c.mjs && node c.mjs /tmp/ref/dist /tmp/nuevo ${{ matrix.modo }}
       - if: always() && matrix.modo == 'app'
         run: npm run build:admin
+  descarga:
+    if: contains(github.event.head_commit.message, 'descarga')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - run: |
+          B=https://pub-7a7810ebbb354b3a8896407dc25f3bd8.r2.dev/alumnos
+          revisar() { # yml, link fijo
+            curl -fsS "$B/$1?x=$RANDOM" -o y || { echo "$1: todavía no está"; return 0; }
+            cat y
+            curl -fsS -D h -o f "$B/$2" && grep -iE '^(HTTP|content-(type|length|disposition)|cache)' h
+            s=$(openssl dgst -sha512 -binary f | base64 -w0)
+            grep -qF "$s" y && echo "OK $2: es la misma que anuncia $1 ($(stat -c %s f) bytes)" || { echo "MAL $2: no coincide"; return 1; }
+            head -c 2 f | xxd | head -1
+          }
+          revisar latest.yml Genesis-Campus-Windows.exe
+          revisar latest-mac.yml Genesis-Campus-Mac.dmg
+      - run: |
+          for r in / /test-builder /ia /anuncios /descargar; do curl -fsS -o /tmp/p -w "$r %{http_code}\n" https://genesis-platform-pi.vercel.app$r; done
+          js=$(grep -o 'assets/index-[^"]*\.js' /tmp/p | head -1); echo $js
+          curl -fsS https://genesis-platform-pi.vercel.app/$js | grep -o 'entrada-[a-z]*-[^"]*\.js' | sort -u
   convivencia:
     if: contains(github.event.head_commit.message, 'convivencia')
     runs-on: windows-latest
