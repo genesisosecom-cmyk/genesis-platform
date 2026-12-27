@@ -30,3 +30,36 @@ ControlType.Button|Más opciones|1769,84,32,33
 ControlType.List|27 de diciembre de 2026|1453,130,344,120
 ControlType.ListItem|Genesis-Campus-Setup-1.0.1 (1).exe no se descarga habitualmente. Asegúrate de que confías en Genesis-Campus-Setup-1.0.1 (1).exe antes de abrirlo.|1453,130,344,120
 ControlType.Text|Genesis-Campus-Setup-1.0.1 (1).exe no se descarga habitualmente. Asegúrate de que confías en Genesis-Campus-Setup-1.0.1 (1).exe antes de abrirlo.|1487,138,233,99
+ControlType.Pane|Sin título: Microsoft Edge|0,0,1920,1032
+ControlType.Button|Minimizar|1782,0,46,40
+ControlType.Button|Restaurar|1828,0,46,40
+ControlType.Button|Cerrar|1874,0,46,40
+ControlType.ToolBar|Barra de la aplicación|0,40,1920,40
+ControlType.Button|Atrás|0,44,36,32
+ControlType.Button|Actualizar|40,44,32,32
+ControlType.Button|Ver información del sitio|80,48,24,24
+ControlType.Edit|Barra de direcciones y búsqueda|104,48,1561,24
+ControlType.Button|Agregar esta página a favoritos (Ctrl+D)|1669,48,24,24
+ControlType.Button|Favoritos|1701,44,32,32
+ControlType.Button|Descargas, advertencia de archivo|1737,44,32,32
+ControlType.Button|Perfil de Profile 1, inicia sesión|1773,44,32,32
+ControlType.Button|Configuración y más (Alt+F)|1809,44,36,32
+ControlType.Button|Chat|1845,44,71,32
+ControlType.Text|Para acceder rápidamente, coloca tus favoritos aquí en la barra de favoritos.|208,66,467,28
+ControlType.Hyperlink|Administrar favoritos ahora|679,66,150,28
+ControlType.Tab|Barra de pestañas|2,0,1780,41
+ControlType.Button|Buscar pestañas|4,0,32,36
+ControlType.TabItem|Sin título - Uso de memoria - 20.6 MB|32,0,256,41
+ControlType.Button|Cerrar pestaña|256,12,16,16
+ControlType.Button|Nueva pestaña|284,0,32,41
+ControlType.ToolTip|Buscar pestañas|15,20,101,25
+ControlType.Window|Descargas|1445,76,360,186
+ControlType.Document|Descargas|1445,76,360,186
+ControlType.Group|Descargas|1445,76,360,186
+ControlType.Button|Descargas|1449,83,98,35
+ControlType.Button|Abrir carpeta de descargas|1697,84,32,33
+ControlType.Button|Buscar en descargas|1733,84,32,33
+ControlType.Button|Más opciones|1769,84,32,33
+ControlType.List|27 de diciembre de 2026|1453,130,344,120
+ControlType.ListItem|Genesis-Campus-Setup-1.0.1 (1).exe no se descarga habitualmente. Asegúrate de que confías en Genesis-Campus-Setup-1.0.1 (1).exe antes de abrirlo.|1453,130,344,120
+ControlType.Text|Genesis-Campus-Setup-1.0.1 (1).exe no se descarga habitualmente. Asegúrate de que confías en Genesis-Campus-Setup-1.0.1 (1).exe antes de abrirlo.|1487,138,233,99

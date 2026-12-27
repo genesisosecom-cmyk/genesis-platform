@@ -1,0 +1,4 @@
+131752|ConsoleWindowClass|C:\Windows\system32\wsl.exe|26,26,993,519
+131500|EdgeUiInputTopWndClass||15,0,1905,4
+131688|ConsoleWindowClass|C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent|-32000,-32000,160,28
+131464|Progman|Program Manager|0,0,1920,1080

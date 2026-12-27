@@ -1,0 +1,27 @@
+ControlType.Pane|Iniciar sesión o crear una cuenta | Claude.ai - Microsoft Edge|0,0,1920,1032
+ControlType.Button|Minimizar|1782,0,46,40
+ControlType.Button|Restaurar|1828,0,46,40
+ControlType.Button|Cerrar|1874,0,46,40
+ControlType.ToolBar|Barra de la aplicación|0,40,1920,40
+ControlType.Button|Atrás|0,44,36,32
+ControlType.Button|Actualizar|40,44,32,32
+ControlType.Button|Ver información del sitio|80,48,24,24
+ControlType.Edit|Dirección y barra de búsqueda|104,48,1541,24
+ControlType.Button|Aplicación disponible. Instalar Claude|1649,48,24,24
+ControlType.Button|Entrar en Modo de lectura (F9)|1677,48,24,24
+ControlType.Button|Agregar esta página a favoritos (Ctrl+D)|1705,48,24,24
+ControlType.Button|Favoritos|1737,44,32,32
+ControlType.Button|Perfil de Profile 1, inicie sesión|1773,44,32,32
+ControlType.Button|Configuración y más (Alt+F)|1809,44,36,32
+ControlType.Button|Chat|1845,44,71,32
+ControlType.Text|Para tener acceso rápido, coloque sus favoritos aquí, en la barra de favoritos.|208,66,473,28
+ControlType.Hyperlink|Administrar favoritos ahora|685,66,150,28
+ControlType.Tab|Barra de pestañas|2,0,1780,41
+ControlType.Button|Buscar pestañas|4,0,32,36
+ControlType.TabItem|Iniciar sesión o crear una cuenta | Claude.ai - Uso de memoria - 249 MB|32,0,256,41
+ControlType.Button|Cerrar pestaña|256,12,16,16
+ControlType.TabItem|Resumen del año 2026 | Microsoft Edge|271,0,256,41
+ControlType.Button|Cerrar pestaña|495,12,16,16
+ControlType.Button|Nueva pestaña|523,0,32,41
+ControlType.ToolTip|Buscar pestañas|15,20,101,25
+ControlType.Document|Text Area|234,234,993,519

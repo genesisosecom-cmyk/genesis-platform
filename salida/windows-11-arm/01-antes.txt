@@ -1,0 +1,7 @@
+65822|Shell_TrayWnd||0,1032,1920,48
+262602|ConsoleWindowClass|C:\Windows\system32\wsl.exe|156,156,993,519
+131688|ConsoleWindowClass|C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent|64,183,993,519
+66254|Shell_OOBEProxy|Microsoft account|0,0,1920,1080
+131214|#32770|System Properties|589,449,420,192
+65920|EdgeUiInputTopWndClass||15,0,1905,4
+131348|Progman|Program Manager|0,0,1920,1080
