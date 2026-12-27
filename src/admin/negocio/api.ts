@@ -120,7 +120,11 @@ export function porMoneda<T extends { moneda: string }>(rows: T[], f: (r: T) => 
   for (const r of rows) m.set(r.moneda, (m.get(r.moneda) ?? 0) + f(r));
   return [...m.entries()].sort((a, b) => (a[0] === 'USD' ? -1 : b[0] === 'USD' ? 1 : b[1] - a[1]));
 }
-export const plataTotal = (x: [string, number][]) => (x.length ? x.map(([m, n]) => plata(n, m)).join(' + ') : plata(0));
+/** Un monto o varios unidos con +; las monedas en cero no se escriben si hay otra con plata. */
+export const plataTotal = (y: [string, number][]) => {
+  const x = y.some(([, n]) => n) ? y.filter(([, n]) => n) : y.slice(0, 1);
+  return x.length ? x.map(([m, n]) => plata(n, m)).join(' + ') : plata(0);
+};
 export const ltvTexto = (p: Persona) => (p.ltv.length ? p.ltv.map((l) => plata(l.ltv, l.moneda)).join(' + ') : null);
 
 export type Tipo = 'low' | 'mentoria' | 'sin_pago' | 'intento' | 'equipo';
