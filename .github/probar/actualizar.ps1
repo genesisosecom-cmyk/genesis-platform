@@ -17,16 +17,21 @@ $p = Start-Process $exe -RedirectStandardOutput $log -PassThru
 foreach ($i in 1..60) { Start-Sleep 3; if ((Get-Content $log -Raw) -match 'has been downloaded') { break } }
 Get-Content $log | Where-Object { $_ -match 'actualizacion' } | Select-Object -First 12 | ForEach-Object { "[app] $_" }
 Start-Sleep 5
-function Procesos($t) { Get-CimInstance Win32_Process | Where-Object { $_.Name -match 'Genesis|Setup|Uninstall|old-uninstaller' } | ForEach-Object { "[$t] $($_.ProcessId) $($_.Name) $($_.CommandLine)".Substring(0, [Math]::Min(230, "[$t] $($_.ProcessId) $($_.Name) $($_.CommandLine)".Length)) } }
 function Version { if (Test-Path $exe) { (Get-Item $exe).VersionInfo.FileVersion } else { 'sin exe' } }
-foreach ($vuelta in 1..2) {
-  Get-Process | Where-Object { $_.Path -eq $exe -and $_.MainWindowHandle -ne 0 } | ForEach-Object { "[ventana $vuelta] $($_.MainWindowTitle) cerrar=$($_.CloseMainWindow())" }
-  foreach ($s in 2, 8, 20, 40, 60) { Start-Sleep ($s - $ya); $ya = $s; "[$vuelta] a los $s s: $(Version)"; Procesos "$vuelta/$s"; if ((Version) -like '1.*') { break } }
-  $ya = 0
-  Get-Content $log | Select-Object -Last 6 | ForEach-Object { "[log $vuelta] $_" }
-  if ((Version) -like '1.*') { break }
-  if ($vuelta -eq 1) { $log = "$env:RUNNER_TEMP\salida2.txt"; Start-Process $exe -RedirectStandardOutput $log; Start-Sleep 25 }
-}
-Get-ChildItem "$env:LOCALAPPDATA\genesis-campus-desktop-updater" -Recurse -ErrorAction SilentlyContinue | ForEach-Object { "[pendiente] $($_.FullName) $($_.Length)" }
+Add-Type @"
+using System; using System.Text; using System.Collections.Generic; using System.Runtime.InteropServices;
+public class V { delegate bool F(IntPtr h, IntPtr l);
+ [DllImport("user32.dll")] static extern bool EnumWindows(F f, IntPtr l);
+ [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint p);
+ [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+ [DllImport("user32.dll")] static extern bool IsWindowEnabled(IntPtr h);
+ [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
+ [DllImport("user32.dll")] static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
+ public static List<string> Cerrar(int[] ids) { var r = new List<string>(); EnumWindows((h, l) => { uint p; GetWindowThreadProcessId(h, out p);
+  if (Array.IndexOf(ids, (int)p) >= 0 && IsWindowVisible(h)) { var s = new StringBuilder(200); GetWindowText(h, s, 200); bool e = IsWindowEnabled(h);
+   r.Add(s + (e ? " (cerrada)" : " (bloqueada por el cuadro)")); if (e) PostMessage(h, 0x10, IntPtr.Zero, IntPtr.Zero); } return true; }, IntPtr.Zero); return r; } }
+"@
+foreach ($v in 1..3) { $ids = [int[]]@(Get-Process | Where-Object { $_.Path -eq $exe } | ForEach-Object Id); if (-not $ids) { break }; [V]::Cerrar($ids) | ForEach-Object { "[cierre $v] $_" }; Start-Sleep 4 }
+foreach ($i in 1..30) { if ((Version) -like '1.*') { break }; Start-Sleep 2 }
 "[despues] $(Version)"
 exit 0
