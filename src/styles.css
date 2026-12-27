@@ -437,6 +437,7 @@ a.glass:hover {
 .login__info { min-height: 18px; margin: -4px 0; font-size: 13px; color: var(--muted); }
 .login__link { background: none; border: none; font-size: 13px; color: var(--muted); padding: 4px 0; min-height: 28px; }
 .login__link:hover { color: var(--text); }
+.login__link.login__request { color: var(--text); }
 .login__lead { margin-bottom: 8px; font-size: 13px; }
 
 .center-screen { min-height: 100vh; display: grid; place-items: center; padding: 24px; text-align: center; }
@@ -2100,6 +2101,8 @@ td.cell-clip .cell-main { display: block; overflow: hidden; text-overflow: ellip
 .dl__error { color: #ff8a5c; }
 .dl__link { padding: 12px 16px; border: 1px solid var(--line); border-radius: 10px; font-size: 14px; color: var(--text); overflow-wrap: anywhere; }
 .dl__actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.dl__actions--col { flex-direction: column; }
+.dl__actions--col .btn { justify-content: center; }
 .dl__skeleton { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 12px; }
 .dl__skeleton span { display: block; height: 20px; width: 60%; border-radius: 8px; background: rgba(255, 255, 255, 0.06); }
 .dl__skeleton span + span { height: 14px; width: 40%; }

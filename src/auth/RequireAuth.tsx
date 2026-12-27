@@ -3,7 +3,8 @@ import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from './AuthContext';
 import FullScreenMessage from '../components/FullScreenMessage';
 import ChangeTempPasswordPage from '../pages/ChangeTempPasswordPage';
-import { ADMIN_URL, CAMPUS_URL } from '../config';
+import Soporte from '../components/Soporte';
+import { ADMIN_URL, CAMPUS_URL, WHOP_COMPRAS_URL } from '../config';
 
 /** `team`: cualquiera del equipo (admin, SDR o closer). Es la puerta de la app de admin. */
 type Area = 'admin' | 'campus' | 'sdr' | 'closer' | 'sops' | 'team';
@@ -22,12 +23,25 @@ export default function RequireAuth({ children, area }: { children: ReactNode; a
   if (loading) return <FullScreenMessage loading />;
   if (!session) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
   if (!profile || !profile.active) {
+    // Con plan, la cuenta depende de una suscripción de Whop: se le dice cómo volver.
+    const suscripcion = Boolean(profile?.plan);
     return (
       <FullScreenMessage
-        title="Acceso desactivado"
-        text="Tu cuenta no tiene acceso en este momento. Escribinos si creés que es un error."
+        title={suscripcion ? 'Tu suscripción no está activa' : 'Acceso desactivado'}
+        text={
+          suscripcion
+            ? 'Cuando vuelvas a pagarla, tu acceso y tu avance vuelven solos. Mirá qué pasó en tu cuenta de Whop.'
+            : 'Tu cuenta no tiene acceso en este momento.'
+        }
         action={{ label: 'Cerrar sesión', onClick: logout }}
-      />
+      >
+        {suscripcion && (
+          <a className="btn btn--primary" href={WHOP_COMPRAS_URL} target="_blank" rel="noreferrer">
+            Ver mi suscripción
+          </a>
+        )}
+        <Soporte antes="¿Creés que es un error?" />
+      </FullScreenMessage>
     );
   }
   if (profile.must_change_password) return <ChangeTempPasswordPage />;
