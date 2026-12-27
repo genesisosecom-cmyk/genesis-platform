@@ -1,0 +1,114 @@
+/* Negocio, Personas y ficha: primero el celular, después la pantalla grande. */
+.neg { min-width: 0; }
+.neg .panel__title { margin: 0; }
+.neg__sec { margin-top: 16px; }
+.neg__nota { margin: 8px 0 0; font-size: 12px; line-height: 16px; }
+.neg__kpis .kpi { min-width: 0; }
+.neg__kpis .kpi__value { overflow-wrap: anywhere; }
+.neg__bar { display: flex; flex-wrap: wrap; }
+.neg__seg { display: flex; flex: 1 1 100%; }
+.neg__seg .seg__opt { flex: 1; min-height: 36px; padding-inline: 4px; white-space: nowrap; }
+.neg__bar > .btn { min-height: 36px; }
+.neg__titulo { flex-wrap: wrap; margin-top: 28px; }
+.neg__titulo .section-title { margin: 0; }
+
+/* Alertas */
+.neg__chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.neg__chip { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 4px 12px 4px 6px; border-radius: 10px; background: var(--p-fill-1); font-size: 13px; font-weight: 550; }
+.neg__chip:hover { background: var(--p-fill-2); }
+.neg__quien { display: flex; flex-direction: column; min-width: 0; }
+.neg__quien strong { overflow: hidden; text-overflow: ellipsis; }
+.neg__cuando { flex: none; }
+
+/* Embudo */
+.neg__embudo { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.neg__embudo li { display: grid; grid-template-columns: 1fr auto 52px; gap: 4px 8px; align-items: center; font-variant-numeric: tabular-nums; }
+.neg__barra { grid-column: 1 / -1; grid-row: 2; height: 8px; border-radius: 4px; background: var(--p-fill-2); overflow: hidden; }
+.neg__barra i { display: block; height: 100%; min-width: 2px; border-radius: 4px; background: var(--p-brand); }
+.neg__pct { text-align: right; font-size: 12px; }
+
+.neg__uso, .neg__grilla { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); margin-top: 12px; }
+.neg__grilla { margin-top: 0; }
+.neg__grilla .panel, .neg__uso .panel { min-width: 0; align-content: start; justify-content: flex-start; }
+
+/* Definiciones */
+.neg__defs { margin-top: 16px; }
+.neg__defs summary { cursor: pointer; font-weight: 650; min-height: 24px; }
+.neg__defs dl { margin: 0; display: grid; gap: 12px; }
+.neg__defs dt { font-weight: 650; }
+.neg__defs dd { margin: 2px 0 0; color: var(--p-text-2); max-width: 75ch; }
+
+/* Personas */
+.neg__buscar { flex: 1 1 200px; min-height: 36px; }
+body.admin-ui .neg__buscar { max-width: none; }
+.neg__tipos { display: flex; flex-wrap: wrap; margin-bottom: 12px; }
+.neg__tipos .chip { flex: none; min-height: 36px; }
+.neg__filtros { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 16px; }
+.neg__filtros .field { width: 100%; min-width: 0; min-height: 36px; text-overflow: ellipsis; }
+.neg__pills { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.neg__pills:empty { display: none; }
+.neg__nombre { font-weight: 650; }
+.neg__nombre:hover { text-decoration: underline; }
+.neg__mail { overflow-wrap: anywhere; }
+.neg__mas { display: grid; place-items: center; margin-top: 16px; }
+.neg__cx { display: inline-flex; gap: 3px; }
+.neg__cx i { display: grid; place-items: center; width: 22px; height: 20px; border-radius: 6px; font-style: normal; font-size: 10.5px; font-weight: 650; color: var(--p-text-2); background: var(--p-fill-1); }
+.neg__cx i.is-nada { opacity: 0.55; }
+.neg__cx i.is-conectado { color: var(--p-success-text); background: var(--p-success-surface); }
+.neg__cx i.is-pendiente { color: var(--p-warning-text); background: var(--p-warning-surface); }
+.neg__cx i.is-error { color: var(--p-critical-text); background: var(--p-critical-surface); }
+
+/* Ficha */
+.neg__volver { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; background: none; border: 0; padding: 0; color: var(--p-text-2); cursor: pointer; }
+.neg__cab { display: flex; flex-wrap: wrap; gap: 12px 24px; justify-content: space-between; align-items: flex-start; margin-bottom: 16px; }
+.neg__cab .page__title { margin: 0; }
+.neg__cab p { margin: 4px 0 0; }
+.neg__acciones { display: flex; flex-wrap: wrap; gap: 8px; }
+.neg__acciones .btn { min-height: 36px; }
+.neg__avisos { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 8px; }
+.neg__avisos li { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; padding: 10px 12px; border-radius: 10px; background: var(--p-surface-2); }
+.neg__sub { display: block; font-size: 12px; line-height: 16px; color: var(--p-text-2); overflow-wrap: anywhere; }
+.neg__mod > div:first-child { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
+.neg__test { display: grid; gap: 2px; padding-bottom: 12px; border-bottom: 1px solid var(--p-border-2); }
+.neg__test:last-child { padding-bottom: 0; border-bottom: 0; }
+.neg__test > div:first-child { display: flex; gap: 8px; align-items: center; }
+
+/* Tablas: en el celular cada fila es una tarjeta con sus datos rotulados. */
+@media (max-width: 760px) {
+  .neg__act { display: none; } /* la pantalla se actualiza sola */
+  .neg .table, .neg .table tbody, .neg .table tr, .neg .table td { display: block; }
+  .neg .table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .neg .table tr { padding: 12px 0; border-bottom: 1px solid var(--p-border-2); }
+  .neg .table tr:first-child { padding-top: 0; }
+  .neg .table tr:last-child { border-bottom: 0; padding-bottom: 0; }
+  body.admin-ui .neg .table td { display: flex; justify-content: flex-end; gap: 10px; padding: 3px 0; border: 0; text-align: right; }
+  body.admin-ui .neg .table td.neg__mm { display: none; } /* en la lista del celular sobra: está en la ficha */
+  .neg .table td::before { content: attr(data-l); color: var(--p-text-2); text-align: left; flex: none; margin-right: auto; }
+  .neg .table td > .cell-sub { margin: 0; align-self: center; }
+  body.admin-ui .neg__lista { background: none; border: 0; box-shadow: none; padding: 0; }
+  body.admin-ui .neg__lista .table { display: grid; gap: 10px; }
+  .neg__lista .table tbody { display: grid; gap: 10px; }
+  body.admin-ui .neg__lista .table tr { padding: 14px; border: 1px solid var(--p-border-2); border-radius: 12px; background: var(--p-surface); }
+  body.admin-ui .neg__lista .table td.neg__p { display: block; text-align: left; padding-bottom: 10px; }
+  .neg__lista .table td.neg__p::before { content: none; }
+  .neg__nombre { font-size: 15px; }
+}
+@media (min-width: 761px) {
+  .neg__seg { flex: none; }
+  .neg__seg .seg__opt { padding-inline: 12px; min-height: 0; }
+  .neg__bar > .btn { margin-left: auto; min-height: 32px; }
+  .neg__buscar { flex: 0 1 320px; min-height: 32px; }
+  .neg__filtros { grid-template-columns: repeat(4, minmax(0, 200px)); }
+  .neg__filtros .field, .neg__tipos .chip { min-height: 32px; }
+  .neg__embudo li { grid-template-columns: 150px 1fr 64px 60px; gap: 12px; }
+  .neg__barra { grid-column: auto; grid-row: auto; height: 12px; }
+  .neg__embudo strong { text-align: right; }
+  .neg__uso, .neg__grilla { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .neg__tabla, .neg__lista { overflow-x: auto; overflow-y: hidden; }
+  .neg .panel .table th:first-child, .neg .panel .table td:first-child { padding-left: 0; }
+  body.admin-ui .neg .panel .table th { background: none; }
+  .neg__p { min-width: 220px; }
+  .neg__lista td { white-space: nowrap; }
+  .neg__lista td.neg__p { white-space: normal; }
+}
+@media (min-width: 1200px) { .neg__grilla { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

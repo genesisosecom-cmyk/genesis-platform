@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useAsync } from '../lib/useAsync';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../auth/AuthContext';
@@ -24,7 +24,9 @@ export default function UsersPage() {
   const { data, loading, error, reload } = useAsync(load, []);
   const [query, setQuery] = useState('');
   const [creating, setCreating] = useState(false);
-  const [selected, setSelected] = useState<string | null>(null);
+  // ?u=<id> abre directo la cuenta (lo usa la ficha de Personas).
+  const [params, setParams] = useSearchParams();
+  const [selected, setSelected] = useState<string | null>(params.get('u'));
 
   const [profiles = [], progress = [], responses = [], clients = [], forms = [], onboardings = [], access = []] = data ?? [];
   const q = query.trim().toLowerCase();
@@ -98,7 +100,7 @@ export default function UsersPage() {
           row={current}
           clients={clients}
           formTitle={(id) => forms.find((f) => f.id === id)?.title ?? '—'}
-          onClose={() => setSelected(null)}
+          onClose={() => { setSelected(null); if (params.has('u')) setParams({}, { replace: true }); }}
           onChanged={reload}
         />
       )}
