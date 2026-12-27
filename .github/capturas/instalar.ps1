@@ -4,8 +4,9 @@ $ErrorActionPreference = 'Continue'
 "Windows: $((Get-CimInstance Win32_OperatingSystem).Caption) · idioma $((Get-UICulture).Name)"
 "Resolucion: $([W]::Res(1920,1080))"
 Get-Process | Where-Object MainWindowTitle | ForEach-Object { "ABIERTA $($_.ProcessName) $($_.MainWindowTitle)" }
+Foto 'antes'
 # En español y con el filtro de Windows como viene de fábrica
-try { Install-Language es-ES -ErrorAction Stop | Out-Host; Set-WinUILanguageOverride es-ES; Set-WinUserLanguageList es-AR,es-ES -Force; Set-Culture es-AR } catch { "IDIOMA: $_" }
+if ($env:IDIOMA -eq 'si') { try { Install-Language es-ES -ErrorAction Stop | Out-Host; Set-WinUILanguageOverride es-ES; Set-WinUserLanguageList es-AR,es-ES -Force; Set-Culture es-AR } catch { "IDIOMA: $_" } }
 $e = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer'
 "SmartScreen antes: $((Get-ItemProperty $e -Name SmartScreenEnabled -ErrorAction SilentlyContinue).SmartScreenEnabled) · politica $((Get-ItemProperty 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\System' -ErrorAction SilentlyContinue).EnableSmartScreen)"
 Set-ItemProperty $e -Name SmartScreenEnabled -Value 'Warn'
