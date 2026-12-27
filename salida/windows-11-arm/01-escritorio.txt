@@ -1,0 +1,5 @@
+131460|Shell_TrayWnd||0,1032,1920,48
+852638|Shell_OOBEProxy|Microsoft account|0,0,1920,1080
+131666|ConsoleWindowClass|C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent|64,183,993,519
+131212|#32770|System Properties|589,449,420,192
+131470|Progman|Program Manager|0,0,1920,1080

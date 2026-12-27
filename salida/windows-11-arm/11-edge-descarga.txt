@@ -1,0 +1,10 @@
+66490|ApplicationFrameWindow||686,250,548,507
+131460|Shell_TrayWnd||0,1032,1920,48
+132152|Chrome_WidgetWin_1||1433,76,384,214
+131950|Chrome_WidgetWin_1|Sin título - Perfil 1: Microsoft​ Edge|-8,-8,1936,1048
+131802|CabinetWClass|Downloads - File Explorer|400,205,1139,641
+852638|Shell_OOBEProxy|Microsoft account|0,0,1920,1080
+131500|EdgeUiInputTopWndClass||15,0,1905,4
+131666|ConsoleWindowClass|C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent|64,183,993,519
+131212|#32770|System Properties|589,449,420,192
+131470|Progman|Program Manager|0,0,1920,1080

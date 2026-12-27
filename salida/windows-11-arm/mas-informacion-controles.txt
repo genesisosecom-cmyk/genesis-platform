@@ -1,0 +1,75 @@
+ControlType.Button|Close |1180,251,46,32
+ControlType.Window|Windows Defender SmartScreen|694,251,532,498
+ControlType.Pane|about:blank|694,251,532,498
+ControlType.Group|Windows protected your PC|694,251,532,218
+ControlType.Text|Windows protected your PC|714,271,340,37
+ControlType.Text|Microsoft Defender SmartScreen prevented an unrecognized app from starting. Running this app might put your PC at risk.|716,328,446,39
+ControlType.Hyperlink|More info|714,368,65,21
+ControlType.Button|Don’t run|1104,689,94,35
+ControlType.Document|Text Area|156,156,993,519
+ControlType.Pane|Downloads|408,341,1123,497
+ControlType.StatusBar|Status bar|408,814,1123,24
+ControlType.Group|Property Field|415,814,47,24
+ControlType.Text|1 item|420,814,37,24
+ControlType.Group|View Modes|1479,814,48,24
+ControlType.RadioButton|Details|1479,814,24,24
+ControlType.RadioButton|Large Icons|1503,814,24,24
+ControlType.Pane|Control Host|410,341,154,473
+ControlType.Pane|Navigation Pane|410,341,154,473
+ControlType.Pane|Shell Folder View|568,341,963,473
+ControlType.List|Items View|568,341,963,473
+ControlType.Header|Header|568,341,963,25
+ControlType.SplitButton|Name|568,341,272,25
+ControlType.Button|Filter dropdown|824,341,15,25
+ControlType.SplitButton|Date modified|840,341,144,25
+ControlType.Button|Filter dropdown|968,341,15,25
+ControlType.SplitButton|Type|984,341,120,25
+ControlType.Button|Filter dropdown|1088,341,15,25
+ControlType.SplitButton|Size|1104,341,80,25
+ControlType.Button|Filter dropdown|1168,341,15,25
+ControlType.Group|Today|568,372,963,55
+ControlType.Group|Today|568,372,963,27
+ControlType.Button|Collapse Group|572,374,15,21
+ControlType.Edit|Name|587,374,44,21
+ControlType.ListItem|Genesis-Campus-Setup-1.0.1|582,400,598,24
+ControlType.Edit|Name|604,403,236,19
+ControlType.Edit|Date modified|840,403,144,19
+ControlType.Edit|Type|984,403,120,19
+ControlType.Edit|Size|1104,403,80,19
+ControlType.TabItem|Downloads|412,213,248,32
+ControlType.Text|Downloads|450,221,61,15
+ControlType.Button|Cerrar pestaña|620,217,32,24
+ControlType.Button|Agregar nueva pestaña|663,218,32,24
+ControlType.Button|Back|419,253,32,32
+ControlType.Button|Forward|467,253,32,32
+ControlType.Button|Up to "runneradmin" (Alt + Up Arrow)|515,253,32,32
+ControlType.Button|Refresh "Downloads" (F5)|563,253,32,32
+ControlType.Edit|Address Bar|609,253,643,32
+ControlType.SplitButton|This PC|622,257,51,24
+ControlType.SplitButton|This PC|673,257,86,24
+ControlType.Text|This PC|682,259,45,19
+ControlType.SplitButton|Windows (C:)|759,257,122,24
+ControlType.Text|Windows (C:)|768,259,81,19
+ControlType.SplitButton|Users|881,257,75,24
+ControlType.Text|Users|890,259,34,19
+ControlType.SplitButton|runneradmin|956,257,121,24
+ControlType.Text|runneradmin|965,259,80,19
+ControlType.SplitButton|Downloads|1077,257,87,24
+ControlType.Text|Downloads|1086,259,69,19
+ControlType.Edit| Search Downloads|1260,253,260,32
+ControlType.Text| Search Downloads|1271,259,118,19
+ControlType.Button|New|414,294,86,46
+ControlType.Button|Cut|511,294,40,46
+ControlType.Button|Copy|559,294,40,46
+ControlType.Button|Paste|607,294,40,46
+ControlType.Button|Rename|655,294,40,46
+ControlType.Button|Share|703,294,40,46
+ControlType.Button|Delete|751,294,40,46
+ControlType.Button|Sort|802,294,84,46
+ControlType.Button|View|890,294,87,46
+ControlType.Button|More options|984,294,48,46
+ControlType.Button|Details|1436,294,85,46
+ControlType.Document|Text Area|64,183,993,519
+ControlType.Pane|OK|911,600,75,23
+ControlType.Pane|Windows created a temporary paging file on your computer because of a problem that occurred with your paging file configuration when you started your computer.  The total paging file size for all disk drives may be somewhat larger than the size you specified.|659,503,312,67
+ControlType.Pane|FolderView|0,0,1920,1080
