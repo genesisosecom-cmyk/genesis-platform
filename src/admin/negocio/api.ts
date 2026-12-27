@@ -109,10 +109,12 @@ export const ALERTAS = Object.keys(ALERTA) as AlertaTipo[];
 /** «22 dic 2026»: la fecha de siempre, más corta para que entre en el celular. */
 export const fecha = (v: string | null | undefined) => fmtDate(v).replace(/ de /g, ' ');
 const MEMBRESIA: Record<string, string> = { active: 'Activa', trialing: 'En período de prueba', past_due: 'Con un cobro pendiente', canceling: 'Se cancela al final del período', canceled: 'Cancelada', cancelled: 'Cancelada', expired: 'Vencida', completed: 'Terminada', unresolved: 'Con un cobro sin resolver' };
+const DISPUTA: Record<string, string> = { won: 'ganado', lost: 'perdido', needs_response: 'hay que responder', warning_needs_response: 'hay que responder', under_review: 'en revisión', warning_under_review: 'en revisión', warning_closed: 'cerrado', other: 'abierto' };
+export const disputaLabel = (d: string) => DISPUTA[d.toLowerCase()] ?? d;
 export const membresiaLabel = (m: string | null) => (m ? MEMBRESIA[m] ?? m : null);
 export const nombreDe = (p: Persona) => p.nombre || p.email || 'Sin nombre';
 export const planLabel = (plan: string | null | undefined) => (plan === 'pro' ? 'Completo (USD 78)' : plan === 'base' ? 'Base (USD 49)' : 'Sin plan');
-export const osLabel = (os: string | null) => (!os ? '—' : os.split(',').map((o) => (o === 'win' ? 'Windows' : o === 'mac' ? 'Mac' : o.charAt(0).toUpperCase() + o.slice(1))).join(' y '));
+export const osLabel = (os: string | null) => (!os ? '—' : os.split(',').map((o) => (/^win/i.test(o) ? 'Windows' : /^mac/i.test(o) ? 'Mac' : o)).join(' y '));
 
 /** Montos: siempre con su moneda, y centavos solo si los hay. */
 export function plata(n: number, moneda = 'USD') {
