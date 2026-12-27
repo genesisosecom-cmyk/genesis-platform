@@ -14,10 +14,12 @@
 //                                                                     contraseña. Apagado hasta que haya mails (correos.ts)
 //   POST /lp/whop                                                   → webhook de Whop. Todo evento queda en whop_eventos;
 //                                                                     los pagos dan acceso, las membresías lo sacan o lo
-//                                                                     devuelven, y los reembolsos y contracargos quedan
-//                                                                     anotados en la venta sin tocar el acceso
+//                                                                     devuelven. El reembolso total y el contracargo
+//                                                                     perdido también terminan el acceso; el parcial y
+//                                                                     el contracargo abierto solo quedan anotados
 //   POST /lp/interno    { accion } (header x-lp-clave)              → estado de la conexión con Whop, y repaso: busca
-//                                                                     pagos que el webhook no avisó. Lo llama el cron
+//                                                                     pagos, reembolsos y bajas que el webhook no avisó,
+//                                                                     y accesos con el período vencido. Lo llama el cron
 //   GET  /lp/descarga   (con la sesión del campus)                  → qué versión de la app hay para Windows y Mac
 //   POST /lp/descarga   { os } (con la sesión del campus)           → link de descarga propio de ese usuario, 10 minutos
 //   GET  /lp/bajar?t=                                               → canjea el link y redirige al instalador
@@ -47,6 +49,8 @@ const LOW_TICKET_MODULES = ['4df41864-48a3-4b56-b893-fd28bff3a7d6'];
 const ACTIVE = new Set(['active', 'trialing', 'past_due', 'completed']);
 // Los que lo sacan. Cualquier otro estado (unresolved, drafted…) se guarda y no cambia nada.
 const ENDED = new Set(['canceled', 'expired']);
+// Los dos planes se cobran cada 4 semanas.
+const DIAS_PERIODO = 28;
 
 const env = (k: string) => (Deno.env.get(k) ?? '').trim();
 const API_KEY = env('WHOP_API_KEY');
@@ -202,22 +206,50 @@ async function grantModules(id: string) {
   const { error } = await db.from('member_module_access').upsert(rows, { onConflict: 'user_id,module_id', ignoreDuplicates: true });
   if (error) throw new Error(`módulos: ${error.message}`);
 }
+/** ¿Es alumno de la mentoría? Su acceso no depende de Whop, aunque haya entrado comprando el low ticket. */
+async function enMentoria(id: string) {
+  const { count, error } = await db.from('clients').select('id', { count: 'exact', head: true }).eq('profile_id', id).eq('status', 'activo').in('program', ['Genesis Lite', 'Genesis OS']);
+  if (error) throw new Error(`mentoría: ${error.message}`);
+  return Boolean(count);
+}
+/** Los módulos que sumó una compra se van cuando no queda ninguna compra viva, y vuelven con la siguiente. */
+async function modulosDeCompra(id: string, rows: { claim: string; modulos: string[] | null; activated_at: string | null }[], viva: boolean) {
+  const sumados = [...new Set(rows.flatMap((r) => r.modulos ?? []))];
+  if (!sumados.length) return;
+  if (viva) {
+    const { error } = await db.from('member_module_access').upsert(sumados.map((module_id) => ({ user_id: id, module_id })), { onConflict: 'user_id,module_id', ignoreDuplicates: true });
+    if (error) throw new Error(`módulos: ${error.message}`);
+    return;
+  }
+  const { error } = await db.from('member_module_access').delete().eq('user_id', id).in('module_id', sumados);
+  if (error) throw new Error(`módulos: ${error.message}`);
+}
 /**
  * Plan y estado de una cuenta según sus compras de Whop que siguen activas.
  * - Cuenta que maneja la compra (created_user): el plan es el mayor de sus compras activas, y sin ninguna se desactiva.
- * - Cuenta que ya existía: la compra puede subirle el plan si tenía uno, nunca bajarlo ni ponerle uno. Las cuentas
- *   de la mentoría no tienen plan (todo abierto): ponerles 'base' les cerraría herramientas.
+ *   Si después entró a la mentoría, deja de depender de la compra.
+ * - Cuenta que ya existía: la compra puede subirle el plan si tenía uno, nunca bajarlo de lo que tenía ni ponerle uno.
+ *   Las cuentas de la mentoría no tienen plan (todo abierto): ponerles 'base' les cerraría herramientas. Cuando la
+ *   compra termina, vuelve a lo que tenía antes.
  */
 async function syncPlan(profileId: string) {
   const { data: p } = await db.from('profiles').select('modules_restricted, role, plan').eq('id', profileId).maybeSingle();
-  if (!p || !p.modules_restricted || p.role === 'superadmin') return;
-  const { data: rows, error: e1 } = await db.from('whop_access').select('plan, status, created_user').eq('profile_id', profileId);
+  if (!p || p.role === 'superadmin') return;
+  const { data, error: e1 } = await db.from('whop_access').select('claim, plan, status, created_user, modulos, activated_at, previo').eq('profile_id', profileId);
   if (e1) throw new Error(`accesos: ${e1.message}`);
-  const live = (rows ?? []).filter((r) => r.status !== 'baja');
+  const rows = data ?? [];
+  const live = rows.filter((r) => r.status !== 'baja');
   const pro = live.some((r) => r.plan === 'pro');
   const update: Record<string, unknown> = {};
-  if ((rows ?? []).some((r) => r.created_user)) Object.assign(update, { plan: pro ? 'pro' : 'base', active: live.length > 0 });
-  else if (p.plan === 'base' && pro) update.plan = 'pro';
+  if (!p.modules_restricted) return;
+  if (rows.some((r) => r.created_user)) {
+    if (await enMentoria(profileId)) Object.assign(update, { plan: null });
+    else Object.assign(update, { plan: pro ? 'pro' : 'base', active: live.length > 0 });
+  } else {
+    await modulosDeCompra(profileId, rows, live.length > 0);
+    if (p.plan === 'base' && pro) update.plan = 'pro';
+    else if (p.plan === 'pro' && !pro && rows.some((r) => (r.previo as { plan?: string } | null)?.plan === 'base')) update.plan = 'base';
+  }
   if (!Object.keys(update).length) return;
   const { error } = await db.from('profiles').update(update).eq('id', profileId);
   if (error) throw new Error(`plan: ${error.message}`);
@@ -240,6 +272,14 @@ async function sumarA(perfil: Perfil, claim: string) {
         if (e2) throw new Error(`reactivar: ${e2.message}`);
         perfil = { ...perfil, modules_restricted: true, active: true };
       }
+    }
+    if (!cambio.created_user && perfil.modules_restricted) {
+      // Cuenta que ya existía: se anota qué le sumó la compra, para sacarlo si termina, y el plan que tenía.
+      const { data: tiene } = await db.from('member_module_access').select('module_id').eq('user_id', perfil.id);
+      const nuevos = LOW_TICKET_MODULES.filter((m) => !(tiene ?? []).some((t) => t.module_id === m));
+      const { data: otras } = await db.from('whop_access').select('previo').eq('profile_id', perfil.id).not('previo', 'is', null).limit(1);
+      cambio.modulos = nuevos;
+      cambio.previo = otras?.[0]?.previo ?? { active: true, modules_restricted: true, plan: perfil.plan };
     }
     if (perfil.modules_restricted) await grantModules(perfil.id);
   }
@@ -471,7 +511,7 @@ const metaDe = (d: Obj) => (d.metadata && typeof d.metadata === 'object' ? (d.me
 const mailDe = (d: Obj) =>
   (str(d.customer_email) ?? str(pick(d, 'user', 'email')) ?? str(pick(d, 'buyer', 'email')) ?? str(pick(d, 'payment', 'user', 'email')) ?? '').trim().toLowerCase().slice(0, 200) || null;
 
-/** Lo que pasó después con un cobro: reembolsos y contracargos. No toca el acceso de nadie. */
+/** Lo que pasó después con un cobro: reembolsos y contracargos. El acceso lo decide revisarCorte. */
 async function actualizarVenta(id: string, d: Obj) {
   const u: Record<string, unknown> = {};
   const devuelto = monto(d.refunded_amount);
@@ -479,10 +519,26 @@ async function actualizarVenta(id: string, d: Obj) {
   const disputa = fecha(d.dispute_created_at);
   if (disputa) u.disputed_at = disputa;
   const sub = String(d.substatus ?? '');
+  // Whop dice si se devolvió entero. Comparar montos no alcanza: en otra moneda el total puede variar unos centavos.
+  if (sub === 'refunded' || sub === 'auto_refunded') Object.assign(u, { reembolso_total: true, refunded_at: fecha(d.refunded_at) ?? new Date().toISOString() });
+  else if (sub === 'partially_refunded') u.reembolso_total = false;
   if (sub.startsWith('dispute')) u.dispute_status = sub.replace(/^dispute_?/, '') || 'abierta';
   if (!Object.keys(u).length) return;
   const { error } = await db.from('lp_sales').update(u).eq('whop_id', id);
   if (error) throw new Error(`venta: ${error.message}`);
+}
+
+/** Pone o saca el corte por reembolso total o contracargo perdido, según cómo quedó el último cobro. */
+async function revisarCorte(membershipId: string | null, paymentId: string | null) {
+  const { data, error } = await db.rpc('lp_revisar_corte', { p_membership: membershipId, p_payment: paymentId });
+  if (error) throw new Error(`corte: ${error.message}`);
+  for (const r of (data ?? []) as Acceso[]) await aplicar(r);
+}
+/** Lleva a la cuenta el estado de un acceso que cambió. */
+async function aplicar(r: Acceso) {
+  if (r.status === 'baja') {
+    if (r.profile_id) await syncPlan(r.profile_id);
+  } else await completar(r);
 }
 
 /** Un cobro que salió bien: guarda la venta y da (o renueva) el acceso. Se puede repetir sin duplicar nada. */
@@ -515,6 +571,9 @@ async function pago(e: Obj, conAcceso = true) {
   }, { onConflict: 'whop_id', ignoreDuplicates: true });
   if (error) throw new Error(`lp_sales: ${error.message}`);
   await actualizarVenta(paymentId, d);
+  // El aviso del reembolso o del contracargo pudo llegar antes que el del pago.
+  await anotarReembolso(paymentId);
+  await anotarContracargo(paymentId);
   if (!conAcceso) return;
 
   // Sin código (link directo o tienda de Whop) se arma uno igual: con él, el equipo le puede pasar su link.
@@ -524,6 +583,7 @@ async function pago(e: Obj, conAcceso = true) {
   });
   if (e2) throw new Error(`acceso: ${e2.message}`);
   await completar((Array.isArray(data) ? data[0] : data) as Acceso);
+  await revisarCorte(membershipId, paymentId);
 }
 
 /** Con el acceso guardado: si el mail ya tiene cuenta se suma solo; si no, queda esperando su contraseña. */
@@ -549,12 +609,12 @@ async function membresia(e: Obj) {
     cancel_at_period_end: typeof d.cancel_at_period_end === 'boolean' ? d.cancel_at_period_end : null,
     renews_at: fecha(d.current_period_end) ?? fecha(d.renewal_period_end), whop_user_id: str(d.user_id) ?? str(pick(d, 'user', 'id')),
   };
-  const aplicar = async () => {
+  const guardar = async () => {
     const { data, error } = await db.rpc('lp_membresia', { p: cambio });
     if (error) throw new Error(`membresía: ${error.message}`);
     return (data ?? []) as Acceso[];
   };
-  let rows = await aplicar();
+  let rows = await guardar();
   const meta = metaDe(d);
   if (!rows.length && ACTIVE.has(status) && esLowTicket(d, meta)) {
     // Membresía sin pago (cupón del 100 %, alta a mano en Whop) o que llegó antes que el aviso del pago.
@@ -565,17 +625,21 @@ async function membresia(e: Obj) {
       p: { claim, email: mailDe(d), whop_user_id: cambio.whop_user_id, membership_id: id, plan: planOf(d, meta), landing: LANDINGS.has(String(meta.landing)) ? String(meta.landing) : null },
     });
     if (error) throw new Error(`acceso: ${error.message}`);
-    rows = await aplicar();
+    rows = await guardar();
   }
-  for (const r of rows) await completar(r).then(() => (r.status === 'baja' && r.profile_id ? syncPlan(r.profile_id) : undefined));
+  for (const r of rows) await aplicar(r);
 }
 
-/** Reembolso: queda anotado en la venta. Whop avisa aparte si además corta la membresía. */
+/** Reembolso: queda anotado en la venta y, si es del total, termina el acceso. */
 async function reembolso(pagoId: string | null) {
   if (!pagoId) return;
   const { data } = await leerWhop(`/payments/${pagoId}`, 3000);
-  if (data && data.id === pagoId && monto(data.refunded_amount)) return await actualizarVenta(pagoId, data);
-  // Sin permiso para leer el pago: se suma lo que dicen los avisos, uno por reembolso.
+  if (data && data.id === pagoId && monto(data.refunded_amount)) await actualizarVenta(pagoId, data);
+  else await anotarReembolso(pagoId);
+  await revisarCorte(null, pagoId);
+}
+/** Sin poder leer el pago: se suma lo que dicen los avisos, uno por reembolso. */
+async function anotarReembolso(pagoId: string) {
   const { data: ev } = await db.from('whop_eventos').select('objeto_id, amount, estado, at').eq('payment_id', pagoId).like('tipo', 'refund.%').order('at');
   const porId = new Map<string, { amount: number | null; estado: string | null; at: string }>();
   for (const x of ev ?? []) porId.set(x.objeto_id ?? '', x);
@@ -584,11 +648,16 @@ async function reembolso(pagoId: string | null) {
   await actualizarVenta(pagoId, { refunded_amount: hechos.reduce((a, x) => a + Number(x.amount ?? 0), 0), refunded_at: hechos[hechos.length - 1].at });
 }
 
-/** Contracargo: el estado de la venta es el del último aviso, aunque hayan llegado desordenados. */
-async function contracargo(pagoId: string | null, d: Obj) {
+/** Contracargo: el estado de la venta es el del último aviso, aunque hayan llegado desordenados. Perdido termina el acceso. */
+async function contracargo(pagoId: string | null) {
   if (!pagoId) return;
-  const { data: ev } = await db.from('whop_eventos').select('estado').eq('payment_id', pagoId).like('tipo', 'dispute.%').order('at', { ascending: false }).limit(1);
-  const { error } = await db.from('lp_sales').update({ dispute_status: ev?.[0]?.estado ?? str(d.status), ...(fecha(d.created_at) ? { disputed_at: fecha(d.created_at) } : {}) }).eq('whop_id', pagoId);
+  await anotarContracargo(pagoId);
+  await revisarCorte(null, pagoId);
+}
+async function anotarContracargo(pagoId: string) {
+  const { data: ev } = await db.from('whop_eventos').select('estado, at').eq('payment_id', pagoId).like('tipo', 'dispute.%').order('at', { ascending: false });
+  if (!ev?.length) return;
+  const { error } = await db.from('lp_sales').update({ dispute_status: ev[0].estado, disputed_at: ev[ev.length - 1].at }).eq('whop_id', pagoId);
   if (error) throw new Error(`contracargo: ${error.message}`);
 }
 
@@ -630,7 +699,7 @@ async function recibir(id: string, tipo: string, e: Obj, conAcceso = true) {
     if (tipo === 'payment.succeeded') await pago(e, conAcceso);
     else if (tipo.startsWith('membership.')) await membresia(e);
     else if (tipo.startsWith('refund.')) await reembolso(f.payment_id);
-    else if (tipo.startsWith('dispute.')) await contracargo(f.payment_id, (e.data ?? {}) as Obj);
+    else if (tipo.startsWith('dispute.')) await contracargo(f.payment_id);
     await db.from('whop_eventos').update({ procesado_at: new Date().toISOString(), error: null }).eq('id', id);
   } catch (err) {
     const m = err instanceof Error ? err.message : String(err);
@@ -664,15 +733,18 @@ async function whop(req: Request) {
 async function procesarPagoLeido(d: Obj): Promise<boolean> {
   if (!esLowTicket(d, metaDe(d)) || !['paid', 'succeeded'].includes(String(d.status))) return false;
   const id = String(d.id);
-  // Reembolsado, con contracargo o con la membresía cortada: se guarda la venta y no se da acceso.
-  let conAcceso = !(monto(d.refunded_amount) ?? 0) && !d.dispute_created_at;
+  // Con la membresía cortada se guarda la venta y no se da acceso. Un reembolso total o un contracargo perdido
+  // los corta revisarCorte.
+  let conAcceso = true;
   const mem = str(d.membership_id) ?? str(pick(d, 'membership', 'id'));
   if (conAcceso && mem) {
     const m = await leerWhop(`/memberships/${mem}`, 3000);
     if (m.data && ENDED.has(String(m.data.status))) conAcceso = false;
   }
   await recibir(`repaso_${id}`, 'payment.succeeded', { type: 'payment.succeeded', timestamp: d.paid_at ?? d.created_at, repaso: true, data: d }, conAcceso);
-  return conAcceso;
+  if (!conAcceso) return false;
+  const { count } = await db.from('whop_access').select('claim', { count: 'exact', head: true }).eq(mem ? 'membership_id' : 'payment_id', mem ?? id).neq('status', 'baja');
+  return Boolean(count);
 }
 
 async function cuentaWhop() {
@@ -698,7 +770,7 @@ async function listar(filtros: Record<string, string>) {
 
 async function repasar(horas: number) {
   const desde = new Date(Date.now() - horas * 3600_000).toISOString();
-  const res = { whop: 0, vistos: 0, recuperados: 0, actualizados: 0, rechazados: 0, errores: 0 };
+  const res = { whop: 0, vistos: 0, recuperados: 0, actualizados: 0, rechazados: 0, bajas: 0, vencidos: 0, membresias: 0, errores: 0 };
   const recientes = await listar({ created_after: desde });
   res.whop = recientes.status;
   const nuestros = recientes.pagos.filter((d) => str(d.id) && esLowTicket(d, metaDe(d)));
@@ -729,10 +801,74 @@ async function repasar(horas: number) {
   for (const filtro of ['refunded_after', 'dispute_created_after']) {
     for (const d of (await listar({ [filtro]: desde })).pagos) {
       if (!str(d.id) || !esLowTicket(d, metaDe(d))) continue;
-      await actualizarVenta(String(d.id), d).then(() => res.actualizados++, () => res.errores++);
+      await actualizarVenta(String(d.id), d).then(() => revisarCorte(null, String(d.id))).then(() => res.actualizados++, () => res.errores++);
     }
   }
+  await repasarMembresias(res);
+  await cortarVencidos(res);
   return res;
+}
+
+/**
+ * Compara cada suscripción con lo que dice Whop: así una baja que no se avisó se ve en el próximo repaso.
+ * Necesita el permiso member:basic:read en la clave; sin él contesta 403 y queda solo la fecha (cortarVencidos).
+ */
+async function repasarMembresias(res: { bajas: number; membresias: number; errores: number }) {
+  const { data: rows } = await db.from('whop_access').select('membership_id, membership_status, cancel_at_period_end, renews_at, status, corte').not('membership_id', 'is', null);
+  const nuestras = new Map((rows ?? []).map((r) => [r.membership_id as string, r]));
+  if (!nuestras.size) return;
+  const cuenta = await cuentaWhop();
+  let after = '';
+  for (let i = 0; i < 20; i++) {
+    const leido = new Date().toISOString();
+    const q = new URLSearchParams({ first: '100', ...(cuenta ? { account_id: cuenta } : {}), ...(after ? { after } : {}) });
+    const r = await leerWhop(`/memberships?${q}`, 10_000);
+    res.membresias = r.status;
+    if (!r.data) return;
+    for (const m of (r.data.data ?? []) as Obj[]) {
+      const g = nuestras.get(String(m.id));
+      if (!g) continue;
+      const fin = fecha(m.current_period_end) ?? fecha(m.renewal_period_end);
+      const igual = g.membership_status === m.status && (g.cancel_at_period_end ?? false) === (m.cancel_at_period_end ?? false) && (!fin || Date.parse(g.renews_at ?? '') === Date.parse(fin));
+      if (igual && ENDED.has(String(m.status)) === (g.status === 'baja' && !g.corte)) continue;
+      try {
+        await membresia({ timestamp: leido, data: { ...m, updated_at: leido } });
+        if (ENDED.has(String(m.status)) && g.status !== 'baja') res.bajas++;
+      } catch (e) {
+        res.errores++;
+        console.error('repaso membresía', e instanceof Error ? e.message : String(e));
+      }
+    }
+    after = String(pick(r.data, 'page_info', 'end_cursor') ?? '');
+    if (!pick(r.data, 'page_info', 'has_next_page') || !after) return;
+  }
+}
+
+/** Período pago terminado sin otro cobro. Antes de cortar se le pregunta a Whop; si no contesta, no se corta. */
+async function cortarVencidos(res: { recuperados: number; vencidos: number; errores: number }) {
+  const { data, error } = await db.rpc('lp_vencidos', { p_dias: DIAS_PERIODO });
+  if (error) throw new Error(`vencidos: ${error.message}`);
+  for (const a of (data ?? []) as Acceso[]) {
+    try {
+      const r = await listar({ membership_id: a.membership_id!, order: 'created_at', direction: 'desc' });
+      // Tiene que venir al menos el pago que ya conocemos: una lista vacía no prueba nada.
+      const suyos = r.pagos.filter((d) => (str(d.membership_id) ?? str(pick(d, 'membership', 'id'))) === a.membership_id);
+      if (r.status !== 200 || (a.paid_at && !suyos.length)) continue;
+      const cobrado = suyos.filter((d) => ['paid', 'succeeded'].includes(String(d.status)) && Date.parse(fecha(d.paid_at) ?? '') > Date.parse(a.paid_at ?? '1970-01-01'));
+      if (cobrado.length) {
+        for (const d of cobrado) await procesarPagoLeido(d);
+        res.recuperados += cobrado.length;
+        continue;
+      }
+      const { data: cortados, error: e2 } = await db.rpc('lp_cortar_sin_pago', { p_claim: a.claim, p_paid_at: a.paid_at });
+      if (e2) throw new Error(e2.message);
+      for (const c of (cortados ?? []) as Acceso[]) await aplicar(c);
+      res.vencidos += (cortados ?? []).length;
+    } catch (e) {
+      res.errores++;
+      console.error('vencidos', e instanceof Error ? e.message : String(e));
+    }
+  }
 }
 
 /** Los avisos que el webhook de Whop tiene que tener marcados. */

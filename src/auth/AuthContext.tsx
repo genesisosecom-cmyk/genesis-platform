@@ -26,6 +26,9 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+/** Lo que decide qué puede ver la cuenta. */
+const ACCESO = ['active', 'plan', 'role', 'must_change_password', 'modules_restricted'] as const satisfies readonly (keyof Profile)[];
+
 /** Un rol pausado sigue trabajando lo suyo; dado de baja, no. */
 const working = (s: SalesRep['sdr_status']) => s === 'activo' || s === 'pausado';
 
@@ -96,6 +99,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     touch();
     document.addEventListener('visibilitychange', touch);
     return () => document.removeEventListener('visibilitychange', touch);
+  }, [userId]);
+
+  // Con el campus abierto, el acceso o el plan pueden cambiar (una baja, un pago, un cambio de plan): se vuelve a leer
+  // la cuenta cada 5 minutos y al volver a la ventana. El servidor ya corta los datos; esto actualiza la pantalla.
+  useEffect(() => {
+    if (!userId) return;
+    let vigente = true;
+    let ultima = Date.now();
+    const revisar = async (minimo: number) => {
+      if (document.visibilityState !== 'visible' || Date.now() - ultima < minimo) return;
+      ultima = Date.now();
+      const { data, error } = await supabase.from('profiles').select('*').eq('id', userId).maybeSingle();
+      if (!vigente || error) return;
+      const nuevo = data as Profile | null;
+      setProfile((actual) => (actual && nuevo && ACCESO.every((k) => actual[k] === nuevo[k]) ? actual : nuevo));
+    };
+    const alVolver = () => void revisar(60_000);
+    const cada = window.setInterval(() => void revisar(0), 5 * 60_000);
+    document.addEventListener('visibilitychange', alVolver);
+    window.addEventListener('focus', alVolver);
+    return () => {
+      vigente = false;
+      window.clearInterval(cada);
+      document.removeEventListener('visibilitychange', alVolver);
+      window.removeEventListener('focus', alVolver);
+    };
   }, [userId]);
 
   const refreshProfile = useCallback(() => setProfileTick((t) => t + 1), []);
