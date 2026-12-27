@@ -5,7 +5,7 @@ public class W {
  delegate bool E(IntPtr h, IntPtr l); [DllImport("user32.dll")] static extern bool EnumWindows(E e, IntPtr l); [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
  [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder s, int n); [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int GetClassName(IntPtr h, StringBuilder s, int n);
  [StructLayout(LayoutKind.Sequential)] public struct R { public int L,T,Ri,B; } [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out R r);
- [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h); [DllImport("user32.dll")] public static extern bool SetProcessDPIAware(); [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c);
+ [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h); [DllImport("user32.dll")] public static extern bool SetProcessDPIAware(); [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c); [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr d, int x, int y, int w, int a, uint f);
  [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y); [DllImport("user32.dll")] public static extern void mouse_event(uint f, uint x, uint y, uint d, IntPtr e);
  public static List<string> L() { var r = new List<string>(); EnumWindows((h,l)=>{ var a=new StringBuilder(300); var b=new StringBuilder(200); GetWindowText(h,a,300); GetClassName(h,b,200); R q; GetWindowRect(h,out q); if (IsWindowVisible(h) && q.Ri-q.L>40) r.Add(h.ToInt64()+"|"+b+"|"+a+"|"+q.L+","+q.T+","+(q.Ri-q.L)+","+(q.B-q.T)); return true; }, IntPtr.Zero); return r; }
  [StructLayout(LayoutKind.Sequential, CharSet=CharSet.Unicode)] public struct D { [MarshalAs(UnmanagedType.ByValTStr, SizeConst=32)] public string n; public short sv,dv,size,extra; public int f; public int x,y,o,fo; public short c,du,yr,tt,co; [MarshalAs(UnmanagedType.ByValTStr, SizeConst=32)] public string fn; public short lp; public int bpp,w,h,df,fr; public int a,b,cc,d,e,g,hh,ii; }
@@ -15,11 +15,12 @@ public class W {
 '@
 [void][W]::SetProcessDPIAware()
 New-Item -ItemType Directory -Force $Salida | Out-Null
-$script:n = 0
+$script:num = 0
 function Foto($nombre) {
-  $script:n++; $b = [Windows.Forms.SystemInformation]::VirtualScreen; $i = New-Object Drawing.Bitmap $b.Width, $b.Height
+  Despejar
+  $script:num++; $b = [Windows.Forms.SystemInformation]::VirtualScreen; $i = New-Object Drawing.Bitmap $b.Width, $b.Height
   [Drawing.Graphics]::FromImage($i).CopyFromScreen($b.Location, [Drawing.Point]::Empty, $b.Size)
-  $f = '{0:d2}-{1}' -f $script:n, $nombre; $i.Save("$Salida\$f.png"); [W]::L() | Set-Content -Encoding utf8 "$Salida\$f.txt"; Write-Host "FOTO $f $($b.Width)x$($b.Height)"
+  $f = '{0:d2}-{1}' -f $script:num, $nombre; $i.Save("$Salida\$f.png"); [W]::L() | Set-Content -Encoding utf8 "$Salida\$f.txt"; Write-Host "FOTO $f $($b.Width)x$($b.Height)"
 }
 $raiz = [Windows.Automation.AutomationElement]::RootElement
 function Controles($ventana) { # todo lo que se puede tocar en las ventanas de arriba
@@ -37,4 +38,6 @@ function Tocar($ventana, $texto) {
 
 # Saca del medio lo que es de la maquina de GitHub (la bienvenida de Windows y las consolas), sin cerrar el agente.
 function Despejar { Get-Process UserOOBEBroker, CloudExperienceHostBroker, WWAHost, OOBENetworkConnectionFlow, SystemPropertiesPerformance, SystemPropertiesComputerName, wsl -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
-  foreach ($l in [W]::L()) { $a = $l.Split('|'); if ($a[1] -eq 'ConsoleWindowClass' -or $a[1] -eq 'CASCADIA_HOSTING_WINDOW_CLASS' -or $a[2] -match 'System Properties') { [void][W]::ShowWindow([IntPtr][int64]$a[0], 6) } elseif ($a[1] -match 'OOBE') { [void][W]::ShowWindow([IntPtr][int64]$a[0], 0) } } }
+  foreach ($l in [W]::L()) { $a = $l.Split('|'); if ($a[2] -notmatch 'Conectar Claude|^claude' -and $a[1] -eq 'ConsoleWindowClass' -or $a[1] -eq 'CASCADIA_HOSTING_WINDOW_CLASS' -or $a[2] -match 'System Properties') { [void][W]::ShowWindow([IntPtr][int64]$a[0], 6) } elseif ($a[1] -match 'OOBE') { [void][W]::ShowWindow([IntPtr][int64]$a[0], 0) } } }
+
+function AlFrente($titulo) { foreach ($l in [W]::L()) { $a = $l.Split('|'); if ($a[2] -match $titulo) { $h = [IntPtr][int64]$a[0]; [void][W]::ShowWindow($h, 9); [void][W]::SetWindowPos($h, [IntPtr](-1), 0, 0, 0, 0, 3); [void][W]::SetForegroundWindow($h) } } }

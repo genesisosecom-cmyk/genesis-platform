@@ -17,7 +17,7 @@ jobs:
         shell: pwsh
         env: { IDIOMA: "${{ contains(github.event.head_commit.message, 'idioma') && 'si' || 'no' }}" }
         timeout-minutes: 30
-        run: ./.github/capturas/instalar.ps1 -Salida "$PWD\salida\${{ matrix.os }}"
+        run: ./.github/capturas/instalar.ps1 -Salida "$PWD\salida\es-${{ matrix.os }}"
       - name: Guardarlas en esta rama
         if: always()
         shell: bash
