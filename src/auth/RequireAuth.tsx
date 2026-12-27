@@ -15,10 +15,19 @@ export function useTeamHome() {
 }
 
 export default function RequireAuth({ children, area }: { children: ReactNode; area?: Area }) {
-  const { loading, session, profile, isAdmin, isSdr, isCloser, isTeamOnly, logout } = useAuth();
+  const { loading, session, profile, isAdmin, isSdr, isCloser, isTeamOnly, sinRespuesta, refreshProfile, logout } = useAuth();
   const location = useLocation();
   const teamHome = useTeamHome();
 
+  if (loading && session && sinRespuesta) {
+    return (
+      <FullScreenMessage
+        title="No pudimos cargar tu cuenta"
+        text="Revisá tu conexión. Lo seguimos probando solos."
+        action={{ label: 'Probar ahora', onClick: refreshProfile }}
+      />
+    );
+  }
   if (loading) return <FullScreenMessage loading />;
   if (!session) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
   if (!profile || !profile.active) {

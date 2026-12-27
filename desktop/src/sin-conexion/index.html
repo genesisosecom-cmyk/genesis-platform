@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'" />
+    <title>Genesis Campus</title>
+    <link rel="stylesheet" href="../settings/settings.css" />
+    <link rel="stylesheet" href="sin-conexion.css" />
+  </head>
+  <body>
+    <div class="ambient" aria-hidden="true">
+      <div class="ambient__blob ambient__blob--a"></div>
+      <div class="ambient__blob ambient__blob--b"></div>
+      <div class="ambient__shadow"></div>
+    </div>
+    <div class="arrastre" aria-hidden="true"></div>
+    <main class="sin">
+      <svg class="sin__icono" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18M8.5 16.4a5 5 0 0 1 7 0M5 12.9a10 10 0 0 1 5.2-2.7M19 12.9a10 10 0 0 0-2.4-1.7M2 9.4a15 15 0 0 1 4.6-2.9M22 9.4A15 15 0 0 0 11.3 5.6M12 20h.01" /></svg>
+      <h1 id="titulo">No hay conexión</h1>
+      <p id="texto">Revisá tu internet. Apenas vuelva, el campus se abre solo.</p>
+      <button class="btn btn--primary" id="reintentar" type="button">Probar de nuevo</button>
+      <p class="sin__estado" id="estado" role="status"></p>
+    </main>
+    <script src="sin-conexion.js"></script>
+  </body>
+</html>

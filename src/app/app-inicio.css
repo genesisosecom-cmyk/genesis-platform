@@ -1,0 +1,40 @@
+/* Lo que suma el campus dentro de la app: primeros pasos, estado de Claude, aviso sin internet y videos. */
+.solo-lector { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.pasos1 { padding: 22px 20px; margin-bottom: 16px; }
+.pasos1__head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.pasos1__title { margin: 0; font-size: 20px; font-weight: 400; letter-spacing: -0.01em; }
+.pasos1__n { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.pasos1__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.pasos1__item { display: flex; gap: 14px; padding: 12px; border-radius: 14px; border: 1px solid transparent; }
+.pasos1__item.is-on { border-color: var(--accent-line); background: rgba(240, 100, 31, 0.05); }
+.pasos1__num { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.14); font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.is-on > .pasos1__num { border-color: var(--accent); background: var(--accent); color: #140802; font-weight: 500; }
+.is-ok > .pasos1__num { border-color: transparent; background: var(--good-soft); color: var(--good); }
+.pasos1__txt { flex: 1; min-width: 0; padding-top: 2px; }
+.pasos1__txt strong { font-size: 15px; font-weight: 500; color: var(--muted); }
+.is-on > .pasos1__txt strong { color: var(--text); }
+.pasos1__txt p { margin: 6px 0 0; max-width: 62ch; font-size: 14px; line-height: 1.5; color: var(--muted); }
+.pasos1__accion { margin-top: 14px; }
+@media (min-width: 900px) { .pasos1 { padding: 26px 28px; } .pasos1__item { padding: 14px 16px; } }
+
+.side__claude { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 36px; padding: 0 12px; border: 0; border-radius: 10px; background: none; color: var(--muted); font: inherit; font-size: 12.5px; text-align: left; cursor: pointer; }
+.side__claude:hover { color: var(--text); background: rgba(255, 255, 255, 0.04); }
+.side__claude:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.side__claude i { flex: none; width: 8px; height: 8px; margin: 0 6px; border-radius: 50%; background: var(--muted); }
+.side__claude.is-ok i { background: var(--good); }
+.side__claude.is-falta { color: var(--text); }
+.side__claude.is-falta i { background: var(--accent); }
+.side__version { padding: 2px 12px 0; border: 0; background: none; color: var(--muted); font: inherit; font-size: 12px; text-align: left; cursor: pointer; }
+.side__version:hover { color: var(--text); text-decoration: underline; }
+@media (min-width: 900px) { .is-plegada .side__claude { justify-content: center; padding: 0; } }
+
+.sin-red { position: sticky; top: 0; z-index: 25; margin: 0; padding: 9px 16px; background: #2a160b; border-bottom: 1px solid var(--accent-line); color: var(--text); font-size: 13.5px; text-align: center; }
+
+.ver-video { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
+.ver-video__btn { align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; padding: 6px 0; border: 0; background: none; color: var(--accent); font: inherit; font-size: 13.5px; cursor: pointer; }
+.ver-video__btn:hover { text-decoration: underline; }
+
+.tienda-a-mano { margin-top: 16px; }
+.tienda-a-mano > summary { cursor: pointer; padding: 10px 2px; color: var(--muted); font-size: 14px; }
+.tienda-a-mano > summary:hover { color: var(--text); }

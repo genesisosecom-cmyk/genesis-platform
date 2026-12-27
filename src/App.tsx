@@ -17,7 +17,7 @@ import ModulesPage from './pages/ModulesPage';
 import ModuleDetailPage from './pages/ModuleDetailPage';
 import ToolboxPage from './pages/ToolboxPage';
 import OnboardingPage from './pages/OnboardingPage';
-import StorePage from './pages/StorePage';
+import StorePage from './app/TiendaPage';
 import AdsLibraryPage from './pages/AdsLibraryPage';
 import IaPage from './pages/IaPage';
 import TestBuilderPage from './pages/TestBuilderPage';

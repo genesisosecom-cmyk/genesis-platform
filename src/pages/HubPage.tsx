@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { useProgress } from '../progress/ProgressContext';
@@ -13,6 +13,10 @@ import ProgramMap from '../brand/ProgramMap';
 import ModuleCover from '../brand/ModuleCover';
 import ToolboxView from '../brand/ToolboxView';
 import AdsLibraryPage from './AdsLibraryPage';
+import PrimerosPasos from '../app/PrimerosPasos';
+import { useClaude } from '../app/escritorio';
+import { listTests } from '../testbuilder/api';
+import { LockIcon } from '../access/Locked';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const TABS = [
@@ -26,9 +30,15 @@ type Tab = (typeof TABS)[number]['k'];
 export default function HubPage() {
   const { profile, isAdmin } = useAuth();
   const { data: onboarding, loading: onbLoading } = useAsync(() => (profile && !isAdmin ? fetchMyOnboarding(profile.id) : Promise.resolve(null)), [profile?.id, isAdmin]);
-  const showOnboarding = !isAdmin && !onbLoading && !onboarding?.completed_at;
-  const { overallPercent, completedCount, moduleProgress, isCompleted } = useProgress();
-  const { modules, totalLessons, loading } = useContent();
+  // Quien compró el low ticket no pasa por el formulario del programa: arranca con sus tres primeros pasos.
+  const compra = !isAdmin && Boolean(profile?.plan);
+  const showOnboarding = !isAdmin && !compra && !onbLoading && !onboarding?.completed_at;
+  const { data: tests } = useAsync(() => (compra ? listTests() : Promise.resolve([])), [compra]);
+  const claude = useClaude();
+  const { overallPercent, completedCount, moduleProgress, isCompleted, lastWatched } = useProgress();
+  const { modules: todos, totalLessons, loading } = useContent();
+  // El recorrido muestra lo que la cuenta puede ver; los módulos con candado quedan en la pestaña Módulos.
+  const modules = useMemo(() => todos.filter((m) => !m.locked), [todos]);
   const resume = useResume();
   const firstName = profile?.full_name.split(' ')[0] || '';
   const [params, setParams] = useSearchParams();
@@ -50,7 +60,7 @@ export default function HubPage() {
   return (
     <div className="fade-in home">
       <header className="home__hero">
-        <h1 className="home__title">Hola de nuevo{firstName && <>, <span className="home__name">{firstName}</span></>}</h1>
+        <h1 className="home__title">{compra && completedCount === 0 && !lastWatched ? 'Hola' : 'Hola de nuevo'}{firstName && <>, <span className="home__name">{firstName}</span></>}</h1>
       </header>
 
       {showOnboarding && (
@@ -64,7 +74,11 @@ export default function HubPage() {
         </Link>
       )}
 
-      {resume ? (
+      {compra && !loading && tests && (
+        <PrimerosPasos claude={claude} clase={resume ? `/modulos/${resume.module.id}/${resume.lesson.id}` : null} vioClase={completedCount > 0 || Boolean(lastWatched)} tieneTest={tests.length > 0} />
+      )}
+
+      {resume && compra && completedCount === 0 && !lastWatched ? null : resume ? (
         <Link to={`/modulos/${resume.module.id}/${resume.lesson.id}`} className={`card spot resume${showOnboarding ? '' : ' resume--now'}`}>
           <div className="resume__body">
             <span className="resume__kicker">Retomá donde quedaste</span>
@@ -153,8 +167,18 @@ export default function HubPage() {
 
         {tab === 'modulos' && (
           <section className="home__covers">
-            {modules.map((m) => {
+            {todos.map((m) => {
               const p = moduleProgress(m);
+              if (m.locked) {
+                return (
+                  <Link key={m.id} to={`/modulos/${m.id}`} className="card mini-cover is-locked" aria-label={`${m.title} (bloqueado)`}>
+                    <ModuleCover id={m.id} number={m.number} coverUrl={m.coverUrl} />
+                    <span className="mini-cover__num">Módulo {pad(m.number)}</span>
+                    <span className="mini-cover__title">{m.title}</span>
+                    <span className="mini-cover__lock"><LockIcon width={18} height={18} /></span>
+                  </Link>
+                );
+              }
               return (
                 <Link key={m.id} to={`/modulos/${m.id}`} className={`card spot mini-cover${resume?.module.id === m.id ? ' is-current' : ''}`}>
                   <ModuleCover id={m.id} number={m.number} coverUrl={m.coverUrl} />

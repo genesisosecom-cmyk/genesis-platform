@@ -82,7 +82,8 @@ export default function AgentChat({ agent, test, onStepSaved, active = true, foo
 
   useEffect(() => {
     const el = list.current;
-    if (el) el.scrollTop = el.scrollHeight;
+    // Sin conversación se ve desde arriba (lo que hay que conectar en ese paso); con mensajes, el último.
+    if (el) el.scrollTop = chat.lines.length ? el.scrollHeight : 0;
   }, [chat.lines.length, live?.content, chat.activity, chat.steps.length, active]);
 
   const ask = (text: string) => {

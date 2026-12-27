@@ -64,6 +64,9 @@ async function allowedModules(): Promise<Set<string> | null> {
     supabase.from('profiles').select('role, modules_restricted').eq('id', uid).maybeSingle(),
     supabase.from('member_module_access').select('module_id').eq('user_id', uid),
   ]);
+  // Si no se pudo leer, no se da nada por abierto: el que llama vuelve a intentar.
+  if (me.error) throw me.error;
+  if (access.error) throw access.error;
   const p = me.data as { role: string; modules_restricted: boolean } | null;
   if (!p || p.role === 'superadmin' || !p.modules_restricted) return null;
   return new Set(((access.data ?? []) as { module_id: string }[]).map((a) => a.module_id));

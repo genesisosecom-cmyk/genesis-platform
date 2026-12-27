@@ -1,0 +1,6 @@
+.arrastre { position: fixed; inset: 0 0 auto; height: 36px; -webkit-app-region: drag; }
+.sin { display: flex; flex-direction: column; align-items: center; gap: 12px; max-width: 420px; text-align: center; }
+.sin__icono { color: var(--muted); margin-bottom: 4px; }
+.sin p { color: var(--muted); font-size: 15px; }
+.sin .btn { margin-top: 10px; padding: 11px 20px; font-size: 14px; }
+.sin .sin__estado { min-height: 20px; font-size: 13px; }

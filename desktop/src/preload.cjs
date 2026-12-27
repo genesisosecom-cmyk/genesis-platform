@@ -3,6 +3,7 @@
 // `window.genesisDesktop.settings`. La API key nunca pasa por acá de vuelta.
 const { contextBridge, ipcRenderer } = require('electron');
 
+// Las páginas propias de la app (ajustes, actualización, sin conexión). Cada función revisa además de cuál viene.
 const isSettingsPage = location.protocol === 'file:';
 const listeners = new Set();
 
@@ -102,6 +103,7 @@ const settings = {
   close: () => ipcRenderer.invoke('genesis:settings:close'),
   version: () => ipcRenderer.invoke('genesis:settings:version'),
   checkUpdates: () => ipcRenderer.invoke('genesis:settings:check-updates'),
+  verPlanes: () => ipcRenderer.invoke('genesis:settings:ver-planes'),
 };
 
 const estadoListeners = new Set();
@@ -127,48 +129,37 @@ const actualizacion = {
   reiniciar: () => ipcRenderer.invoke('genesis:actualizacion:reiniciar'),
 };
 
-contextBridge.exposeInMainWorld(
-  'genesisDesktop',
-  isSettingsPage ? { version: '0.1.0', settings, actualizacion } : { version: '0.2.0', ia, meta, fabrica, conexiones, shopify, puede: { capturas: true } },
-);
+// Versión, canal y sistema de la app (los pasa main.js al abrir la ventana).
+const info = (() => {
+  try {
+    const arg = process.argv.find((a) => a.startsWith('--genesis-app='));
+    return JSON.parse(arg.slice('--genesis-app='.length));
+  } catch {
+    return null;
+  }
+})();
 
-// Botón de IA en la barra del campus, al lado del avatar. El campus es una
-// SPA en React: si vuelve a dibujar la barra, el botón se vuelve a poner.
-if (!isSettingsPage) {
-  const SPARK =
-    '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>';
-  let button = null;
-
-  async function refresh() {
-    if (!button || !button.isConnected) return;
+const cambios = new Set();
+ipcRenderer.on('genesis:ia:changed', () => {
+  for (const fn of cambios) {
     try {
-      const s = await ia.status();
-      button.classList.toggle('is-on', Boolean(s.connected));
-      button.title = s.connected ? 'IA conectada' : 'Conectar la IA';
-      button.setAttribute('aria-label', button.title);
-    } catch {
-      // Si la app no contesta, el botón queda como "Conectar la IA".
+      fn();
+    } catch (err) {
+      console.error(err);
     }
   }
+});
+/** Avisa cuando el alumno conectó o desconectó su Claude. */
+ia.onChange = (fn) => {
+  cambios.add(fn);
+  return () => cambios.delete(fn);
+};
 
-  function mount() {
-    const bar = document.querySelector('.topbar__user');
-    if (!bar || bar.querySelector('.gd-ia-btn')) return;
-    button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'icon-btn gd-ia-btn';
-    button.title = 'Conectar la IA';
-    button.setAttribute('aria-label', button.title);
-    button.innerHTML = `${SPARK}<span class="gd-dot"></span>`;
-    button.addEventListener('click', () => ia.openSettings());
-    bar.prepend(button);
-    refresh();
-  }
+const appCampus = { ...info, buscarActualizaciones: () => ipcRenderer.invoke('genesis:app:buscar-actualizaciones') };
 
-  window.addEventListener('DOMContentLoaded', () => {
-    mount();
-    new MutationObserver(mount).observe(document.body, { childList: true, subtree: true });
-  });
-  window.addEventListener('focus', refresh);
-  ipcRenderer.on('genesis:ia:changed', refresh);
-}
+const sinConexion = { reintentar: () => ipcRenderer.invoke('genesis:sin-conexion:reintentar') };
+
+contextBridge.exposeInMainWorld(
+  'genesisDesktop',
+  isSettingsPage ? { version: '0.1.0', settings, actualizacion, sinConexion } : { version: '0.2.0', app: appCampus, ia, meta, fabrica, conexiones, shopify, puede: { capturas: true } },
+);

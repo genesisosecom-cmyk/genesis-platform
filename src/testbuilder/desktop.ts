@@ -44,7 +44,12 @@ export type DesktopIa = {
   respondAction(callId: string, result: unknown): void;
   onEvent(fn: (event: IaEvent) => void): () => void;
   openSettings(): Promise<void>;
+  /** Avisa cuando se conectó o desconectó Claude (app 1.0.1 o más nueva). */
+  onChange?(fn: () => void): () => void;
 };
+
+/** La app donde está abierto el campus (1.0.1 o más nueva). */
+export type DesktopApp = { version?: string; canal?: string; sistema?: string; buscarActualizaciones(): Promise<unknown> };
 
 export type MetaStatus = { connected: boolean; user: { id: string; name: string } | null; adAccount: string | null; version: string; savedAt: string | null };
 export type DesktopMeta = {
@@ -143,11 +148,14 @@ export type DesktopFabrica = {
 };
 
 type GenesisDesktopWindow = {
-  genesisDesktop?: { version: string; ia: DesktopIa; meta?: DesktopMeta; fabrica?: DesktopFabrica; conexiones?: DesktopConexiones; shopify?: DesktopShopify };
+  genesisDesktop?: { version: string; app?: DesktopApp; ia: DesktopIa; meta?: DesktopMeta; fabrica?: DesktopFabrica; conexiones?: DesktopConexiones; shopify?: DesktopShopify };
 };
 
 export const desktop = (): DesktopIa | null =>
   typeof window !== 'undefined' ? (window as unknown as GenesisDesktopWindow).genesisDesktop?.ia ?? null : null;
+
+export const desktopApp = (): DesktopApp | null =>
+  typeof window !== 'undefined' ? (window as unknown as GenesisDesktopWindow).genesisDesktop?.app ?? null : null;
 
 export const desktopVersion = () => (typeof window !== 'undefined' ? (window as unknown as GenesisDesktopWindow).genesisDesktop?.version ?? null : null);
 

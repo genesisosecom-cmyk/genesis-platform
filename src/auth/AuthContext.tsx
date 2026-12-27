@@ -15,6 +15,8 @@ interface AuthContextValue {
   isCloser: boolean;
   /** SDR o closer que no es admin: ve solo su panel, no el campus. */
   isTeamOnly: boolean;
+  /** No se pudo leer la cuenta después de varios intentos (sin internet o el servidor no contesta). */
+  sinRespuesta: boolean;
   /** Vuelve a leer el perfil (por ej. después de cambiar la contraseña temporal). */
   refreshProfile: () => void;
   login: (email: string, password: string) => Promise<void>;
@@ -34,6 +36,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [rep, setRep] = useState<SalesRep | null>(null);
   const [profileFor, setProfileFor] = useState<string | null>(null);
   const [profileTick, setProfileTick] = useState(0);
+  const [sinRespuesta, setSinRespuesta] = useState(false);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
@@ -51,20 +54,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setProfile(null);
       setRep(null);
       setProfileFor(null);
+      setSinRespuesta(false);
       return;
     }
     let cancelled = false;
-    Promise.all([
-      supabase.from('profiles').select('*').eq('id', userId).maybeSingle(),
-      supabase.from('sales_reps').select('*').eq('profile_id', userId).maybeSingle(),
-    ]).then(([p, r]) => {
+    let timer = 0;
+    // Un error de red no es "no tenés acceso": se vuelve a intentar hasta que la base conteste.
+    const leer = async (intento: number) => {
+      const [p, r] = await Promise.all([
+        supabase.from('profiles').select('*').eq('id', userId).maybeSingle(),
+        supabase.from('sales_reps').select('*').eq('profile_id', userId).maybeSingle(),
+      ]);
       if (cancelled) return;
+      if (p.error || r.error) {
+        if (intento >= 2) setSinRespuesta(true);
+        timer = window.setTimeout(() => void leer(intento + 1), Math.min(1000 * 2 ** intento, 10_000));
+        return;
+      }
+      setSinRespuesta(false);
       setProfile(p.data as Profile | null);
       setRep(r.data as SalesRep | null);
       setProfileFor(userId);
-    });
+    };
+    void leer(0);
     return () => {
       cancelled = true;
+      window.clearTimeout(timer);
     };
   }, [userId, profileTick]);
 
@@ -115,12 +130,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isSdr: working(rep?.sdr_status ?? null),
       isCloser: working(rep?.closer_status ?? null),
       isTeamOnly: Boolean(rep) && !isAdmin,
+      sinRespuesta,
       refreshProfile,
       login,
       logout,
       sendPasswordReset,
     }),
-    [loading, session, profile, isAdmin, rep, refreshProfile, login, logout, sendPasswordReset],
+    [loading, session, profile, isAdmin, rep, sinRespuesta, refreshProfile, login, logout, sendPasswordReset],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
