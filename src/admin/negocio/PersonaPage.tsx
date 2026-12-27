@@ -1,6 +1,8 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useAsync } from '../../lib/useAsync';
+import { supabase } from '../../lib/supabase';
+import { CAMPUS_URL } from '../../config';
 import { useLiveReload } from '../../lib/realtime';
 import { fmtDateTime, relativeTime } from '../../lib/format';
 import ProgressBar from '../../components/ProgressBar';
@@ -55,6 +57,7 @@ function Detalle({ f }: { f: Ficha }) {
           <div className="neg__pills"><EstadoPersona p={p} /></div>
         </div>
         <div className="neg__acciones">
+          {low?.estado === 'pagado' && !p.profile_id && p.email && <LinkActivar email={p.email} />}
           {p.client_id && <Link className="btn btn--ghost" to={`/admin/clientes/${p.client_id}`}>Ficha de cliente</Link>}
           {p.profile_id && <Link className="btn btn--ghost" to={`/admin/usuarios?u=${p.profile_id}`}>Administrar cuenta</Link>}
         </div>
@@ -202,4 +205,22 @@ function Detalle({ f }: { f: Ficha }) {
       )}
     </>
   );
+}
+
+/** Para quien pagó y perdió la página de activación: copia su link personal. El código no se muestra. */
+function LinkActivar({ email }: { email: string }) {
+  const [texto, setTexto] = useState('Copiar link para activar');
+  const copiar = async () => {
+    try {
+      const { data, error } = await supabase.from('whop_access').select('claim')
+        .eq('status', 'pagado').ilike('email', email.replace(/[\\%_]/g, '\\$&')).order('paid_at', { ascending: false, nullsFirst: false }).limit(1).maybeSingle();
+      if (error || !data) throw new Error();
+      await navigator.clipboard.writeText(`${CAMPUS_URL || 'https://genesis-platform-pi.vercel.app'}/activar?c=${encodeURIComponent(data.claim)}`);
+      setTexto('Link copiado');
+    } catch {
+      setTexto('No se pudo copiar');
+    }
+    setTimeout(() => setTexto('Copiar link para activar'), 2500);
+  };
+  return <button type="button" className="btn btn--primary" onClick={copiar} title="Es personal: mandáselo solo a quien pagó">{texto}</button>;
 }
