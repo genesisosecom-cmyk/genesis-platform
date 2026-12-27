@@ -7,7 +7,7 @@ import ProgressBar from '../../components/ProgressBar';
 import { ArrowLeft } from '../../components/Icons';
 import { EmptyState, Kpi, Pill, State } from '../ui';
 import { EstadoPersona } from './PersonasPage';
-import { ALERTA, CONEXION, CONEXIONES, LANDING, fecha, fetchFicha, ltvTexto, membresiaLabel, nombreDe, osLabel, pasoLabel, planLabel, plata, type Conexion, type Ficha } from './api';
+import { ALERTA, CONEXION, CONEXIONES, LANDING, disputaLabel, fecha, fetchFicha, ltvTexto, membresiaLabel, nombreDe, osLabel, pasoLabel, planLabel, plata, type Conexion, type Ficha } from './api';
 import './negocio.css';
 
 const CUENTA = { sin_cuenta: 'No tiene cuenta', sin_acceso: 'Sin acceso', clave_temporal: 'Con clave temporal, todavía no eligió la suya', activa: 'Activa' };
@@ -166,7 +166,7 @@ function Detalle({ f }: { f: Ficha }) {
                   <td data-l="Qué pagó">{g.concepto}{g.origen === 'low_ticket' && <div className="cell-sub">{g.motivo === 'subscription_create' ? 'Primera compra' : g.motivo === 'subscription_cycle' ? 'Renovación' : 'Low ticket'}</div>}{g.duplicado && <div className="cell-sub">Ya está cargado como cuota: no suma dos veces</div>}</td>
                   <td data-l="Medio">{g.medio ? MEDIO[g.medio] ?? g.medio : '—'}</td>
                   <td data-l="Monto"><strong>{plata(g.monto, g.moneda)}</strong></td>
-                  <td data-l="Devuelto">{g.devuelto > 0 ? <>{plata(g.devuelto, g.moneda)}{g.devuelto_at && <div className="cell-sub">{fecha(g.devuelto_at)}</div>}</> : g.origen !== 'mentoria' && !fuentes.reembolsos ? <span className="muted">Sin datos</span> : '—'}{g.disputa && <div className="cell-sub">Contracargo: {g.disputa}</div>}</td>
+                  <td data-l="Devuelto">{g.devuelto > 0 ? <>{plata(g.devuelto, g.moneda)}{g.devuelto_at && <div className="cell-sub">{fecha(g.devuelto_at)}</div>}</> : g.origen !== 'mentoria' && !fuentes.reembolsos ? <span className="muted">Sin datos</span> : '—'}{g.disputa && <div className="cell-sub">Contracargo: {disputaLabel(g.disputa)}</div>}</td>
                   <td data-l="Comisión de Whop">{g.comision != null ? plata(g.comision, g.moneda) : '—'}</td>
                 </tr>
               ))}
