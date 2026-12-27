@@ -101,7 +101,7 @@ function Vista({ r, desde, hasta, personas, fuentes, periodo }: { r: Resumen; de
       </div>
       {r.equipo.pagos > 0 && <p className="muted neg__nota">Aparte, sin contar en estos números: {plural(r.equipo.pagos, 'pago', 'pagos')} de cuentas del equipo ({plata(r.equipo.usd)}).</p>}
 
-      <Alertas gente={gente} />
+      <Alertas gente={gente} fuentes={fuentes} />
       <Embudo r={r} gente={gente} en={en} fuentes={fuentes} desde={desde} />
       <Evolucion r={r} />
       <Desglose r={r} />
@@ -113,7 +113,7 @@ function Vista({ r, desde, hasta, personas, fuentes, periodo }: { r: Resumen; de
 }
 
 // ---------- Alertas ----------
-function Alertas({ gente }: { gente: Persona[] }) {
+function Alertas({ gente, fuentes }: { gente: Persona[]; fuentes: { rechazos: boolean; reembolsos: boolean } }) {
   const filas = gente.flatMap((p) => p.alertas.map((a) => ({ p, ...a })));
   const cuantas = (t: AlertaTipo) => filas.filter((f) => f.tipo === t).length;
   const tipos = ALERTAS.filter(cuantas);
@@ -124,7 +124,7 @@ function Alertas({ gente }: { gente: Persona[] }) {
         <h2 className="panel__title">Para resolver</h2>
         {filas.length > 0 && <Link to="/admin/personas?alerta=todas" className="link">Ver todas</Link>}
       </div>
-      {!filas.length && <p className="muted">Nadie necesita nada ahora: no hay pagos trabados, bajas ni compradores sin activar.</p>}
+      {!filas.length && <p className="muted">Nadie necesita nada ahora.{fuentes.rechazos && fuentes.reembolsos ? '' : ' Whop todavía no avisa acá los pagos rechazados ni los reembolsos: miralos en Whop.'}</p>}
       {tipos.length > 0 && (
         <div className="neg__chips">
           {tipos.map((t) => (
@@ -288,15 +288,15 @@ function Uso({ gente }: { gente: Persona[] }) {
       </div>
       {!base.length ? <p className="muted">Todavía no hay cuentas del low ticket con acceso.</p> : (
         <div className="neg__uso">
-          {panel(`Última vez que entraron · ${plural(base.length, 'cuenta', 'cuentas')}`, <BarRank total={base.length} color="var(--chart-2)" rows={filas([
+          {panel(`Última vez que entraron · ${plural(base.length, 'cuenta', 'cuentas')}`, <BarRank total={base.length} max={base.length} color="var(--chart-2)" rows={filas([
             ['Últimas 24 horas', base.filter((p) => dias(p) < 1).length],
             ['Esta semana', base.filter((p) => dias(p) >= 1 && dias(p) < 7).length],
             ['Este mes', base.filter((p) => dias(p) >= 7 && dias(p) < 30).length],
             ['Hace más de un mes', base.filter((p) => dias(p) >= 30 && dias(p) < Infinity).length],
             ['Nunca entraron', base.filter((p) => dias(p) === Infinity).length],
           ])} />)}
-          {panel('Conexiones hechas', <BarRank total={base.length} color="var(--chart-3)" rows={CONEXIONES.map((c) => ({ label: CONEXION[c], value: base.filter((p) => p.conexiones[c] === 'conectado').length }))} />)}
-          {panel('App de escritorio', <BarRank total={base.length} color="var(--chart-1)" rows={filas([
+          {panel('Conexiones hechas', <BarRank total={base.length} max={base.length} color="var(--chart-3)" rows={CONEXIONES.map((c) => ({ label: CONEXION[c], value: base.filter((p) => p.conexiones[c] === 'conectado').length }))} />)}
+          {panel('App de escritorio', <BarRank total={base.length} max={base.length} color="var(--chart-1)" rows={filas([
             ['La bajaron', base.filter((p) => p.app.bajadas > 0).length],
             ['La abrieron', base.filter((p) => p.app.abierta_at).length],
             ['Usaron un agente', base.filter((p) => p.uso.mensajes > 0).length],

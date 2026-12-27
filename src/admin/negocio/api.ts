@@ -119,7 +119,7 @@ export const osLabel = (os: string | null) => (!os ? '—' : os.split(',').map((
 /** Montos: siempre con su moneda, y centavos solo si los hay. */
 export function plata(n: number, moneda = 'USD') {
   const v = Math.abs(n) < 0.005 ? 0 : n;
-  return `${moneda} ${v.toLocaleString('es-AR', { minimumFractionDigits: Number.isInteger(v) ? 0 : 2, maximumFractionDigits: 2 })}`;
+  return `${moneda}\u00a0${v.toLocaleString('es-AR', { minimumFractionDigits: Number.isInteger(v) ? 0 : 2, maximumFractionDigits: 2 })}`;
 }
 /** Suma por moneda, sin mezclar. */
 export function porMoneda<T extends { moneda: string }>(rows: T[], f: (r: T) => number) {
