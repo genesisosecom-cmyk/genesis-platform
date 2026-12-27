@@ -34,7 +34,7 @@ const vence = 1893456000;
 const sesion = { access_token: `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: uid, exp: vence, role: 'authenticated' })}.x`, refresh_token: 'x', token_type: 'bearer', expires_in: 3600, expires_at: vence, user };
 const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
 
-const b = await chromium.launch();
+const b = await chromium.launch({ channel: 'chrome' });
 async function mirar(puerto, ruta, { plan, vista, conSesion, tecla }) {
   const c = await b.newContext({ viewport: vista, reducedMotion: 'reduce', locale: 'es-AR', timezoneId: 'America/Argentina/Buenos_Aires' });
   const d = datos(plan);
