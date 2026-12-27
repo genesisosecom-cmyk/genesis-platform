@@ -1,0 +1,8 @@
+ControlType.Pane|< Atrás|960,674,75,23
+ControlType.Pane|Terminar|1035,674,75,23
+ControlType.Pane|Cancelar|1121,674,75,23
+ControlType.Pane|Finalizando el Asistente de Instalación de Genesis Campus|891,363,293,46
+ControlType.Pane|Genesis Campus ha sido instalado en su sistema.
+
+Presione Terminar para cerrar este asistente.|891,420,293,65
+ControlType.Pane|Ejecutar Genesis Campus|891,493,293,16

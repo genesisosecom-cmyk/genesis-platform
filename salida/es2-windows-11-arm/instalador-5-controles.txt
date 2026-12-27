@@ -1,0 +1,7 @@
+ControlType.Pane|< Atrás|960,674,75,23
+ControlType.Pane|Siguiente >|1035,674,75,23
+ControlType.Pane|Cancelar|1121,674,75,23
+ControlType.Pane|Genesis Campus 1.0.1 |719,653,483,13
+ControlType.Pane|Genesis Campus 1.0.1|719,653,483,13
+ControlType.Pane|Instalando|726,355,420,16
+ControlType.Pane|Por favor espere mientras Genesis Campus se instala.|734,373,413,26

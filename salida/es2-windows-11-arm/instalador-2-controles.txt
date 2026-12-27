@@ -1,0 +1,13 @@
+ControlType.Pane|< Atrás|960,674,75,23
+ControlType.Pane|Instalar|1035,674,75,23
+ControlType.Pane|Cancelar|1121,674,75,23
+ControlType.Pane|Genesis Campus 1.0.1 |719,653,483,13
+ControlType.Pane|Genesis Campus 1.0.1|719,653,483,13
+ControlType.Pane|Elegir lugar de instalación|726,355,420,16
+ControlType.Pane|Elija la carpeta para instalar Genesis Campus.|734,373,413,26
+ControlType.Pane|C:\Users\runneradmin\AppData\Local\Programs\Genesis Campus|749,558,315,20
+ControlType.Pane|Examinar...|1076,555,90,24
+ControlType.Pane|Espacio disponible:118.3 GB|734,623,225,13
+ControlType.Pane|Espacio requerido:433.8 MB|734,607,225,13
+ControlType.Pane|El programa de instalación instalará Genesis Campus en la siguiente carpeta. Para instalar en una carpeta diferente, presione Examinar y seleccione otra carpeta. Presione Instalar para iniciar la instalación.|734,420,450,98
+ControlType.Pane|Carpeta de Destino|734,534,450,57

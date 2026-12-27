@@ -1,0 +1,16 @@
+ControlType.Pane|Sin título - Google Chrome|0,0,1920,1032
+ControlType.Button|Minimizar|1783,0,45,40
+ControlType.Button|Restaurar|1828,0,46,40
+ControlType.Button|Cerrar|1874,0,46,40
+ControlType.Button|Atrás|0,46,40,34
+ControlType.Button|Adelante|42,46,34,34
+ControlType.Button|Volver a cargar|78,46,34,34
+ControlType.Button|Ver la información del sitio|126,51,24,24
+ControlType.Edit|Barra de direcciones y de búsqueda|158,51,1621,24
+ControlType.Button|Nueva descarga disponible|1808,46,34,34
+ControlType.Button|Tú|1844,46,34,34
+ControlType.Button|Chrome|1880,46,40,34
+ControlType.Button|Búsqueda de pestañas|6,6,28,28
+ControlType.TabItem|Sin título: Uso de memoria: 17.5 MB|28,0,256,41
+ControlType.Button|Cerrar|242,6,28,28
+ControlType.Button|Nueva pestaña|278,0,28,41

@@ -1,0 +1,101 @@
+ControlType.Button|Cerrar |1180,251,46,32
+ControlType.Window|Windows Defender SmartScreen|694,251,532,498
+ControlType.Pane|about:blank|694,251,532,498
+ControlType.Group|Windows protegió su PC|694,251,532,218
+ControlType.Text|Windows protegió su PC|714,271,298,37
+ControlType.Text|SmartScreen de Microsoft Defender impidió el inicio de una aplicación desconocida. Si ejecutas esta aplicación, podrías poner en riesgo el PC.|716,328,444,39
+ControlType.Hyperlink|Más información|714,368,111,21
+ControlType.Button|No ejecutar|1091,689,107,35
+ControlType.Button|Widgets|10,1032,44,48
+ControlType.Button|Inicio|674,1032,45,48
+ControlType.Button|Buscar|723,1040,220,32
+ControlType.Text|Buscar|760,1046,41,19
+ControlType.Button|Search - Aurora borealis over Ilulissat, Greenland|887,1040,56,32
+ControlType.Button|Vista de tareas|949,1032,44,48
+ControlType.Button|Copilot anclado|998,1032,44,48
+ControlType.Button|Explorador de archivos: 2 ventanas en ejecución anclado|1044,1032,44,48
+ControlType.Button|Microsoft Edge anclado|1090,1032,44,48
+ControlType.Button|Microsoft Store anclado|1135,1032,44,48
+ControlType.Button|C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent: 1 ventana en ejecución|1180,1032,44,48
+ControlType.Button|Mostrar iconos ocultos|1634,1032,32,48
+ControlType.Button|OneDrive - Personal
+Not signed in|1666,1032,32,48
+ControlType.Button|Indicador de entrada de bandeja Español (Argentina)
+Latinoamérica
+
+Para cambiar entre métodos de entrada, presiona
+la tecla Windows + Espacio.|1698,1032,44,48
+ControlType.Button|Red Network
+Acceso a Internet
+
+Conectando a Ethernet...|1746,1032,24,48
+ControlType.Button|Volumen No hay ningún dispositivo de audio instalado.|1774,1032,24,48
+ControlType.Button|Reloj 13:20
+‎27/‎12/‎2026|1806,1032,70,48
+ControlType.Button|Notificaciones 2 notificaciones nuevas (No molestar activado)|1880,1032,24,48
+ControlType.Button|Mostrar escritorio|1908,1032,12,48
+ControlType.Pane|Aplicaciones en ejecución|693,1032,401,48
+ControlType.Pane|Descargas|408,341,1123,497
+ControlType.StatusBar|Barra de estado|408,814,1123,24
+ControlType.Group|Campo Propiedades|415,814,73,24
+ControlType.Text|1 elemento|420,814,63,24
+ControlType.Group|Modos de vista|1479,814,48,24
+ControlType.RadioButton|Detalles|1479,814,24,24
+ControlType.RadioButton|Iconos grandes|1503,814,24,24
+ControlType.Pane|Controlar host|410,341,154,473
+ControlType.Pane|Panel de navegación|410,341,154,473
+ControlType.Pane|Vista de carpetas Shell|568,341,963,473
+ControlType.List|Vista Elementos|568,341,963,473
+ControlType.Header|Encabezado|568,341,963,25
+ControlType.SplitButton|Nombre|568,341,272,25
+ControlType.Button|Lista desplegable Filtro|824,341,15,25
+ControlType.SplitButton|Fecha de modificación|840,341,144,25
+ControlType.Button|Lista desplegable Filtro|968,341,15,25
+ControlType.SplitButton|Tipo|984,341,120,25
+ControlType.Button|Lista desplegable Filtro|1088,341,15,25
+ControlType.SplitButton|Tamaño|1104,341,80,25
+ControlType.Button|Lista desplegable Filtro|1168,341,15,25
+ControlType.Group|hoy|568,372,963,55
+ControlType.Group|hoy|568,372,963,27
+ControlType.Button|Contraer grupo|572,374,15,21
+ControlType.Edit|Nombre|587,374,28,21
+ControlType.ListItem|Genesis-Campus-Setup-1.0.1|582,400,598,24
+ControlType.Edit|Nombre|604,403,236,19
+ControlType.Edit|Fecha de modificación|840,403,144,19
+ControlType.Edit|Tipo|984,403,120,19
+ControlType.Edit|Tamaño|1104,403,80,19
+ControlType.TabItem|Descargas|412,213,248,32
+ControlType.Text|Descargas|450,221,56,15
+ControlType.Button|Cerrar pestaña|620,217,32,24
+ControlType.Button|Agregar nueva pestaña|663,218,32,24
+ControlType.Button|Atrás|419,253,32,32
+ControlType.Button|Adelante|467,253,32,32
+ControlType.Button|Subir a "runneradmin" (Alt + Flecha arriba)|515,253,32,32
+ControlType.Button|Actualizar "Descargas" (F5)|563,253,32,32
+ControlType.Edit|Barra de direcciones|609,253,643,32
+ControlType.SplitButton|Este equipo|622,257,51,24
+ControlType.SplitButton|Este equipo|673,257,114,24
+ControlType.Text|Este equipo|682,259,73,19
+ControlType.SplitButton|Windows (C:)|787,257,122,24
+ControlType.Text|Windows (C:)|796,259,81,19
+ControlType.SplitButton|Usuarios|909,257,95,24
+ControlType.Text|Usuarios|918,259,54,19
+ControlType.SplitButton|runneradmin|1004,257,121,24
+ControlType.Text|runneradmin|1013,259,80,19
+ControlType.SplitButton|Descargas|1125,257,81,24
+ControlType.Text|Descargas|1134,259,63,19
+ControlType.Edit| Buscar en Descargas|1260,253,260,32
+ControlType.Text| Buscar en Descargas|1271,259,130,19
+ControlType.Button|Nuevo|414,294,97,46
+ControlType.Button|Cortar|522,294,40,46
+ControlType.Button|Copiar|570,294,40,46
+ControlType.Button|Pegar|618,294,40,46
+ControlType.Button|Cambiar nombre|666,294,40,46
+ControlType.Button|Compartir|714,294,40,46
+ControlType.Button|Eliminar|762,294,40,46
+ControlType.Button|Ordenar|813,294,106,46
+ControlType.Button|Ver|923,294,79,46
+ControlType.Button|Más opciones|1009,294,48,46
+ControlType.Button|Detalles|1429,294,92,46
+ControlType.Document|Text Area|-32000,-32000,160,28
+ControlType.Pane|FolderView|0,0,1920,1080

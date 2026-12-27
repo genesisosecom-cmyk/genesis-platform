@@ -1,0 +1,7 @@
+197050|Shell_TrayWnd||0,1032,1920,48
+131920|CabinetWClass|Descargas - Explorador de archivos|400,205,1139,641
+786802|Chrome_WidgetWin_1|Iniciar sesión o crear una cuenta | Claude.ai y 1 página más - Perfil 1: Microsoft​ Edge|-8,-8,1936,1048
+131658|EdgeUiInputTopWndClass||15,0,1905,4
+131554|ConsoleWindowClass|C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent|-32000,-32000,160,28
+459266|CASCADIA_HOSTING_WINDOW_CLASS|claude|-32000,-32000,160,28
+197066|Progman|Program Manager|0,0,1920,1080

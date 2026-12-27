@@ -1,0 +1,10 @@
+ControlType.Pane|Siguiente >|1035,674,75,23
+ControlType.Pane|Cancelar|1121,674,75,23
+ControlType.Pane|Genesis Campus 1.0.1 |719,653,483,13
+ControlType.Pane|Genesis Campus 1.0.1|719,653,483,13
+ControlType.Pane|Elegir opciones de instalación|726,355,420,16
+ControlType.Pane|¿Para quién se instalará esta aplicación?|734,373,413,26
+ControlType.Pane|Elige si deseas que este software esté disponible para todos los usuarios o solo para ti.|734,420,450,33
+ControlType.Pane|Cualquiera que utilice este ordenador (todos los usuarios)|749,469,420,33
+ControlType.Pane|Solo para mí. (runneradmin)|749,501,420,33
+ControlType.Pane|Instalación nueva solo para el usuario actual.|734,599,420,81

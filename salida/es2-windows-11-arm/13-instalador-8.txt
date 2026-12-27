@@ -1,0 +1,6 @@
+132098|#32770|Instalación de Genesis Campus |708,321,503,390
+197050|Shell_TrayWnd||0,1032,1920,48
+131920|CabinetWClass|Descargas - Explorador de archivos|400,205,1139,641
+131658|EdgeUiInputTopWndClass||15,0,1905,4
+131554|ConsoleWindowClass|C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent|-32000,-32000,160,28
+197066|Progman|Program Manager|0,0,1920,1080
