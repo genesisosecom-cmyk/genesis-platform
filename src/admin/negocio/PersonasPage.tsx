@@ -15,6 +15,17 @@ const ORDEN = { pago: 'Último pago', ltv: 'LTV', actividad: 'Última actividad'
 const ESTADOS: [string, string][] = [['', 'Cualquier estado'], ['activado', 'Activa'], ['pagado', 'Pagó, sin activar'], ['baja', 'Baja'], ['base', 'Plan base'], ['pro', 'Plan completo'], ['sin_app', 'Sin la app'], ['con_test', 'Con un test']];
 const POR_PAGINA = 60;
 
+/** Sin mayúsculas ni acentos, para que "sofia" encuentre a Sofía. */
+const plano = (t: string) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+/** Todas las palabras tienen que estar; un teléfono coincide con o sin espacios y guiones. */
+function coincide(p: Persona, q: string) {
+  if (!q) return true;
+  const texto = plano(`${p.nombre ?? ''} ${p.email ?? ''} ${p.tel ?? ''}`);
+  if (q.split(/\s+/).every((w) => texto.includes(w))) return true;
+  const digitos = q.replace(/\D/g, '');
+  return digitos.length >= 5 && /^[\d\s()+.-]+$/.test(q) && (p.tel ?? '').replace(/\D/g, '').includes(digitos);
+}
+const SIGLA: Record<(typeof CONEXIONES)[number], string> = { claude: 'Cl', shopify: 'Sh', meta: 'Me', fabrica: 'Fa', marca: 'Ma', fiscal: 'Df' };
 const usd = (p: Persona) => p.ltv.find((l) => l.moneda === 'USD')?.ltv ?? p.ltv[0]?.ltv ?? 0;
 const cuando = (v: string | null | undefined) => v ?? '';
 const comparar: Record<keyof typeof ORDEN, (a: Persona, b: Persona) => number> = {
@@ -49,7 +60,7 @@ function Conexiones({ p }: { p: Persona }) {
   const texto = hechas.length ? `Conectado: ${hechas.map((c) => CONEXION[c]).join(', ')}` : 'Sin conexiones';
   return (
     <span className="neg__cx" title={texto} aria-label={texto}>
-      {CONEXIONES.map((c) => <i key={c} className={`is-${p.conexiones[c] ?? 'nada'}`} aria-hidden="true">{CONEXION[c].charAt(0)}</i>)}
+      {CONEXIONES.map((c) => <i key={c} className={`is-${p.conexiones[c] ?? 'nada'}`} aria-hidden="true">{SIGLA[c]}</i>)}
     </span>
   );
 }
@@ -84,13 +95,13 @@ export default function PersonasPage() {
   const get = (k: string) => params.get(k) ?? '';
   // Los filtros viven en el link: se pueden compartir y vuelven igual al salir de una ficha.
   const set = (k: string, v: string) => { setCuantas(POR_PAGINA); setParams((p) => { const n = new URLSearchParams(p); if (v) n.set(k, v); else n.delete(k); return n; }, { replace: true }); };
-  const q = get('q').trim().toLowerCase(), tipo = (get('tipo') || 'todas') as Tipo | 'todas', estado = get('estado'), conexion = get('conexion'), alerta = get('alerta') as AlertaTipo | 'todas' | '';
+  const q = plano(get('q').trim()), tipo = (get('tipo') || 'todas') as Tipo | 'todas', estado = get('estado'), conexion = get('conexion'), alerta = get('alerta') as AlertaTipo | 'todas' | '';
   const orden = (get('orden') in ORDEN ? get('orden') : 'pago') as keyof typeof ORDEN;
 
   const personas = data?.personas ?? [];
   const filas = useMemo(() => personas
     .filter((p) => (tipo === 'todas' ? !p.equipo : tiposDe(p).includes(tipo)))
-    .filter((p) => !q || `${p.nombre ?? ''} ${p.email ?? ''} ${p.tel ?? ''}`.toLowerCase().includes(q))
+    .filter((p) => coincide(p, q))
     .filter((p) => pasaEstado(p, estado))
     .filter((p) => !conexion || (conexion.startsWith('no-') ? p.conexiones[conexion.slice(3) as ConexionId] !== 'conectado' : p.conexiones[conexion as ConexionId] === 'conectado'))
     .filter((p) => !alerta || (alerta === 'todas' ? p.alertas.length > 0 : p.alertas.some((a) => a.tipo === alerta)))
