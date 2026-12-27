@@ -65,6 +65,10 @@ jobs:
           for r in / /test-builder /ia /anuncios /descargar; do curl -fsS -o /tmp/p -w "$r %{http_code}\n" https://genesis-platform-pi.vercel.app$r; done
           js=$(grep -o 'assets/index-[^"]*\.js' /tmp/p | head -1); echo $js
           curl -fsS https://genesis-platform-pi.vercel.app/$js | grep -o 'entrada-[a-z]*-[^"]*\.js' | sort -u
+          for e in $(curl -fsS https://genesis-platform-pi.vercel.app/$js | grep -o 'entrada-[a-z]*-[^"]*\.js' | sort -u); do
+            curl -fsS "https://genesis-platform-pi.vercel.app/assets/$e" -o e.js
+            echo "$e: primeros pasos=$(grep -c 'Primeros pasos' e.js) test-builder=$(grep -c 'test-builder' e.js) genesis-ai=$(grep -c 'Genesis AI' e.js) app_ping=$(grep -c 'app_ping' e.js)"
+          done
   convivencia:
     if: contains(github.event.head_commit.message, 'convivencia')
     runs-on: windows-latest
