@@ -52,7 +52,7 @@ body.admin-ui .neg__buscar { max-width: none; }
 .neg__mail { overflow-wrap: anywhere; }
 .neg__mas { display: grid; place-items: center; margin-top: 16px; }
 .neg__cx { display: inline-flex; gap: 3px; }
-.neg__cx i { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 6px; font-style: normal; font-size: 11px; font-weight: 650; color: var(--p-text-2); background: var(--p-fill-1); }
+.neg__cx i { display: grid; place-items: center; width: 22px; height: 20px; border-radius: 6px; font-style: normal; font-size: 10.5px; font-weight: 650; color: var(--p-text-2); background: var(--p-fill-1); }
 .neg__cx i.is-nada { opacity: 0.55; }
 .neg__cx i.is-conectado { color: var(--p-success-text); background: var(--p-success-surface); }
 .neg__cx i.is-pendiente { color: var(--p-warning-text); background: var(--p-warning-surface); }
