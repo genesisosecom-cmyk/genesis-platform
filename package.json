@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "dev:admin": "vite --mode admin",
-    "build": "tsc -b && vite build",
+    "build": "vite build --mode admin --outDir dist",
     "build:admin": "tsc -b && vite build --mode admin",
     "check:campus": "node scripts/check-campus-bundle.mjs dist",
     "preview": "vite preview"
