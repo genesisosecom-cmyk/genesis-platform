@@ -60,8 +60,9 @@ async function mirar(puerto, ruta, { plan, vista, conSesion, tecla }) {
   await p.waitForTimeout(1500);
   if (tecla) { await p.keyboard.press(tecla); await p.waitForTimeout(400); }
   const foto = await p.evaluate(() => {
+    for (let i = 0; i < 3; i++) for (const a of document.getAnimations()) { try { a.effect?.getComputedTiming().endTime === Infinity ? (a.pause(), (a.currentTime = 0)) : a.finish(); } catch {} }
     const els = [...document.body.querySelectorAll('*')].filter((e) => e.tagName !== 'SCRIPT' && !e.closest('canvas'));
-    const que = (e, s) => { const cs = getComputedStyle(e, s); return [...cs].map((k) => `${k}:${cs.getPropertyValue(k)}`).join(';'); };
+    const que = (e, s) => { const cs = getComputedStyle(e, s); return [...cs].sort().map((k) => `${k}:${cs.getPropertyValue(k)}`).join(';'); };
     return {
       url: location.pathname + location.search, texto: document.body.innerText,
       html: document.getElementById('root').innerHTML,
@@ -80,7 +81,7 @@ casos.push(['/', { plan: null, vista: compu, conSesion: true, tecla: 'Control+K'
 for (const vista of [compu, cel]) for (const r of ['/login', '/ia', '/test-builder', '/actualizar-clave', '/f/x']) casos.push([r, { plan: null, vista, conSesion: false }]);
 let mal = 0;
 const cola = [...casos]; const filas = [];
-await Promise.all(Array.from({ length: 4 }, async () => {
+await Promise.all(Array.from({ length: 6 }, async () => {
   for (let k; (k = cola.shift()); ) {
     const [ruta, o] = k; const nom = `${ruta} ${o.vista.width} plan=${o.plan} ${o.conSesion ? '' : 'sin sesión'}${o.tecla ?? ''}`;
     const [x, y] = await Promise.all([mirar(4101, ruta, o), mirar(4102, ruta, o)]);

@@ -37,12 +37,14 @@ jobs:
           npm run build && npm run check:campus && mv dist /tmp/nuevo
           git worktree add -q /tmp/hoy origin/main && git worktree add -q /tmp/antes 8fb2f766c052889b449619ce65afebfd98870560
           for d in hoy antes; do ln -s "$PWD/node_modules" /tmp/$d/node_modules; (cd /tmp/$d && npx vite build --logLevel error); done
-      - name: En el navegador, igual que hoy
-        if: always()
-        run: cp .github/probar/comparar-web.mjs ./c.mjs && node c.mjs /tmp/hoy/dist /tmp/nuevo navegador
-      - name: En la app, igual que la versión probada
-        if: always()
-        run: node c.mjs /tmp/antes/dist /tmp/nuevo app
+      - name: En el navegador igual que hoy, y en la app igual que la versión probada
+        run: |
+          cp .github/probar/comparar-web.mjs ./c.mjs
+          sed 's/4101/4201/g; s/4102/4202/g' c.mjs > d.mjs
+          node d.mjs /tmp/antes/dist /tmp/nuevo app > app.txt 2>&1 & P=$!
+          node c.mjs /tmp/hoy/dist /tmp/nuevo navegador; A=$?
+          wait $P; B=$?; cat app.txt; exit $((A + B))
+        shell: bash {0}
   convivencia:
     if: contains(github.event.head_commit.message, 'convivencia')
     runs-on: windows-latest
