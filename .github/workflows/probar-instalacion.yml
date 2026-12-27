@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   web:
-    if: ${{ !contains(github.event.head_commit.message, 'solo actualizar') }}
+    if: ${{ !contains(github.event.head_commit.message, 'solo') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env: { VITE_SUPABASE_URL: 'https://ejemplo.supabase.co', VITE_SUPABASE_ANON_KEY: ejemplo }
@@ -21,6 +21,28 @@ jobs:
       - name: Pruebas de la app
         working-directory: desktop
         run: npm ci && npm run check && npm run probar
+  comparar:
+    if: contains(github.event.head_commit.message, 'comparar')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env: { VITE_SUPABASE_URL: 'https://ejemplo.supabase.co', VITE_SUPABASE_ANON_KEY: ejemplo }
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci && npm i --no-save playwright && npx playwright install --with-deps chromium
+      - name: Armar los tres campus (el de hoy, el de la app antes de separar y el nuevo)
+        run: |
+          npm run build && npm run check:campus && mv dist /tmp/nuevo
+          git worktree add -q /tmp/hoy origin/main && git worktree add -q /tmp/antes 8fb2f766c052889b449619ce65afebfd98870560
+          for d in hoy antes; do ln -s "$PWD/node_modules" /tmp/$d/node_modules; (cd /tmp/$d && npx vite build --logLevel error); done
+      - name: En el navegador, igual que hoy
+        if: always()
+        run: cp .github/probar/comparar-web.mjs ./c.mjs && node c.mjs /tmp/hoy/dist /tmp/nuevo navegador
+      - name: En la app, igual que la versión probada
+        if: always()
+        run: node c.mjs /tmp/antes/dist /tmp/nuevo app
   convivencia:
     if: contains(github.event.head_commit.message, 'convivencia')
     runs-on: windows-latest
