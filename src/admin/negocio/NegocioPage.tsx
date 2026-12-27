@@ -47,7 +47,7 @@ export default function NegocioPage() {
             <button key={k} type="button" role="tab" aria-selected={periodo === k} className={`seg__opt${periodo === k ? ' is-on' : ''}`} onClick={() => setPeriodo(k)}>{l}</button>
           ))}
         </div>
-        <button type="button" className="btn btn--ghost" onClick={reload}>Actualizar</button>
+        <button type="button" className="btn btn--ghost neg__act" onClick={reload}>Actualizar</button>
       </div>
       <State loading={resumen.loading || gente.loading} error={resumen.error ?? gente.error}>
         {resumen.data && gente.data && <Vista {...resumen.data} personas={gente.data.personas} fuentes={gente.data.fuentes} periodo={periodo} />}
@@ -78,7 +78,7 @@ function Vista({ r, desde, hasta, personas, fuentes, periodo }: { r: Resumen; de
 
   const pagaron = gente.filter((p) => p.ltv.length);
   const ltvDe = (f: (p: Persona) => boolean, campo: 'ltv' | 'low_ticket' | 'mentoria') => {
-    const filas = pagaron.filter(f).flatMap((p) => p.ltv.filter((l) => campo === 'ltv' || l[campo] !== 0 || (campo === 'low_ticket' && p.low)));
+    const filas = pagaron.filter(f).flatMap((p) => p.ltv.filter((l) => campo === 'ltv' || l[campo] !== 0 || (campo === 'low_ticket' && p.low?.moneda === l.moneda)));
     const n = new Map<string, number>();
     filas.forEach((l) => n.set(l.moneda, (n.get(l.moneda) ?? 0) + 1));
     const t = porMoneda(filas, (l) => l[campo]).map(([m, v]) => [m, Math.round((v / n.get(m)!) * 100) / 100] as [string, number]);
@@ -99,7 +99,7 @@ function Vista({ r, desde, hasta, personas, fuentes, periodo }: { r: Resumen; de
           hint={fuentes.reembolsos ? `${plataTotal(porMoneda(low, (i) => i.devuelto))} · ${plural(contracargos, 'contracargo', 'contracargos')}` : 'Whop todavía no los avisa acá'} />
         <Kpi label="Pagos rechazados" value={fuentes.rechazos ? r.rechazos : 'Sin datos'} tone={r.rechazos ? 'bad' : undefined} hint={fuentes.rechazos ? 'Intentos del período' : 'Whop todavía no los avisa acá'} />
       </div>
-      {r.equipo.pagos > 0 && <p className="muted neg__nota">No se cuentan {plural(r.equipo.pagos, 'pago', 'pagos')} de cuentas del equipo ({plata(r.equipo.usd)}).</p>}
+      {r.equipo.pagos > 0 && <p className="muted neg__nota">Aparte, sin contar en estos números: {plural(r.equipo.pagos, 'pago', 'pagos')} de cuentas del equipo ({plata(r.equipo.usd)}).</p>}
 
       <Alertas gente={gente} />
       <Embudo r={r} gente={gente} en={en} fuentes={fuentes} desde={desde} />
