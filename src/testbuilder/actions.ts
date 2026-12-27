@@ -146,6 +146,8 @@ const COMMON: Action[] = [
 ];
 
 const hookdResult = (r: Awaited<ReturnType<typeof hookd>>) => (r.error ? { ok: false, error: r.error } : r.data);
+/** Quién pide los anuncios: el servidor se los da al Test Builder del plan de USD 49 solo con el agente y el test abierto. */
+const deQuien = (ctx: ActionCtx) => ({ agente: ctx.agent, test_id: ctx.test?.id });
 
 const SPECIFIC: Action[] = [
   {
@@ -160,22 +162,22 @@ const SPECIFIC: Action[] = [
     name: 'gethookd_anuncios',
     description:
       'Busca anuncios activos en GetHookd (pocos resultados por búsqueda: usalo con criterio). Args: { query?, filters?: { geo?, language?, ad_format?, static_format?, video_format?, awareness?, angle?, offer_type?, performance_scores?, run_time? (días), launched_days?, sort?: "days_active" | "performance_score" | "start_date" | "used_count" }, page? }.',
-    async run(a) {
-      return hookdResult(await hookd({ action: 'search', query: s(a.query, 200), filters: (a.filters && typeof a.filters === 'object' ? a.filters : {}), page: Number(a.page) || 1 }));
+    async run(a, ctx) {
+      return hookdResult(await hookd({ ...deQuien(ctx), action: 'search', query: s(a.query, 200), filters: (a.filters && typeof a.filters === 'object' ? a.filters : {}), page: Number(a.page) || 1 }));
     },
   },
   {
     name: 'gethookd_marcas',
     description: 'Busca marcas en GetHookd por nombre o tema. Args: { query }.',
-    async run(a) {
-      return hookdResult(await hookd({ action: 'brands', query: s(a.query, 200) }));
+    async run(a, ctx) {
+      return hookdResult(await hookd({ ...deQuien(ctx), action: 'brands', query: s(a.query, 200) }));
     },
   },
   {
     name: 'gethookd_marca',
     description: 'Reporte de una marca en GetHookd: anuncios activos, formatos, ofertas, ángulos, personas, hooks y landings. Args: { brand_id }.',
-    async run(a) {
-      return hookdResult(await hookd({ action: 'brand', brand_id: Number(a.brand_id) }));
+    async run(a, ctx) {
+      return hookdResult(await hookd({ ...deQuien(ctx), action: 'brand', brand_id: Number(a.brand_id) }));
     },
   },
   {

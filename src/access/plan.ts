@@ -5,7 +5,8 @@ import type { Profile } from '../lib/types';
  *   ai  → Genesis AI
  *   ads → Brand Scraper y anuncios de GetHookd
  * El plan de USD 49 ('base') las ve con candado; el de USD 78 ('pro'), los alumnos completos y el equipo, abiertas.
- * El servidor lo vuelve a chequear (public.can_use_feature): esto es solo para mostrar el candado.
+ * Esto es solo para mostrar el candado. El que decide es el servidor: public.can_use_feature, kb_search, kb_leer y
+ * tb_messages en la base (migración plan_base_servidor) y la función gethookd para los anuncios (acceso.ts).
  */
 export type Feature = 'ai' | 'ads';
 

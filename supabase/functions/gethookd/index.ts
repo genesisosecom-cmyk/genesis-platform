@@ -11,7 +11,11 @@
 //
 // Cada resultado de GetHookd cuesta 0,01 crédito, así que hay topes por alumno cada 24 horas (tabla ad_searches)
 // y una caché compartida (tabla gethookd_cache): la misma consulta dentro de unas horas no gasta nada.
+//
+// El plan de USD 49 ('base') entra solo por los agentes del Test Builder: manda { agente, test_id } y recibe los datos
+// sin imágenes ni videos (ver acceso.ts).
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
+import { acceso, sinVisuales } from './acceso.ts';
 
 const API = 'https://app.gethookd.ai/api/v1';
 const KEY = (Deno.env.get('GETHOOKD_API_KEY') ?? '').trim();
@@ -166,10 +170,22 @@ Deno.serve(async (req) => {
   const { data: caller } = await db.auth.getUser(jwt);
   const user = caller?.user;
   if (!user) return json({ error: 'Necesitás iniciar sesión.' }, 401);
+
+  const body = ((await req.json().catch(() => null)) ?? {}) as Raw;
+  const action = str(body.action) || (body.peek ? 'peek' : 'search');
+
+  // El plan se lee en cada pedido: al pasar al plan completo se abre todo enseguida.
+  const { data: me, error: sinPerfil } = await db.from('profiles').select('role, plan, active').eq('id', user.id).maybeSingle();
+  if (sinPerfil) return json({ error: 'No se pudo revisar tu acceso. Probá de nuevo.' }, 503);
+  const permiso = await acceso(me, { action, agente: str(body.agente), testId: str(body.test_id) }, async (id) => {
+    const { data } = await db.from('tb_tests').select('id').eq('id', id).eq('user_id', user.id).maybeSingle();
+    return Boolean(data);
+  });
+  if (!permiso.ok) return json({ error: permiso.error, ...(permiso.locked ? { locked: true } : {}) }, permiso.status);
+  // Con el plan base, los datos salen sin imágenes ni videos. En la caché queda siempre la respuesta entera.
+  const entrega = (payload: unknown) => json(permiso.soloDatos ? sinVisuales(payload) : payload);
   if (!KEY) return json({ configured: false });
 
-  const body = (await req.json().catch(() => ({}))) as Raw;
-  const action = str(body.action) || (body.peek ? 'peek' : 'search');
   const dayAgo = new Date(Date.now() - 86400000).toISOString();
   const usedOf = async (kind: string) => {
     const { count } = await db.from('ad_searches').select('id', { count: 'exact', head: true }).eq('user_id', user.id).eq('kind', kind).gte('created_at', dayAgo);
@@ -200,14 +216,14 @@ Deno.serve(async (req) => {
       const key = 'search:' + (await sha(params.toString()));
       const used = await usedOf('search');
       const hit = await cached(key, TTL_SEARCH);
-      if (hit) return json({ ...hit, cached: true, remaining_today: Math.max(0, DAILY - used), daily: DAILY });
+      if (hit) return entrega({ ...hit, cached: true, remaining_today: Math.max(0, DAILY - used), daily: DAILY });
       if (used >= DAILY) return json({ error: `Usaste las ${DAILY} búsquedas de hoy. Mañana se renuevan.`, remaining_today: 0, daily: DAILY }, 429);
       const out = await hookd('/explore', params);
       const rows = Array.isArray(out.data) ? (out.data as Raw[]) : [];
       const meta = (out.meta ?? {}) as Raw;
       const payload = { ads: rows.map(normalizeAd), page, total: num(meta.total), has_more: page < 20 && (meta.has_more === true || (meta.has_more == null && rows.length >= LIMIT)) };
       await Promise.all([store(key, payload), log('search', query || '(solo filtros)', rows.length)]);
-      return json({ ...payload, remaining_today: DAILY - used - 1, daily: DAILY });
+      return entrega({ ...payload, remaining_today: DAILY - used - 1, daily: DAILY });
     }
 
     if (action === 'brands') {
@@ -220,7 +236,7 @@ Deno.serve(async (req) => {
       else p.set('query', q);
       const key = 'brands:v2:' + (await sha(p.toString()));
       const hit = await cached(key, TTL_BRAND);
-      if (hit) return json(hit);
+      if (hit) return entrega(hit);
       if ((await usedOf('brand_search')) >= BRAND_SEARCH_DAILY) return json({ error: 'Hiciste muchas búsquedas de marcas hoy. Mañana se renuevan.' }, 429);
       const out = await hookd('/explore', p);
       const seen = new Set<number>();
@@ -229,7 +245,7 @@ Deno.serve(async (req) => {
         .map((a) => ({ id: a.brandId, name: a.brand, logo: a.logo, domain: a.domain, active: null as number | null }));
       const payload = { brands };
       await Promise.all([store(key, payload), log('brand_search', q, brands.length)]);
-      return json(payload);
+      return entrega(payload);
     }
 
     if (action === 'brand' || action === 'funnel_ads') {
@@ -242,13 +258,13 @@ Deno.serve(async (req) => {
         const p = new URLSearchParams({ brand_id: String(id), landing_page_url: url, landing_page_match: 'page', status: 'active', per_page: String(FUNNEL_ADS), limit: String(FUNNEL_ADS), sort_column: 'performance_score', sort_direction: 'desc' });
         const key = 'funnel:' + (await sha(p.toString()));
         const hit = await cached(key, TTL_BRAND);
-        if (hit) return json(hit);
+        if (hit) return entrega(hit);
         // Solo se abren los funnels de una marca que el alumno ya pidió hoy: el reporte paga esto.
         if (!(await openedToday(id))) return json({ error: 'Abrí primero el reporte de la marca.' }, 403);
         const out = await hookd('/explore', p);
         const payload = { ads: (Array.isArray(out.data) ? (out.data as Raw[]) : []).map(normalizeAd) };
         await store(key, payload);
-        return json(payload);
+        return entrega(payload);
       }
 
       const key = `brand:v3:${id}`;
@@ -257,7 +273,7 @@ Deno.serve(async (req) => {
       if (hit) {
         // Ya está en caché: no gasta un reporte, pero se anota para habilitarle los funnels.
         if (!(await openedToday(id))) await log('brand_cached', `marca:${id}`, 0);
-        return json({ ...hit, cached: true, brands_left: Math.max(0, BRAND_DAILY - used), brands_daily: BRAND_DAILY });
+        return entrega({ ...hit, cached: true, brands_left: Math.max(0, BRAND_DAILY - used), brands_daily: BRAND_DAILY });
       }
       if (used >= BRAND_DAILY) return json({ error: `Usaste los ${BRAND_DAILY} reportes de marca de hoy. Mañana se renuevan.`, brands_left: 0, brands_daily: BRAND_DAILY }, 429);
 
@@ -305,7 +321,7 @@ Deno.serve(async (req) => {
         funnels: withAds,
       };
       await Promise.all([store(key, payload), log('brand', `marca:${id}`, funnels.length)]);
-      return json({ ...payload, brands_left: BRAND_DAILY - used - 1, brands_daily: BRAND_DAILY });
+      return entrega({ ...payload, brands_left: BRAND_DAILY - used - 1, brands_daily: BRAND_DAILY });
     }
 
     return json({ error: 'Acción desconocida.' }, 400);
