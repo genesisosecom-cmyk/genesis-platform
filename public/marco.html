@@ -1,2 +1,2 @@
-<!DOCTYPE html><meta charset="utf-8"><title>Marco de prueba</title><style>body{margin:0;background:#444;display:flex;gap:12px;padding:10px;align-items:flex-start}iframe{border:0;flex:none;background:#000}</style><script>
+<!DOCTYPE html><meta charset="utf-8"><title>Marco de prueba</title><style>body{margin:0;background:#444;display:flex;gap:12px;padding:10px;align-items:flex-start}iframe{border:0;flex:none;background:#000}</style><body><script>
 const q=new URLSearchParams(location.search);for(const m of q.get('m').split(',')){const f=document.createElement('iframe');f.width=q.get('w')||390;f.height=q.get('h')||2000;f.src='/demo/anuncios?modo=marcas'+(m==='0'?'':m==='c'?'&marca=1&cargando=1':'&marca='+m);document.body.append(f)}</script>
