@@ -41,6 +41,7 @@ export default function App() {
     <>
       <AmbientBackground />
       <Routes>
+        <Route path="/demo" element={<AppLayout prefix="/demo" />}><Route path="anuncios" element={<AdsLibraryPage />} /></Route>
         <Route path="/login" element={<LoginPage />} />
         <Route path="/actualizar-clave" element={<UpdatePasswordPage />} />
         <Route path="/activar" element={<ActivatePage />} />

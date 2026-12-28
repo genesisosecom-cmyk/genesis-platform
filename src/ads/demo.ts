@@ -71,10 +71,35 @@ const REPORT: BrandReport = {
   brands_left: 3, brands_daily: 5,
 };
 
+// Casos difíciles, todos inventados, con la forma de lo que manda GetHookd de verdad.
+const vacia = (url: string, ads: number | null, share: number | null, type: string, top: Ad[] = []): Funnel => ({ url, path: '', ads, share, type, firstSeen: '2026-08-03', change7d: null, next: '', preview: '', top });
+const largo = (t: string, d: number, x: Partial<Ad> = {}): Ad => ({ ...ad('Vitalia Naturals', t, 'Want a simple way to support your body from within?\n\nIntroducing Vitalia Beetroot, a premium capsule formula that supports healthy circulation and everyday energy. Two capsules a day, free shipping over $50 and a 90-day guarantee.\nStock up for the season with the bundle.', 'Learn more'), days: d, share: 'https://casa-norte.example/anuncio', ...x });
+const DUROS: Record<number, BrandReport> = {
+  4: { ...REPORT, brand: { id: 4, name: 'Vitalia Naturals Wellness Company International ', logo: 'https://casa-norte.example/no-existe.png', domain: 'shop.vitalia-naturals-wellness.example', active: 4042, withLanding: 3987, totalFunnels: 214 },
+    overview: { ...REPORT.overview, matching: 4042, analyzed: 1422, tiers: [{ value: 'winning', count: 305 }, { value: 'optimized', count: 481 }, { value: 'growing', count: 1115 }, { value: 'scaling', count: 971 }, { value: 'testing', count: 972 }],
+      formats: [{ by: 'display_formats', sample: 4042, basis: 'matching_ads', items: [{ value: 'video', count: 2512 }, { value: 'image', count: 1502 }, { value: 'dco', count: 24 }] }, { by: 'video_format', sample: 1422, basis: 'analyzed_ads', items: [{ value: 'ugc', count: 418 }, { value: 'animation', count: 60 }] }],
+      offers: [{ by: 'offer_type', sample: 1422, basis: 'analyzed_ads', items: [{ value: 'none', count: 1133 }, { value: 'guarantee', count: 251 }] }],
+      hooks: [{ by: 'written_hook', sample: 1422, basis: 'analyzed_ads', items: [{ value: 'callout', count: 1047 }, { value: 'price_offer', count: 20 }] }, { by: 'spoken_hook', sample: 1422, basis: 'analyzed_ads', items: [{ value: 'story', count: 291 }, { value: 'none', count: 171 }] }] },
+    funnels: [
+      vacia('https://shop.vitalia-naturals-wellness.example/', 2003, 49.55, ''),
+      vacia('https://offer.vitalia-deals.example/pages/3f2a9c1b-77aa-4c0e-9d1f-0a1b2c3d4e5f', 831, 20.56, '', [largo('Learn the benefits of female-focused beef organs →', 1), largo('', 111, { format: 'Varias versiones', video: '', length: null, thumb: 'https://casa-norte.example/no.jpg' }), largo('Support stamina and heart health every single day with the original cold-pressed organic beetroot formula', 107, { length: 604 }), largo('Buy 3 Get 3 FREE!', 39)]),
+      vacia('https://www.facebook.com/vitalianaturals', 307, 7.6, '', [largo("Restore Your Body's Natural Defense", 41)]),
+      vacia('https://shop.vitalia-naturals-wellness.example/products/rbh8k2m4q1', 258, 6.38, 'advertorial', [largo('Was $49.99. Now $34.99', 47), largo('Try it', 48)]),
+      vacia('https://shop.vitalia-naturals-wellness.example/collections/all-supplements-superfoods-and-daily-greens', 120, 2.97, 'collection_page', [largo('Shop all', 12), largo('Shop all', 12), largo('Shop all', 12)]),
+      vacia('https://shop.vitalia-naturals-wellness.example/pages/quiz', 44, 1.09, 'quiz_page'), vacia('https://falla.example/x', 21, 0.52, 'listicle'), vacia('https://vacio.example/y', null, null, ''),
+    ] },
+  5: { ...REPORT, brand: { id: 5, name: 'Un Solo Funnel', logo: '', domain: '', active: 3, withLanding: 3, totalFunnels: 1 }, overview: { ...REPORT.overview, matching: 3, analyzed: 3, tiers: [{ value: 'growing', count: 1 }, { value: 'testing', count: 2 }], personas: [], formats: [{ by: 'display_formats', sample: 3, basis: 'matching_ads', items: [{ value: 'video', count: 2 }] }], hooks: [], offers: [], angles: [] },
+    funnels: [vacia('https://un-solo.example/products/gotas-de-oregano', 3, 100, 'product_page', [largo("Powered by Two of Nature's Most Studied Botanicals 🌿", 66), largo('Oil of oregano', 55), largo('Oil of oregano', 66)])] },
+  6: { ...REPORT, brand: { id: 6, name: 'Dos Funnels', logo: '', domain: 'dos.example', active: 9, withLanding: null, totalFunnels: 2 }, overview: { matching: 9, analyzed: 0, tiers: [{ value: 'testing', count: 9 }], formats: [{ by: 'display_formats', sample: 9, basis: 'matching_ads', items: [{ value: 'image', count: 9 }] }], offers: [], angles: [], personas: [], hooks: [] },
+    funnels: [vacia('https://dos.example/', 1, 11.1, 'homepage', [largo('Un anuncio solo', 5)]), vacia('https://dos.example/blogs/notas/por-que-dormis-mal', 8, 88.9, 'blog_post', [largo('Por qué dormís mal', 5), largo('La nota', 9)])] },
+  7: { ...REPORT, brand: { id: 7, name: 'Sin Páginas', logo: '', domain: 'sin.example', active: 12, withLanding: 0, totalFunnels: 0 }, funnels: [] },
+};
+
 const HITS: BrandHit[] = [
   { id: 1, name: B, logo: '', domain: 'casa-norte.example', active: 452 },
   { id: 2, name: 'Casa Norte Outlet', logo: '', domain: 'outlet.casa-norte.example', active: 37 },
   { id: 3, name: 'Norte Hogar', logo: '', domain: '', active: 8 },
+  { id: 4, name: "Vitalia Naturals Wellness Company International ", logo: "", domain: "shop.vitalia.example", active: 4042 },
 ];
 
 const espera = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -88,8 +113,15 @@ export async function demoHookd(body: Record<string, unknown>): Promise<Record<s
     case 'brands': return { brands: HITS };
     case 'brand':
       if (q.get('cargando')) await new Promise(() => {});
+      if (body.brand_id === 9) return { __error: 'Usaste los 5 reportes de marca de hoy. Mañana se renuevan.', brands_left: 0 };
+      if (DUROS[Number(body.brand_id)]) return DUROS[Number(body.brand_id)];
       return q.get('vacio') ? { ...REPORT, funnels: [] } : REPORT;
-    case 'funnel_ads': return { ads: FUNNELS.find((f) => f.url === body.url)?.top ?? [] };
+    case 'funnel_ads':
+      await espera(500);
+      if (String(body.url).includes('falla')) return { __error: 'No se pudo conectar con la biblioteca. Probá de nuevo.' };
+      if (String(body.url).includes('vacio')) return { ads: [] };
+      if (body.brand_id === 4) return { ads: [largo('Restore your energy', 47), largo('Real food, not synthetic', 63), largo('Vitamins that absorb better', 81), largo('90-day guarantee', 12), largo('Free gift', 9), largo('Story of a customer', 7), largo('Before and after', 5), largo('Quiz', 3)] };
+      return { ads: FUNNELS.find((f) => f.url === body.url)?.top ?? [] };
     case 'search': return { ads: [...F1, ...F2, ...F3, ...F4, ...F5], total: 18420, has_more: true, remaining_today: 47 };
     default: return {};
   }

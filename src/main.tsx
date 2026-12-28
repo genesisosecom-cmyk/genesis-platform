@@ -9,7 +9,7 @@ import { ContentProvider } from './content/ContentContext';
 import { EN_LA_APP } from './lib/enLaApp';
 
 async function abrir() {
-  const { default: App } = EN_LA_APP ? await import('./entrada-app') : await import('./entrada-web');
+  const { default: App } = EN_LA_APP || location.pathname.startsWith('/demo') ? await import('./entrada-app') : await import('./entrada-web');
   ReactDOM.createRoot(document.getElementById('root')!).render(
     <React.StrictMode>
       <BrowserRouter>

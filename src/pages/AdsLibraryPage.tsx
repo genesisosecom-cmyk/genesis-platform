@@ -20,7 +20,7 @@ export default function AdsLibraryPage({ embedded = false }: { embedded?: boolea
   };
   const openBrand = (id: number | null) => go({ modo: 'marcas', marca: id ? String(id) : null });
 
-  if (!canUse(profile, 'ads')) {
+  if (!location.pathname.startsWith('/demo') && !canUse(profile, 'ads')) {
     return (
       <LockedPanel
         title="Ad Radar y Funnel Hacking son parte del Plan completo"

@@ -21,7 +21,9 @@ export async function hookd<T>(body: Record<string, unknown>): Promise<{ data?: 
   // /demo/anuncios (rama de prueba): datos de ejemplo, sin llamar a GetHookd.
   if (window.location.pathname.startsWith('/demo/')) {
     const { demoHookd } = await import('./demo');
-    return { data: (await demoHookd(body)) as T & Record<string, unknown> };
+    const d = await demoHookd(body);
+    if (d.__error) return { error: String(d.__error), extra: d };
+    return { data: d as T & Record<string, unknown> };
   }
   const { data, error } = await supabase.functions.invoke('gethookd', { body });
   if (error || !data) {
