@@ -182,7 +182,7 @@ function Flujo({ f, carga, abierto, onMas, onReintentar }: { f: Funnel; carga: C
       <section className="mp__ads" aria-label="Los anuncios">
         <h4 className="mp__paso"><span>1</span>Los anuncios</h4>
         <div className="mp__lista">
-          {ver.map((a, i) => <Anuncio key={a.id} ad={a} primero={i === 0} />)}
+          {ver.map((a, i) => <Anuncio key={a.id} ad={a} primero={i === 0 && lista.length > 1} />)}
           {ver.length > 0 && mas > 0 && (
             <button type="button" className="mp__mas" aria-expanded={abierto} onClick={onMas}>
               <b>+{nf.format(mas)}</b><span>{mas === 1 ? 'anuncio más' : 'anuncios más'}</span><Ico d="m6 9 6 6 6-6" s={14} w={2.2} />
@@ -224,11 +224,11 @@ function Flujo({ f, carga, abierto, onMas, onReintentar }: { f: Funnel; carga: C
         )}
         {promesa ? (
           <figure className="mp__prom">
-            <figcaption>{f.next ? 'Qué promete el mejor anuncio' : 'En el anuncio que mejor rinde'}</figcaption>
+            <figcaption>{f.next ? 'Qué promete el mejor anuncio' : lista.length > 1 ? 'En el anuncio que mejor rinde' : 'En su único anuncio'}</figcaption>
             <blockquote>{promesa}</blockquote>
             {lead.title && lead.body && lead.body !== lead.title && <p>{lead.body}</p>}
           </figure>
-        ) : <p className="mp__sintexto">{carga.busy ? 'Buscando el texto del anuncio…' : 'GetHookd no trae el texto de estos anuncios.'}</p>}
+        ) : <p className="mp__sintexto">{carga.error ? 'Se completa cuando carguen los anuncios.' : lista.length || carga.ads ? 'GetHookd no trae el texto de estos anuncios.' : 'Buscando el texto del anuncio…'}</p>}
         {lead?.cta && <div className="mp__cta">Botón del anuncio <span>{lead.cta}</span></div>}
         {!f.next && <a className="mp__ver" href={f.url} target="_blank" rel="noreferrer">Abrir la página para ver qué sigue <Ext /></a>}
       </section>
@@ -374,7 +374,7 @@ export default function BrandMap({ r, logo, left, daily, onOtra }: { r: BrandRep
                   <button type="button" className="mp__fn" aria-pressed={i === sel} aria-controls="mp-flujo" title={x.url} onClick={() => elegir(i)}>
                     <small>{x.type ? label(x.type) : host || 'Página de destino'}</small>
                     <b>{pageName(x.url)}</b>
-                    <span className="mp__peso"><strong>{x.ads != null ? nf.format(x.ads) : '—'}</strong><span>{x.ads === 1 ? 'anuncio' : 'anuncios'}</span></span>
+                    <span className="mp__peso">{x.ads != null ? <><strong>{nf.format(x.ads)}</strong><span>{x.ads === 1 ? 'anuncio' : 'anuncios'}</span></> : <span>Sin dato de anuncios</span>}</span>
                     <span className="mp__pista" aria-hidden="true"><span style={{ width: `${Math.max(3, ((x.ads ?? 0) / maxAds) * 100)}%` }} /></span>
                     {x.change7d != null
                       ? <i className={x.change7d > 0 ? 'sube' : x.change7d < 0 ? 'baja' : ''}>{x.change7d > 0 ? '▲' : x.change7d < 0 ? '▼' : '='} {pct(Math.abs(x.change7d))} en 7 días</i>
