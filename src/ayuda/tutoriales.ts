@@ -30,7 +30,7 @@ export const TUTORIALES = conFotos(FOTOS, {
     pasos: [
       { titulo: 'Buscá por producto o por problema', texto: 'Si no aparece nada, probá con la palabra en inglés.', img: 'genesis-4', w: 919, h: 142, marca: [81.16, 14.08, 14.27, 56.34], alt: 'Buscador de la sección Anuncios con el botón Buscar marcado.' },
       { titulo: 'Tocá Funnel de la marca', texto: 'Está abajo de cada anuncio. Te muestra todo lo que hace esa marca para vender.', img: 'genesis-5', w: 903, h: 685, marca: [5.09, 83.73, 89.81, 9.56], alt: 'Un anuncio de ejemplo con el botón Funnel de la marca marcado.' },
-      { titulo: 'Mirá qué le funciona', texto: 'Ves qué anuncios corre y a qué página mandan. Copiá la estructura, nunca los textos ni las fotos.', img: 'genesis-6', w: 892, h: 942, alt: 'Reporte de una marca de ejemplo: anuncios activos y las páginas que más anuncios reciben.' },
+      { titulo: 'Mirá qué le funciona', texto: 'Tocá un funnel y seguí la línea: ves qué anuncios corre, a qué página mandan y qué promete. Copiá la estructura, nunca los textos ni las fotos.', img: 'genesis-6', w: 846, h: 920, alt: 'Mapa de una marca de ejemplo: la marca arriba y una línea que baja a los funnels con más anuncios.' },
     ],
   },
   shopify: {
