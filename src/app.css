@@ -2692,19 +2692,19 @@ button.adc__brand:hover { color: var(--accent); }
 .mp .pto { fill: #1a100a; stroke: #ff6a1a; stroke-width: 2; }
 
 /* Arriba: la marca */
-.mp__top { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); align-items: center; gap: 20px; }
+.mp__top { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(max-content,1fr); align-items: center; gap: 20px; }
 .mp__guia h3 { margin: 0 0 2px; font-size: 18px; font-weight: 500; }
 .mp__guia p { margin: 0; max-width: 250px; font-size: 13px; line-height: 1.45; color: var(--muted); }
 .mp__der { justify-self: end; display: flex; flex-direction: column; align-items: flex-end; gap: 7px; }
 .mp__der small { font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .mp__marca { display: flex; align-items: center; gap: 22px; padding: 12px 24px 12px 14px; border-radius: 999px; border: 1px solid rgba(255,106,26,.35); background: linear-gradient(180deg, #21150e, #120c08); box-shadow: 0 0 60px -18px rgba(255,106,26,.55), inset 0 1px 0 rgba(255,255,255,.06); }
 .mp__id { display: flex; align-items: center; gap: 14px; min-width: 0; }
-.mp__id > div { min-width: 0; }
+.mp__id > div { min-width: 0; max-width: clamp(150px, 22cqw, 300px); }
 .mp__logo { position: relative; flex: none; width: 54px; height: 54px; }
 .mp__logo .bs__logo { background: radial-gradient(circle at 35% 25%, #3a2416, #150d08 75%); }
 .mp__logo::before { content: ''; position: absolute; inset: -5px; border-radius: 50%; border: 1.5px dashed rgba(255,106,26,.75); animation: mp-gira 22s linear infinite; }
 @keyframes mp-gira { to { transform: rotate(360deg); } }
-.mp__id strong { display: block; font-size: 19px; font-weight: 500; line-height: 1.2; max-width: 300px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mp__id strong { display: block; font-size: 19px; font-weight: 500; line-height: 1.2; max-width: clamp(150px, 22cqw, 300px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mp__id a { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; font-size: 12.5px; color: var(--muted); text-decoration: none; }
 .mp__id a span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mp__id a svg { flex: none; }
@@ -2850,9 +2850,17 @@ a.mp__ad:hover, .mp__mas:hover { border-color: rgba(255,106,26,.6); transform: t
 .is-armando .mp__guion li:nth-child(2) .nodo { animation-delay: .3s; } .is-armando .mp__guion li:nth-child(3) .nodo { animation-delay: .6s; } .is-armando .mp__guion li:nth-child(4) .nodo { animation-delay: .9s; }
 @keyframes mp-late { 50% { background: #4a240e; box-shadow: 0 0 34px -4px rgba(255,106,26,.7); } }
 
-@container ads (max-width: 900px) {
+@container ads (max-width: 1080px) {
   .mp__guia p, .mp__der small { display: none; }
   .mp__guia h3 { font-size: 16px; }
+}
+/* Acá no entra el título al lado de la marca: queda solo para el lector de pantalla */
+@container ads (min-width: 760px) and (max-width: 900px) {
+  .mp__guia { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .mp__marca { grid-column: 2; }
+  .mp__der { grid-column: 3; }
+}
+@container ads (max-width: 900px) {
   .mp__top { gap: 12px; }
   .mp__funnels { gap: 8px; }
   .mp__fn { padding: 11px 11px 12px; }
@@ -2872,7 +2880,7 @@ a.mp__ad:hover, .mp__mas:hover { border-color: rgba(255,106,26,.6); transform: t
   .mp__funnels, .mp__funnels[data-pocos] { grid-template-columns: minmax(0,1fr); gap: 8px; margin-top: 0; padding-left: 38px; }
   .mp__otros { margin: 4px 0 0 38px; }
   .mp__otros + .mp__flujo { margin-top: 18px; }
-  .mp__id strong { max-width: 100%; }
+  .mp__id > div, .mp__id strong { max-width: 100%; }
   .mp__fn { padding: 10px 14px; }
   .mp__fn { display: grid; grid-template-columns: minmax(0,1fr) auto; column-gap: 12px; align-items: center; gap: 0 12px; padding: 10px 14px; min-height: 58px; }
   .mp__fn small { grid-column: 1; grid-row: 1; }
