@@ -173,7 +173,8 @@ function Flujo({ f, carga, abierto, onMas, onReintentar }: { f: Funnel; carga: C
   const [sinCaptura, setSinCaptura] = useState(false);
   const lista = f.top.length ? f.top : carga.ads ?? [];
   const ver = lista.slice(0, 3);
-  const mas = Math.max(f.ads ?? 0, lista.length) - ver.length;
+  const hay = Math.max(f.ads ?? 0, lista.length);
+  const mas = hay - ver.length;
   const lead = lista[0];
   const tipo = f.type ? label(f.type) : 'Página de destino';
   const promesa = lead ? lead.title || lead.body.slice(0, 140) : '';
@@ -182,7 +183,7 @@ function Flujo({ f, carga, abierto, onMas, onReintentar }: { f: Funnel; carga: C
       <section className="mp__ads" aria-label="Los anuncios">
         <h4 className="mp__paso"><span>1</span>Los anuncios</h4>
         <div className="mp__lista">
-          {ver.map((a, i) => <Anuncio key={a.id} ad={a} primero={i === 0 && lista.length > 1} />)}
+          {ver.map((a, i) => <Anuncio key={a.id} ad={a} primero={i === 0 && hay > 1} />)}
           {ver.length > 0 && mas > 0 && (
             <button type="button" className="mp__mas" aria-expanded={abierto} onClick={onMas}>
               <b>+{nf.format(mas)}</b><span>{mas === 1 ? 'anuncio más' : 'anuncios más'}</span><Ico d="m6 9 6 6 6-6" s={14} w={2.2} />
@@ -224,7 +225,7 @@ function Flujo({ f, carga, abierto, onMas, onReintentar }: { f: Funnel; carga: C
         )}
         {promesa ? (
           <figure className="mp__prom">
-            <figcaption>{f.next ? 'Qué promete el mejor anuncio' : lista.length > 1 ? 'En el anuncio que mejor rinde' : 'En su único anuncio'}</figcaption>
+            <figcaption>{f.next ? 'Qué promete el mejor anuncio' : hay > 1 ? 'En el anuncio que mejor rinde' : 'En su único anuncio'}</figcaption>
             <blockquote>{promesa}</blockquote>
             {lead.title && lead.body && lead.body !== lead.title && <p>{lead.body}</p>}
           </figure>
