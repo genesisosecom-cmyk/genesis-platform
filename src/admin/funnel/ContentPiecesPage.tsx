@@ -12,6 +12,8 @@ import {
   fetchKeywordResults,
   fetchMetrics,
   fetchPieces,
+  fetchProduction,
+  fetchPublications,
   fetchSubavatarResults,
   fetchWeeks,
   FORMATS,
@@ -25,17 +27,21 @@ import {
   PIECE_SUBAVATARS,
   saveMetric,
   savePiece,
+  saveProduction,
   saveWeek,
+  STAGES,
+  STATUS_LABEL,
   type ContentMetric,
   type ContentPiece,
   type ContentResult,
   type ContentWeek,
   type PieceInput,
+  type PiecePublication,
   type PieceStatus,
 } from '../../funnels/api';
 
-type View = 'semana' | 'lista' | 'resultados';
-const VIEWS: [View, string][] = [['semana', 'Semana'], ['lista', 'Lista'], ['resultados', 'Resultados']];
+type View = 'semana' | 'estados' | 'lista' | 'resultados';
+const VIEWS: [View, string][] = [['semana', 'Semana'], ['estados', 'Estados'], ['lista', 'Lista'], ['resultados', 'Resultados']];
 const DAYS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
 /** Filas de la grilla semanal: un renglón por formato (los parecidos van juntos). */
 const ROWS: [string, string[]][] = [
@@ -67,14 +73,14 @@ export default function ContentPiecesPage() {
   // El contenido cuelga de un funnel. Con «Todos» se muestran las piezas de todos; al crear, va al primero que no es webinar.
   const scope = funnelId === 'all' ? null : funnelId;
   const target = scope ?? funnels.find((f) => f.kind !== 'webinar')?.id ?? funnels[0]?.id ?? null;
-  const { data, loading, error, reload } = useAsync(() => Promise.all([fetchWeeks(scope), fetchPieces(scope), fetchMetrics(), fetchContentResults(scope)]), [scope]);
+  const { data, loading, error, reload } = useAsync(() => Promise.all([fetchWeeks(scope), fetchPieces(scope), fetchMetrics(), fetchContentResults(scope), fetchPublications()]), [scope]);
   const [params, setParams] = useSearchParams();
   const view = (VIEWS.find(([v]) => v === params.get('v'))?.[0] ?? 'semana') as View;
   const setView = (v: View) => setParams(v === 'semana' ? {} : { v }, { replace: true });
   const [open, setOpen] = useState<string | null>(null);
   const [creating, setCreating] = useState<Partial<PieceInput> | null>(null);
 
-  const [weeks = [], pieces = [], metrics = [], results = []] = data ?? [];
+  const [weeks = [], pieces = [], metrics = [], results = [], publications = []] = data ?? [];
   const current = open ? pieces.find((p) => p.id === open) ?? null : null;
   const pending = pieces.filter((p) => dueCuts(p, metrics).length > 0);
 
@@ -93,6 +99,7 @@ export default function ContentPiecesPage() {
       {view === 'semana' && target && (
         <WeekView funnelId={target} weeks={weeks} pieces={pieces} metrics={metrics} onOpen={setOpen} onCreate={setCreating} onSaved={reload} />
       )}
+      {view === 'estados' && <StagesView pieces={pieces} publications={publications} onOpen={setOpen} />}
       {view === 'lista' && <ListView pieces={pieces} metrics={metrics} results={results} onOpen={setOpen} />}
       {view === 'resultados' && <ResultsView funnelId={target} pieces={pieces} results={results} onOpen={setOpen} />}
 
@@ -105,6 +112,7 @@ export default function ContentPiecesPage() {
           pieces={pieces}
           metrics={metrics.filter((m) => m.piece_id === current?.id)}
           result={results.find((r) => r.piece_id === current?.id) ?? null}
+          publication={publications.find((p) => p.piece_id === current?.id)?.publication ?? null}
           onClose={() => { setOpen(null); setCreating(null); }}
           onChanged={reload}
         />
@@ -235,6 +243,46 @@ function WeekHeader({ funnelId, start, week, onSaved }: { funnelId: string; star
   );
 }
 
+// ---------------------------------------------------------------- Estados
+
+const isLive = (p: PiecePublication | null | undefined) => p != null && ['programado', 'publicando', 'sin_aprobar'].includes(p.estado);
+const isFailed = (p: PiecePublication | null | undefined) => p != null && ['fallo', 'parcial'].includes(p.estado);
+
+/** Todas las piezas por etapa, de la idea a subido. En el celular, las etapas van una abajo de la otra. */
+function StagesView({ pieces, publications, onOpen }: { pieces: ContentPiece[]; publications: { piece_id: string; publication: PiecePublication | null }[]; onOpen: (id: string) => void }) {
+  const [format, setFormat] = useState('all');
+  const visible = pieces.filter((p) => format === 'all' || p.format === format);
+  const pub = (id: string) => publications.find((x) => x.piece_id === id)?.publication;
+  return (
+    <>
+      <div className="filters">
+        <select className="field field--select" value={format} onChange={(e) => setFormat(e.target.value)} aria-label="Formato">
+          <option value="all">Todos los formatos</option>
+          {FORMATS.filter(([k]) => pieces.some((p) => p.format === k)).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+        </select>
+      </div>
+      <div className="cstages">
+        {STAGES.map(([label, statuses]) => {
+          const list = visible.filter((p) => statuses.includes(p.status));
+          return (
+            <section key={label} className="cstage glass" aria-label={label}>
+              <h2 className="cstage__title">{label} <span className="muted">{list.length}</span></h2>
+              {!list.length && <p className="muted">Nada por acá.</p>}
+              {list.map((p) => (
+                <button key={p.id} type="button" className={`cpiece cpiece--${p.status}`} onClick={() => onOpen(p.id)}>
+                  <span className="cpiece__meta">{labelOf(FORMATS, p.format)}{p.publish_at ? ` · ${fmtDate(p.publish_at)}` : ''}{p.status === 'editado' ? ' · Edición lista' : ''}</span>
+                  <span className="cpiece__title">{p.title}</span>
+                  {isFailed(pub(p.id)) && <span className="cpiece__meta text-warn">No se pudo publicar</span>}
+                </button>
+              ))}
+            </section>
+          );
+        })}
+      </div>
+    </>
+  );
+}
+
 // ---------------------------------------------------------------- Lista
 
 function ListView({ pieces, metrics, results, onOpen }: { pieces: ContentPiece[]; metrics: ContentMetric[]; results: ContentResult[]; onOpen: (id: string) => void }) {
@@ -276,7 +324,7 @@ function ListView({ pieces, metrics, results, onOpen }: { pieces: ContentPiece[]
         </select>
         <select className="field field--select" value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Estado">
           <option value="all">Todos los estados</option>
-          {PIECE_STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
+          {PIECE_STATUSES.map((s) => <option key={s} value={s}>{STATUS_LABEL[s]}</option>)}
         </select>
         <button type="button" className={`chip${dueOnly ? ' is-active' : ''}`} onClick={() => setDueOnly((d) => !d)}>Lecturas pendientes</button>
         <input className="field field--search" type="search" placeholder="Buscar hook, palabra…" value={query} onChange={(e) => setQuery(e.target.value)} />
@@ -294,7 +342,7 @@ function ListView({ pieces, metrics, results, onOpen }: { pieces: ContentPiece[]
                   <td>{p.subavatar ? labelOf(PIECE_SUBAVATARS, p.subavatar) : <span className="muted">—</span>}</td>
                   <td>{p.pain ?? <span className="muted">—</span>}</td>
                   <td>{p.keyword ?? <span className="muted">—</span>}</td>
-                  <td><Pill tone={STATUS_TONE[p.status]}>{p.status}</Pill>{dueCuts(p, metrics).length > 0 && <div className="cell-sub text-warn">Falta leer {dueCuts(p, metrics).map(([, l]) => l).join(' y ')}</div>}</td>
+                  <td><Pill tone={STATUS_TONE[p.status]}>{STATUS_LABEL[p.status]}</Pill>{dueCuts(p, metrics).length > 0 && <div className="cell-sub text-warn">Falta leer {dueCuts(p, metrics).map(([, l]) => l).join(' y ')}</div>}</td>
                   <td>{m(p.id, '48h')?.views?.toLocaleString('es-AR') ?? <span className="muted">—</span>}</td>
                   <td>{m(p.id, '7d')?.views?.toLocaleString('es-AR') ?? <span className="muted">—</span>}</td>
                   <td>{res(p.id)?.conversaciones || <span className="muted">0</span>}</td>
@@ -378,13 +426,14 @@ function ResultsView({ funnelId, pieces, results, onOpen }: { funnelId: string |
 
 const toLocal = (iso: string | null) => (iso ? new Date(new Date(iso).getTime() - new Date(iso).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : '');
 
-function PieceModal({ piece, defaults, weeks, pieces, metrics, result, onClose, onChanged }: {
+function PieceModal({ piece, defaults, weeks, pieces, metrics, result, publication, onClose, onChanged }: {
   piece: ContentPiece | null;
   defaults: Partial<PieceInput>;
   weeks: ContentWeek[];
   pieces: ContentPiece[];
   metrics: ContentMetric[];
   result: ContentResult | null;
+  publication: PiecePublication | null;
   onClose: () => void;
   onChanged: () => void;
 }) {
@@ -443,7 +492,7 @@ function PieceModal({ piece, defaults, weeks, pieces, metrics, result, onClose, 
         </Field>
         <Field label="Sale (fecha y hora)"><input className="field" type="datetime-local" value={toLocal(v.publish_at ?? null)} onChange={(e) => set('publish_at', e.target.value ? new Date(e.target.value).toISOString() : null)} /></Field>
         <Field label="Estado">
-          <select className="field field--select" value={v.status} onChange={(e) => set('status', e.target.value as PieceStatus)}>{PIECE_STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}</select>
+          <select className="field field--select" value={v.status} disabled={isLive(publication)} title={isLive(publication) ? 'Está programada en Zernio: se cancela desde Poppy Genesis' : undefined} onChange={(e) => set('status', e.target.value as PieceStatus)}>{PIECE_STATUSES.map((s) => <option key={s} value={s}>{STATUS_LABEL[s]}</option>)}</select>
         </Field>
         <Field label="Subavatar (uno por pieza)">
           <select className="field field--select" value={v.subavatar ?? ''} onChange={(e) => set('subavatar', e.target.value || null)}>
@@ -498,10 +547,60 @@ function PieceModal({ piece, defaults, weeks, pieces, metrics, result, onClose, 
               <Kpi label="Ventas · caja" value={`${result.ventas} · ${fmtMoney(Number(result.caja), 'USD')}`} />
             </div>
           )}
+          <PieceProduction pieceId={piece.id} />
           <PieceMetrics piece={piece} metrics={metrics} onSaved={onChanged} />
         </>
       )}
     </Modal>
+  );
+}
+
+/** Concepto, Drive, títulos, miniaturas, guion y programación. Lo escribe Poppy Genesis; acá se lee, y se editan el concepto y el Drive. */
+function PieceProduction({ pieceId }: { pieceId: string }) {
+  const { data, loading, error, reload } = useAsync(() => fetchProduction(pieceId), [pieceId]);
+  const [concept, setConcept] = useState('');
+  const [drive, setDrive] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  useEffect(() => { setConcept(data?.concept ?? ''); setDrive(data?.drive_url ?? ''); }, [data]);
+  const dirty = concept !== (data?.concept ?? '') || drive !== (data?.drive_url ?? '');
+  const save = async () => {
+    const link = drive.trim();
+    if (link && !/^https:\/\/(drive|docs)\.google\.com\//.test(link)) return setSaveError('El link tiene que ser de Google Drive.');
+    setBusy(true);
+    setSaveError(null);
+    try {
+      await saveProduction(pieceId, { concept, drive_url: link || null });
+      reload();
+    } catch (e) {
+      setSaveError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <section style={{ marginTop: 22 }}>
+      <h3 className="section-title section-title--sm">Producción</h3>
+      <State loading={loading} error={error}>
+        {data?.publication?.redes?.map((r, i) => (
+          <p key={i} className={r.error ? 'text-warn' : 'muted'}>{r.red}{r.cuenta ? ` (${r.cuenta})` : ''}: {r.estado}{r.error ? `. ${r.error}` : ''}{r.url && <> · <a className="link" href={r.url} target="_blank" rel="noopener noreferrer">Ver</a></>}</p>
+        ))}
+        <div className="aform">
+          <Field label="Concepto" full><textarea className="field field--area rfield" rows={2} value={concept} onChange={(e) => setConcept(e.target.value)} /></Field>
+          <Field label="Video en Drive" full>
+            <div className="filters" style={{ marginBottom: 0 }}>
+              <input className="field" style={{ flex: 1 }} type="url" value={drive} onChange={(e) => setDrive(e.target.value)} placeholder="https://drive.google.com/…" />
+              {data?.drive_url && <a className="btn btn--ghost btn--sm" href={data.drive_url} target="_blank" rel="noopener noreferrer">Abrir</a>}
+            </div>
+          </Field>
+          {saveError && <p className="login__error afield--full">{saveError}</p>}
+          {dirty && <div className="aform__actions afield--full"><button type="button" className="btn btn--primary btn--sm" disabled={busy} onClick={save}>{busy ? 'Guardando…' : 'Guardar producción'}</button></div>}
+        </div>
+        {!!data?.titles.length && <details><summary>Títulos ({data.titles.length})</summary><ul>{data.titles.map((t, i) => <li key={i}>{t.texto}{t.favorito ? ' (el elegido por la IA)' : ''}</li>)}</ul></details>}
+        {!!data?.thumbnails.length && <details><summary>Miniaturas ({data.thumbnails.length})</summary>{data.thumbnails.map((t, i) => <div key={i}><p><strong>{t.idea}</strong></p><p className="cprompt">{t.prompt}</p></div>)}</details>}
+        {!!data?.script.length && <details><summary>Guion</summary>{data.script.map((s, i) => <div key={i}><p><strong>{s.titulo}</strong> <span className="muted">{s.tiempo}</span></p><p className="cprompt">{s.guion || s.bullets.join('\n')}</p></div>)}</details>}
+      </State>
+    </section>
   );
 }
 

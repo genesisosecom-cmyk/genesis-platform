@@ -32,6 +32,14 @@ export const FORMATS: [string, string][] = [
 export const JOBS: [string, string][] = [['atraccion', 'Atracción'], ['nutricion', 'Nutrición'], ['conversion', 'Conversión'], ['conexion', 'Conexión']];
 export const PIECE_STATUSES = ['idea', 'guion', 'grabado', 'editado', 'programado', 'publicado', 'descartado'] as const;
 export type PieceStatus = (typeof PIECE_STATUSES)[number];
+/** Cómo se llama cada estado en pantalla. En la base siguen los mismos valores. */
+export const STATUS_LABEL: Record<PieceStatus, string> = {
+  idea: 'Idea o concepto', guion: 'En grabación', grabado: 'En edición', editado: 'En edición (lista)', programado: 'Programado', publicado: 'Subido', descartado: 'Descartado',
+};
+/** Las columnas de la vista por estados. Las mismas que en Poppy Genesis. */
+export const STAGES: [string, PieceStatus[]][] = [
+  ['Idea o concepto', ['idea']], ['En grabación', ['guion']], ['En edición', ['grabado', 'editado']], ['Programado', ['programado']], ['Subido', ['publicado']],
+];
 export const CUTS: ['48h' | '7d' | '30d', string, number][] = [['48h', '48 h', 2], ['7d', '7 días', 7], ['30d', '30 días', 30]];
 
 export interface ContentWeek {
@@ -70,6 +78,22 @@ export interface ContentPiece {
   notes: string;
   created_at: string;
   updated_at: string;
+}
+
+export interface PiecePublication {
+  post_id?: string;
+  estado: 'programado' | 'publicando' | 'publicado' | 'parcial' | 'fallo' | 'cancelado' | 'sin_aprobar';
+  redes?: { red: string; cuenta?: string; estado: string; url: string; error: string }[];
+}
+/** Lo que hace falta para producir la pieza. Lo carga Poppy Genesis; el Drive y el concepto también se editan acá. */
+export interface ContentProduction {
+  piece_id: string;
+  concept: string;
+  titles: { texto: string; porque: string; favorito: boolean }[];
+  thumbnails: { titulo: string; idea: string; texto: string; prompt: string }[];
+  script: { tiempo: string; titulo: string; guion: string; bullets: string[] }[];
+  drive_url: string | null;
+  publication: PiecePublication | null;
 }
 
 export interface ContentMetric {
@@ -161,6 +185,14 @@ export async function savePiece(id: string | null, v: Partial<PieceInput>) {
   else unwrap(await supabase.from('content_pieces').insert(v));
 }
 export const deletePiece = async (id: string) => unwrap(await supabase.from('content_pieces').delete().eq('id', id));
+
+/** Sin fila todavía, devuelve null. */
+export const fetchProduction = async (pieceId: string) =>
+  unwrap(await supabase.from('content_production').select('piece_id, concept, titles, thumbnails, script, drive_url, publication').eq('piece_id', pieceId).maybeSingle()) as ContentProduction | null;
+export const fetchPublications = async () =>
+  unwrap(await supabase.from('content_production').select('piece_id, publication').not('publication', 'is', null).limit(2000)) as Pick<ContentProduction, 'piece_id' | 'publication'>[];
+export const saveProduction = async (pieceId: string, v: Partial<Pick<ContentProduction, 'concept' | 'drive_url'>>) =>
+  unwrap(await supabase.from('content_production').upsert({ piece_id: pieceId, ...v }, { onConflict: 'piece_id' }));
 
 export async function saveWeek(v: Omit<ContentWeek, 'id'>) {
   unwrap(await supabase.from('content_weeks').upsert(v, { onConflict: 'funnel_id,week_start' }));
