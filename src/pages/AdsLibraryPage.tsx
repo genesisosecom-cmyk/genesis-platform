@@ -31,8 +31,11 @@ export default function AdsLibraryPage({ embedded = false }: { embedded?: boolea
     );
   }
 
+  // Con una marca abierta el encabezado se achica, para que el mapa entre en la primera pantalla.
+  const conMarca = mode === 'marcas' && brandId ? ' ads--marca' : '';
+
   return (
-    <div className={embedded ? 'ads ads--embedded' : 'ads fade-in'}>
+    <div className={(embedded ? 'ads ads--embedded' : 'ads fade-in') + conMarca}>
       <header className="ads__hero">
         <div className="ads__hero-txt">
           <span className="ads__live"><i aria-hidden="true" />En vivo · GetHookd</span>

@@ -30,9 +30,10 @@ export const LABELS: Record<string, string> = {
   vsl_page: 'Página con VSL', quiz_page: 'Quiz', homepage: 'Home', blog_post: 'Blog', checkout: 'Checkout', landing_page: 'Landing', other: 'Otra',
   // deseos
   health: 'Salud', looks: 'Verse mejor', save_money: 'Ahorrar', save_time: 'Ahorrar tiempo', status: 'Estatus', comfort: 'Comodidad', confidence: 'Confianza',
-  energy: 'Energía', convenience: 'Practicidad', belonging: 'Pertenencia', love: 'Amor', safety: 'Seguridad', fun: 'Diversión',
+  energy: 'Energía', convenience: 'Practicidad', belonging: 'Pertenencia', love: 'Amor', love_family: 'Amor y familia', safety: 'Seguridad', fun: 'Diversión',
   // hooks
   callout: 'Llamado directo', question: 'Pregunta', bold_claim: 'Promesa fuerte', statistic: 'Dato', story: 'Historia', curiosity: 'Curiosidad', negative: 'En negativo',
+  problem: 'Problema', price_offer: 'Precio u oferta', expert_claim: 'Lo dice un experto', stat: 'Dato', result_first: 'Primero el resultado',
   // agrupaciones del reporte
   display_formats: 'Formato', video_format: 'Estilo de video', static_format: 'Estilo de estático', offer_type: 'Oferta', angle: 'Ángulo',
   who_in_ad: 'Quién aparece', desire: 'Deseo', awareness: 'Conciencia', written_hook: 'Hook escrito', spoken_hook: 'Hook hablado',
