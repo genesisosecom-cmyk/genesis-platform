@@ -149,7 +149,7 @@ function Mini({ ad }: { ad: Ad }) {
 
 function Anuncio({ ad, primero }: { ad: Ad; primero: boolean }) {
   const formato = `${ad.format || (ad.video ? 'Video' : 'Anuncio')}${ad.length != null ? ` ${mmss(ad.length)}` : ''}`;
-  const dias = ad.days != null ? `${nf.format(ad.days)} ${ad.days === 1 ? 'día' : 'días'}` : '';
+  const dias = ad.days != null ? `${nf.format(ad.days)}\u00a0${ad.days === 1 ? 'día' : 'días'}` : '';
   const texto = ad.title || ad.body.slice(0, 90) || 'Anuncio sin título';
   const href = ad.share || ad.meta;
   const dentro = (
