@@ -10,7 +10,7 @@
       "has": [
         {
           "type": "host",
-          "value": "app\\.genesisecom\\.com"
+          "value": "genesis-platform-git-claude-dominio-app-previa-genesis-d74d\\.vercel\\.app"
         }
       ],
       "missing": [
@@ -38,7 +38,7 @@
       "has": [
         {
           "type": "host",
-          "value": "app\\.genesisecom\\.com"
+          "value": "genesis-platform-git-claude-dominio-app-previa-genesis-d74d\\.vercel\\.app"
         }
       ],
       "destination": "https://zanwrwysbmvgytfzymaz.supabase.co/functions/v1/lp/:route?desde=app.genesisecom.com"
