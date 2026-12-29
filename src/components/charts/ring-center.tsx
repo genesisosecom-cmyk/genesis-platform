@@ -19,6 +19,8 @@ export interface RingCenterProps {
   defaultLabel?: string;
   /** Format options for NumberFlow. Default: standard notation */
   formatOptions?: ChartStatFlowFormat;
+  /** Idioma del número, ej. "es-AR" (Genesis). */
+  locales?: string;
   /** Custom render function for complete control over center content */
   children?: (props: {
     value: number;
@@ -57,6 +59,7 @@ export function RingCenter({
   labelClassName = chartCenterLabelClassName,
   prefix,
   suffix,
+  locales,
 }: RingCenterProps) {
   const { data, totalValue, baseInnerRadius } = useRingStable();
   const { hoveredIndex } = useRingHover();
@@ -105,6 +108,7 @@ export function RingCenter({
         formatOptions={formatOptions}
         label={displayLabel}
         labelClassName={labelClassName}
+        locales={locales}
         prefix={prefix}
         suffix={suffix}
         value={displayValue}

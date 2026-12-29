@@ -1,12 +1,12 @@
 /**
- * Piezas visuales del panel de métricas: tarjeta de KPI con pastilla de variación y sparkline,
+ * Piezas visuales de Métricas: tarjeta de KPI con pastilla de variación y sparkline,
  * medidor semicircular, barra apilada con leyenda, embudo de puntos y tarjeta con número titular
  * y gráfico. Todas usan los colores del panel (variables de admin-ui.css y charts.css).
  */
 import './viz.css';
-import { useId, useState, type ReactNode } from 'react';
+import { useId, useState, type CSSProperties, type ReactNode } from 'react';
 import InfoTip from '../../components/InfoTip';
-import { CHART_COLORS } from '../charts';
+import { CHART_COLORS, Sparkline } from '../charts';
 import { fmt, type Def, type Fmt } from './defs';
 
 const n1 = (v: number) => v.toLocaleString('es-AR', { maximumFractionDigits: 1 });
@@ -28,42 +28,6 @@ export function DeltaPill({ value, up }: { value: number | null; up?: boolean })
     <span className={`vz-pill vz-pill--${tone}`} title={`${rise ? 'Subió' : value < 0 ? 'Bajó' : 'Igual'} contra ayer`}>
       {value === 0 ? '=' : rise ? '+' : '−'}{n1(Math.abs(value))}%
     </span>
-  );
-}
-
-/** Sparkline: línea suave con relleno que se desvanece y punto en el último valor. */
-export function Sparkline({ values, color = 'var(--chart-1)', height = 44 }: { values: (number | null)[]; color?: string; height?: number }) {
-  const id = useId().replace(/:/g, '');
-  const nums = values.map((v) => (v === null || !Number.isFinite(Number(v)) ? null : Number(v)));
-  const known = nums.filter((v): v is number => v !== null);
-  if (known.length < 2) return <div className="vz-spark vz-spark--empty" style={{ height }} />;
-  const W = 200;
-  const H = height;
-  const max = Math.max(...known);
-  const min = Math.min(0, ...known);
-  const span = max - min || 1;
-  const pts = nums.map((v, i) => (v === null ? null : ([(i / (nums.length - 1)) * (W - 6) + 3, H - 4 - ((v - min) / span) * (H - 12)] as const))).filter(Boolean) as (readonly [number, number])[];
-  let d = `M${pts[0][0]},${pts[0][1]}`;
-  for (let i = 0; i < pts.length - 1; i++) {
-    const p0 = pts[i - 1] ?? pts[i];
-    const p1 = pts[i];
-    const p2 = pts[i + 1];
-    const p3 = pts[i + 2] ?? p2;
-    d += ` C${p1[0] + (p2[0] - p0[0]) / 6},${p1[1] + (p2[1] - p0[1]) / 6} ${p2[0] - (p3[0] - p1[0]) / 6},${p2[1] - (p3[1] - p1[1]) / 6} ${p2[0]},${p2[1]}`;
-  }
-  const last = pts[pts.length - 1];
-  return (
-    <svg className="vz-spark" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" style={{ height, color }} aria-hidden="true">
-      <defs>
-        <linearGradient id={`vz${id}`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="currentColor" stopOpacity="0.25" />
-          <stop offset="1" stopColor="currentColor" stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      <path d={`${d} L${last[0]},${H} L${pts[0][0]},${H} Z`} fill={`url(#vz${id})`} />
-      <path d={d} fill="none" stroke="currentColor" strokeWidth="1.8" vectorEffect="non-scaling-stroke" strokeLinecap="round" />
-      <circle cx={last[0]} cy={last[1]} r="2.8" fill="currentColor" />
-    </svg>
   );
 }
 
@@ -116,6 +80,7 @@ export function scaleFor(values: (number | null | undefined)[]) {
   return [5, 10, 20, 25, 50, 100].find((x) => x >= top) ?? Math.ceil(top / 100) * 100;
 }
 
+const ARCO = 'M12 66 A52 52 0 0 1 116 66';
 /** Medidor semicircular de 0 a 100% (o hasta `max`). */
 export function Gauge({ value, label, tip, max = 100, sub, color = 'var(--chart-1)', format = 'pct' }: {
   value: number | null;
@@ -126,14 +91,26 @@ export function Gauge({ value, label, tip, max = 100, sub, color = 'var(--chart-
   color?: string;
   format?: Fmt;
 }) {
+  const id = `g${useId().replace(/:/g, '')}`;
   const r = 52;
   const len = Math.PI * r;
   const v = value === null || !Number.isFinite(value) ? 0 : Math.max(0, Math.min(1, value / max));
+  // El largo va también como variable: la entrada anima desde el arco vacío.
+  const trazo = { '--len': len, strokeDasharray: len, strokeDashoffset: len * (1 - v) } as CSSProperties;
   return (
-    <div className="vz-gauge">
+    <div className="vz-gauge" style={{ '--c': color } as CSSProperties}>
       <svg viewBox="0 0 128 74" className="vz-gauge__svg" role="img" aria-label={`${typeof label === 'string' ? label : ''}: ${fmt(value, format)}`}>
-        <path d="M12 66 A52 52 0 0 1 116 66" className="vz-gauge__track" />
-        <path d="M12 66 A52 52 0 0 1 116 66" className="vz-gauge__value" style={{ stroke: color, strokeDasharray: len, strokeDashoffset: len * (1 - v) }} />
+        <defs>
+          <linearGradient id={id} x1="0" y1="0" x2="1" y2="0"><stop offset="0" className="aura-base" /><stop offset="0.45" className="aura-color" /><stop offset="1" className="aura-luz" /></linearGradient>
+        </defs>
+        <path d={ARCO} className="vz-gauge__track" />
+        {v > 0 && (
+          <>
+            <g className="aura-halo">{[[24, 0.07], [18, 0.1], [13, 0.14]].map(([w, o]) => <path key={w} d={ARCO} className="vz-gauge__value" style={{ ...trazo, stroke: color, strokeWidth: w, strokeOpacity: o }} />)}</g>
+            <path d={ARCO} className="vz-gauge__value" style={{ ...trazo, stroke: `url(#${id})` }} />
+            <circle className="vz-gauge__brasa" cx={64 - r * Math.cos(Math.PI * v)} cy={66 - r * Math.sin(Math.PI * v)} r="2.6" />
+          </>
+        )}
       </svg>
       <div className="vz-gauge__center">
         <strong>{fmt(value, format)}</strong>
@@ -154,12 +131,12 @@ export function StackBar({ rows, format = 'num', total }: { rows: { label: strin
   return (
     <div className="vz-stack">
       <div className="vz-stack__bar" role="img" aria-label={shown.map((r) => `${r.label} ${Math.round((r.value / sum) * 100)}%`).join(', ')}>
-        {shown.map((r) => <span key={r.label} style={{ flexGrow: r.value, background: colorOf(r, rows.indexOf(r)) }} title={`${r.label}: ${fmt(r.value, format)}`} />)}
+        {shown.map((r) => <span key={r.label} style={{ flexGrow: r.value, '--c': colorOf(r, rows.indexOf(r)) } as CSSProperties} title={`${r.label}: ${fmt(r.value, format)}`} />)}
       </div>
       <ul className="vz-stack__legend">
         {rows.map((r, i) => (
           <li key={r.label}>
-            <i style={{ background: colorOf(r, i) }} />
+            <i style={{ background: colorOf(r, i), color: colorOf(r, i) }} />
             <span className="vz-stack__name">{r.label}</span>
             <strong>{fmt(r.value, format)}</strong>
             <span className="muted">{Math.round((r.value / sum) * 100)}%</span>
@@ -215,7 +192,7 @@ export function HeadlineCard({ title, tip, summary, figures, actions, children }
           <div className="vz-head__figures">
             {figures.map((f) => (
               <div key={f.label} className="vz-head__fig">
-                <span className="vz-head__fig-label">{f.color && <i style={{ background: f.color }} />}{f.label}</span>
+                <span className="vz-head__fig-label">{f.color && <i style={{ background: f.color, color: f.color }} />}{f.label}</span>
                 <span className="vz-head__fig-value">{f.value}{f.delta !== undefined && <DeltaPill value={f.delta} up={f.up} />}</span>
               </div>
             ))}

@@ -4,7 +4,7 @@
  * Los colores salen de las variables de src/admin/charts.css (modo claro y oscuro).
  */
 import '../charts.css';
-import type { ReactNode } from 'react';
+import { useId, type CSSProperties, type ReactNode } from 'react';
 import { curveMonotoneX } from 'd3-shape';
 import { AreaChart } from '@/components/charts/area-chart';
 import { Area } from '@/components/charts/area';
@@ -20,14 +20,16 @@ import { LineChart } from '@/components/charts/line-chart';
 import { RingChart } from '@/components/charts/ring-chart';
 import { Ring } from '@/components/charts/ring';
 import { RingCenter } from '@/components/charts/ring-center';
-import { AreaSparkline } from '@/components/charts/sparkline';
 import { ChartTooltip } from '@/components/charts/tooltip';
 import { XAxis } from '@/components/charts/x-axis';
+import { AuraBarras, AuraDefs, AuraEmbudo, AuraLineas, AuraPuntas, conAura, Sparkline, useAngosto } from './aura';
+
+export { Sparkline };
 
 /** El gráfico ocupa todo el alto del contenedor (que fija `height`). */
 const FILL = { width: '100%', height: '100%' } as const;
 
-/** Paleta de series: naranja Genesis, azul, verde agua, amarillo y violeta. */
+/** Paleta de series: naranja Genesis, hueso (tinta en modo claro), violeta, celeste y dorado. Una sola serie va siempre en naranja. */
 export const CHART_COLORS = ['var(--chart-1)', 'var(--chart-2)', 'var(--chart-3)', 'var(--chart-4)', 'var(--chart-5)'];
 
 const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
@@ -110,13 +112,15 @@ export function TimeChart({ keys, series, format, height = 240, area = false, la
   const rows = (point: Record<string, unknown>) => {
     const i = data.indexOf(point);
     const events = markers.filter((m) => m.i === i).flatMap((m) => m.label.split('\n'))
-      .map((t) => ({ color: 'var(--chart-4)', label: `◆ ${t}`, value: '' }));
+      .map((t) => ({ color: 'var(--chart-5)', label: `◆ ${t}`, value: '' }));
     return [
       ...series.map((s, j) => ({ color: colorOf(s, j), label: s.name, value: format((point[`s${j}`] as number | null) ?? null) })),
       ...events,
     ];
   };
   const Chart = area ? AreaChart : LineChart;
+  const aura = conAura();
+  const luces = series.map((s, j) => ({ key: `s${j}`, color: colorOf(s, j) }));
 
   if (!keys.length) return <p className="muted">Sin datos para graficar.</p>;
   return (
@@ -126,19 +130,21 @@ export function TimeChart({ keys, series, format, height = 240, area = false, la
           {series.map((s, j) => <li key={s.name}><i style={{ background: colorOf(s, j) }} />{s.name}</li>)}
         </ul>
       )}
-      <div className="gchart" style={{ height }} role="img" aria-label={label}>
+      <div className="gchart gchart--luz" style={{ height }} role="img" aria-label={label}>
         <Chart data={data} margin={{ top: 16, right: 16, bottom: 32, left: 16 }} animationDuration={900} aspectRatio="auto" style={FILL}>
-          <Grid horizontal />
+          <Grid horizontal strokeDasharray={aura ? '0' : undefined} />
+          {aura && <AuraLineas series={luces} />}
           {series.map((s, j) =>
             area ? (
-              <Area key={s.name} dataKey={`s${j}`} stroke={colorOf(s, j)} fill={colorOf(s, j)} fillOpacity={0.28} strokeWidth={2} curve={curveMonotoneX} />
+              <Area key={s.name} dataKey={`s${j}`} stroke={colorOf(s, j)} fill={colorOf(s, j)} fillOpacity={aura ? 0.42 : 0.28} strokeWidth={2} curve={curveMonotoneX} />
             ) : (
-              <Line key={s.name} dataKey={`s${j}`} stroke={colorOf(s, j)} strokeWidth={2} curve={curveMonotoneX} />
+              <Line key={s.name} dataKey={`s${j}`} stroke={colorOf(s, j)} strokeWidth={2} curve={curveMonotoneX} fadeEdges={!aura} />
             ),
           )}
           {markers.length > 0 && <Markers markers={markers} />}
+          {aura && <AuraPuntas series={luces} />}
           <XAxis labels={labels} numTicks={Math.min(6, keys.length)} />
-          <ChartTooltip rows={rows} dateLabels={labels} />
+          <ChartTooltip rows={rows} dateLabels={labels} titleFromLabels={aura} showDatePill={!aura} />
         </Chart>
       </div>
     </div>
@@ -160,7 +166,13 @@ export function BarsChart({ categories, series, format, height = 240, label }: {
   });
   const rows = (point: Record<string, unknown>) =>
     series.map((s, j) => ({ color: s.color ?? CHART_COLORS[j % CHART_COLORS.length], label: s.name, value: format((point[`s${j}`] as number) ?? 0) }));
+  const id = useId().replace(/:/g, '');
   if (!categories.length) return <p className="muted">Sin datos para graficar.</p>;
+  const aura = conAura();
+  const luces = series.map((s, j) => ({ key: `s${j}`, color: s.color ?? CHART_COLORS[j % CHART_COLORS.length] }));
+  // Con pocas categorías las barras quedan finas y con aire, en vez de llenar todo el ancho.
+  const base = categories.length <= 2 ? 0.72 : categories.length <= 4 ? 0.56 : categories.length <= 7 ? 0.4 : 0.24;
+  const aire = aura ? Math.max(0.24, base - (series.length - 1) * 0.09) : 0.2;
   return (
     <div className="gchart__wrap">
     {series.length > 1 && (
@@ -168,11 +180,13 @@ export function BarsChart({ categories, series, format, height = 240, label }: {
         {series.map((s, j) => <li key={s.name}><i style={{ background: s.color ?? CHART_COLORS[j % CHART_COLORS.length] }} />{s.name}</li>)}
       </ul>
     )}
-    <div className="gchart" style={{ height }} role="img" aria-label={label}>
-      <BarChart data={data} xDataKey="cat" margin={{ top: 16, right: 8, bottom: 32, left: 8 }} aspectRatio="auto" className="gchart__fill">
-        <Grid horizontal />
+    {aura && <AuraDefs id={id} colors={luces.map((s) => s.color)} />}
+    <div className="gchart gchart--luz" style={{ height }} role="img" aria-label={label}>
+      <BarChart data={data} barGap={aire} xDataKey="cat" margin={{ top: 16, right: 8, bottom: 32, left: 8 }} aspectRatio="auto" className="gchart__fill">
+        <Grid horizontal strokeDasharray={aura ? '0' : undefined} />
+        {aura && <AuraBarras series={luces} />}
         {series.map((s, j) => (
-          <Bar key={s.name} dataKey={`s${j}`} fill={s.color ?? CHART_COLORS[j % CHART_COLORS.length]} lineCap="round" />
+          <Bar key={s.name} dataKey={`s${j}`} fill={aura ? `url(#${id}-${j})` : luces[j].color} lineCap="round" />
         ))}
         <BarXAxis maxLabels={{ base: 5, sm: 12 }} />
         <ChartTooltip rows={rows} showDatePill={false} />
@@ -188,12 +202,20 @@ export function FunnelGraph({ steps, format = (v) => v.toLocaleString('es-AR'), 
   format?: (v: number) => string;
   height?: number;
 }) {
+  const id = useId().replace(/:/g, '');
+  const angosto = useAngosto();
   if (!steps.length || !steps[0].value) return null;
+  const aura = conAura();
+  // En el celular, con muchos pasos los nombres se pisan: el embudo baja en vez de ir de costado.
+  const baja = aura && angosto && steps.length > 4;
   return (
-    <div className="gchart gchart--funnel" style={{ height }}>
+    <div className={`gchart gchart--funnel${baja ? ' gchart--baja' : ''}`} style={{ height: baja ? steps.length * 58 : height }}>
+      {aura && <AuraEmbudo id={id} n={steps.length} baja={baja} />}
       <BkFunnel
-        data={steps.map((s) => ({ label: s.label, value: s.value, displayValue: format(s.value) }))}
+        data={steps.map((s, i) => ({ label: s.label, value: s.value, displayValue: format(s.value), color: aura ? `url(#${id}-${i})` : undefined }))}
         color="var(--chart-1)"
+        orientation={baja ? 'vertical' : 'horizontal'}
+        layers={aura ? 4 : 3}
         formatValue={format}
         formatPercentage={(p) => `${p.toLocaleString('es-AR', { maximumFractionDigits: 1 })}%`}
         showPercentage
@@ -212,18 +234,21 @@ export function Rings({ items, centerLabel, size = 200 }: {
   centerLabel: string;
   size?: number;
 }) {
+  const id = useId().replace(/:/g, '');
   if (!items.length) return null;
+  const aura = conAura();
   const data = items.map((it, i) => ({ label: it.label, value: it.value, maxValue: Math.max(1, it.max), color: it.color ?? CHART_COLORS[i % CHART_COLORS.length] }));
   return (
     <div className="gchart gchart--ring">
+      {aura && <AuraDefs id={id} colors={data.map((d) => d.color)} anillo />}
       <RingChart data={data} size={size} strokeWidth={12} ringGap={6}>
-        {data.map((d, i) => <Ring key={d.label} index={i} />)}
-        <RingCenter defaultLabel={centerLabel} />
+        {data.map((d, i) => <Ring key={d.label} index={i} color={aura ? `url(#${id}-${i})` : undefined} />)}
+        <RingCenter defaultLabel={centerLabel} locales="es-AR" />
       </RingChart>
       <ul className="gchart__legend">
         {data.map((d) => (
           <li key={d.label}>
-            <i style={{ background: d.color }} />
+            <i style={{ background: d.color, color: d.color }} />
             <span>{d.label}</span>
             <strong>{d.value.toLocaleString('es-AR')}</strong>
           </li>
@@ -247,12 +272,14 @@ export function BarRank({ rows, total, max: tope, color = 'var(--chart-1)' }: {
   const items = rows.map((r) => ({ label: r.label, value: r.value, maxValue: max, color }));
   const subs = rows.map((r) => r.sub);
   return (
+    <div style={{ '--c': color } as CSSProperties}>
     <Legend items={items} className="gchart__rank">
       <LegendItem className="gchart__rank-item">
         <RankRow subs={subs} sum={sum} />
         <LegendProgress height="h-2" />
       </LegendItem>
     </Legend>
+    </div>
   );
 }
 
@@ -299,12 +326,7 @@ export function FunnelSteps({ steps }: {
 }
 
 /** Mini gráfico de tendencia para las tarjetas de KPI. */
-export function Spark({ values, color = 'var(--chart-1)', height = 36 }: { values: number[]; color?: string; height?: number }) {
+export function Spark({ values, height = 40 }: { values: number[]; height?: number }) {
   if (values.length < 2) return null;
-  const data = values.map((v, i) => ({ i, v }));
-  return (
-    <div className="gchart gchart--spark">
-      <AreaSparkline data={data} dataKey="v" height={height} color={color} />
-    </div>
-  );
+  return <div className="gchart gchart--spark"><Sparkline values={values} height={height} /></div>;
 }

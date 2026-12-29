@@ -117,8 +117,8 @@ export function PautaSection({ m, meta }: { m: AdsMetrics; meta: MetaState }) {
       <div className="mx__group">
         <span className="eyebrow mx__group-title">Resultados</span>
         <div className="vz-grid vz-grid--3">
-          {defs.map((d, i) => (
-            <DefCard key={d.key} def={d} value={val(d)} today={today?.[d.key]} yesterday={yest?.[d.key]} series={serie(d.key)} color={CHART_COLORS[i % 3]} />
+          {defs.map((d) => (
+            <DefCard key={d.key} def={d} value={val(d)} today={today?.[d.key]} yesterday={yest?.[d.key]} series={serie(d.key)} />
           ))}
         </div>
       </div>
@@ -149,30 +149,30 @@ export function PautaSection({ m, meta }: { m: AdsMetrics; meta: MetaState }) {
           <span className="eyebrow mx__group-title">Inversión en Meta</span>
           {own && <p className="muted mx__note">Cuenta {cuentaNombre(metaOk, metaOk.cuenta)}, en {metaOk.moneda}: gasto, CPL y CPL calificado con los opt-ins que vinieron de sus anuncios ({fmt(metaOk.total.optins, 'num')}). Los resultados de arriba son de todo el ciclo.</p>}
           <div className="vz-grid vz-grid--3">
-            {META_DEFS.slice(0, 3).map((d, i) => (
-              <DefCard key={d.key} def={d} value={metaVal(d)} today={today?.[d.key]} yesterday={yest?.[d.key]} series={serie(d.key)} color={CHART_COLORS[(i + 1) % 3]} />
+            {META_DEFS.slice(0, 3).map((d) => (
+              <DefCard key={d.key} def={d} value={metaVal(d)} today={today?.[d.key]} yesterday={yest?.[d.key]} series={serie(d.key)} />
             ))}
           </div>
           <div className="vz-split">
             <section className="glass panel">
               <h3 className="panel__title">Cómo rinde el anuncio</h3>
               <div className="vz-gauges">
-                {META_DEFS.filter((d) => d.fmt === 'pct').map((d, i) => <Gauge key={d.key} value={metaVal(d) as number | null} label={d.label} tip={d.tip} color={CHART_COLORS[i % 3]} max={d.key === 'clic_landing' ? 100 : scaleFor([metaVal(d) as number | null])} />)}
+                {META_DEFS.filter((d) => d.fmt === 'pct').map((d) => <Gauge key={d.key} value={metaVal(d) as number | null} label={d.label} tip={d.tip} max={d.key === 'clic_landing' ? 100 : scaleFor([metaVal(d) as number | null])} />)}
               </div>
             </section>
             <section className="glass panel">
               <h3 className="panel__title">Estado de los anuncios</h3>
               <StackBar rows={[
-                { label: 'Activos', value: metaOk.estados.activos, color: 'var(--chart-3)' },
-                { label: 'En revisión', value: metaOk.estados.en_revision, color: 'var(--chart-4)' },
+                { label: 'Activos', value: metaOk.estados.activos, color: 'var(--chart-positive)' },
+                { label: 'En revisión', value: metaOk.estados.en_revision, color: 'var(--chart-warning)' },
                 { label: 'Rechazados', value: metaOk.estados.rechazados, color: 'var(--p-critical-fill, #e5484d)' },
-                { label: 'Con problemas', value: metaOk.estados.con_problemas, color: 'var(--chart-5)' },
+                { label: 'Con problemas', value: metaOk.estados.con_problemas, color: 'var(--chart-3)' },
               ]} />
             </section>
           </div>
           <div className="vz-grid vz-grid--sm">
-            {META_DEFS.slice(3).filter((d) => d.fmt !== 'pct').map((d, i) => (
-              <DefCard key={d.key} def={d} size="sm" value={metaVal(d)} today={today?.[d.key]} yesterday={yest?.[d.key]} series={serie(d.key)} color={CHART_COLORS[i % 3]} />
+            {META_DEFS.slice(3).filter((d) => d.fmt !== 'pct').map((d) => (
+              <DefCard key={d.key} def={d} size="sm" value={metaVal(d)} today={today?.[d.key]} yesterday={yest?.[d.key]} series={serie(d.key)} />
             ))}
           </div>
         </div>
@@ -182,13 +182,13 @@ export function PautaSection({ m, meta }: { m: AdsMetrics; meta: MetaState }) {
         <span className="eyebrow mx__group-title">Tasas del período</span>
         <section className="glass panel" style={{ marginBottom: 16 }}>
           <div className="vz-gauges">
-            {pcts.map((d, i) => <Gauge key={d.key} value={val(d) as number | null} label={d.label} tip={d.tip} color={CHART_COLORS[i % 3]} max={['conversion_landing', 'calificados_por_visita', 'conversion_propia'].includes(d.key) ? scaleFor([val(d) as number | null]) : 100} />)}
+            {pcts.map((d) => <Gauge key={d.key} value={val(d) as number | null} label={d.label} tip={d.tip} max={['conversion_landing', 'calificados_por_visita', 'conversion_propia'].includes(d.key) ? scaleFor([val(d) as number | null]) : 100} />)}
           </div>
         </section>
         <span className="eyebrow mx__group-title">Volumen</span>
         <div className="vz-grid vz-grid--sm">
-          {counts.map((d, i) => (
-            <DefCard key={d.key} def={d} size="sm" value={val(d)} today={today?.[d.key]} yesterday={yest?.[d.key]} series={serie(d.key)} color={CHART_COLORS[i % 3]} />
+          {counts.map((d) => (
+            <DefCard key={d.key} def={d} size="sm" value={val(d)} today={today?.[d.key]} yesterday={yest?.[d.key]} series={serie(d.key)} />
           ))}
         </div>
       </div>
@@ -404,7 +404,7 @@ export function SalesSection({ m }: { m: AdsMetrics }) {
             <h3 className="panel__title">Ventas por programa</h3>
             <StackBar rows={P.map((p) => ({ label: p.programa, value: Number(p.ventas) }))} />
             <div className="vz-gauges" style={{ marginTop: 16 }}>
-              <Gauge value={vendido ? (cobrado / vendido) * 100 : null} label="Cobrado de lo vendido" sub={`${fmt(cobrado, 'usd')} de ${fmt(vendido, 'usd')}`} color="var(--chart-3)" />
+              <Gauge value={vendido ? (cobrado / vendido) * 100 : null} label="Cobrado de lo vendido" sub={`${fmt(cobrado, 'usd')} de ${fmt(vendido, 'usd')}`} />
             </div>
           </section>
         </div>

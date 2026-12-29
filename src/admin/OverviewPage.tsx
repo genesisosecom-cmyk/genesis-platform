@@ -91,10 +91,10 @@ function Overview({ data }: { data: Awaited<ReturnType<typeof loadOverview>> }) 
   return (
     <>
       <div className="kpis kpis--3">
-        <Kpi label="Usuarios del campus" value={members.length} hint={`${activeWeek} activo${activeWeek === 1 ? "" : "s"} esta semana`} spark={<Spark values={membersByMonth} color="var(--chart-2)" />} />
+        <Kpi label="Usuarios del campus" value={members.length} hint={`${activeWeek} activo${activeWeek === 1 ? "" : "s"} esta semana`} spark={<Spark values={membersByMonth} />} />
         <Kpi label="Avance promedio" value={`${avg}%`} />
-        <Kpi label="Respuestas sin leer" value={unread.length} tone={unread.length ? 'warn' : undefined} hint={`${responses.length} en total`} spark={<Spark values={respByWeek} color="var(--chart-4)" />} />
-        <Kpi label="Clientes activos" value={clients.filter((c) => c.status === 'activo').length} hint={`${clients.length} en total`} spark={<Spark values={clientsByMonth} color="var(--chart-3)" />} />
+        <Kpi label="Respuestas sin leer" value={unread.length} tone={unread.length ? 'warn' : undefined} hint={`${responses.length} en total`} spark={<Spark values={respByWeek} />} />
+        <Kpi label="Clientes activos" value={clients.filter((c) => c.status === 'activo').length} hint={`${clients.length} en total`} spark={<Spark values={clientsByMonth} />} />
         <Kpi label="Cobrado este mes" value={fmtMoney(collectedMonth)} tone="ok" spark={<Spark values={cashByMonth} />} />
         <Kpi label="Cuotas vencidas" value={overdue.length} tone={overdue.length ? 'warn' : undefined} hint={overdue.length ? fmtMoney(overdue.reduce((s, p) => s + Number(p.amount), 0)) : 'Todo al día'} />
       </div>
@@ -130,7 +130,7 @@ function Overview({ data }: { data: Awaited<ReturnType<typeof loadOverview>> }) 
             <h2 className="panel__title">Clientes por estado</h2>
             <Link to="/admin/clientes" className="link">Ver clientes</Link>
           </div>
-          <BarRank rows={byStatus} color="var(--chart-3)" />
+          <BarRank rows={byStatus} />
         </section>
       </div>
 
@@ -140,14 +140,14 @@ function Overview({ data }: { data: Awaited<ReturnType<typeof loadOverview>> }) 
             <h2 className="panel__title">Respuestas por semana</h2>
             <span className="muted">Últimas 12 semanas</span>
           </div>
-          <TimeChart keys={weeks.map(weekKey)} series={[{ name: 'Respuestas', values: respByWeek, color: 'var(--chart-4)' }]} format={(v) => String(v ?? 0)} area label="Formularios respondidos por semana" />
+          <TimeChart keys={weeks.map(weekKey)} series={[{ name: 'Respuestas', values: respByWeek }]} format={(v) => String(v ?? 0)} area label="Formularios respondidos por semana" />
         </section>
         <section className="glass panel">
           <div className="panel__head">
             <h2 className="panel__title">Respuestas por formulario</h2>
             <Link to="/admin/respuestas" className="link">Ver todas</Link>
           </div>
-          <BarRank rows={byForm} color="var(--chart-4)" />
+          <BarRank rows={byForm} />
         </section>
       </div>
 
@@ -164,7 +164,7 @@ function Overview({ data }: { data: Awaited<ReturnType<typeof loadOverview>> }) 
             <h2 className="panel__title">Última vez que entraron al campus</h2>
             <span className="muted">{members.length} alumnos</span>
           </div>
-          <BarRank rows={actividad} color="var(--chart-2)" />
+          <BarRank rows={actividad} />
         </section>
       </div>
 

@@ -154,6 +154,8 @@ export interface ChartTooltipProps {
   className?: string;
   /** Optional labels aligned with chart data for the x-axis ticker. */
   dateLabels?: string[];
+  /** Usa `dateLabels` también como título, en vez de la fecha en inglés (Genesis). */
+  titleFromLabels?: boolean;
   /** Per-chart override for the crosshair / dot / date-pill spring. */
   springConfig?: SpringConfig;
   /**
@@ -323,6 +325,7 @@ const ChartTooltipInner = memo(function ChartTooltipInner({
   panelStyle,
   backgroundColor,
   dateLabels: dateLabelsProp,
+  titleFromLabels = false,
   exit = true,
   animateSize = true,
   topOffset = 0,
@@ -524,9 +527,12 @@ const ChartTooltipInner = memo(function ChartTooltipInner({
     if (barXAccessor) {
       return barXAccessor(tooltipData.point);
     }
+    if (titleFromLabels && dateLabels[tooltipData.index]) {
+      return dateLabels[tooltipData.index];
+    }
     // For line/area charts, use the date
     return weekdayDateFmt.format(xAccessor(tooltipData.point));
-  }, [tooltipData, barXAccessor, xAccessor]);
+  }, [tooltipData, barXAccessor, xAccessor, titleFromLabels, dateLabels]);
 
   const tooltipContent = (
     <>

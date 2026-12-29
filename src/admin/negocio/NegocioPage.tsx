@@ -333,21 +333,21 @@ function Uso({ gente }: { gente: Persona[] }) {
       </div>
       {!base.length ? <p className="muted">Todavía no hay cuentas del low ticket con acceso.</p> : (
         <div className="neg__uso">
-          {panel(`Última vez que entraron · ${plural(base.length, 'cuenta', 'cuentas')}`, <BarRank total={base.length} max={base.length} color="var(--chart-2)" rows={filas([
+          {panel(`Última vez que entraron · ${plural(base.length, 'cuenta', 'cuentas')}`, <BarRank total={base.length} max={base.length} rows={filas([
             ['Últimas 24 horas', base.filter((p) => dias(p) < 1).length],
             ['Esta semana', base.filter((p) => dias(p) >= 1 && dias(p) < 7).length],
             ['Este mes', base.filter((p) => dias(p) >= 7 && dias(p) < 30).length],
             ['Hace más de un mes', base.filter((p) => dias(p) >= 30 && dias(p) < Infinity).length],
             ['Nunca entraron', base.filter((p) => dias(p) === Infinity).length],
           ])} />)}
-          {panel('Conexiones hechas', <BarRank total={base.length} max={base.length} color="var(--chart-3)" rows={CONEXIONES.map((c) => ({ label: CONEXION[c], value: base.filter((p) => p.conexiones[c] === 'conectado').length }))} />)}
-          {panel('App de escritorio', <BarRank total={base.length} max={base.length} color="var(--chart-1)" rows={filas([
+          {panel('Conexiones hechas', <BarRank total={base.length} max={base.length} rows={CONEXIONES.map((c) => ({ label: CONEXION[c], value: base.filter((p) => p.conexiones[c] === 'conectado').length }))} />)}
+          {panel('App de escritorio', <BarRank total={base.length} max={base.length} rows={filas([
             ['La bajaron', base.filter((p) => p.app.bajadas > 0).length],
             ['La abrieron', base.filter((p) => p.app.abierta_at).length],
             ['Usaron un agente', base.filter((p) => p.uso.mensajes > 0).length],
             ['Empezaron un test', tests.length],
           ])} />)}
-          {panel('En qué paso está su test', pasos.length ? <BarRank rows={pasos} color="var(--chart-5)" /> : <p className="muted">Todavía nadie empezó un test.</p>)}
+          {panel('En qué paso está su test', pasos.length ? <BarRank rows={pasos} /> : <p className="muted">Todavía nadie empezó un test.</p>)}
         </div>
       )}
     </>

@@ -3,7 +3,7 @@ import { Modal, Pill } from '../ui';
 import InfoTip, { WithTip } from '../../components/InfoTip';
 import { fmtDate } from '../../lib/format';
 import { fmt, type Fmt } from './defs';
-import { BarsChart, CHART_COLORS, FunnelSteps } from '../charts';
+import { BarsChart, FunnelSteps } from '../charts';
 import { DotSteps, Gauge, HeadlineCard, StackBar, scaleFor } from './viz';
 import { cuentaNombre, derive, fetchCreatives, moneyFmt, type Creative, type MetaInsights, type MetaNode, type MetaState, AVATAR_LABEL } from './meta';
 
@@ -39,11 +39,11 @@ export function TrafficSection({ meta }: { meta: MetaState }) {
     <section className="glass panel" style={{ marginBottom: 16 }}>
       <h3 className="panel__title">Qué % pasa de un paso al otro</h3>
       <div className="vz-gauges">
-        <Gauge value={pct(t.clicks, t.impressions)} label="CTR del link" sub="clics / impresiones" max={scaleFor([pct(t.clicks, t.impressions)])} color={CHART_COLORS[0]} />
-        <Gauge value={pct(t.lpv, t.clicks)} label="Clic → landing" sub="visitas / clics" color={CHART_COLORS[1]} />
-        <Gauge value={pct(t.optins, t.lpv)} label="Conversión" sub="opt-ins / visitas" max={scaleFor([pct(t.optins, t.lpv)])} color={CHART_COLORS[2]} />
-        <Gauge value={pct(t.calificados, t.optins)} label="% calificados" sub="calificados / opt-ins" color={CHART_COLORS[3]} />
-        <Gauge value={pct(t.grupo, t.optins)} label="% al grupo" sub="grupo / opt-ins" color={CHART_COLORS[4]} />
+        <Gauge value={pct(t.clicks, t.impressions)} label="CTR del link" sub="clics / impresiones" max={scaleFor([pct(t.clicks, t.impressions)])} />
+        <Gauge value={pct(t.lpv, t.clicks)} label="Clic → landing" sub="visitas / clics" />
+        <Gauge value={pct(t.optins, t.lpv)} label="Conversión" sub="opt-ins / visitas" max={scaleFor([pct(t.optins, t.lpv)])} />
+        <Gauge value={pct(t.calificados, t.optins)} label="% calificados" sub="calificados / opt-ins" />
+        <Gauge value={pct(t.grupo, t.optins)} label="% al grupo" sub="grupo / opt-ins" />
       </div>
     </section>
     <div className="glass panel">

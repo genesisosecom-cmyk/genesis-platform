@@ -290,6 +290,7 @@ body.admin-ui a.glass:hover { background: var(--p-surface-2); border-color: var(
 body.admin-ui .glass .glass { background: var(--p-surface-2); border-radius: var(--p-r-box); }
 body.admin-ui .panel { padding: var(--p-pad); gap: 16px; }
 body.admin-ui .panel__head { gap: 16px; }
+body.admin-ui .panel__head > select.field { min-width: 0; flex-shrink: 1; }
 body.admin-ui .kpis { gap: var(--p-gap); margin-bottom: 28px; }
 body.admin-ui .kpi { padding: 18px; gap: 8px; min-width: 0; }
 body.admin-ui .kpi__value { font-size: clamp(20px, 6.1vw, 26px); line-height: 32px; white-space: nowrap; }
@@ -825,9 +826,9 @@ body.admin-ui .kpi__value { font-variant-numeric: tabular-nums; }
 body.admin-ui .gchart__wrap { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 body.admin-ui .gchart__keys { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; padding: 0; list-style: none; font-size: 13px; color: var(--p-text-2); }
 body.admin-ui .gchart__keys li { display: inline-flex; align-items: center; gap: 6px; }
-body.admin-ui .gchart__keys i { width: 10px; height: 3px; border-radius: 2px; }
-body.admin-ui .gchart__markers line { stroke: var(--chart-4); stroke-width: 1; stroke-dasharray: 3 3; opacity: 0.8; }
-body.admin-ui .gchart__markers path { fill: var(--chart-4); }
+body.admin-ui .gchart__keys i { width: 12px; height: 4px; border-radius: 2px; }
+body.admin-ui .gchart__markers line { stroke: var(--chart-5); stroke-width: 1; stroke-dasharray: 3 3; opacity: 0.8; }
+body.admin-ui .gchart__markers path { fill: var(--chart-5); }
 body.admin-ui .gchart__rank { gap: 2px; }
 body.admin-ui .gchart__rank-item { display: flex; flex-direction: column; gap: 6px; padding: 9px 0; }
 body.admin-ui .gchart__rank-row { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }

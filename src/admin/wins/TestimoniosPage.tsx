@@ -88,7 +88,7 @@ export default function TestimoniosPage() {
             <h2 className="panel__title">Clientes con win por programa</h2>
             <span className="muted">% de los clientes del programa</span>
           </div>
-          <BarRank rows={byProgram} total={0} color="var(--chart-3)" />
+          <BarRank rows={byProgram} total={0} />
         </section>
       )}
 

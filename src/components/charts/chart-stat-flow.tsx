@@ -29,9 +29,10 @@ function formatStatValue(
   value: number,
   formatOptions: ChartStatFlowFormat,
   prefix?: string,
-  suffix?: string
+  suffix?: string,
+  locales?: string
 ): string {
-  const formatted = new Intl.NumberFormat(undefined, formatOptions).format(
+  const formatted = new Intl.NumberFormat(locales, formatOptions).format(
     value
   );
   return `${prefix ?? ""}${formatted}${suffix ?? ""}`;
@@ -71,6 +72,8 @@ export interface ChartStatFlowProps {
   valueClassName?: string;
   labelClassName?: string;
   icon?: ReactNode;
+  /** Idioma del número, ej. "es-AR" (Genesis). */
+  locales?: string;
 }
 
 /**
@@ -86,11 +89,12 @@ export function ChartStatFlow({
   valueClassName = "text-2xl font-bold",
   labelClassName = "text-xs",
   icon,
+  locales,
 }: ChartStatFlowProps) {
   const numberFlowReady = useNumberFlowElementReady();
   const staticValue = useMemo(
-    () => formatStatValue(value, formatOptions, prefix, suffix),
-    [value, formatOptions, prefix, suffix]
+    () => formatStatValue(value, formatOptions, prefix, suffix, locales),
+    [value, formatOptions, prefix, suffix, locales]
   );
 
   return (
@@ -103,6 +107,7 @@ export function ChartStatFlow({
       <span className={cn("text-foreground tabular-nums", valueClassName)}>
         {numberFlowReady ? (
           <NumberFlow
+            locales={locales}
             format={formatOptions}
             isolate
             prefix={prefix}

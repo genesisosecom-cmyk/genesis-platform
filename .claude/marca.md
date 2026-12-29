@@ -87,3 +87,8 @@ Regla: si algo es naranja, tiene que poder responder «¿esto es lo más importa
 - **Estados:** píldora con punto (`Pill`): verde bien, amarillo atención, rojo problema, gris neutro.
 - **Grilla de puntitos:** solo en la vista inicial, tableros, estados vacíos y login.
 - **Celular primero:** modales como hoja desde abajo; filtros y segmentos en una fila que se desliza; tablas con la primera columna fija.
+- **Gráficos (aura):** todos salen de `src/admin/charts` y `metrics/viz.tsx`, y la luz es la de la llama del logo: degradado (claro arriba, se apaga en la base), halo y brasa (el último dato, encendido). Piezas en `charts/aura.tsx`, niveles en `charts.css` (`--aura-*`), más suaves en modo claro. Sin filtros de desenfoque: en el celular cuestan.
+  - Una sola serie va siempre en naranja. Varias, en este orden: naranja, hueso (tinta en claro), violeta, celeste, dorado (`--chart-1` a `--chart-5`). El color sigue a la cosa, no al puesto.
+  - Verde, amarillo y rojo son solo para bien, atención y problema.
+  - Una barra suelta usa las clases que ya están en el bloque «Todas las barras horizontales» de `charts.css`; no inventar otra.
+  - En el celular, un embudo de más de 4 pasos baja en vez de ir de costado.

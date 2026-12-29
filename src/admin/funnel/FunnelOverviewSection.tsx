@@ -76,7 +76,7 @@ export default function FunnelOverviewSection() {
           </section>
           <section className="glass panel">
             <div className="panel__head"><h2 className="panel__title">Ventas por funnel</h2><span className="muted">{total.cierres} en total</span></div>
-            <BarRank rows={funnels.map((f, i) => ({ label: f.name, value: each[i].cierres }))} color="var(--chart-2)" />
+            <BarRank rows={funnels.map((f, i) => ({ label: f.name, value: each[i].cierres }))} />
           </section>
         </div>
       )}

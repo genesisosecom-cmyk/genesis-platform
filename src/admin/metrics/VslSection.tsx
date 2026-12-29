@@ -120,11 +120,11 @@ function VslBody({ data }: { data: VslData }) {
       <div className="glass panel" style={{ marginBottom: 16 }}>
         <h3 className="panel__title">Cómo rinde el video</h3>
         <div className="vz-gauges">
-          <Gauge value={t.play_rate} label="Play rate" tip={TIPS.play_rate} color={CHART_COLORS[0]} />
-          <Gauge value={current.duracion_seg && t.promedio_visto_seg !== null ? (t.promedio_visto_seg / current.duracion_seg) * 100 : null} label="Visto en promedio" sub={fmtSeg(t.promedio_visto_seg)} color={CHART_COLORS[1]} />
-          <Gauge value={t.pct_pitch ?? t.retencion?.pitch ?? null} label="Llegan al pitch" tip={TIPS.pitch} color={CHART_COLORS[2]} />
-          <Gauge value={t.pct_clicks} label="Clicks en CTA" tip={TIPS.clicks} max={scaleFor([t.pct_clicks])} color={CHART_COLORS[3]} />
-          <Gauge value={t.d1.conversion} max={scaleFor([t.d1.conversion])} label="d1 · conversión" tip={TIPS.conversion} color={CHART_COLORS[4]} />
+          <Gauge value={t.play_rate} label="Play rate" tip={TIPS.play_rate} />
+          <Gauge value={current.duracion_seg && t.promedio_visto_seg !== null ? (t.promedio_visto_seg / current.duracion_seg) * 100 : null} label="Visto en promedio" sub={fmtSeg(t.promedio_visto_seg)} />
+          <Gauge value={t.pct_pitch ?? t.retencion?.pitch ?? null} label="Llegan al pitch" tip={TIPS.pitch} />
+          <Gauge value={t.pct_clicks} label="Clicks en CTA" tip={TIPS.clicks} max={scaleFor([t.pct_clicks])} />
+          <Gauge value={t.d1.conversion} max={scaleFor([t.d1.conversion])} label="d1 · conversión" tip={TIPS.conversion} />
         </div>
       </div>
 

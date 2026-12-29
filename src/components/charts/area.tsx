@@ -274,19 +274,25 @@ export function Area({
     (d: Record<string, unknown>) => xScale(xAccessor(d)) ?? 0,
     [xAccessor, xScale]
   );
+  // Sin valor en ese punto, el área se corta ahí (Genesis), igual que <Line>.
+  const defined = useCallback(
+    (d: Record<string, unknown>) =>
+      typeof d[dataKey] === "number" && Number.isFinite(d[dataKey]),
+    [dataKey]
+  );
   const areaPathD = useMemo(
     () =>
       showFill
-        ? areaClosedD(renderData, { curve, x: getX, y: getY, yScale })
+        ? areaClosedD(renderData, { curve, defined, x: getX, y: getY, yScale })
         : "",
-    [curve, getX, getY, renderData, showFill, yScale]
+    [curve, defined, getX, getY, renderData, showFill, yScale]
   );
   const strokePathD = useMemo(
     () =>
       shouldMeasurePath
-        ? linePathD(renderData, { curve, x: getX, y: getY })
+        ? linePathD(renderData, { curve, defined, x: getX, y: getY })
         : "",
-    [curve, getX, getY, renderData, shouldMeasurePath]
+    [curve, defined, getX, getY, renderData, shouldMeasurePath]
   );
 
   const seriesLayers = (
