@@ -7,6 +7,7 @@ Tokens y reglas de diseño del proyecto, para el kit `ui-ux-design`. Lo que diga
 - **Dos sistemas visuales:**
   - **Campus del alumno** (`/`, `/avance`, `/modulos`, `/herramientas`, `/tienda`, `/onboarding`, login y formularios públicos): estética *ambient gradient* oscura, DM Sans. Tokens en `:root` de `src/styles.css`.
   - **Admin** (`/admin`, `/sdr`, `/closer`, `/sops` y su login): limpio y con aire, negro cálido o papel claro, un solo acento (el naranja de Genesis), Inter Tight 14/22. Tokens `--p-*` en `src/admin/admin-ui.css`, colgados de `body.admin-ui` (lo pone `src/admin/theme.tsx`). Tiene su propio sistema completo: no mezclar tokens de un sistema en el otro. Ver «Admin» al final.
+  - **Logo del admin:** el ícono de la app (`desktop/src/assets/icon.png`), sin redibujar: `src/admin/marca/logo-app.webp` en pantalla y `public/icono-admin-*.png` en la pestaña. Si cambia el de la app, se regeneran los tres.
 - **Uso diario:** el alumno entra a seguir la próxima clase, ver cuánto le falta y bajar una herramienta.
 - **Pregunta del inicio del campus:** «¿qué hago ahora?». La respuesta es la clase para seguir (o el onboarding, si está pendiente).
 - **Tema:** oscuro (el campus no tiene modo claro).

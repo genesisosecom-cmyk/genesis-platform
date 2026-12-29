@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useAsync } from '../../lib/useAsync';
-import { Check } from '../../components/Icons';
+import { Check, Trash } from '../../components/Icons';
 import { fmtDateTime } from '../../lib/format';
 import { Field, Modal, Pill } from '../ui';
 import { fetchProduction, FORMATS, labelOf, savePiece, saveProduction, type ContentPiece, type ContentProduction, type PieceInput } from '../../funnels/api';
@@ -53,7 +53,7 @@ function Auto({ label, value, onSave, type = 'text', rows, placeholder, max, ful
 }
 
 /** La ficha de un video: un renglón por paso, con su fecha y lo que se carga en cada uno. */
-export default function PipelineSheet({ piece, data, posts, onClose, onChanged, onFull }: {
+export default function PipelineSheet({ piece, data, posts, onClose, onChanged, onFull, onDelete }: {
   piece: ContentPiece;
   data: PipelineData;
   posts: SocialPost[];
@@ -61,6 +61,7 @@ export default function PipelineSheet({ piece, data, posts, onClose, onChanged, 
   onChanged: () => void;
   /** Abre la ficha con dolor, palabra, lecturas y resultados. */
   onFull: () => void;
+  onDelete: () => void;
 }) {
   const pipe = data.pipes.get(piece.id) ?? emptyPipeline(piece.id);
   const step = stepOf(piece, pipe) ?? 'idea';
@@ -165,6 +166,7 @@ export default function PipelineSheet({ piece, data, posts, onClose, onChanged, 
       <footer className="psheet__foot">
         {next && <button type="button" className="btn btn--primary psheet__go" disabled={busy} onClick={() => go(next)}>{busy ? 'Guardando…' : `Pasar a ${stepLabel(next).toLowerCase()}`}</button>}
         {prev && <button type="button" className="btn btn--ghost" disabled={busy} onClick={() => go(prev)}>Volver un paso</button>}
+        <button type="button" className="btn btn--danger psheet__del" disabled={busy} onClick={onDelete} aria-label="Eliminar" title="Eliminar"><Trash width={16} height={16} /><span>Eliminar</span></button>
         <button type="button" className="link link--btn psheet__full" onClick={onFull}>Dolor, palabra y lecturas</button>
       </footer>
     </Modal>

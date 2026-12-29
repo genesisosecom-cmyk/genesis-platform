@@ -55,7 +55,7 @@ export default function EspaciosPage() {
     <MotionConfig reducedMotion="user">
       <div className="espacios">
         <header className="espacios__top">
-          <span className="espacios__marca"><span className="rail__logo">G</span> Genesis</span>
+          <span className="espacios__marca"><span className="rail__logo" aria-hidden="true" /> Genesis</span>
           <div className="admin__tools">
             {CAMPUS_URL && <a href={CAMPUS_URL} className="icon-btn" aria-label="Ir al campus" title="Ir al campus"><Grid width={18} height={18} /></a>}
             <ThemeToggle />

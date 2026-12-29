@@ -180,11 +180,12 @@ export async function savePiece(id: string | null, v: Partial<PieceInput>) {
   if (id) unwrap(await supabase.from('content_pieces').update(v).eq('id', id));
   else unwrap(await supabase.from('content_pieces').insert(v));
 }
-export const deletePiece = async (id: string) => unwrap(await supabase.from('content_pieces').delete().eq('id', id));
 
 /** Sin fila todavía, devuelve null. */
 export const fetchProduction = async (pieceId: string) =>
   unwrap(await supabase.from('content_production').select('piece_id, concept, titles, thumbnails, script, drive_url, publication').eq('piece_id', pieceId).maybeSingle()) as ContentProduction | null;
+/** Con una publicación en curso en Zernio, la pieza se maneja desde Poppy Genesis. */
+export const isLive = (p: PiecePublication | null | undefined) => p != null && ['programado', 'publicando', 'sin_aprobar'].includes(p.estado);
 export const fetchPublications = async () =>
   unwrap(await supabase.from('content_production').select('piece_id, publication').not('publication', 'is', null).limit(2000)) as Pick<ContentProduction, 'piece_id' | 'publication'>[];
 export const saveProduction = async (pieceId: string, v: Partial<Pick<ContentProduction, 'concept' | 'drive_url'>>) =>

@@ -5,28 +5,34 @@ import { Orbit } from '../components/Icons';
 
 /** Lo que dura la salida del modal (coincide con .modal--out en admin-ui.css). */
 const MODAL_OUT_MS = 160;
+/** Los modales abiertos, en orden: Escape cierra solo el de arriba y la página vuelve a moverse al cerrar el último. */
+const abiertos: object[] = [];
 
-export function Modal({ title, onClose: close, children, wide }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
+export function Modal({ title, onClose: close, children, wide, locked = false }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean; /** Mientras guarda o borra, no se cierra. */ locked?: boolean }) {
   // Al cerrar desde el modal (✕, Escape, clic afuera) primero se anima la salida.
   const [closing, setClosing] = useState(false);
   const closeRef = useRef(close);
   closeRef.current = close;
   const closingRef = useRef(false);
+  const lockedRef = useRef(locked);
+  lockedRef.current = locked;
   const onClose = useCallback(() => {
-    if (closingRef.current) return;
+    if (closingRef.current || lockedRef.current) return;
     closingRef.current = true;
     setClosing(true);
     window.setTimeout(() => closeRef.current(), MODAL_OUT_MS);
   }, []);
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    const yo = {};
+    abiertos.push(yo);
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && abiertos.at(-1) === yo && onClose();
     window.addEventListener('keydown', onKey);
-    const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => {
       window.removeEventListener('keydown', onKey);
-      document.body.style.overflow = prev;
+      abiertos.splice(abiertos.indexOf(yo), 1);
+      if (!abiertos.length) document.body.style.overflow = '';
     };
   }, [onClose]);
 

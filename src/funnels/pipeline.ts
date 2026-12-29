@@ -2,7 +2,7 @@
 // content_pieces.status sigue mandando (lo comparte Poppy Genesis); content_pipeline solo separa, dentro de
 // «idea», los pasos de títulos y miniaturas y de preproducción. Ver supabase/migrations/20261229000000.
 import { supabase, unwrap } from '../lib/supabase';
-import type { ContentPiece, ContentProduction, PieceStatus } from './api';
+import { fetchProduction, isLive, type ContentPiece, type ContentProduction, type PieceStatus } from './api';
 
 export type Step = 'idea' | 'packaging' | 'preproduccion' | 'grabacion' | 'edicion' | 'programado' | 'subido';
 export const STEPS: { key: Step; label: string; short: string }[] = [
@@ -126,6 +126,54 @@ export async function uploadThumb(pieceId: string, slot: Slot, file: File, previ
   await saveOption(pieceId, 'miniatura', slot, { image_path: path });
   if (previous) await supabase.storage.from(THUMBS).remove([previous]);
 }
+
+// ---------- Eliminar ----------
+
+export interface DeleteInfo { concepto: boolean; guion: boolean; drive: boolean; preparacion: boolean; competencia: boolean; titulos: number; miniaturas: number; lecturas: number; leads: number; programada: boolean }
+
+/** Qué cuelga de una pieza, leído en el momento, para decirlo antes de borrarla. */
+export async function deleteInfo(id: string): Promise<DeleteInfo> {
+  const [prod, options, pipe, metrics, leads] = await Promise.all([
+    fetchProduction(id),
+    supabase.from('content_options').select('kind, body, image_path').eq('piece_id', id),
+    supabase.from('content_pipeline').select('prep, script_url, record_on, raw_url, editor, edit_due, test').eq('piece_id', id).maybeSingle(),
+    supabase.from('content_metrics').select('id').eq('piece_id', id),
+    supabase.from('lead_launches').select('lead_id').eq('entry_content_id', id).limit(1000),
+  ]);
+  const opts = unwrap(options) as Pick<Option, 'kind' | 'body' | 'image_path'>[];
+  const p = unwrap(pipe) as Partial<Pipeline> | null;
+  // Lo elegido para competir suele venir de Poppy: se cuenta una sola vez.
+  const cuantos = (kind: Option['kind'], poppy: string[]) => new Set([...opts.filter((o) => o.kind === kind).map((o, i) => o.body.trim() || `imagen ${i}`), ...poppy.map((t) => t.trim())]).size;
+  return {
+    concepto: Boolean(prod?.concept.trim()),
+    guion: Boolean(prod?.script.length || p?.script_url),
+    drive: Boolean(prod?.drive_url || [p?.raw_url, p?.script_url].some((u) => u?.includes('google.com'))),
+    preparacion: Boolean(p?.prep?.length || p?.record_on || p?.raw_url || p?.editor || p?.edit_due),
+    competencia: Boolean(p?.test),
+    titulos: cuantos('titulo', (prod?.titles ?? []).map((t) => t.texto)),
+    miniaturas: cuantos('miniatura', (prod?.thumbnails ?? []).map((t) => t.idea)),
+    lecturas: (unwrap(metrics) as unknown[]).length,
+    leads: (unwrap(leads) as unknown[]).length,
+    programada: isLive(prod?.publication),
+  };
+}
+
+/**
+ * Elimina la pieza. La base borra con ella su producción, pipeline, títulos y miniaturas, pasos y lecturas
+ * (on delete cascade) y deja las publicaciones de las redes y los leads, sin la pieza. Las imágenes subidas
+ * no cuelgan de la base: se borran acá. `restos` avisa si alguna no se pudo borrar.
+ */
+export async function removePiece(id: string): Promise<{ restos: boolean }> {
+  if (isLive((await fetchProduction(id))?.publication)) throw new Error('Está programada en Zernio. Cancelala primero desde Poppy Genesis.');
+  const bucket = supabase.storage.from(THUMBS);
+  const files = await bucket.list(id, { limit: 1000 });
+  if (files.error) throw new Error(`No pude leer sus miniaturas y no se borró nada: ${files.error.message}`);
+  const gone = unwrap(await supabase.from('content_pieces').delete().eq('id', id).select('id')) as { id: string }[];
+  if (!gone.length) throw new Error('No se eliminó: ya no está, o tu usuario no puede borrarla. Recargá la página.');
+  const paths = (files.data ?? []).map((f) => `${id}/${f.name}`);
+  return { restos: paths.length > 0 && Boolean((await bucket.remove(paths)).error) };
+}
+
 /** Links firmados por una hora. */
 export async function thumbUrls(paths: string[]): Promise<Record<string, string>> {
   if (!paths.length) return {};

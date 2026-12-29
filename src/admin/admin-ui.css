@@ -175,15 +175,16 @@ body.admin-ui .rail__toggle { flex: none; border-color: transparent; }
 body.admin-ui .admin:not(.admin--open) .rail__top { flex-direction: column-reverse; }
 body.admin-ui .admin:not(.admin--open) .rail__volver { width: 100%; flex: none; }
 body.admin-ui .rail__brand { gap: 12px; padding: 4px 5px; margin: 0 0 16px; }
-body.admin-ui .rail__logo {
-  display: grid; place-items: center; flex: none;
-  width: 34px; height: 34px;
-  border-radius: 11px;
-  font-size: 15px;
-  font-weight: 600;
-  color: #fff;
-  background: var(--p-action);
-  box-shadow: none;
+/* El logo de la app (el mismo ícono de Windows y Mac). Los íconos de la pestaña salen del mismo archivo: public/icono-admin-*.png */
+body.admin-ui .rail__logo,
+body.admin-ui .brand::before,
+body.admin-ui .login__brand::before {
+  content: '';
+  display: block; flex: none;
+  width: 36px; height: 36px;
+  border-radius: 9px;
+  background: url('./marca/logo-app.webp') center / cover no-repeat;
+  box-shadow: 0 0 0 1px var(--p-border);
 }
 body.admin-ui .rail__brand-name { font-size: 19px; font-weight: 500; line-height: 24px; letter-spacing: -0.03em; }
 body.admin-ui .rail__brand-name small { font-size: 12px; font-weight: 400; color: var(--p-text-2); }
@@ -259,7 +260,6 @@ body.admin-ui .fade-in { animation-duration: 0.25s; }
 /* ---------- App del equipo (SDR, closer y SOPs) y login ---------- */
 body.admin-ui .topbar { gap: 12px 20px; padding: 12px var(--p-page); background: color-mix(in srgb, var(--p-bg) 88%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid var(--p-border-2); }
 body.admin-ui .brand { display: inline-flex; align-items: center; gap: 12px; font-size: 15px; font-weight: 500; letter-spacing: -0.01em; text-transform: none; color: var(--p-text); }
-body.admin-ui .brand::before { content: 'G'; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 11px; background: var(--p-action); color: #fff; font-weight: 600; }
 body.admin-ui .topbar__nav { gap: 4px; }
 body.admin-ui .topbar__link { display: inline-flex; align-items: center; min-height: 40px; padding: 0 18px; border: 1px solid transparent; font-size: 14px; font-weight: 500; }
 body.admin-ui .topbar__link:hover { color: var(--p-text); background: var(--p-hover); }
@@ -269,7 +269,8 @@ body.admin-ui .page__header { gap: 6px; margin-bottom: 26px; }
 @media (min-width: 901px) { body.admin-ui .shell > .page { padding-top: 44px; } }
 body.admin-ui :is(.login, .center-screen) { background: radial-gradient(var(--p-dots) 1px, transparent 1.2px) 0 0 / 22px 22px, var(--p-bg); }
 body.admin-ui .login__card { max-width: 420px; gap: 18px; padding: 36px 32px; border-radius: 28px; background: var(--p-surface); border: 1px solid var(--p-border-2); backdrop-filter: none; -webkit-backdrop-filter: none; }
-body.admin-ui .login__brand { font-size: 11px; font-weight: 500; letter-spacing: 0.12em; color: var(--p-accent-text); }
+body.admin-ui .login__brand { display: inline-flex; align-items: center; gap: 12px; font-size: 16px; font-weight: 500; letter-spacing: -0.01em; text-transform: none; color: var(--p-text); }
+body.admin-ui .login__brand::before { width: 44px; height: 44px; border-radius: 11px; }
 body.admin-ui .login__title { font-size: 30px; line-height: 36px; font-weight: 500; letter-spacing: -0.035em; }
 body.admin-ui .login__error { color: var(--p-critical-text); }
 body.admin-ui .spinner--on-accent { border-color: rgba(255, 255, 255, 0.35); border-top-color: #fff; }

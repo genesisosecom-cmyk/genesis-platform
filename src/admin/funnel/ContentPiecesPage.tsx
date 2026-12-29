@@ -7,7 +7,6 @@ import { useFunnels } from '../../funnels/FunnelContext';
 import {
   addDaysISO,
   CUTS,
-  deletePiece,
   fetchContentResults,
   fetchKeywordResults,
   fetchMetrics,
@@ -17,6 +16,7 @@ import {
   fetchSubavatarResults,
   fetchWeeks,
   FORMATS,
+  isLive,
   isoDay,
   JOBS,
   labelOf,
@@ -42,6 +42,7 @@ import { fetchPipeline } from '../../funnels/pipeline';
 import { fetchSocial } from '../../funnels/social';
 import PipelineView, { NewVideo } from './PipelineView';
 import PipelineSheet from './PipelineSheet';
+import EliminarPieza from './EliminarPieza';
 import SocialView from './SocialView';
 import './contenido.css';
 
@@ -90,10 +91,18 @@ export default function ContentPiecesPage() {
   const reloadFlow = () => { reload(); flow.reload(); social.reload(); };
   const [open, setOpen] = useState<string | null>(null);
   const [creating, setCreating] = useState<Partial<PieceInput> | null>(null);
+  const [deleting, setDeleting] = useState<string | null>(null);
+  const [aviso, setAviso] = useState('');
+  useEffect(() => {
+    if (!aviso) return;
+    const t = window.setTimeout(() => setAviso(''), 6000);
+    return () => window.clearTimeout(t);
+  }, [aviso]);
 
   const [weeks = [], pieces = [], metrics = [], results = [], publications = []] = data ?? [];
   const current = open ? pieces.find((p) => p.id === open) ?? null : null;
   const inSheet = sheet ? pieces.find((p) => p.id === sheet) ?? null : null;
+  const toDelete = deleting ? pieces.find((p) => p.id === deleting) ?? null : null;
   const pending = pieces.filter((p) => dueCuts(p, metrics).length > 0);
 
   return (
@@ -108,7 +117,7 @@ export default function ContentPiecesPage() {
         </div>
       </div>
 
-      {view === 'pipeline' && flow.data && <PipelineView pieces={pieces} data={flow.data} posts={social.data?.posts ?? []} onOpen={setSheet} onMoved={reloadFlow} />}
+      {view === 'pipeline' && flow.data && <PipelineView pieces={pieces} data={flow.data} posts={social.data?.posts ?? []} onOpen={setSheet} onMoved={reloadFlow} onDelete={setDeleting} />}
       {view === 'metricas' && social.data && <SocialView data={social.data} pieces={pieces} onChanged={social.reload} onOpenPiece={setSheet} />}
       {view === 'semana' && target && (
         <WeekView funnelId={target} weeks={weeks} pieces={pieces} metrics={metrics} onOpen={setOpen} onCreate={setCreating} onSaved={reload} />
@@ -118,7 +127,7 @@ export default function ContentPiecesPage() {
 
       {newIdea && target && <NewVideo funnelId={target} onClose={() => setNewIdea(false)} onCreated={(id) => { setNewIdea(false); reloadFlow(); setSheet(id); }} />}
       {inSheet && flow.data && !current && (
-        <PipelineSheet key={inSheet.id} piece={inSheet} data={flow.data} posts={social.data?.posts ?? []} onClose={() => setSheet(null)} onChanged={reloadFlow} onFull={() => setOpen(inSheet.id)} />
+        <PipelineSheet key={inSheet.id} piece={inSheet} data={flow.data} posts={social.data?.posts ?? []} onClose={() => setSheet(null)} onChanged={reloadFlow} onFull={() => setOpen(inSheet.id)} onDelete={() => setDeleting(inSheet.id)} />
       )}
       {(current || creating) && target && (
         <PieceModal
@@ -132,8 +141,14 @@ export default function ContentPiecesPage() {
           publication={publications.find((p) => p.piece_id === current?.id)?.publication ?? null}
           onClose={() => { setOpen(null); setCreating(null); }}
           onChanged={reloadFlow}
+          onDelete={() => current && setDeleting(current.id)}
         />
       )}
+      {toDelete && (
+        <EliminarPieza piece={toDelete} pieces={pieces} post={(social.data?.posts ?? []).find((p) => p.piece_id === toDelete.id) ?? null} onClose={() => setDeleting(null)}
+          onDeleted={(t) => { setDeleting(null); setSheet(null); setOpen(null); setAviso(t); reloadFlow(); }} />
+      )}
+      <p className={`paviso${aviso ? ' is-on' : ''}`} role="status">{aviso}</p>
     </State>
   );
 }
@@ -259,8 +274,6 @@ function WeekHeader({ funnelId, start, week, onSaved }: { funnelId: string; star
     </section>
   );
 }
-
-const isLive = (p: PiecePublication | null | undefined) => p != null && ['programado', 'publicando', 'sin_aprobar'].includes(p.estado);
 
 // ---------------------------------------------------------------- Lista
 
@@ -405,7 +418,7 @@ function ResultsView({ funnelId, pieces, results, onOpen }: { funnelId: string |
 
 const toLocal = (iso: string | null) => (iso ? new Date(new Date(iso).getTime() - new Date(iso).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : '');
 
-function PieceModal({ piece, defaults, weeks, pieces, metrics, result, publication, onClose, onChanged }: {
+function PieceModal({ piece, defaults, weeks, pieces, metrics, result, publication, onClose, onChanged, onDelete }: {
   piece: ContentPiece | null;
   defaults: Partial<PieceInput>;
   weeks: ContentWeek[];
@@ -415,6 +428,7 @@ function PieceModal({ piece, defaults, weeks, pieces, metrics, result, publicati
   publication: PiecePublication | null;
   onClose: () => void;
   onChanged: () => void;
+  onDelete: () => void;
 }) {
   const blank: Partial<PieceInput> = { format: 'reel', job: 'atraccion', title: '', status: 'idea', notes: '', responsible_name: '', ...defaults };
   const [v, setV] = useState<Partial<PieceInput>>(piece ?? blank);
@@ -435,18 +449,6 @@ function PieceModal({ piece, defaults, weeks, pieces, metrics, result, publicati
       const week = weeks.find((w) => w.funnel_id === v.funnel_id && w.week_start === monday);
       const { id: _id, created_at: _c, updated_at: _u, ...fields } = v as ContentPiece;
       await savePiece(piece?.id ?? null, { ...fields, title: v.title.trim(), week_id: week?.id ?? (piece ? v.week_id ?? null : null) });
-      onChanged();
-      onClose();
-    } catch (err) {
-      setError((err as Error).message);
-      setBusy(false);
-    }
-  };
-  const remove = async () => {
-    if (!piece || !window.confirm(`¿Borrar la pieza «${piece.title.slice(0, 60)}»? Se borran también sus métricas.`)) return;
-    setBusy(true);
-    try {
-      await deletePiece(piece.id);
       onChanged();
       onClose();
     } catch (err) {
@@ -510,7 +512,7 @@ function PieceModal({ piece, defaults, weeks, pieces, metrics, result, publicati
         <Field label="Notas" full><textarea className="field field--area rfield" rows={3} value={v.notes ?? ''} onChange={str('notes')} /></Field>
         {error && <p className="login__error afield--full">{error}</p>}
         <div className="aform__actions afield--full">
-          {piece && <button type="button" className="btn btn--danger" style={{ marginRight: 'auto' }} onClick={remove} disabled={busy}>Borrar</button>}
+          {piece && <button type="button" className="btn btn--danger" style={{ marginRight: 'auto' }} onClick={onDelete} disabled={busy}>Eliminar</button>}
           <button type="button" className="btn btn--ghost" onClick={onClose}>Cerrar</button>
           <button className="btn btn--primary" disabled={busy}>{busy ? 'Guardando…' : piece ? 'Guardar' : 'Crear pieza'}</button>
         </div>

@@ -140,3 +140,6 @@ export const Bell = (p: P) => (
 export const BellOff = (p: P) => (
   <svg {...base} {...p}><path d="M8.5 4.7A6 6 0 0 1 18 9.5c0 2.6.5 4.2 1.1 5.2M16 16H4s2-1.5 2-6.5c0-.7.1-1.3.3-1.9M10 19.5a2.2 2.2 0 0 0 4 0M4 4l16 16" /></svg>
 );
+export const Trash = (p: P) => (
+  <svg {...base} {...p}><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 12.5h9l1-12.5M10 11v5M14 11v5" /></svg>
+);

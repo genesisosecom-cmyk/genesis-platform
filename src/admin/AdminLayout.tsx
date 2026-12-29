@@ -134,7 +134,7 @@ function Marco({ lugar, propios }: { lugar: Lugar | null; propios: Funnel[] }) {
         </div>
         {espacio && (
           <Link to={espacio.menu[0].to} className="rail__brand" title={espacio.nombre}>
-            <span className="rail__logo"><espacio.icon width={18} height={18} /></span>
+            <span className="rail__logo" aria-hidden="true" />
             <span className="rail__label rail__brand-name">{espacio.nombre}</span>
           </Link>
         )}

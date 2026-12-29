@@ -1,4 +1,5 @@
 import { useMemo, useState, type DragEvent, type FormEvent } from 'react';
+import { Trash } from '../../components/Icons';
 import { Field, Modal, Pill } from '../ui';
 import { FORMATS, isoDay, labelOf, type ContentPiece } from '../../funnels/api';
 import { createPiece, isLong, movePiece, nextStep, STEPS, stepLabel, stepOf, stepsFor, type Pipeline, type PipelineData, type Step } from '../../funnels/pipeline';
@@ -22,12 +23,13 @@ interface Row { piece: ContentPiece; pipe: Pipeline | null; step: Step }
  * El recorrido de cada video, de la idea a subido. En el celular se elige el paso y se ve su lista;
  * en la compu, una columna por paso (las tarjetas también se arrastran).
  */
-export default function PipelineView({ pieces, data, posts, onOpen, onMoved }: {
+export default function PipelineView({ pieces, data, posts, onOpen, onMoved, onDelete }: {
   pieces: ContentPiece[];
   data: PipelineData;
   posts: SocialPost[];
   onOpen: (id: string) => void;
   onMoved: () => void;
+  onDelete: (id: string) => void;
 }) {
   const [group, setGroup] = useState('youtube');
   const formats = GROUPS.find(([k]) => k === group)![2];
@@ -93,7 +95,7 @@ export default function PipelineView({ pieces, data, posts, onOpen, onMoved }: {
           <section key={s.key} className={`pipe__col${active === s.key ? ' is-active' : ''}${over === s.key ? ' is-over' : ''}`} aria-label={s.label}
             onDragOver={(e) => { e.preventDefault(); if (over !== s.key) setOver(s.key); }} onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setOver(null); }} onDrop={drop(s.key)}>
             <h2 className="pipe__title">{s.label}<span>{count(s.key)}</span></h2>
-            <Column rows={rows.filter((r) => r.step === s.key)} data={data} posts={posts} busy={busy} onOpen={onOpen} onNext={move} />
+            <Column rows={rows.filter((r) => r.step === s.key)} data={data} posts={posts} busy={busy} onOpen={onOpen} onNext={move} onDelete={onDelete} />
           </section>
         ))}
       </div>
@@ -101,12 +103,12 @@ export default function PipelineView({ pieces, data, posts, onOpen, onMoved }: {
   );
 }
 
-function Column({ rows, data, posts, busy, onOpen, onNext }: { rows: Row[]; data: PipelineData; posts: SocialPost[]; busy: string | null; onOpen: (id: string) => void; onNext: (r: Row, s: Step) => void }) {
+function Column({ rows, data, posts, busy, onOpen, onNext, onDelete }: { rows: Row[]; data: PipelineData; posts: SocialPost[]; busy: string | null; onOpen: (id: string) => void; onNext: (r: Row, s: Step) => void; onDelete: (id: string) => void }) {
   const [all, setAll] = useState(false);
   if (!rows.length) return <p className="pipe__empty">Nada en este paso.</p>;
   return (
     <>
-      {(all ? rows : rows.slice(0, PAGE)).map((r) => <Card key={r.piece.id} row={r} data={data} post={posts.find((p) => p.piece_id === r.piece.id) ?? null} busy={busy === r.piece.id} onOpen={() => onOpen(r.piece.id)} onNext={(s) => onNext(r, s)} />)}
+      {(all ? rows : rows.slice(0, PAGE)).map((r) => <Card key={r.piece.id} row={r} data={data} post={posts.find((p) => p.piece_id === r.piece.id) ?? null} busy={busy === r.piece.id} onOpen={() => onOpen(r.piece.id)} onNext={(s) => onNext(r, s)} onDelete={() => onDelete(r.piece.id)} />)}
       {rows.length > PAGE && <button type="button" className="btn btn--ghost btn--sm pipe__more" onClick={() => setAll((a) => !a)}>{all ? 'Ver menos' : `Ver las ${rows.length}`}</button>}
     </>
   );
@@ -139,7 +141,7 @@ function progress({ piece, pipe, step }: Row, data: PipelineData, post: SocialPo
   return null;
 }
 
-function Card({ row, data, post, busy, onOpen, onNext }: { row: Row; data: PipelineData; post: SocialPost | null; busy: boolean; onOpen: () => void; onNext: (s: Step) => void }) {
+function Card({ row, data, post, busy, onOpen, onNext, onDelete }: { row: Row; data: PipelineData; post: SocialPost | null; busy: boolean; onOpen: () => void; onNext: (s: Step) => void; onDelete: () => void }) {
   const { piece, step } = row;
   const next = nextStep(piece.format, step);
   const info = progress(row, data, post);
@@ -156,7 +158,13 @@ function Card({ row, data, post, busy, onOpen, onNext }: { row: Row; data: Pipel
         {info && <span className={`pcard__info${info.done ? ' is-done' : ''}`}>{info.text}</span>}
         {pub && ['fallo', 'parcial'].includes(pub.estado) && <Pill tone="bad">No se pudo publicar</Pill>}
       </button>
-      {next && <button type="button" className="pcard__next" disabled={busy} onClick={() => onNext(next)}>{busy ? 'Moviendo…' : `Pasar a ${stepLabel(next).toLowerCase()}`}<span aria-hidden="true">→</span></button>}
+      {/* Lo ya subido se elimina desde su ficha. */}
+      {next && (
+        <div className="pcard__foot">
+          <button type="button" className="pcard__next" disabled={busy} onClick={() => onNext(next)}>{busy ? 'Moviendo…' : `Pasar a ${stepLabel(next).toLowerCase()}`}<span aria-hidden="true">→</span></button>
+          <button type="button" className="pcard__del" disabled={busy} onClick={onDelete} aria-label={`Eliminar: ${piece.title}`} title="Eliminar"><Trash width={16} height={16} /></button>
+        </div>
+      )}
     </article>
   );
 }
