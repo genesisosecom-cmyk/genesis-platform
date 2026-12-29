@@ -6,7 +6,7 @@ Tokens y reglas de diseño del proyecto, para el kit `ui-ux-design`. Lo que diga
 - **Nombre:** Genesis · campus, formularios y panel interno.
 - **Dos sistemas visuales:**
   - **Campus del alumno** (`/`, `/avance`, `/modulos`, `/herramientas`, `/tienda`, `/onboarding`, login y formularios públicos): estética *ambient gradient* oscura, DM Sans. Tokens en `:root` de `src/styles.css`.
-  - **Panel interno** (`/admin`, `/sdr`, `/closer`, `/sops`): lenguaje del admin de Shopify (Polaris), Inter 13/20. Tokens `--p-*` en `src/admin/admin-ui.css`, colgados de `body.admin-ui`. Tiene su propio sistema completo: no mezclar tokens de un sistema en el otro.
+  - **Admin** (`/admin`, `/sdr`, `/closer`, `/sops` y su login): limpio y con aire, negro cálido o papel claro, un solo acento (el naranja de Genesis), Inter Tight 14/22. Tokens `--p-*` en `src/admin/admin-ui.css`, colgados de `body.admin-ui` (lo pone `src/admin/theme.tsx`). Tiene su propio sistema completo: no mezclar tokens de un sistema en el otro. Ver «Admin» al final.
 - **Uso diario:** el alumno entra a seguir la próxima clase, ver cuánto le falta y bajar una herramienta.
 - **Pregunta del inicio del campus:** «¿qué hago ahora?». La respuesta es la clase para seguir (o el onboarding, si está pendiente).
 - **Tema:** oscuro (el campus no tiene modo claro).
@@ -62,7 +62,6 @@ Regla: si algo es naranja, tiene que poder responder «¿esto es lo más importa
 
 ## Deuda conocida (no tocar sin pedirlo)
 - El degradado ambiente (`.ambient`) es la pieza de marca del campus.
-- El panel interno (Polaris) tiene su propio sistema; este archivo no lo cambia.
 - Hay ~160 colores `rgba()` sueltos en `styles.css` (CRM, métricas, formularios). Lo nuevo usa tokens.
 - `admin-light-legacy.css` queda como está.
 
@@ -75,3 +74,15 @@ Regla: si algo es naranja, tiene que poder responder «¿esto es lo más importa
 | Clase `/modulos/:m/:l` | ¿Qué tengo que ver y hacer en esta clase? | Marcar como completada. |
 | Baúl `/herramientas` | ¿Dónde está la herramienta que necesito? | Abrir o descargar. |
 | Mi tienda `/tienda` | ¿Cómo vienen mis ventas? | Conectar la tienda (si no está). |
+
+## Admin (desde el 29/12/2026)
+- **Espacios:** `/admin` es la vista inicial con cinco espacios (Negocio, Webinar, Orgánico, Low ticket y Alumnos). Adentro de uno se ve solo su menú, y «Todos los espacios» vuelve. Qué pantalla va en cada uno: `src/admin/espacios.tsx`. Nunca mezclar en un menú cosas de dos funnels.
+- **Dónde estás:** el nombre del espacio va arriba del menú y arriba del título. En el celular, el menú del espacio va abajo.
+- **Superficies:** `--p-bg` (fondo) · `--p-surface` (tarjeta) · `--p-surface-2` (tarjeta adentro de otra, menús) · `--p-surface-3` (elegido en un segmento). Borde fino `--p-border-2`. Sin sombras en tarjetas.
+- **Radios:** tarjeta 20 · caja interna 14 · campo 12 · botones, pestañas, filtros y estados 999 · modales 28.
+- **Aire:** entre tarjetas `--p-gap` (14 en celular, 18 en compu), adentro `--p-pad` (18 y 24), a los costados `--p-page` (18 y 44).
+- **Tipografía:** títulos en peso 500 con tracking negativo (38 en compu, 19 en celular). Rótulos en versalitas de 11. Texto 14, ayudas 13, nada por debajo de 11.
+- **Jerarquía de lo elegido:** pestaña de pantalla = píldora clara (invertida); filtro = píldora con tinte del acento; segmento = tono más claro adentro de su cápsula. El naranja lleno es para la acción principal.
+- **Estados:** píldora con punto (`Pill`): verde bien, amarillo atención, rojo problema, gris neutro.
+- **Grilla de puntitos:** solo en la vista inicial, tableros, estados vacíos y login.
+- **Celular primero:** modales como hoja desde abajo; filtros y segmentos en una fila que se desliza; tablas con la primera columna fija.

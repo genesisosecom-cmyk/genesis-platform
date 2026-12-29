@@ -547,7 +547,7 @@ body.admin-ui .modal__head { gap: 16px; padding: 18px 20px; background: transpar
 body.admin-ui .modal__body { padding: 20px 20px calc(24px + env(safe-area-inset-bottom)); }
 body.admin-ui .modal__body .section-title { margin: 30px 0 12px; font-size: 16px; line-height: 22px; }
 body.admin-ui .aform__actions { gap: 10px; }
-body.admin-ui .modal__body .chips { flex-wrap: wrap; overflow: visible; }
+body.admin-ui .modal__body :is(.chips, .role-pick) { display: flex; flex-wrap: wrap; gap: 8px; overflow: visible; }
 body.admin-ui .modal__body :is(.aform, .afield) { min-width: 0; }
 /* El hueco reservado para la barra de desplazamiento, del color del fondo tapado. */
 html:has(body.admin-ui > .modal) { background: color-mix(in srgb, #0e0d0c 90%, #000); }
@@ -575,6 +575,7 @@ body.admin-ui .empty__tile { width: 60px; height: 60px; border-radius: 18px; col
 body.admin-ui .empty__tile svg { width: 28px; height: 28px; filter: none; }
 body.admin-ui .spinner { width: 22px; height: 22px; border-width: 2px; }
 body.admin-ui .state { padding: 56px 20px; }
+body.admin-ui .state.state--error { padding: 20px; border-radius: var(--p-r-box); background: var(--p-critical-surface); text-align: center; }
 
 /* ---------- Tareas y tableros: sobre la grilla de puntitos ---------- */
 body.admin-ui :is(.tboard, .cal) { gap: 14px; }

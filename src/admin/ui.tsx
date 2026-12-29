@@ -114,12 +114,12 @@ export function EmptyState({ title = 'Todavía no hay datos', text, action }: { 
     <div className="empty">
       <div className="empty__tile" aria-hidden="true"><Orbit /></div>
       <h2 className="empty__title">{title}</h2>
+      {text && <p className="empty__text">{text}</p>}
       {action && (
         <button type="button" className="btn btn--pill" onClick={action.onClick}>
           <span aria-hidden="true">+</span> {action.label}
         </button>
       )}
-      {text && <p className="empty__text">{text}</p>}
     </div>
   );
 }
