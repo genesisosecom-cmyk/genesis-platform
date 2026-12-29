@@ -33,7 +33,7 @@ const de = (...ids) => ids.map((i) => ADS.find((a) => a.id === String(i)));
 const METABOLAE = de(128214808, 207218676, 128215064, 178305363, 142927415, 177087134);
 const AG1 = de(262782589, 261364127, 261820315, 261820250, 262782426, 253773722);
 const RESILIA = de(261351832, 265661179, 261484422, 265661177);
-const SUPLES = [METABOLAE[0], AG1[0], RESILIA[1], AG1[1], METABOLAE[1], RESILIA[0], AG1[2], METABOLAE[3]];
+const SUPLES = [METABOLAE[0], AG1[0], RESILIA[0], AG1[1], METABOLAE[1], RESILIA[2], AG1[2], METABOLAE[3]]; // solo optimizados y ganadores, como dice el filtro
 
 const W = 'https://metabolae.com', PAG = '/lp/vsl3/ads/pag-';
 const FUNNELS = [
