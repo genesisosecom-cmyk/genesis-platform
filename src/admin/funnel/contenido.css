@@ -38,7 +38,7 @@
   .cviews, .pipe__groups { flex-wrap: wrap; margin-inline: 0; padding-inline: 0; }
   :is(.cviews, .pipe__groups) .chip { min-height: 0; }
   .pipe__steps { display: none; }
-  .pipe { display: grid; grid-template-columns: repeat(var(--pipe-cols), minmax(188px, 1fr)); gap: 10px; align-items: start; overflow-x: auto; padding-bottom: 12px; }
+  .pipe { display: grid; grid-template-columns: repeat(var(--pipe-cols), minmax(162px, 1fr)); gap: 8px; align-items: start; overflow-x: auto; padding-bottom: 12px; }
   .pipe__col, .pipe__col.is-active { display: grid; gap: 8px; padding: 8px; border-radius: 14px; background: var(--p-fill-1); border: 1px solid transparent; }
   .pipe__col.is-over { border-color: var(--p-brand); }
   .pipe__title { display: flex; justify-content: space-between; gap: 8px; margin: 2px 4px 4px; font-size: 13px; line-height: 20px; font-weight: 650; }
@@ -173,7 +173,7 @@
 .social__post { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; }
 .social__post .post__thumb { width: 88px; height: 110px; }
 .social__post .post__thumb--youtube { width: 128px; height: auto; }
-.social__setup ~ .btn, .modal .social__post ~ .btn { justify-content: center; min-height: 40px; }
+.modal .social__post ~ .btn { justify-content: center; min-height: 40px; }
 .social__caption { margin: 0 0 4px; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 120px; overflow-y: auto; }
 
 .social__setup { display: grid; gap: 14px; max-width: 620px; }

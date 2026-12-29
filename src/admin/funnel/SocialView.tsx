@@ -150,11 +150,13 @@ function Totals({ data, accounts, posts, days }: { data: SocialData; accounts: S
   const watch = total(range.map((d) => d.watch_minutes));
   // Seguidores ganados: última lectura menos la primera de cada cuenta, dentro del período.
   const gained = total(accounts.map((a) => { const l = range.filter((d) => d.account_id === a.id && d.followers !== null); return l.length > 1 ? l.at(-1)!.followers! - l[0].followers! : null; }));
+  const measured = range.filter((d) => d.followers !== null).map((d) => d.day).sort()[0];
+  const since = measured && Date.parse(measured) - Date.parse(start) > DAY ? `desde el ${shortDate(`${measured}T12:00:00`)}` : 'en el período';
   const value = (v: number | null) => (v === null ? 'Sin dato' : n0(v));
   const rates = now.map((p) => p.engagement_rate).filter((v): v is number => v !== null);
   return (
     <div className="kpis kpis--4 social__kpis">
-      <Kpi label={onlyYt ? 'Suscriptores' : 'Seguidores'} value={value(total(accounts.map((a) => a.followers)))} hint={gained === null ? 'Hoy' : `${gained >= 0 ? '+' : ''}${n0(gained)} en el período`} />
+      <Kpi label={onlyYt ? 'Suscriptores' : 'Seguidores'} value={value(total(accounts.map((a) => a.followers)))} hint={gained === null ? 'Hoy' : `${gained >= 0 ? '+' : ''}${n0(gained)} ${since}`} />
       <Kpi label="Vistas" value={value(sum(now, (p) => p.views))} hint={versus((p) => p.views)} />
       <Kpi label="Interacciones" value={value(sum(now, interactions))} hint={versus(interactions)} />
       <Kpi label="Publicaciones" value={now.length} hint={before ? `${before.length} en los ${days} días previos` : 'En el último año'} />
