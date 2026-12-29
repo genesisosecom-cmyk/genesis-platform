@@ -29,7 +29,7 @@ export function Sugerencias({ opciones, value, onChange, className = 'field', pl
         onKeyDownCapture={(e) => { if (e.key === 'Escape' && abierto) { e.stopPropagation(); setAbierto(false); } }} />
       <Autocomplete.Portal>
         <Autocomplete.Positioner className="flota flota--pegada" sideOffset={6} align="start" collisionPadding={12} onClick={(e) => e.stopPropagation()}>
-          <Autocomplete.Popup className="lista lista--sugerencias">
+          <Autocomplete.Popup className="lista lista--sugerencias vidrio">
             <Autocomplete.List className="lista__items">
               {(o: string) => <Autocomplete.Item key={o} value={o} className="lista__item"><span className="lista__texto">{o}</span></Autocomplete.Item>}
             </Autocomplete.List>

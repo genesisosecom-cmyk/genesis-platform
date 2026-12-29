@@ -8,6 +8,7 @@ import { ArrowLeft, Grid, Logout, Menu } from '../components/Icons';
 import { CycleMenu, FunnelScope, FunnelSwitcher, useFunnels, type FunnelChoice } from '../funnels/FunnelContext';
 import type { Funnel } from '../lib/types';
 import { ThemeToggle } from './theme';
+import { useVidrio } from './vidrio';
 import { EmptyState } from './ui';
 import { espacioDeFunnel, lugarDe, recordarEspacio, ultimoEspacio, useInactivos, type Entrada, type Lugar } from './espacios';
 
@@ -83,6 +84,8 @@ function Marco({ lugar, propios }: { lugar: Lugar | null; propios: Funnel[] }) {
   const [open, setOpen] = useState(readOpen);
   const [menu, setMenu] = useState(false);
   const [mas, setMas] = useState(false);
+  const barra = useVidrio<HTMLElement>();
+  const hoja = useVidrio<HTMLDivElement>();
   const inactivos = useInactivos(espacio?.id === 'alumnos');
   const items = espacio?.menu ?? [];
   // En el celular el menú va abajo: hasta cinco entradas. Si hay más, las cuatro primeras y «Más».
@@ -227,7 +230,7 @@ function Marco({ lugar, propios }: { lugar: Lugar | null; propios: Funnel[] }) {
       </div>
 
       {items.length > 0 && (
-        <nav className="mnav" aria-label={espacio?.nombre}>
+        <nav ref={barra} className="mnav vidrio" aria-label={espacio?.nombre}>
           {abajo.map((i) => (
             <Link key={i.to} to={destino(i)} className={`mnav__item${entrada?.to === i.to ? ' is-on' : ''}`} aria-current={entrada?.to === i.to ? 'page' : undefined}>
               <i.icon width={20} height={20} />
@@ -247,7 +250,7 @@ function Marco({ lugar, propios }: { lugar: Lugar | null; propios: Funnel[] }) {
         {mas && (
           <>
             <motion.div key="fondo" className="mnav__scrim" onClick={() => setMas(false)} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }} />
-            <motion.div key="hoja" className="mnav__hoja" role="menu" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 16 }} transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}>
+            <motion.div key="hoja" ref={hoja} className="mnav__hoja vidrio" role="menu" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 16 }} transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}>
               {resto.map((i) => (
                 <Link key={i.to} to={i.to} role="menuitem" className={`mnav__fila${entrada?.to === i.to ? ' is-on' : ''}`}>
                   <i.icon width={20} height={20} /> {i.label}

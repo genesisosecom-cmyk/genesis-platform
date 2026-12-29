@@ -1,0 +1,72 @@
+/* Vidrio líquido del admin. Solo en lo que flota sobre contenido: la barra de abajo en el
+   celular, los menús que se abren en la compu y las tarjetas de la vista inicial.
+   Nada de vidrio en tablas, tarjetas con números, gráficos ni formularios. */
+html body.admin-ui {
+  --v-tinte: 62%;
+  --v-brillo: 0.75;
+  --v-luz: rgba(255, 246, 236, 0.34);
+  --v-luz-2: rgba(255, 246, 236, 0.07);
+  --v-sombra: 0 14px 36px -10px rgba(0, 0, 0, 0.6);
+}
+html body.admin-ui.admin-ui--light {
+  --v-tinte: 62%;
+  --v-brillo: 1.06;
+  --v-luz: rgba(255, 255, 255, 0.95);
+  --v-luz-2: rgba(80, 60, 40, 0.2);
+  --v-sombra: 0 14px 34px -12px rgba(60, 45, 30, 0.28);
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  html body.admin-ui .vidrio, html body.admin-ui :is(.fmenu, .mpick__pop) {
+    background: color-mix(in srgb, var(--v-fondo, var(--p-surface-2)) var(--v-tinte), transparent);
+    -webkit-backdrop-filter: blur(var(--v-blur, 14px)) saturate(1.7) brightness(var(--v-brillo));
+    backdrop-filter: blur(var(--v-blur, 14px)) saturate(1.7) brightness(var(--v-brillo));
+    border-color: transparent;
+    box-shadow: var(--v-sombra);
+  }
+  /* Con lente: poco desenfoque, así se nota cómo se curva el fondo en el borde. */
+  html body.admin-ui .vidrio[style*='--v-lente'] { backdrop-filter: blur(var(--v-blur-lente, 5px)) var(--v-lente) saturate(1.7) brightness(var(--v-brillo)); }
+
+  /* Filo de luz: fuerte arriba a la izquierda y abajo a la derecha, como un canto pulido. */
+  html body.admin-ui .vidrio::after, html body.admin-ui :is(.fmenu, .mpick__pop)::after {
+    content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none;
+    background: linear-gradient(135deg, var(--v-luz), var(--v-luz-2) 32%, var(--v-luz-2) 68%, var(--v-luz));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  }
+
+  /* Menús, listas y calendarios en la compu: más tinte, porque se leen. */
+  html body.admin-ui :is(.lista, .fcal) { position: relative; }
+  html body.admin-ui :is(.lista, .fcal, .fmenu, .mpick__pop) { --v-tinte: 76%; --v-blur: 20px; }
+
+  /* Vista inicial: una luz de brasa detrás, para que el vidrio tenga qué mostrar. */
+  html body.admin-ui .espacios {
+    background:
+      radial-gradient(var(--p-dots) 1px, transparent 1.2px) 0 0 / 22px 22px,
+      radial-gradient(60vmax 42vmax at 78% 88%, color-mix(in srgb, var(--p-brand) var(--v-brasa, 26%), transparent), transparent 70%),
+      radial-gradient(46vmax 34vmax at 8% 34%, color-mix(in srgb, var(--p-brand) var(--v-brasa-2, 13%), transparent), transparent 70%),
+      var(--p-bg);
+  }
+  html body.admin-ui .espacio { position: relative; --v-fondo: var(--p-surface); --v-tinte: 52%; --v-blur: 10px; --v-blur-lente: 1.5px; --v-brillo: 1; --v-sombra: none; }
+  html body.admin-ui .espacio:hover { --v-tinte: 40%; background: color-mix(in srgb, var(--p-surface-2) 40%, transparent); }
+}
+html body.admin-ui.admin-ui--light { --v-brasa: 20%; --v-brasa-2: 10%; }
+
+/* En el celular la barra de abajo flota, y los desplegables son una hoja entera: esa queda lisa. */
+@media (max-width: 900px) {
+  html body.admin-ui .mnav { inset: auto 12px calc(10px + env(safe-area-inset-bottom)); padding: 6px; border: 0; border-radius: 32px; }
+  /* Los nombres se leen aunque pase algo claro por detrás. */
+  html body.admin-ui .mnav__item { border-radius: 26px; color: color-mix(in srgb, var(--p-text) 82%, var(--p-text-2)); }
+  html body.admin-ui .mnav__item.is-on { color: var(--p-text); background: color-mix(in srgb, var(--p-text) 11%, transparent); }
+  html body.admin-ui .mnav__hoja { inset: auto 12px calc(86px + env(safe-area-inset-bottom)); border-radius: 26px; --v-tinte: 74%; }
+}
+@media (max-width: 640px) {
+  html body.admin-ui :is(.lista:not(.lista--sugerencias), .fcal).vidrio { background: var(--p-surface-2); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: var(--p-shadow-pop); }
+  html body.admin-ui :is(.lista:not(.lista--sugerencias), .fcal).vidrio::after { display: none; }
+}
+
+/* Quien pide menos transparencia o más contraste ve todo liso. */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  html body.admin-ui .vidrio, html body.admin-ui :is(.fmenu, .mpick__pop), html body.admin-ui .espacio:hover { background: var(--v-fondo, var(--p-surface-2)); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  html body.admin-ui .vidrio[style*='--v-lente'] { backdrop-filter: none; }
+}

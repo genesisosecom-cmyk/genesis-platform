@@ -7,6 +7,7 @@ import { Moon, Sun } from '../components/Icons';
 // Orden: primero el modo claro del CSS viejo (generado), después el diseño del admin, que manda.
 import './admin-light-legacy.css';
 import './admin-ui.css';
+import './vidrio.css';
 
 type Theme = 'light' | 'dark';
 const THEME_KEY = 'admin-theme';

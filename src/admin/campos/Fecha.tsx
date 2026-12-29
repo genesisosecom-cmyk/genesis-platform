@@ -88,7 +88,7 @@ export function Fecha({ type, value, onChange, min, max, step, className = 'fiel
         {angosto && <Popover.Backdrop className="hoja__fondo" />}
         <Popover.Positioner className="flota" sideOffset={6} align="start" collisionPadding={12} onClick={(e) => e.stopPropagation()}
           onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); abrir(false); } }}>
-          <Popover.Popup ref={pop} className="fcal" aria-label={aria ?? 'Elegir fecha'} initialFocus={() => (conDia ? pop.current?.querySelector<HTMLElement>('[data-dia][tabindex="0"]') : null) ?? true}>
+          <Popover.Popup ref={pop} className="fcal vidrio" aria-label={aria ?? 'Elegir fecha'} initialFocus={() => (conDia ? pop.current?.querySelector<HTMLElement>('[data-dia][tabindex="0"]') : null) ?? true}>
             {conDia && <Escribir key={value} valor={value} conHora={type === 'datetime-local'} min={minDia} max={maxDia} onListo={(d, h) => { emitir(type === 'date' ? d : `${d}T${h ?? (hora || '12:00').slice(0, 5)}`); }} />}
             {conDia && <Mes dia={dia} min={minDia} max={maxDia} onDia={ponerDia} />}
             {type === 'month' && <Anio mes={value} min={min?.slice(0, 7)} max={max?.slice(0, 7)} onMes={(m) => { emitir(m); abrir(false); }} />}

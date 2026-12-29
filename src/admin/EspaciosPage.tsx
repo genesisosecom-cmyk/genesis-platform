@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { MotionConfig, motion } from 'motion/react';
 import { useAuth } from '../auth/AuthContext';
@@ -9,11 +9,25 @@ import { useFunnels } from '../funnels/FunnelContext';
 import { fetchFunnelOverview } from '../funnels/api';
 import { useAsync } from '../lib/useAsync';
 import { ThemeToggle } from './theme';
+import { useVidrio } from './vidrio';
 import { fetchResumen, plataTotal, porMoneda } from './negocio/api';
 import { ESPACIOS, espacioDeFunnel, useInactivos, type EspacioId } from './espacios';
 
+const LinkVidrio = motion.create(Link);
+
 const num = (n: number) => n.toLocaleString('es-AR');
 const cuantos = (n: number, uno: string, varios: string) => `${num(n)} ${n === 1 ? uno : varios}`;
+
+/** La animación va en la misma tarjeta: si se apaga el contenedor, el vidrio no ve lo que tiene detrás. */
+function Tarjeta({ to, orden, children }: { to: string; orden: number; children: ReactNode }) {
+  const ref = useVidrio<HTMLAnchorElement>({ borde: 26, fuerza: 26 });
+  return (
+    <LinkVidrio ref={ref} to={to} className="espacio vidrio" whileTap={{ scale: 0.99 }}
+      initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: orden * 0.05, ease: [0.22, 1, 0.36, 1] }}>
+      {children}
+    </LinkVidrio>
+  );
+}
 
 /**
  * Vista inicial del admin: los cinco espacios. Se entra a uno y adentro se ve solo su menú.
@@ -69,8 +83,8 @@ export default function EspaciosPage() {
             {ESPACIOS.map((e, i) => {
               const l = linea[e.id];
               return (
-                <motion.li key={e.id} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: i * 0.05, ease: [0.22, 1, 0.36, 1] }}>
-                  <Link to={e.menu[0].to} className="espacio">
+                <li key={e.id}>
+                  <Tarjeta to={e.menu[0].to} orden={i}>
                     <span className="espacio__cab">
                       <span className="espacio__icono"><e.icon width={20} height={20} /></span>
                       <ArrowRight className="espacio__flecha" width={18} height={18} />
@@ -78,8 +92,8 @@ export default function EspaciosPage() {
                     <span className="espacio__nombre">{e.nombre}</span>
                     <span className="espacio__para">{e.para}</span>
                     <span className={`espacio__dato${l?.alerta ? ' is-alerta' : ''}`}>{l && <><strong>{l.n}</strong> {l.t}</>}</span>
-                  </Link>
-                </motion.li>
+                  </Tarjeta>
+                </li>
               );
             })}
           </ul>

@@ -103,3 +103,12 @@ En `src/admin` y `src/crm` no se usan `<select>`, `<input type="date|time|month|
 - `Sugerencias` para texto libre con opciones (`opciones={[...]}`).
 
 En el celular, `Selector` y `Fecha` se abren como hoja desde abajo. El campus y los formularios públicos siguen con los suyos.
+
+## Vidrio del admin
+
+Solo en lo que flota sobre contenido, porque ahí se nota: la barra de abajo en el celular (y su menú Más), los menús, listas y calendarios que se abren en la compu, y las tarjetas de la vista inicial, con una luz de brasa detrás. Nada de vidrio en tablas, tarjetas con números, gráficos, formularios ni en las hojas del celular.
+
+- Clase `.vidrio` (`src/admin/vidrio.css`) y, para que el borde curve el fondo, `ref={useVidrio()}` (`vidrio.ts`). La curva sale solo en Chrome, Edge y Android; Safari, iPhone y Firefox muestran el mismo vidrio sin ella.
+- El texto encima tiene que dar 4,5 de contraste con lo más claro y lo más oscuro que pueda pasar por detrás.
+- Con menos transparencia o más contraste pedidos en el sistema, queda liso.
+- No se usa la librería Liquid Glass UI: pide React 19 y acá hay 18.

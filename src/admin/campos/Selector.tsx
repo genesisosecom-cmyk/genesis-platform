@@ -69,7 +69,7 @@ export function Selector({ value, onChange, children, className = 'field', style
         <Select.Positioner className="flota" sideOffset={6} alignItemWithTrigger={false} align="start" collisionPadding={12} onClick={(e) => e.stopPropagation()}
           // Escape cierra solo la lista, no la ventana que está atrás.
           onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); setAbierto(false); } }}>
-          <Select.Popup className="lista">
+          <Select.Popup className="lista vidrio">
             {angosto && aria && <p className="hoja__titulo">{aria}</p>}
             <Select.List className="lista__items">
               {grupos.map((g, i) => (g.grupo ? <Select.Group key={i}><Select.GroupLabel className="lista__grupo">{g.grupo}</Select.GroupLabel>{g.items.map(item)}</Select.Group> : <Fragment key={i}>{g.items.map(item)}</Fragment>))}
