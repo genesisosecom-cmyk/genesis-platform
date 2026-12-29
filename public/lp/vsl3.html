@@ -249,7 +249,7 @@ html.rv-on [data-rv].in{opacity:1;transform:none}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}html.rv-on [data-rv]{opacity:1;transform:none;transition:none}.fixcta{transition:none}.hub::before,.hub::after,.flow-svg path{animation:none}}
 
 /* en celular, la primera captura va recortada a los números: entera no se leía */
-@media(max-width:759px){.cases figure:first-child .pic{display:block;padding:0;overflow:hidden;background:#000}.cases figure:first-child .pic img{max-width:none;max-height:none;width:219%;margin:-15% 0 0 -12%;border-radius:0}
+@media(max-width:759px){.cases figure:first-child .pic{place-items:start;padding:0;overflow:hidden;background:#000}.cases figure:first-child .pic img{max-width:none;max-height:none;width:219%;margin:-15% 0 0 -12%;border-radius:0}
  .lp-tb{margin-top:-52px!important}}
 </style>
 <script>
@@ -532,7 +532,7 @@ after(()=>{
  const g=document.querySelector('[data-galaxia]');if(g)near(g,()=>import('/lp/galaxia/galaxia.js'));
  const fr=document.querySelector('[data-fr-app]');if(fr)near(fr,()=>import('/lp/galaxia/fast-roadmap.js'));
  const ct=document.querySelector('[data-ct-app]');if(ct)near(ct,()=>import('/lp/galaxia/contactos.js'));
- const an=document.querySelector('[data-ar-app]');if(an)near(an,()=>import('/lp/galaxia/anuncios.js'));
+ document.querySelectorAll('[data-ar-app],[data-fh-app]').forEach(an=>near(an,()=>import('/lp/galaxia/anuncios.js')));
  const gt=document.querySelector('[data-tb-app]');if(gt)near(gt,()=>import('/lp/galaxia/test-builder.js'));
  const ga=document.querySelector('[data-gai-app]');if(ga)near(ga,()=>import('/lp/galaxia/genesis-ai.js'));
  if(gl&&!save)import('/lp/galaxia/cerebro.js');
