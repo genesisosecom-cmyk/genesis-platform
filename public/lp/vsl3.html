@@ -10,6 +10,8 @@
 <meta property="og:site_name" content="Genesis">
 <meta property="og:title" content="Armá tu testeo completo de ecommerce con IA">
 <meta property="og:description" content="Mi curso, 13 agentes de IA que arman tu testeo y mis contactos para fabricar y registrar tu producto. Desde USD 49 cada 4 semanas, con garantía.">
+<link rel="icon" type="image/png" sizes="64x64" href="/lp/vsl3/icono-64.png">
+<link rel="apple-touch-icon" href="/lp/vsl3/icono-180.png">
 <meta property="og:image" content="https://app.genesisecom.com/lp/vsl3/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -62,7 +64,7 @@ p{margin:0}
 .nav{display:none}
 .brand{display:inline-flex;align-items:center;gap:9px;font-weight:600;letter-spacing:.08em;text-decoration:none;font-size:16px}
 .brand b{color:var(--acc);font-weight:600}
-.flame{width:22px;height:22px}
+.flame{width:40px;height:40px;margin:-9px -11px -9px -9px}
 @media(min-width:760px){.nav{display:block;padding-top:30px}.nav .wrap{display:flex;justify-content:center}}
 /* portada */
 .hero{position:relative;padding:26px 0 0;text-align:center}
@@ -115,7 +117,7 @@ html[data-t="t1"] .hero .t1[data-t="t1"],html[data-t="t2"] .hero .t1[data-t="t2"
 .hub::before,.hub::after{content:"";width:2px;height:52px;background:repeating-linear-gradient(180deg,var(--pacc) 0 5px,transparent 5px 12px);background-size:2px 12px;animation:baja 1s linear infinite}
 @keyframes baja{to{background-position:0 12px}}
 .hub .tile{display:grid;place-items:center;width:104px;height:104px;border-radius:30px;background:linear-gradient(180deg,#241811,#0f0a07);box-shadow:0 0 0 8px var(--paper2),0 0 0 9px var(--pline),0 24px 60px -10px rgba(240,95,20,.45)}
-.hub .tile svg{width:58px;height:58px}
+.hub .tile{overflow:hidden}.hub .tile img{display:block;width:100%;height:100%}
 .hub b{font-size:18px;font-weight:500;letter-spacing:-.03em}
 .out{padding:28px 24px;border-radius:28px;background:var(--pink);color:var(--ink);box-shadow:0 40px 80px -44px rgba(40,20,5,.8)}
 .out .k{font-size:12.5px;color:var(--mut)}
@@ -135,7 +137,7 @@ html[data-t="t1"] .hero .t1[data-t="t1"],html[data-t="t2"] .hero .t1[data-t="t2"
  .node{padding:26px 24px}
  .node.main{padding:28px}.foto{width:108px;height:108px}.node.main .n{font-size:56px}
  .hub{position:relative;z-index:1}.hub::before,.hub::after{display:none}
- .hub .tile{width:124px;height:124px;border-radius:36px}.hub .tile svg{width:68px;height:68px}
+ .hub .tile{width:124px;height:124px;border-radius:36px}
  .hub{padding-top:38px}
  .out{padding:34px 30px}.out .h{font-size:32px}
 }
@@ -159,7 +161,7 @@ html[data-t="t1"] .hero .t1[data-t="t1"],html[data-t="t2"] .hero .t1[data-t="t2"
  #genesis-ai .t2,#contactos .t2{font-size:clamp(44px,4.4vw,62px)}
 }
 /* las pantallas de la app (landing/galaxia): sin marco, se funden con el fondo */
-.lp-gai{position:relative;max-width:980px;margin-inline:auto;height:680px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 10px,#000 calc(100% - 10px),transparent),linear-gradient(transparent,#000 10px,#000 calc(100% - 28px),transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent,#000 10px,#000 calc(100% - 10px),transparent),linear-gradient(transparent,#000 10px,#000 calc(100% - 28px),transparent);mask-composite:intersect}
+.lp-gai{position:relative;width:100%;max-width:980px;margin-inline:auto;height:680px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 10px,#000 calc(100% - 10px),transparent),linear-gradient(transparent,#000 10px,#000 calc(100% - 28px),transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent,#000 10px,#000 calc(100% - 10px),transparent),linear-gradient(transparent,#000 10px,#000 calc(100% - 28px),transparent);mask-composite:intersect}
 .lp-gai__app{position:absolute;inset:0;container-type:size}
 .lp-gai__app .gai{position:absolute!important;inset:0!important;left:0!important;z-index:0}
 .lp-gai h1,.lp-gai h2,.lp-gai h3,.lp-gai h4{color:var(--g-text,#f2f2f2);font-family:inherit;line-height:normal}
@@ -271,8 +273,8 @@ html.rv-on [data-rv].in{opacity:1;transform:none}
 <noscript><link rel="stylesheet" href="/lp/galaxia/genesis-ai.css"><link rel="stylesheet" href="/lp/galaxia/test-builder.css"><link rel="stylesheet" href="/lp/galaxia/anuncios.css"><link rel="stylesheet" href="/lp/galaxia/contactos.css"><link rel="stylesheet" href="/lp/galaxia/fast-roadmap.css"><style>.hero .t1[data-t="t1"]{display:block!important}</style></noscript>
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><radialGradient id="fl" cx="50%" cy="70%" r="60%"><stop offset="0" stop-color="#ffd2a8"/><stop offset=".45" stop-color="#ff6a1a"/><stop offset="1" stop-color="#7a2200"/></radialGradient><symbol id="logo" viewBox="0 0 32 32"><path d="M16 2c1.5 5-3.5 7.5-3.5 12.5 0 2 1 3.5 2.4 4.2-.6-2.6.9-4.7 3-6.2.3 3.4 4.1 4.6 4.1 8.5A6 6 0 0 1 16 27a8 8 0 0 1-8-8c0-7.5 8-9.5 8-17Z" fill="url(#fl)"/></symbol><symbol id="arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol></defs></svg>
-<nav class="nav" aria-label="Principal"><div class="wrap"><a class="brand" href="#top"><svg class="flame" aria-hidden="true"><use href="#logo"/></svg><span>GENE<b>SIS</b></span></a></div></nav>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol></defs></svg>
+<nav class="nav" aria-label="Principal"><div class="wrap"><a class="brand" href="#top"><img class="flame" src="/lp/vsl3/marca.webp" alt="" width="160" height="160"><span>GENE<b>SIS</b></span></a></div></nav>
 
 <main id="top">
 <!-- 1. Portada: titular (el test), bajada, video y un botón -->
@@ -300,7 +302,7 @@ html.rv-on [data-rv].in{opacity:1;transform:none}
    <li class="node" data-n><span class="k">Lo que tengo hoy</span><span class="n">+4.000</span><span class="d">suscriptores activos</span></li>
    <li class="node you" data-n><span class="k">Lo que ponés vos</span><span class="n">Tu producto</span></li>
   </ul>
-  <div class="hub"><div class="tile" data-hub><svg aria-hidden="true"><use href="#logo"/></svg></div><b>Genesis</b></div>
+  <div class="hub"><div class="tile" data-hub><img src="/lp/vsl3/icono-app.webp" alt="" width="384" height="384"></div><b>Genesis</b></div>
   <div class="out" data-out><p class="k">Recibís en menos de un día</p><p class="h">Tu testeo armado</p>
    <ul><li>Oferta</li><li>Tienda</li><li>Creativos</li><li class="last"><span>Campaña en pausa<em>La prendés vos</em></span></li></ul></div>
  </div>
@@ -404,7 +406,7 @@ html.rv-on [data-rv].in{opacity:1;transform:none}
 <div class="fixcta" id="fixcta"><a class="mbtn" href="#oferta" data-ir tabindex="-1">Quiero entrar a Genesis <svg aria-hidden="true"><use href="#arrow"/></svg></a></div>
 
 <footer class="pie"><div class="wrap">
- <a class="brand" href="#top"><svg class="flame" aria-hidden="true"><use href="#logo"/></svg><span>GENE<b>SIS</b></span></a>
+ <a class="brand" href="#top"><img class="flame" src="/lp/vsl3/marca.webp" alt="" width="160" height="160"><span>GENE<b>SIS</b></span></a>
  <p>© 2026 Genesis OS LLC · 30 N Gould St Ste N, Sheridan, Wyoming, USA 82801<br><span class="nw">hola@programa-genesis.com</span></p>
  <a class="act" id="ya-compre" href="https://app.genesisecom.com/activar">Ya compré: activar mi acceso</a>
 </div></footer>
