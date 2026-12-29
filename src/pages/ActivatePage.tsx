@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { supabase } from '../lib/supabase';
 import { ArrowRight } from '../components/Icons';
 import FullScreenMessage from '../components/FullScreenMessage';
+import SeguiEnLaCompu from '../components/SeguiEnLaCompu';
 import Soporte from '../components/Soporte';
+import { ES_CELULAR } from '../lib/dispositivo';
+import { EN_LA_APP } from '../lib/enLaApp';
 import { WHOP_COMPRAS_URL } from '../config';
 
 // La vuelta del pago de Whop: /activar?c=<código>&payment_id=<pago>. El comprador elige su contraseña y sigue a la app.
@@ -182,6 +185,11 @@ export default function ActivatePage() {
     );
   }
   if (status === 'invalido') return <SinCompra onLogin={() => navigate('/login')} />;
+  if (status === 'usado' && !compra?.doble && !EN_LA_APP) {
+    if (ES_CELULAR) return <SeguiEnLaCompu email={compra?.email ?? session?.user.email ?? ''} token={session?.access_token} codigo={compra?.c} />;
+    // Abrió el mail en la compu y ya tenía su contraseña: entra y cae en la descarga.
+    if (!session) return <Navigate to="/login" replace state={{ from: '/descargar', email: compra?.email ?? '', compra: !compra?.sumada }} />;
+  }
   if (status === 'usado') {
     return (
       <FullScreenMessage
@@ -230,7 +238,7 @@ export default function ActivatePage() {
         <span className="login__brand">Genesis</span>
         <header className="login__head">
           <h1 className="login__title">Elegí tu contraseña</h1>
-          <p className="login__sub">Tu pago está confirmado. Con este mail y esta contraseña entrás al campus y a la app.</p>
+          <p className="login__sub">Tu pago está confirmado. {ES_CELULAR ? 'Elegila acá y después seguís desde tu computadora, que es donde se instala la app.' : 'Con este mail y esta contraseña entrás al campus y a la app.'}</p>
         </header>
         <label className="login__field">
           <span>Nombre y apellido</span>
@@ -296,7 +304,7 @@ function SinCompra({ onLogin }: { onLogin: () => void }) {
     if (!/^\S+@\S+\.\S+$/.test(email.trim())) return setError('Escribí el mail con el que pagaste');
     setSaving(true);
     try {
-      const r = await fetch(`${API}/recuperar`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: email.trim() }) });
+      const r = await fetch(`${API}/recuperar`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: email.trim(), para: 'compra' }) });
       if (!r.ok) throw new Error();
       setEnviado(true);
     } catch {
@@ -314,7 +322,7 @@ function SinCompra({ onLogin }: { onLogin: () => void }) {
           <h1 className="login__title">Activá tu compra</h1>
           <p className="login__sub">
             {mails
-              ? 'Escribí el mail con el que pagaste y te mandamos el link para elegir tu contraseña.'
+              ? 'Escribí el mail con el que pagaste y te mandamos el link para seguir. Abrilo en tu computadora.'
               : 'En este navegador no hay ninguna compra. Abrí esta misma página en el celular o la computadora donde pagaste, con el mismo navegador, y la encontramos sola.'}
           </p>
         </header>

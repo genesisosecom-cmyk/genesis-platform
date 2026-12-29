@@ -15,5 +15,8 @@ export const ADMIN_URL = trimSlash(import.meta.env.VITE_ADMIN_URL as string | un
  */
 export const SOPORTE: { whatsapp: string; mail: string } = { whatsapp: '+54 9 2267 63-7954', mail: '' };
 
+/** Lo que el comprador escribe a mano en su computadora para bajar la app (también va en los mails: lp/correos.ts). */
+export const DIRECCION_COMPU = 'app.genesisecom.com/descargar';
+
 /** Donde el comprador ve, cancela o reactiva su suscripción (entra con su cuenta de Whop). */
 export const WHOP_COMPRAS_URL = 'https://whop.com/@me/settings/orders/';

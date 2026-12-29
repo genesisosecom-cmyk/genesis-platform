@@ -27,15 +27,16 @@ export default function LoginPage({ title }: { title?: string }) {
   const campus = !title;
   const { session, profile, loading: authLoading, login, sendPasswordReset } = useAuth();
   const location = useLocation();
+  const llega = location.state as { from?: string; email?: string; compra?: boolean } | null;
   const [mode, setMode] = useState<'login' | 'reset'>('login');
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(llega?.email ?? '');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
   const [loading, setLoading] = useState(false);
   const [sinMail, setSinMail] = useState(false);
 
-  const from = (location.state as { from?: string } | null)?.from ?? '/';
+  const from = llega?.from ?? '/';
   if (!authLoading && session) {
     // El comprador que pagó desde el celular entra después desde su compu: lo que le falta es la app.
     const aLaApp = campus && !EN_LA_APP && from === '/' && Boolean(profile?.active && profile.plan);
@@ -85,7 +86,7 @@ export default function LoginPage({ title }: { title?: string }) {
         <header className="login__head">
           <h1 className="login__title">{isLogin ? title ?? 'Entrá al campus' : 'Recuperá tu contraseña'}</h1>
           <p className="login__sub">
-            {isLogin ? 'Con tu mail y tu contraseña.' : 'Te mandamos un link para que elijas una nueva.'}
+            {isLogin ? (llega?.compra ? 'Con la contraseña que elegiste al comprar. Después bajás la app.' : 'Con tu mail y tu contraseña.') : 'Te mandamos un link para que elijas una nueva.'}
           </p>
         </header>
         <label className="login__field">
@@ -98,7 +99,7 @@ export default function LoginPage({ title }: { title?: string }) {
             inputMode="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            autoFocus
+            autoFocus={!email}
           />
         </label>
         {isLogin && (
@@ -112,6 +113,7 @@ export default function LoginPage({ title }: { title?: string }) {
               type="password"
               autoComplete="current-password"
               value={password}
+              autoFocus={Boolean(llega?.email)}
               onChange={(e) => setPassword(e.target.value)}
             />
           </label>

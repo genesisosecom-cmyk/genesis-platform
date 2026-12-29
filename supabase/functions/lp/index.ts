@@ -10,8 +10,9 @@
 //   POST /lp/activar    { c, full_name, password, email? }          → crea la cuenta del campus con acceso al low ticket
 //   POST /lp/activar    { c, sumar: true } (con sesión)             → suma la compra a la cuenta con la que entró
 //   GET  /lp/ayuda                                                  → qué formas de recuperar el acceso están prendidas
-//   POST /lp/recuperar  { email }                                   → manda el link para activar o para cambiar la
-//                                                                     contraseña. Apagado hasta que haya mails (correos.ts)
+//   POST /lp/recuperar  { email, para? }                            → manda el link para activar la compra (para: 'compra')
+//                                                                     o para cambiar la contraseña. Apagado sin mails
+//   POST /lp/reenviar   { c } o con la sesión                       → vuelve a mandar el mail para seguir en la computadora
 //   POST /lp/whop                                                   → webhook de Whop. Todo evento queda en whop_eventos;
 //                                                                     los pagos dan acceso, las membresías lo sacan o lo
 //                                                                     devuelven. El reembolso total y el contracargo
@@ -33,6 +34,7 @@
 //   WHOP_PRODUCTOS        (opcional) ids de producto de Whop del low ticket, separados por coma.
 //   SITE_URL              (opcional) dominio del campus cuando el pedido no dice de cuál viene (webhook, mails); por
 //                         defecto https://genesis-platform-pi.vercel.app. Los dominios válidos están en SITIOS.
+//   SITE_MAIL             (opcional) dirección que llevan los links de los mails; por defecto https://app.genesisecom.com
 //   APP_DOWNLOAD_BASE     (opcional) dirección pública del bucket con los instaladores de la app.
 //   APP_CANAL             (opcional) carpeta del bucket que se ofrece: "alumnos" (por defecto) o "prueba".
 // Las claves nunca salen de acá: no van en las respuestas, ni en los errores, ni en los logs.
@@ -63,6 +65,10 @@ const SITE = (env('SITE_URL') || 'https://genesis-platform-pi.vercel.app').repla
 // El campus vive en más de una dirección. Cada comprador vuelve a la misma en la que empezó: ahí quedaron la cookie de
 // su compra y su sesión. Solo se aceptan estas, así nadie puede armar un link que lo mande a otro sitio.
 const SITIOS = new Set([SITE, 'https://genesis-platform-pi.vercel.app', 'https://app.genesisecom.com']);
+// Los mails se abren en otro aparato, así que no importa dónde compró: van siempre a la dirección corta. El link lleva
+// el código de la compra, no depende de la cookie.
+const SITE_MAIL = (env('SITE_MAIL') || 'https://app.genesisecom.com').replace(/\/$/, '');
+const linkCompra = (claim: string) => `${SITE_MAIL}/activar?c=${claim}`;
 /** De qué dirección del campus viene el pedido: `desde` lo agrega vercel.json; si no está, el origen que manda el navegador. */
 function sitioDe(req: Request) {
   const origen = (v: string | null) => {
@@ -356,7 +362,7 @@ async function activarEstado(url: URL) {
     const { data } = await db.from('profiles').select('email').eq('id', f.row.profile_id).maybeSingle();
     email = data?.email ?? f.row.email;
   }
-  return json({ status: 'usado', email, plan: f.row.plan, sumada: !f.row.created_user, doble });
+  return json({ status: 'usado', c: f.porCodigo ? f.row.claim : undefined, email, plan: f.row.plan, sumada: !f.row.created_user, doble });
 }
 
 /** Consulta un pago en Whop y, si está cobrado y es del low ticket, lo procesa como si hubiera llegado el aviso. */
@@ -436,21 +442,25 @@ async function activar(req: Request) {
   }).eq('claim', c);
   if (e3) throw new Error(`activar acceso: ${e3.message}`);
   await syncPlan(id);
+  // El mail de la compra salió a la dirección con la que pagó. Si eligió entrar con otra, también le llega ahí.
+  if (row.email && email !== row.email.toLowerCase()) despues(correo('activar', email, linkCompra(c), c, 'compra'));
   return json({ ok: true, email });
 }
 
 // ---------- Mails de acceso (apagados hasta que haya remitente; ver correos.ts) ----------
-/** Manda un mail y lo anota. Con claim, cada tipo sale una sola vez por compra, salvo que lo pida la persona. */
-async function correo(tipo: TipoCorreo, para: string, link: string, claim: string | null, origen: string) {
-  if (!correosPrendidos()) return;
-  if (claim && origen === 'compra') {
-    const { count } = await db.from('lp_correos').select('id', { count: 'exact', head: true }).eq('claim', claim).eq('tipo', tipo).neq('estado', 'error');
-    if (count) return;
-  }
-  const { data } = await db.from('lp_correos').insert({ email: para, tipo, claim, origen }).select('id').single();
-  const r = await enviar(tipo, para, link);
+/**
+ * Manda un mail y lo anota. Los de una compra ('compra') salen una sola vez por persona aunque lleguen varios avisos a
+ * la vez: lo asegura el índice único de lp_correos. Si falla, queda en 'error' y el repaso vuelve a probar.
+ */
+async function correo(tipo: TipoCorreo, para: string, link: string, claim: string | null, origen: string): Promise<boolean> {
+  if (!correosPrendidos()) return false;
+  const { data, error } = await db.from('lp_correos').insert({ email: para.toLowerCase(), tipo, claim, origen }).select('id').single();
+  if (error?.code === '23505') return true;
+  if (error) throw new Error(`lp_correos: ${error.message}`);
+  const r = await enviar(tipo, para, link, origen === 'compra' ? `${tipo}/${claim}/${para.toLowerCase()}`.slice(0, 250) : null);
   if (!r.ok) console.error('correo', tipo, r.detalle);
-  if (data) await db.from('lp_correos').update({ estado: r.ok ? 'enviado' : 'error', detalle: r.detalle }).eq('id', data.id);
+  await db.from('lp_correos').update({ estado: r.ok ? 'enviado' : 'error', detalle: r.detalle }).eq('id', data.id);
+  return r.ok;
 }
 
 const POR_MAIL_HORA = 3;
@@ -473,26 +483,69 @@ async function recuperar(req: Request) {
   const email = String(b.email ?? '').trim().toLowerCase().slice(0, 200);
   if (!/^[^\s@,]+@[^\s@,]+\.[^\s@,]+$/.test(email)) return json({ error: 'Escribí un mail válido' }, 400);
   const origen = await huella(req);
-  const sitio = sitioDe(req);
   despues((async () => {
-    const hora = new Date(Date.now() - 3600_000).toISOString();
-    const [a, o] = await Promise.all([
-      db.from('lp_correos').select('id', { count: 'exact', head: true }).eq('email', email).neq('origen', 'compra').gte('at', hora),
-      db.from('lp_correos').select('id', { count: 'exact', head: true }).eq('origen', origen).gte('at', hora),
-    ]);
-    if ((a.count ?? 0) >= POR_MAIL_HORA || (o.count ?? 0) >= POR_ORIGEN_HORA) return;
+    if (await muchosPedidos(email, origen)) return;
     const perfil = await perfilPorMail(email);
-    if (!perfil) {
-      const { data } = await db.from('whop_access').select('claim').eq('email', email).eq('status', 'pagado').order('paid_at', { ascending: false }).limit(1);
+    if (!perfil || b.para === 'compra') {
+      // Sin cuenta, o la pide desde "Activá tu compra": el link de la compra sirve para las dos cosas, elegir la
+      // contraseña o entrar y bajar la app.
+      const compras = db.from('whop_access').select('claim').neq('status', 'baja');
+      const { data } = await (perfil ? compras.eq('profile_id', perfil.id) : compras.eq('email', email).eq('status', 'pagado')).order('paid_at', { ascending: false }).limit(1);
       const claim = data?.[0]?.claim;
-      if (claim) await correo('activar', email, `${sitio}/activar?c=${claim}`, claim, origen);
-      return;
+      if (claim) await correo('activar', perfil?.email ?? email, linkCompra(claim), claim, origen);
+      if (claim || !perfil) return;
     }
-    const { data, error } = await db.auth.admin.generateLink({ type: 'recovery', email: perfil.email, options: { redirectTo: `${sitio}/actualizar-clave` } });
-    if (error || !data.properties?.action_link) return console.error('recuperar', error?.message);
-    await correo('clave', perfil.email, data.properties.action_link, null, origen);
+    // El link lleva el código a una página nuestra y se usa recién al guardar la contraseña. El link directo de Supabase
+    // se gasta con solo abrirlo, y hay correos que abren los links antes que la persona.
+    const { data, error } = await db.auth.admin.generateLink({ type: 'recovery', email: perfil.email });
+    if (error || !data.properties?.hashed_token) return console.error('recuperar', error?.message);
+    await correo('clave', perfil.email, `${SITE_MAIL}/actualizar-clave?t=${encodeURIComponent(data.properties.hashed_token)}`, null, origen);
   })());
   return json({ ok: true });
+}
+
+async function muchosPedidos(email: string, origen: string) {
+  const hora = new Date(Date.now() - 3600_000).toISOString();
+  const [a, o] = await Promise.all([
+    db.from('lp_correos').select('id', { count: 'exact', head: true }).eq('email', email.toLowerCase()).neq('origen', 'compra').gte('at', hora),
+    db.from('lp_correos').select('id', { count: 'exact', head: true }).eq('origen', origen).gte('at', hora),
+  ]);
+  return (a.count ?? 0) >= POR_MAIL_HORA || (o.count ?? 0) >= POR_ORIGEN_HORA;
+}
+
+/** Vuelve a mandar el mail para seguir en la computadora, siempre a la dirección de la cuenta o de la compra. */
+async function reenviar(req: Request) {
+  if (!correosPrendidos()) return json({ error: 'apagado' }, 503);
+  const b = (await req.json().catch(() => ({}))) as Obj;
+  const c = claimsDe(b.c)[0];
+  const u = c ? null : await usuario(req);
+  if (!c && !u) return json({ error: 'sin sesión' }, 401);
+  const compras = db.from('whop_access').select('claim, status, email, profile_id, created_user').neq('status', 'baja');
+  const { data } = await (c ? compras.eq('claim', c) : compras.eq('profile_id', u!.id)).order('paid_at', { ascending: false }).limit(1);
+  const row = data?.[0];
+  if (!row) return json({ error: 'No encontramos tu compra.' }, 404);
+  const { data: p } = row.profile_id ? await db.from('profiles').select('email').eq('id', row.profile_id).maybeSingle() : { data: null };
+  const para = (p?.email ?? row.email) as string | null;
+  if (!para) return json({ error: 'No encontramos tu mail.' }, 404);
+  const origen = await huella(req);
+  if (await muchosPedidos(para, origen)) return json({ error: 'Ya te lo mandamos varias veces. Mirá en correo no deseado o probá en una hora.' }, 429);
+  const salio = await correo(row.status === 'pagado' || row.created_user ? 'activar' : 'sumada', para, linkCompra(row.claim), row.claim, origen);
+  return salio ? json({ ok: true, email: para }) : json({ error: 'No pudimos mandar el mail. Probá de nuevo en un rato.' }, 502);
+}
+
+/** Mails de una compra que no salieron (Resend caído, tope del día): se prueba de nuevo durante dos días. */
+async function reintentarCorreos(res: { mails: number }) {
+  if (!correosPrendidos()) return;
+  await db.from('lp_correos').update({ estado: 'error', detalle: 'cortado' }).eq('estado', 'enviando').lt('at', new Date(Date.now() - 5 * 60_000).toISOString());
+  // created_at y no paid_at: una renovación no es una compra nueva.
+  const { data } = await db.from('whop_access').select('claim, email, status, created_user').neq('status', 'baja').not('email', 'is', null)
+    .gte('created_at', new Date(Date.now() - 48 * 3600_000).toISOString()).lt('created_at', new Date(Date.now() - 2 * 60_000).toISOString()).limit(200);
+  for (const a of data ?? []) {
+    const { data: hechos } = await db.from('lp_correos').select('estado').eq('claim', a.claim).eq('origen', 'compra').eq('email', a.email.toLowerCase());
+    if ((hechos ?? []).some((x) => x.estado !== 'error') || (hechos ?? []).length >= 12) continue;
+    if (await correo(a.status === 'pagado' || a.created_user ? 'activar' : 'sumada', a.email, linkCompra(a.claim), a.claim, 'compra')) res.mails++;
+    else return; // si no sale uno, no sale ninguno: queda para el próximo repaso
+  }
 }
 
 // ---------- Webhook de Whop (Standard Webhooks: webhook-id, webhook-timestamp, webhook-signature) ----------
@@ -610,9 +663,9 @@ async function completar(row: Acceso) {
   const perfil = await perfilPorMail(row.email);
   if (perfil) {
     await sumarA(perfil, row.claim);
-    despues(correo('sumada', row.email, `${SITE}/descargar`, row.claim, 'compra'));
+    despues(correo('sumada', row.email, linkCompra(row.claim), row.claim, 'compra'));
   } else {
-    despues(correo('activar', row.email, `${SITE}/activar?c=${row.claim}`, row.claim, 'compra'));
+    despues(correo('activar', row.email, linkCompra(row.claim), row.claim, 'compra'));
   }
 }
 
@@ -787,7 +840,7 @@ async function listar(filtros: Record<string, string>) {
 
 async function repasar(horas: number) {
   const desde = new Date(Date.now() - horas * 3600_000).toISOString();
-  const res = { whop: 0, vistos: 0, recuperados: 0, actualizados: 0, rechazados: 0, bajas: 0, vencidos: 0, membresias: 0, errores: 0 };
+  const res = { whop: 0, vistos: 0, recuperados: 0, actualizados: 0, rechazados: 0, bajas: 0, vencidos: 0, membresias: 0, mails: 0, errores: 0 };
   const recientes = await listar({ created_after: desde });
   res.whop = recientes.status;
   const nuestros = recientes.pagos.filter((d) => str(d.id) && esLowTicket(d, metaDe(d)));
@@ -823,6 +876,7 @@ async function repasar(horas: number) {
   }
   await repasarMembresias(res);
   await cortarVencidos(res);
+  await reintentarCorreos(res);
   return res;
 }
 
@@ -1016,6 +1070,7 @@ Deno.serve(async (req) => {
     if (route === 'activar' && req.method === 'POST') return await activar(req);
     if (route === 'ayuda' && req.method === 'GET') return json({ mails: correosPrendidos() });
     if (route === 'recuperar' && req.method === 'POST') return await recuperar(req);
+    if (route === 'reenviar' && req.method === 'POST') return await reenviar(req);
     if (route === 'interno' && req.method === 'POST') return await interno(req);
     if (route === 'whop' && req.method === 'POST') return await whop(req);
     if (route === 'descarga' && req.method === 'GET') return await descargaInfo(req, url);
