@@ -154,7 +154,7 @@ function Totals({ data, accounts, posts, days }: { data: SocialData; accounts: S
   const rates = now.map((p) => p.engagement_rate).filter((v): v is number => v !== null);
   return (
     <div className="kpis kpis--4 social__kpis">
-      <Kpi label={onlyYt ? 'Suscriptores' : 'Seguidores'} value={value(total(accounts.map((a) => a.followers)))} hint={gained === null ? 'Hoy' : `${gained >= 0 ? '+' : ''}${n0(gained)} desde que se mide en el período`} />
+      <Kpi label={onlyYt ? 'Suscriptores' : 'Seguidores'} value={value(total(accounts.map((a) => a.followers)))} hint={gained === null ? 'Hoy' : `${gained >= 0 ? '+' : ''}${n0(gained)} en el período`} />
       <Kpi label="Vistas" value={value(sum(now, (p) => p.views))} hint={versus((p) => p.views)} />
       <Kpi label="Interacciones" value={value(sum(now, interactions))} hint={versus(interactions)} />
       <Kpi label="Publicaciones" value={now.length} hint={before ? `${before.length} en los ${days} días previos` : 'En el último año'} />
@@ -228,7 +228,7 @@ function Posts({ posts, days, both, pieces, onOpen }: { posts: SocialPost[]; day
                 <span className="post__bar" aria-hidden="true"><i style={{ width: `${((p.views ?? 0) / max) * 100}%` }} /></span>
               </span>
               <span className="post__nums">
-                {p.sync_status === 'pending' && p.views === null ? <span className="muted">Esperando métricas</span> : <>
+                {p.sync_status === 'pending' && p.views === null ? <span className="post__wait">Esperando métricas</span> : <>
                   <span><b>{show(p.views)}</b>vistas</span>
                   <span><b>{show(p.likes)}</b>me gusta</span>
                   <span><b>{show(p.comments)}</b>coment.</span>

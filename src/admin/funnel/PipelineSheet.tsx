@@ -199,7 +199,7 @@ function Packaging({ piece, options, prod, onChanged }: { piece: ContentPiece; o
     <div className="pack">
       <p className="muted psheet__note">Hasta 3 de cada uno. YouTube los hace competir y se queda con el que más tiempo de reproducción logra.</p>
       <div className="pack__titles">
-        {SLOTS.map((s) => <Auto key={s} label={`Título ${s}`} max={100} value={get('titulo', s)?.body ?? ''} onSave={setTitle(s)} />)}
+        {SLOTS.map((s) => <Auto key={s} label={`Título ${s}`} max={100} rows={2} value={get('titulo', s)?.body ?? ''} onSave={setTitle(s)} />)}
       </div>
       {!!prod?.titles.length && (
         <details className="pack__poppy"><summary>Títulos de Poppy Genesis ({prod.titles.length})</summary>
@@ -284,7 +284,7 @@ function Published({ piece, pipe, posts, options, onPiece, onPipe, onChanged }: 
         <div className="afield--full">
           <p className="psheet__note"><strong>{postTitle(post)}</strong> <span className="muted">{postKind(post)}{post.published_at ? ` · ${shortDate(post.published_at)}` : ''}</span></p>
           <PostNumbers post={post} />
-          <p className="psheet__note">{post.url && <a className="link" href={post.url} target="_blank" rel="noopener noreferrer">Ver publicación</a>} <button type="button" className="link link--btn" onClick={() => void run(() => linkPost(post.id, null))}>No es esta</button></p>
+          <p className="psheet__note">{post.url && <a className="link" href={post.url} target="_blank" rel="noopener noreferrer">Ver publicación</a>}{post.url && ' · '}<button type="button" className="link link--btn" onClick={() => void run(() => linkPost(post.id, null))}>No es esta</button></p>
         </div>
       ) : (
         <>

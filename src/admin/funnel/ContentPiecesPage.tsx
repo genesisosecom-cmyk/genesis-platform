@@ -104,7 +104,7 @@ export default function ContentPiecesPage() {
         </div>
         <div className="toolbar__right">
           {pending.length > 0 && (view === 'semana' || view === 'lista') && <Pill tone="warn">{pending.length} lectura(s) pendiente(s)</Pill>}
-          <button className="btn btn--primary" disabled={!target} onClick={() => (view === 'pipeline' ? setNewIdea(true) : setCreating({}))}>{view === 'pipeline' ? '+ Nueva idea' : '+ Nueva pieza'}</button>
+          {view !== 'metricas' && <button className="btn btn--primary" disabled={!target} onClick={() => (view === 'pipeline' ? setNewIdea(true) : setCreating({}))}>{view === 'pipeline' ? '+ Nueva idea' : '+ Nueva pieza'}</button>}
         </div>
       </div>
 
