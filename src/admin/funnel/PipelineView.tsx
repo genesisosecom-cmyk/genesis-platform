@@ -1,5 +1,4 @@
 import { useMemo, useState, type DragEvent, type FormEvent } from 'react';
-import { fmtDate } from '../../lib/format';
 import { Field, Modal, Pill } from '../ui';
 import { FORMATS, isoDay, labelOf, type ContentPiece } from '../../funnels/api';
 import { createPiece, isLong, movePiece, nextStep, STEPS, stepLabel, stepOf, stepsFor, type Pipeline, type PipelineData, type Step } from '../../funnels/pipeline';
@@ -202,4 +201,3 @@ export function Seg<T extends string>({ value, options, onChange, label }: { val
     </div>
   );
 }
-export const enteredOn = (iso: string | null | undefined) => (iso ? fmtDate(iso) : null);

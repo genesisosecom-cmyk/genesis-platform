@@ -103,7 +103,7 @@ export default function ContentPiecesPage() {
           {VIEWS.map(([v, l]) => <button key={v} className={`chip${view === v ? ' is-active' : ''}`} onClick={() => setView(v)}>{l}</button>)}
         </div>
         <div className="toolbar__right">
-          {pending.length > 0 && <Pill tone="warn">{pending.length} lectura(s) pendiente(s)</Pill>}
+          {pending.length > 0 && (view === 'semana' || view === 'lista') && <Pill tone="warn">{pending.length} lectura(s) pendiente(s)</Pill>}
           <button className="btn btn--primary" disabled={!target} onClick={() => (view === 'pipeline' ? setNewIdea(true) : setCreating({}))}>{view === 'pipeline' ? '+ Nueva idea' : '+ Nueva pieza'}</button>
         </div>
       </div>

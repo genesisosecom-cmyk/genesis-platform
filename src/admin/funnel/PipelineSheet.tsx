@@ -9,7 +9,7 @@ import {
   type AbTest, type Option, type Pipeline, type PipelineData, type Slot, type Step,
 } from '../../funnels/pipeline';
 import { linkPost, postKind, postTitle, type SocialPost } from '../../funnels/social';
-import { enteredOn, Seg, shortDate } from './PipelineView';
+import { Seg, shortDate } from './PipelineView';
 import { PostNumbers } from './SocialView';
 
 const toLocal = (iso: string | null) => (iso ? new Date(new Date(iso).getTime() - new Date(iso).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : '');
@@ -145,7 +145,8 @@ export default function PipelineSheet({ piece, data, posts, onClose, onChanged, 
         <ol className="psteps">
           {steps.map((s, i) => {
             const state = i < at ? 'done' : i === at ? 'now' : 'next';
-            const date = enteredOn(lastEntry(s.key));
+            const entered = lastEntry(s.key);
+            const date = entered ? shortDate(entered) : null;
             const isOpen = open === s.key;
             return (
               <li key={s.key} className={`pstep pstep--${state}`}>
