@@ -36,10 +36,6 @@ export type PieceStatus = (typeof PIECE_STATUSES)[number];
 export const STATUS_LABEL: Record<PieceStatus, string> = {
   idea: 'Idea o concepto', guion: 'En grabación', grabado: 'En edición', editado: 'En edición (lista)', programado: 'Programado', publicado: 'Subido', descartado: 'Descartado',
 };
-/** Las columnas de la vista por estados. Las mismas que en Poppy Genesis. */
-export const STAGES: [string, PieceStatus[]][] = [
-  ['Idea o concepto', ['idea']], ['En grabación', ['guion']], ['En edición', ['grabado', 'editado']], ['Programado', ['programado']], ['Subido', ['publicado']],
-];
 export const CUTS: ['48h' | '7d' | '30d', string, number][] = [['48h', '48 h', 2], ['7d', '7 días', 7], ['30d', '30 días', 30]];
 
 export interface ContentWeek {

@@ -29,7 +29,6 @@ import {
   savePiece,
   saveProduction,
   saveWeek,
-  STAGES,
   STATUS_LABEL,
   type ContentMetric,
   type ContentPiece,
@@ -39,9 +38,15 @@ import {
   type PiecePublication,
   type PieceStatus,
 } from '../../funnels/api';
+import { fetchPipeline } from '../../funnels/pipeline';
+import { fetchSocial } from '../../funnels/social';
+import PipelineView, { NewVideo } from './PipelineView';
+import PipelineSheet from './PipelineSheet';
+import SocialView from './SocialView';
+import './contenido.css';
 
-type View = 'semana' | 'estados' | 'lista' | 'resultados';
-const VIEWS: [View, string][] = [['semana', 'Semana'], ['estados', 'Estados'], ['lista', 'Lista'], ['resultados', 'Resultados']];
+type View = 'pipeline' | 'metricas' | 'semana' | 'lista' | 'resultados';
+const VIEWS: [View, string][] = [['pipeline', 'Pipeline'], ['metricas', 'Métricas'], ['semana', 'Semana'], ['lista', 'Lista'], ['resultados', 'Resultados']];
 const DAYS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
 /** Filas de la grilla semanal: un renglón por formato (los parecidos van juntos). */
 const ROWS: [string, string[]][] = [
@@ -66,7 +71,8 @@ const dueCuts = (p: ContentPiece, metrics: ContentMetric[], now = Date.now()) =>
 
 /**
  * Registro de contenido del funnel: cada pieza con su subavatar, dolor, palabra y métricas.
- * Semana (grilla lunes a domingo por formato, con el hilo y el pedido), Lista y Resultados.
+ * Pipeline (de la idea a subido), Métricas de Instagram y YouTube, Semana (grilla lunes a domingo
+ * por formato, con el hilo y el pedido), Lista y Resultados.
  */
 export default function ContentPiecesPage() {
   const { funnelId, funnels, launch, loading: fLoading } = useFunnels();
@@ -74,35 +80,46 @@ export default function ContentPiecesPage() {
   const scope = funnelId === 'all' ? null : funnelId;
   const target = scope ?? funnels.find((f) => f.kind !== 'webinar')?.id ?? funnels[0]?.id ?? null;
   const { data, loading, error, reload } = useAsync(() => Promise.all([fetchWeeks(scope), fetchPieces(scope), fetchMetrics(), fetchContentResults(scope), fetchPublications()]), [scope]);
+  const flow = useAsync(fetchPipeline, []);
+  const social = useAsync(fetchSocial, []);
   const [params, setParams] = useSearchParams();
-  const view = (VIEWS.find(([v]) => v === params.get('v'))?.[0] ?? 'semana') as View;
-  const setView = (v: View) => setParams(v === 'semana' ? {} : { v }, { replace: true });
+  const view = (VIEWS.find(([v]) => v === params.get('v'))?.[0] ?? 'pipeline') as View;
+  const setView = (v: View) => setParams(v === 'pipeline' ? {} : { v }, { replace: true });
+  const [sheet, setSheet] = useState<string | null>(null);
+  const [newIdea, setNewIdea] = useState(false);
+  const reloadFlow = () => { reload(); flow.reload(); social.reload(); };
   const [open, setOpen] = useState<string | null>(null);
   const [creating, setCreating] = useState<Partial<PieceInput> | null>(null);
 
   const [weeks = [], pieces = [], metrics = [], results = [], publications = []] = data ?? [];
   const current = open ? pieces.find((p) => p.id === open) ?? null : null;
+  const inSheet = sheet ? pieces.find((p) => p.id === sheet) ?? null : null;
   const pending = pieces.filter((p) => dueCuts(p, metrics).length > 0);
 
   return (
-    <State loading={loading || fLoading} error={error}>
+    <State loading={loading || fLoading || flow.loading || social.loading} error={error ?? flow.error ?? social.error}>
       <div className="toolbar">
-        <div className="chips">
+        <div className="chips cviews">
           {VIEWS.map(([v, l]) => <button key={v} className={`chip${view === v ? ' is-active' : ''}`} onClick={() => setView(v)}>{l}</button>)}
         </div>
         <div className="toolbar__right">
-          {pending.length > 0 && <Pill tone="warn">{pending.length} lectura(s) pendiente(s)</Pill>}
-          <button className="btn btn--primary" disabled={!target} onClick={() => setCreating({})}>+ Nueva pieza</button>
+          {pending.length > 0 && (view === 'semana' || view === 'lista') && <Pill tone="warn">{pending.length} lectura(s) pendiente(s)</Pill>}
+          {view !== 'metricas' && <button className="btn btn--primary" disabled={!target} onClick={() => (view === 'pipeline' ? setNewIdea(true) : setCreating({}))}>{view === 'pipeline' ? '+ Nueva idea' : '+ Nueva pieza'}</button>}
         </div>
       </div>
 
+      {view === 'pipeline' && flow.data && <PipelineView pieces={pieces} data={flow.data} posts={social.data?.posts ?? []} onOpen={setSheet} onMoved={reloadFlow} />}
+      {view === 'metricas' && social.data && <SocialView data={social.data} pieces={pieces} onChanged={social.reload} onOpenPiece={setSheet} />}
       {view === 'semana' && target && (
         <WeekView funnelId={target} weeks={weeks} pieces={pieces} metrics={metrics} onOpen={setOpen} onCreate={setCreating} onSaved={reload} />
       )}
-      {view === 'estados' && <StagesView pieces={pieces} publications={publications} onOpen={setOpen} />}
       {view === 'lista' && <ListView pieces={pieces} metrics={metrics} results={results} onOpen={setOpen} />}
       {view === 'resultados' && <ResultsView funnelId={target} pieces={pieces} results={results} onOpen={setOpen} />}
 
+      {newIdea && target && <NewVideo funnelId={target} onClose={() => setNewIdea(false)} onCreated={(id) => { setNewIdea(false); reloadFlow(); setSheet(id); }} />}
+      {inSheet && flow.data && !current && (
+        <PipelineSheet key={inSheet.id} piece={inSheet} data={flow.data} posts={social.data?.posts ?? []} onClose={() => setSheet(null)} onChanged={reloadFlow} onFull={() => setOpen(inSheet.id)} />
+      )}
       {(current || creating) && target && (
         <PieceModal
           key={current?.id ?? 'new'}
@@ -114,7 +131,7 @@ export default function ContentPiecesPage() {
           result={results.find((r) => r.piece_id === current?.id) ?? null}
           publication={publications.find((p) => p.piece_id === current?.id)?.publication ?? null}
           onClose={() => { setOpen(null); setCreating(null); }}
-          onChanged={reload}
+          onChanged={reloadFlow}
         />
       )}
     </State>
@@ -243,45 +260,7 @@ function WeekHeader({ funnelId, start, week, onSaved }: { funnelId: string; star
   );
 }
 
-// ---------------------------------------------------------------- Estados
-
 const isLive = (p: PiecePublication | null | undefined) => p != null && ['programado', 'publicando', 'sin_aprobar'].includes(p.estado);
-const isFailed = (p: PiecePublication | null | undefined) => p != null && ['fallo', 'parcial'].includes(p.estado);
-
-/** Todas las piezas por etapa, de la idea a subido. En el celular, las etapas van una abajo de la otra. */
-function StagesView({ pieces, publications, onOpen }: { pieces: ContentPiece[]; publications: { piece_id: string; publication: PiecePublication | null }[]; onOpen: (id: string) => void }) {
-  const [format, setFormat] = useState('all');
-  const visible = pieces.filter((p) => format === 'all' || p.format === format);
-  const pub = (id: string) => publications.find((x) => x.piece_id === id)?.publication;
-  return (
-    <>
-      <div className="filters">
-        <select className="field field--select" value={format} onChange={(e) => setFormat(e.target.value)} aria-label="Formato">
-          <option value="all">Todos los formatos</option>
-          {FORMATS.filter(([k]) => pieces.some((p) => p.format === k)).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
-        </select>
-      </div>
-      <div className="cstages">
-        {STAGES.map(([label, statuses]) => {
-          const list = visible.filter((p) => statuses.includes(p.status));
-          return (
-            <section key={label} className="cstage glass" aria-label={label}>
-              <h2 className="cstage__title">{label} <span className="muted">{list.length}</span></h2>
-              {!list.length && <p className="muted">Nada por acá.</p>}
-              {list.map((p) => (
-                <button key={p.id} type="button" className={`cpiece cpiece--${p.status}`} onClick={() => onOpen(p.id)}>
-                  <span className="cpiece__meta">{labelOf(FORMATS, p.format)}{p.publish_at ? ` · ${fmtDate(p.publish_at)}` : ''}{p.status === 'editado' ? ' · Edición lista' : ''}</span>
-                  <span className="cpiece__title">{p.title}</span>
-                  {isFailed(pub(p.id)) && <span className="cpiece__meta text-warn">No se pudo publicar</span>}
-                </button>
-              ))}
-            </section>
-          );
-        })}
-      </div>
-    </>
-  );
-}
 
 // ---------------------------------------------------------------- Lista
 
