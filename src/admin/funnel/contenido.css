@@ -22,6 +22,7 @@
 .pipe__more { justify-self: center; }
 
 .pcard { min-width: 0; border: 1px solid var(--p-border-2); border-radius: 12px; background: var(--p-surface); box-shadow: var(--p-shadow-card); overflow: hidden; }
+body.admin-ui:not(.admin-ui--light) .pcard { background: var(--p-surface-2); border-color: var(--p-border); }
 .pcard__open { display: grid; gap: 6px; width: 100%; padding: 12px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .pcard__open:hover { background: var(--p-row-hover); }
 .pcard__meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 8px; font-size: 12px; line-height: 16px; color: var(--p-text-2); }
@@ -178,7 +179,7 @@
 
 .social__setup { display: grid; gap: 14px; max-width: 620px; }
 .social__setup > * { margin: 0; }
-.social__setup > .btn { justify-self: start; }
+.social__setup > .btn { justify-self: start; width: fit-content; }
 .social__steps { padding-left: 20px; display: grid; gap: 8px; }
 .social__steps code { padding: 1px 6px; border-radius: 6px; background: var(--p-fill-2); overflow-wrap: anywhere; }
 .social__accounts { list-style: none; padding: 0; display: grid; }
