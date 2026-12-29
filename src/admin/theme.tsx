@@ -6,7 +6,6 @@ import { AnimatePresence, motion } from 'motion/react';
 import { Moon, Sun } from '../components/Icons';
 // Orden: primero el modo claro del CSS viejo (generado), después el diseño del admin, que manda.
 import './admin-light-legacy.css';
-import { ESTILO_BARRAS } from './charts/barras';
 import './admin-ui.css';
 
 type Theme = 'light' | 'dark';
@@ -30,8 +29,7 @@ export function AdminThemeProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     document.body.classList.add('admin-ui');
-    document.body.dataset.barras = ESTILO_BARRAS;
-    return () => { document.body.classList.remove('admin-ui'); delete document.body.dataset.barras; };
+    return () => { document.body.classList.remove('admin-ui'); };
   }, []);
 
   useEffect(() => {

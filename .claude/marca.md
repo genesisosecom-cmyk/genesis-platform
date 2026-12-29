@@ -90,6 +90,7 @@ Regla: si algo es naranja, tiene que poder responder «¿esto es lo más importa
 - **Gráficos (aura):** todos salen de `src/admin/charts` y `metrics/viz.tsx`, y la luz es la de la llama del logo: degradado (claro arriba, se apaga en la base), halo y brasa (el último dato, encendido). Piezas en `charts/aura.tsx`, niveles en `charts.css` (`--aura-*`), más suaves en modo claro. Sin filtros de desenfoque: en el celular cuestan.
   - Una sola serie va siempre en naranja. Varias, en este orden: naranja, hueso (tinta en claro), violeta, celeste, dorado (`--chart-1` a `--chart-5`). El color sigue a la cosa, no al puesto.
   - Verde, amarillo y rojo son solo para bien, atención y problema.
+  - Las barras son de trama: rayas finas en diagonal con el borde de arriba (o el final) encendido, en `charts/barras.tsx`. Lo eligió Santi el 29/12/2026 entre tres estilos.
   - Una barra suelta usa las clases que ya están en el bloque «Todas las barras horizontales» de `charts.css`; no inventar otra.
   - En el celular, un embudo de más de 4 pasos baja en vez de ir de costado.
 
