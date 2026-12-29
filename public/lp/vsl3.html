@@ -77,22 +77,8 @@ html[data-t="t1"] .hero .t1[data-t="t1"],html[data-t="t2"] .hero .t1[data-t="t2"
 .hero-cta{margin-top:20px}
 .hero-cta small{color:var(--dim);font-size:13.5px}
 @media(min-width:760px){.hero{padding-top:clamp(44px,5vw,72px)}.hero .sub{margin-top:22px;font-size:19px}.vframe{margin-top:44px}.hero-cta{margin-top:36px}}
-.video{position:relative;aspect-ratio:16/9;border-radius:18px;overflow:hidden;background:radial-gradient(ellipse 60% 70% at 50% 46%,rgba(255,106,26,.26),transparent 70%),#0e0a07;box-shadow:0 0 0 1px var(--line2),0 40px 110px -50px rgba(255,106,26,.55)}
+.video{position:relative;border-radius:18px;overflow:hidden;background:#000;box-shadow:0 0 0 1px var(--line2),0 40px 110px -50px rgba(255,106,26,.55)}
 @media(min-width:760px){.video{border-radius:28px}}
-.video .cere{position:absolute;inset:0;pointer-events:none}
-.cere .brain,.cere .brain__holo,.cere .brain__fx{position:absolute;inset:0;width:100%;height:100%}
-.cere .brain__holo canvas{position:absolute;inset:0;width:100%!important;height:100%!important;display:block}
-.cere .brain__fx{pointer-events:none}
-.video .go{position:absolute;inset:0;display:grid;place-items:center;padding:0;border:0;background:none;cursor:pointer;color:inherit;font:inherit}
-.video .go:focus-visible{outline:3px solid #ffb547;outline-offset:-8px;border-radius:18px}
-.video .play{position:relative;z-index:1;width:68px;aspect-ratio:1;border-radius:50%;background:linear-gradient(180deg,#ff7f35,#dd520b);display:grid;place-items:center;box-shadow:0 0 0 10px rgba(255,106,26,.15);transition:transform .2s}
-.video .go:hover .play{transform:scale(1.05)}
-.video .play::after{content:"";margin-left:5px;border-style:solid;border-width:12px 0 12px 19px;border-color:transparent transparent transparent #fff}
-@media(min-width:760px){.video .play{width:92px;box-shadow:0 0 0 14px rgba(255,106,26,.15)}.video .play::after{border-width:15px 0 15px 24px}}
-.video .cap{position:absolute;z-index:1;pointer-events:none;left:0;right:0;bottom:0;padding:14px 16px;font-size:13px;line-height:1.4;color:#eadfd5;background:linear-gradient(transparent,rgba(0,0,0,.5));text-wrap:balance}
-.video .cap:not(.soon){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-.video iframe,.video video{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;background:#000}
-.video.is-on .cere,.video.is-on .go,.video.is-on .cap{display:none}
 /* cómo funciona: todo unido por líneas */
 .flow{position:relative;display:grid;gap:12px;max-width:460px;margin:0 auto}
 .flow-svg{display:none}
@@ -309,8 +295,9 @@ html.rv-on [data-rv].in{opacity:1;transform:none}
  <h1 class="t1" data-t="t2">13 agentes de IA arman tu ecommerce con el método con el que facturé más de 5&nbsp;millones de&nbsp;dólares</h1>
  <h1 class="t1" data-t="t3">Arrancá tu ecommerce desde cero en menos de 14&nbsp;días, sin pagar miles de dólares por una&nbsp;mentoría</h1>
  <p class="sub">Si no facturás $5.000.000 de pesos en 45&nbsp;días, te devolvemos la&nbsp;plata.</p>
- <!-- Los 2 VSL: pegá el link de cada video en data-v1 y data-v2 (YouTube, Vimeo, Wistia o un .mp4). -->
- <div class="vframe"><div class="video" id="video" data-v1="" data-v2=""><div class="cere" data-cerebro aria-hidden="true"></div><button class="go" type="button" aria-label="Ver el video"><span class="play"></span></button><span class="cap" aria-live="polite">Dale play para empezar</span></div></div>
+ <!-- El VSL (VTurb). El script del reproductor se carga una sola vez, acá abajo. -->
+ <div class="vframe"><div class="video" id="video"><vturb-smartplayer id="vid-6b3342192807ecf33bd3a5cd" style="display: block; margin: 0 auto; width: 100%; "><div class="vturb-player-placeholder" style="position: relative; width: 100%; padding: 56.25% 0 0; z-index: 0; background-color: black;"></div></vturb-smartplayer></div></div>
+ <script type="text/javascript"> var s=document.createElement("script"); s.src="https://scripts.converteai.net/f742aa68-fd02-43e3-862f-368d962ade9f/players/6b3342192807ecf33bd3a5cd/v4/player.js", s.async=!0,document.head.appendChild(s); </script>
  <div class="cta hero-cta"><a class="mbtn" href="#oferta" data-ir>Quiero entrar a Genesis <svg aria-hidden="true"><use href="#arrow"/></svg></a><small>Desde USD 49 · Cancelás cuando quieras</small></div>
 </div></section>
 
@@ -500,27 +487,6 @@ html.rv-on [data-rv].in{opacity:1;transform:none}
  const uno=(el,d)=>{const k=[...el.children],x0=k[0].offsetLeft,xs=k.map(c=>c.offsetLeft-x0),cur=el.scrollLeft;let t=d>0?xs.find(x=>x>cur+4):xs.slice().reverse().find(x=>x<cur-4);if(t==null)t=d>0?el.scrollWidth:0;el.scrollTo({left:t,behavior:still?'auto':'smooth'})};
  document.querySelectorAll('[data-cases]').forEach(b=>b.addEventListener('click',()=>uno(document.getElementById('cases'),+b.dataset.cases)));
  if(rail)rail.addEventListener('scroll',()=>{const items=[...rail.children],mid=rail.scrollLeft+rail.clientWidth/2;let i=0,best=1e9;items.forEach((it,k)=>{const d=Math.abs(it.offsetLeft+it.offsetWidth/2-mid);if(d<best){best=d;i=k}});dots.forEach((d,k)=>d.classList.toggle('on',k===i))},{passive:true});
-}
-</script>
-<script>
-{
- /* reproductor: el VSL que toca (1 o 2), recién cuando tocan play */
- const box=document.getElementById('video'),vk=document.documentElement.dataset.v||'v1',url=(box.dataset[vk]||'').trim();
- const n=box.querySelector('[data-vn]');if(n)n.textContent=vk==='v2'?'2':'1';
- 
- const embed=u=>{let m;
-  if(m=u.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([\w-]{6,})/))return{f:'https://www.youtube-nocookie.com/embed/'+m[1]+'?autoplay=1&rel=0&modestbranding=1&playsinline=1'};
-  if(m=u.match(/vimeo\.com\/(?:video\/)?(\d+)/))return{f:'https://player.vimeo.com/video/'+m[1]+'?autoplay=1&title=0&byline=0&portrait=0'};
-  if(m=u.match(/wistia\.(?:com|net)\/(?:medias|embed\/iframe)\/(\w+)/))return{f:'https://fast.wistia.net/embed/iframe/'+m[1]+'?autoPlay=true'};
-  if(/\.(mp4|webm|mov|m3u8)(\?|$)/i.test(u))return{v:u};
-  return{f:u}};
- box.querySelector('.go').addEventListener('click',()=>{
-  if(!url){box.querySelector('.play').animate?.([{transform:'scale(1)'},{transform:'scale(1.08)'},{transform:'scale(1)'}],{duration:400});const c=box.querySelector('.cap');if(c){c.textContent='Estoy terminando el video. Mientras, mirá todo lo que incluye abajo.';c.classList.add('soon')}return}
-  const e=embed(url);let el;
-  if(e.v){el=document.createElement('video');el.src=e.v;el.controls=true;el.autoplay=true;el.playsInline=true}
-  else{el=document.createElement('iframe');el.src=e.f;el.allow='autoplay; fullscreen; picture-in-picture; encrypted-media';el.allowFullscreen=true;el.title='Video de venta'}
-  box.append(el);box.classList.add('is-on');
- });
 }
 </script>
 <script>
