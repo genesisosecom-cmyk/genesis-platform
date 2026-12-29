@@ -1,7 +1,6 @@
 // Ad Radar y Funnel Hacking en la landing: las pantallas reales de Anuncios de la app (app/src/ads/Explore.tsx
-// y app/src/ads/BrandScraper.tsx, copia de la rama de prueba) con los datos de ejemplo de su demo (app/src/ads/demo.ts).
-// Cada una se maneja sola: Explore busca y cambia de acceso rápido; Brand Scraper busca la marca de ejemplo,
-// la abre y despliega su primer funnel. Se frenan fuera de pantalla y con movimiento reducido quedan quietas.
+// y app/src/ads/BrandScraper.tsx, copia de la rama de prueba) con los datos de ejemplo de src/anuncios-demo.js.
+// Cada una se maneja sola: Explore arranca en Suplementos y busca; Brand Scraper arranca con la marca abierta. Se frenan fuera de pantalla y con movimiento reducido quedan quietas.
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import Explore from '../app/src/ads/Explore';
@@ -29,30 +28,36 @@ function ar(host: HTMLElement) {
   caja(host, (w) => (w < 760 ? 760 : 720));
   createRoot(host).render(<div className="ads ads--embedded"><Explore onBrand={() => {}} /></div>);
   host.setAttribute('inert', '');
-  if (quieto) return;
   const { espera, tipear, hasta } = vigilar(host);
   const q = <T extends Element>(s: string) => host.querySelector<T>(s);
+  // Un acceso rápido por su lugar: espera a que se pueda tocar y lo deja a la vista en la fila.
+  const acceso = async (i: number) => {
+    const b = await hasta(() => { const x = host.querySelectorAll<HTMLButtonElement>('.ex__preset')[i]; return x && !x.disabled ? x : null; });
+    b.click();
+    b.parentElement!.scrollLeft = b.offsetLeft - b.parentElement!.offsetLeft - 16;
+  };
   (async () => {
     const input = await hasta(() => q<HTMLInputElement>('.ex__search input'));
+    await acceso(11);
+    if (quieto) return;
     for (;;) {
-      await espera(2500);
+      await espera(5000);
+      q<HTMLButtonElement>('.ex__applied .ex__link')?.click();
       for (const txt of ['destornillador', 'organizador']) {
         await tipear(input, txt);
         await espera(400);
         q<HTMLButtonElement>('.ex__search button[type="submit"]')?.click();
         await espera(4500);
-        escribir(input, '');
       }
-      for (const i of [11, 6, 0]) {
-        host.querySelectorAll<HTMLButtonElement>('.ex__preset')[i]?.click();
-        await espera(4000);
-      }
+      await acceso(11);
     }
   })();
 }
 
+// La marca de ejemplo ya está abierta de entrada (nada depende de que arranque la animación); después
+// la pantalla baja sola por sus funnels y vuelve arriba.
 function FunnelHacking() {
-  const [marca, setMarca] = useState<number | null>(null);
+  const [marca, setMarca] = useState<number | null>(1);
   return <div className="ads ads--embedded"><BrandScraper brandId={marca} onPick={setMarca} /></div>;
 }
 
@@ -60,23 +65,29 @@ function fh(host: HTMLElement) {
   caja(host, (w) => (w < 760 ? 760 : 720));
   createRoot(host).render(<FunnelHacking />);
   host.setAttribute('inert', '');
-  if (quieto) return;
-  const { espera, tipear, hasta } = vigilar(host);
+  const { espera, hasta } = vigilar(host);
   const q = <T extends Element>(s: string) => host.querySelector<T>(s);
   (async () => {
+    escribir(await hasta(() => q<HTMLInputElement>('.bs input')), 'Casa Norte');
+    await hasta(() => q('.fn'));
+    if (quieto) return;
+    const tira = q<HTMLElement>('.ads')!;
+    tira.style.transition = 'transform 1.5s cubic-bezier(.6,0,.2,1)';
+    const ir = async (el: Element | null, ms: number) => {
+      const s = host.getBoundingClientRect().width / host.offsetWidth || 1;
+      const y = el ? (el.getBoundingClientRect().top - tira.getBoundingClientRect().top) / s - 20 : 0;
+      tira.style.transform = `translateY(${-Math.max(0, Math.round(y))}px)`;
+      await espera(ms);
+    };
     for (;;) {
-      const input = await hasta(() => q<HTMLInputElement>('.bs input'));
-      await espera(1800);
-      await tipear(input, 'Casa Norte');
-      await espera(400);
-      q<HTMLButtonElement>('.bs button[type="submit"]')?.click();
-      (await hasta(() => q<HTMLButtonElement>('.bs__hit'))).click();
-      await hasta(() => q('.bs__report'));
-      await espera(3500);
-      q<HTMLButtonElement>('.fn__toggle')?.click();
-      await espera(6500);
-      q<HTMLButtonElement>('.bs__back')?.click();
-      await espera(600);
+      await ir(null, 4000);
+      const f = host.querySelectorAll('.fn');
+      if (host.offsetWidth < 760) {
+        await ir(f[0].querySelector('.fn__step--page'), 4000);
+        await ir(f[0].querySelector('.fn__step--next'), 4000);
+      } else await ir(f[0], 4500);
+      await ir(f[1], 4500);
+      await ir(f[2], 4500);
     }
   })();
 }
