@@ -10,7 +10,7 @@
 <meta property="og:site_name" content="Genesis">
 <meta property="og:title" content="Armá tu testeo completo de ecommerce con IA">
 <meta property="og:description" content="Mi curso, 13 agentes de IA que arman tu testeo y mis contactos para fabricar y registrar tu producto. Desde USD 49 cada 4 semanas, con garantía.">
-<meta property="og:image" content="https://project-f5uda.vercel.app/lp/vsl3/og.jpg">
+<meta property="og:image" content="https://app.genesisecom.com/lp/vsl3/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:locale" content="es_AR">
@@ -1247,12 +1247,14 @@ small,.hero-sub small{text-wrap:balance}
  </div>
  <div class="ft-info"><p>Genesis OS LLC · 30 N Gould St Ste N, Sheridan, Wyoming, USA 82801</p><p><span class="nw">hola@programa-genesis.com</span></p></div>
  <div class="ft-mark" aria-hidden="true">Genesis</div>
- <div class="ft-bot"><p>© 2026 Genesis OS LLC</p><a href="https://genesis-platform-pi.vercel.app/activar">Ya compré: activar mi acceso</a> <a href="#top">Volver arriba ↑</a></div>
+ <div class="ft-bot"><p>© 2026 Genesis OS LLC</p><a id="ya-compre" href="https://app.genesisecom.com/activar">Ya compré: activar mi acceso</a> <a href="#top">Volver arriba ↑</a></div>
 </footer>
 
 <script>
 {
  /* registro: visita, llegada a la oferta y clic (la función todavía no acepta "vsl3": hay que sumarla para medir esta variante) */
+ /* activar en la misma dirección donde pagó: ahí está la cookie de su compra. En la del admin, /activar no existe */
+ if(!location.hostname.startsWith('project-f5uda'))document.getElementById('ya-compre').href='/activar';
  const L='vsl3',API='/api/lp',K=['utm_source','utm_medium','utm_campaign','utm_content','utm_term','fbclid'];
  let s='';try{s=localStorage.getItem('lp_s')||''}catch(e){}
  if(!s){s=(crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)+Date.now()).replace(/-/g,'');try{localStorage.setItem('lp_s',s)}catch(e){}}

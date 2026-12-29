@@ -52,6 +52,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const userId = session?.user.id ?? null;
 
+  // Marca de "ya entró" para el servidor: en app.genesisecom.com la raíz abre la landing, salvo a quien tiene sesión
+  // (vercel.json). No da acceso a nada: la sesión sigue siendo la de Supabase.
+  useEffect(() => {
+    if (!sessionReady) return;
+    document.cookie = `gz_adentro=1; Path=/; Max-Age=${userId ? 365 * 86400 : 0}; SameSite=Lax; Secure`;
+  }, [sessionReady, userId]);
+
   useEffect(() => {
     if (!userId) {
       setProfile(null);

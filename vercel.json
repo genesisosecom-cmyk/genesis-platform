@@ -4,10 +4,44 @@
       "claude/app-oficial*": false
     }
   },
+  "redirects": [
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "app\\.genesisecom\\.com"
+        }
+      ],
+      "missing": [
+        {
+          "type": "cookie",
+          "key": "gz_adentro"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*Electron.*"
+        }
+      ],
+      "destination": "/lp/vsl3",
+      "permanent": false
+    }
+  ],
   "rewrites": [
     {
       "source": "/api/public/:event",
       "destination": "https://zanwrwysbmvgytfzymaz.supabase.co/functions/v1/ingest/:event"
+    },
+    {
+      "source": "/api/lp/:route",
+      "has": [
+        {
+          "type": "host",
+          "value": "app\\.genesisecom\\.com"
+        }
+      ],
+      "destination": "https://zanwrwysbmvgytfzymaz.supabase.co/functions/v1/lp/:route?desde=app.genesisecom.com"
     },
     {
       "source": "/api/lp/:route",

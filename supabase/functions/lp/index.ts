@@ -31,7 +31,8 @@
 //   WHOP_PLAN_BASE        id del plan de USD 49 (plan_…).
 //   WHOP_PLAN_PRO         id del plan de USD 78 (plan_…).
 //   WHOP_PRODUCTOS        (opcional) ids de producto de Whop del low ticket, separados por coma.
-//   SITE_URL              (opcional) dominio del campus; por defecto https://genesis-platform-pi.vercel.app
+//   SITE_URL              (opcional) dominio del campus cuando el pedido no dice de cuál viene (webhook, mails); por
+//                         defecto https://genesis-platform-pi.vercel.app. Los dominios válidos están en SITIOS.
 //   APP_DOWNLOAD_BASE     (opcional) dirección pública del bucket con los instaladores de la app.
 //   APP_CANAL             (opcional) carpeta del bucket que se ofrece: "alumnos" (por defecto) o "prueba".
 // Las claves nunca salen de acá: no van en las respuestas, ni en los errores, ni en los logs.
@@ -59,6 +60,21 @@ const PLAN_ID: Record<string, string> = { base: env('WHOP_PLAN_BASE'), pro: env(
 const PRODUCTOS = new Set((env('WHOP_PRODUCTOS') || 'prod_bNpPCb5oNq7iK').split(',').map((x) => x.trim()).filter(Boolean));
 const WHOP = env('WHOP_API_URL') || 'https://api.whop.com/api/v1';
 const SITE = (env('SITE_URL') || 'https://genesis-platform-pi.vercel.app').replace(/\/$/, '');
+// El campus vive en más de una dirección. Cada comprador vuelve a la misma en la que empezó: ahí quedaron la cookie de
+// su compra y su sesión. Solo se aceptan estas, así nadie puede armar un link que lo mande a otro sitio.
+const SITIOS = new Set([SITE, 'https://genesis-platform-pi.vercel.app', 'https://app.genesisecom.com']);
+/** De qué dirección del campus viene el pedido: `desde` lo agrega vercel.json; si no está, el origen que manda el navegador. */
+function sitioDe(req: Request) {
+  const origen = (v: string | null) => {
+    try {
+      return v ? new URL(v).origin : '';
+    } catch {
+      return '';
+    }
+  };
+  const desde = new URL(req.url).searchParams.getAll('desde').map((h) => origen(`https://${h}`));
+  return [...desde, origen(req.headers.get('origin')), origen(req.headers.get('referer'))].find((o) => SITIOS.has(o)) ?? SITE;
+}
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -155,7 +171,7 @@ async function checkout(req: Request, url: URL) {
   if (!API_KEY) return ir(direct);
   const claim = newClaim();
   const metadata = { landing, titular, plan, session, claim, ...utmOf(p) };
-  const redirect_url = `${SITE}/activar?c=${claim}`;
+  const redirect_url = `${sitioDe(req)}/activar?c=${claim}`;
   const cookie = `${COOKIE}=${[claim, ...cookieDe(req)].slice(0, 5).join('.')}; Path=/; Max-Age=${60 * 86400}; Secure; SameSite=Lax`;
   // La API documenta dos formas del mismo pedido (plan_id y variant_id): se prueba una y después la otra.
   const bodies = [
@@ -457,6 +473,7 @@ async function recuperar(req: Request) {
   const email = String(b.email ?? '').trim().toLowerCase().slice(0, 200);
   if (!/^[^\s@,]+@[^\s@,]+\.[^\s@,]+$/.test(email)) return json({ error: 'Escribí un mail válido' }, 400);
   const origen = await huella(req);
+  const sitio = sitioDe(req);
   despues((async () => {
     const hora = new Date(Date.now() - 3600_000).toISOString();
     const [a, o] = await Promise.all([
@@ -468,10 +485,10 @@ async function recuperar(req: Request) {
     if (!perfil) {
       const { data } = await db.from('whop_access').select('claim').eq('email', email).eq('status', 'pagado').order('paid_at', { ascending: false }).limit(1);
       const claim = data?.[0]?.claim;
-      if (claim) await correo('activar', email, `${SITE}/activar?c=${claim}`, claim, origen);
+      if (claim) await correo('activar', email, `${sitio}/activar?c=${claim}`, claim, origen);
       return;
     }
-    const { data, error } = await db.auth.admin.generateLink({ type: 'recovery', email: perfil.email, options: { redirectTo: `${SITE}/actualizar-clave` } });
+    const { data, error } = await db.auth.admin.generateLink({ type: 'recovery', email: perfil.email, options: { redirectTo: `${sitio}/actualizar-clave` } });
     if (error || !data.properties?.action_link) return console.error('recuperar', error?.message);
     await correo('clave', perfil.email, data.properties.action_link, null, origen);
   })());
@@ -975,11 +992,11 @@ async function descargaLink(req: Request) {
     console.error('app_downloads', error.message);
     return json({ error: 'No pudimos armar tu link' }, 500);
   }
-  return json({ url: `${SITE}/api/lp/bajar?t=${token}`, version: i.version, minutos: LINK_MIN });
+  return json({ url: `${sitioDe(req)}/api/lp/bajar?t=${token}`, version: i.version, minutos: LINK_MIN });
 }
 
-async function bajar(url: URL) {
-  const vencido = Response.redirect(`${SITE}/descargar?vencido=1`, 302);
+async function bajar(req: Request, url: URL) {
+  const vencido = Response.redirect(`${sitioDe(req)}/descargar?vencido=1`, 302);
   const t = clean(url.searchParams.get('t'), 80);
   if (t.length < 40) return vencido;
   const { data: row } = await db.from('app_downloads').select('id, canal, file, expires_at, uses').eq('token', t).maybeSingle();
@@ -1003,7 +1020,7 @@ Deno.serve(async (req) => {
     if (route === 'whop' && req.method === 'POST') return await whop(req);
     if (route === 'descarga' && req.method === 'GET') return await descargaInfo(req, url);
     if (route === 'descarga' && req.method === 'POST') return await descargaLink(req);
-    if (route === 'bajar' && req.method === 'GET') return await bajar(url);
+    if (route === 'bajar' && req.method === 'GET') return await bajar(req, url);
     return json({ error: 'no existe' }, 404);
   } catch (e) {
     console.error('lp', e instanceof Error ? e.message : String(e));
