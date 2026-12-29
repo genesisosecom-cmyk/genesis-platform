@@ -181,5 +181,10 @@ a:focus-visible{outline:3px solid #ffb547;outline-offset:3px;border-radius:4px}
  <a class="act" href="/lp/vsl3">Volver a la página de Genesis</a>
  <p>© 2026 Genesis OS LLC</p>
 </div></footer>
+<script>
+/* Si llegó desde la landing, "volver" lo devuelve a donde estaba, con los parámetros del anuncio en la dirección. */
+if(document.referrer.indexOf(location.origin+'/')===0&&history.length>1)
+ document.querySelectorAll('a[href="/lp/vsl3"]').forEach(function(a){a.addEventListener('click',function(e){e.preventDefault();history.back()})});
+</script>
 </body>
 </html>
