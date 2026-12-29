@@ -189,7 +189,11 @@ html[data-t="t1"] .hero .t1[data-t="t1"],html[data-t="t2"] .hero .t1[data-t="t2"
  [data-ar-app] .ex__toolbar{margin:12px 0 10px}
  [data-ar-app] .ex__grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
  [data-ar-app] .adc__head{padding:10px;gap:8px}
- [data-ar-app] .adc__logo{width:26px;height:26px}
+ [data-ar-app] .adc__logo{display:none}
+ [data-ar-app] .adc__brand{font-size:13px}
+ [data-ar-app] .adc__date{font-size:11px}
+ [data-ar-app] .adc__stars{letter-spacing:0;font-size:11px}
+ [data-ar-app] .adc__score{padding:2px 6px;font-size:10.5px}
  [data-ar-app] .adc__metrics{flex-wrap:nowrap;gap:6px;padding:9px 10px 0;overflow:hidden}
  [data-ar-app] .adc__metrics>span[title]{display:none}
  [data-ar-app] .adc__copy{padding:6px 10px 12px}
@@ -274,7 +278,7 @@ html.rv-on [data-rv].in{opacity:1;transform:none}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}html.rv-on [data-rv]{opacity:1;transform:none;transition:none}.fixcta{transition:none}.hub::before,.hub::after,.flow-svg path{animation:none}}
 
 /* en celular, la primera captura va recortada a los números: entera no se leía */
-@media(max-width:759px){.cases figure:first-child .pic{align-items:flex-start;justify-content:flex-start;padding:0;background:#000}.cases figure:first-child .pic img{width:219%;margin:-18% 0 0 -12%;border-radius:0}
+@media(max-width:759px){.cases figure:first-child .pic{align-items:flex-start;justify-content:flex-start;padding:0;background:#000}.cases figure:first-child .pic img{max-width:none;width:219%;margin:-18% 0 0 -12%;border-radius:0}
  .lp-tb{margin-top:-52px!important}}
 </style>
 <script>
