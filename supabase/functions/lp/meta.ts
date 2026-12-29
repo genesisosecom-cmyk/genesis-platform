@@ -1,4 +1,4 @@
-// Avisa a Meta cada compra nueva por la API de conversiones (evento Purchase). Apagado hasta que haya las dos cosas:
+// Avisa a Meta por la API de conversiones: checkout iniciado (InitiateCheckout) y compra (Purchase). Apagado hasta que haya las dos cosas:
 //   el ID del píxel, en public/lp/pixel.js (el mismo archivo que usa la landing, así no pueden quedar distintos), y
 //   META_CAPI_TOKEN, secreto con el token de la API de conversiones de ese píxel.
 // El token no sale de acá: va en el cuerpo del pedido a Meta, nunca en la dirección, en una respuesta ni en un log.
@@ -46,18 +46,23 @@ async function sha256(s: string) {
 
 export type Compra = { pago: string; at: string; valor: number; moneda: string; plan: string | null; email: string | null; nav: Navegador };
 
-/** Manda un Purchase. El event_id sale del pago: si se repite, Meta cuenta uno solo. */
-export async function avisarCompra(id: string, c: Compra): Promise<{ ok: boolean; detalle: string }> {
-  const user: Record<string, unknown> = { client_user_agent: c.nav.ua };
-  if (c.email) user.em = [await sha256(c.email.trim().toLowerCase())];
-  if (c.nav.ip) user.client_ip_address = c.nav.ip;
-  if (c.nav.fbp) user.fbp = c.nav.fbp;
-  if (c.nav.fbc) user.fbc = c.nav.fbc;
-  const evento = {
-    event_name: 'Purchase', event_time: Math.floor(Date.parse(c.at) / 1000), event_id: `compra-${c.pago}`,
-    action_source: 'website', event_source_url: c.nav.url, user_data: user,
-    custom_data: { value: c.valor, currency: c.moneda, content_name: c.plan === 'pro' ? 'Plan completo' : 'Fast Roadmap + Test Builder', order_id: c.pago },
-  };
+const nombrePlan = (plan: string | null) => (plan === 'pro' ? 'Plan completo' : 'Fast Roadmap + Test Builder');
+
+/** Checkout iniciado. Lleva el mismo id que manda el píxel de la landing, así Meta cuenta uno solo. */
+export const avisarCheckout = (id: string, c: { evento: string; plan: string; nav: Navegador }) =>
+  mandar(id, 'InitiateCheckout', c.evento, Date.now(), c.nav, null, { value: c.plan === 'pro' ? 78 : 49, currency: 'USD', content_name: nombrePlan(c.plan) });
+
+/** Compra confirmada. El id sale del pago: si se repite, Meta cuenta una sola. */
+export const avisarCompra = (id: string, c: Compra) =>
+  mandar(id, 'Purchase', `compra-${c.pago}`, Date.parse(c.at), c.nav, c.email, { value: c.valor, currency: c.moneda, content_name: nombrePlan(c.plan), order_id: c.pago });
+
+async function mandar(id: string, nombre: string, eventId: string, at: number, nav: Navegador, email: string | null, custom: Record<string, unknown>): Promise<{ ok: boolean; detalle: string }> {
+  const user: Record<string, unknown> = { client_user_agent: nav.ua };
+  if (email) user.em = [await sha256(email.trim().toLowerCase())];
+  if (nav.ip) user.client_ip_address = nav.ip;
+  if (nav.fbp) user.fbp = nav.fbp;
+  if (nav.fbc) user.fbc = nav.fbc;
+  const evento = { event_name: nombre, event_time: Math.floor(at / 1000), event_id: eventId, action_source: 'website', event_source_url: nav.url, user_data: user, custom_data: custom };
   try {
     const r = await fetch(`${API}/${id}/events`, {
       method: 'POST',

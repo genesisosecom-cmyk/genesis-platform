@@ -40,8 +40,8 @@
 //   APP_CANAL             (opcional) carpeta del bucket que se ofrece: "alumnos" (por defecto) o "prueba".
 // Las claves nunca salen de acá: no van en las respuestas, ni en los errores, ni en los logs.
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
-import { correosPrendidos, enviar, type TipoCorreo } from './correos.ts';
-import { avisarCompra, hayToken, navegadorDe, pixel, type Navegador } from './meta.ts';
+import { configurar, correosPrendidos, enviar, remitente, type TipoCorreo } from './correos.ts';
+import { avisarCheckout, avisarCompra, hayToken, navegadorDe, pixel, type Navegador } from './meta.ts';
 
 const LANDINGS = new Set(['digital', 'producto', 'vsl', 'vsl2', 'vsl3']);
 const EVENTS = new Set(['visita', 'oferta', 'click', 'fijo']);
@@ -94,6 +94,20 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
 
 const db = createClient(env('SUPABASE_URL'), env('SUPABASE_SERVICE_ROLE_KEY'), { auth: { persistSession: false } });
+
+// Los ajustes que no son secretos viven en private.lp_config y se releen cada minuto: así se prenden o apagan los mails
+// sin volver a publicar. Si la lectura falla, quedan los últimos.
+let ajustesHasta = 0;
+async function cargarAjustes() {
+  if (ajustesHasta > Date.now()) return;
+  ajustesHasta = Date.now() + 60_000;
+  const { data, error } = await db.rpc('lp_config');
+  if (!error && data && typeof data === 'object') configurar(data as Record<string, string>);
+  else {
+    ajustesHasta = 0;
+    console.error('lp_config', error?.message);
+  }
+}
 
 const clean = (v: unknown, max = 120) => String(v ?? '').replace(/[^\w.\-@ ]/g, '').slice(0, max);
 function utmOf(src: Record<string, unknown> | URLSearchParams) {
@@ -176,6 +190,17 @@ async function checkout(req: Request, url: URL) {
   const planId = PLAN_ID[plan];
   if (!planId) return json({ error: 'falta configurar el plan' }, 503);
   const direct = `https://whop.com/checkout/${encodeURIComponent(planId)}/`;
+  const navegador = hayToken() ? navegadorDe(req, p, `${sitioDe(req)}${landing ? `/lp/${landing}` : '/'}`) : null;
+  // La landing agrega `ic` al tocar pagar. El píxel avisa lo mismo desde el navegador con ese id y Meta cuenta uno solo:
+  // así el checkout iniciado llega aunque el celular cambie de página antes de que el píxel termine.
+  const ic = clean(p.get('ic'), 100);
+  if (ic.length >= 8 && navegador?.ua) {
+    despues((async () => {
+      const id = await pixel(SITE_MAIL);
+      const r = id ? await avisarCheckout(id, { evento: ic, plan, nav: navegador }) : { ok: true, detalle: '' };
+      if (!r.ok) console.error('meta checkout', r.detalle);
+    })());
+  }
   if (!API_KEY) return ir(direct);
   const claim = newClaim();
   const metadata = { landing, titular, plan, session, claim, ...utmOf(p) };
@@ -200,7 +225,7 @@ async function checkout(req: Request, url: URL) {
         despues((async () => {
           const { error } = await db.from('lp_checkouts').insert({
             claim, landing, titular, plan, session: session || null, utm: utmOf(p),
-            navegador: hayToken() ? navegadorDe(req, p, `${sitioDe(req)}${landing ? `/lp/${landing}` : '/'}`) : null,
+            navegador,
           });
           if (error) console.error('lp_checkouts', error.message);
         })());
@@ -1033,7 +1058,7 @@ async function interno(req: Request) {
   }));
   const plan = (r: { status: number; data: Obj | null }) => ({ lectura: r.status, producto: r.data ? productoDe(r.data) : null, precio: monto(r.data?.initial_price), renovacion: monto(r.data?.renewal_price), dias: r.data?.billing_period ?? null });
   return json({
-    config: { api_key: Boolean(API_KEY), webhook_secret: Boolean(HOOK_SECRET), plan_base: Boolean(PLAN_ID.base), plan_pro: Boolean(PLAN_ID.pro), site: SITE, canal: APP_CANAL, mails: correosPrendidos(), meta_token: hayToken(), meta_pixel: await pixel(SITE_MAIL) },
+    config: { api_key: Boolean(API_KEY), webhook_secret: Boolean(HOOK_SECRET), plan_base: Boolean(PLAN_ID.base), plan_pro: Boolean(PLAN_ID.pro), site: SITE, canal: APP_CANAL, mails: correosPrendidos(), resend_key: Boolean(env('RESEND_API_KEY')), correos_de: remitente() || null, meta_token: hayToken(), meta_pixel: await pixel(SITE_MAIL) },
     permisos: { webhooks: hooks.status, listar_pagos: pagos.status, leer_pago: unPago.status, leer_membresia: mem.status },
     membresia_ultima: mem.data?.status ?? null,
     webhooks: lista, planes: { base: plan(base), pro: plan(pro) },
@@ -1132,6 +1157,7 @@ Deno.serve(async (req) => {
   const url = new URL(req.url);
   const route = url.pathname.split('/').filter(Boolean).pop();
   try {
+    if (route !== 'evento') await cargarAjustes();
     if (route === 'evento' && req.method === 'POST') return await evento(req);
     if (route === 'checkout' && req.method === 'GET') return await checkout(req, url);
     if (route === 'activar' && req.method === 'GET') return await activarEstado(url);

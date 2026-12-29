@@ -1,11 +1,16 @@
-// Mails de acceso del low ticket. Están escritos y conectados, pero APAGADOS: no sale ninguno hasta que
-// el secret CORREOS_ACCESO valga "si". Se mandan por Resend, con un dominio propio verificado.
+// Mails de acceso del low ticket. Se mandan por Resend, con un dominio propio verificado. No sale ninguno hasta que
+// CORREOS_ACCESO valga "si".
 //
+//   RESEND_API_KEY   (secret) clave de Resend con permiso para enviar.
+// Lo demás no es secreto y va en private.lp_config; un secret con el mismo nombre le gana:
 //   CORREOS_ACCESO   "si" para prenderlos. Cualquier otro valor (o vacío): apagados.
-//   RESEND_API_KEY   clave de Resend con permiso para enviar.
 //   CORREOS_DE       remitente, por ejemplo: Genesis <acceso@tudominio.com>
 //   CORREOS_RESPONDER (opcional) a dónde llegan las respuestas.
-const env = (k: string) => (Deno.env.get(k) ?? '').trim();
+let guardada: Record<string, string> = {};
+/** Los valores de private.lp_config. Los carga index.ts. */
+export const configurar = (c: Record<string, string>) => void (guardada = c);
+const env = (k: string) => (Deno.env.get(k) ?? '').trim() || (k.startsWith('CORREOS_') ? (guardada[k] ?? '').trim() : '');
+export const remitente = () => env('CORREOS_DE');
 
 export type TipoCorreo = 'activar' | 'sumada' | 'clave';
 export const correosPrendidos = () => env('CORREOS_ACCESO') === 'si' && Boolean(env('RESEND_API_KEY')) && Boolean(env('CORREOS_DE'));

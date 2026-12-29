@@ -1269,11 +1269,13 @@ small,.hero-sub small{text-wrap:balance}
  let fb=()=>{};
  if(PIXEL){!function(f,b,e,v,n,t,x){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;x=b.getElementsByTagName(e)[0];x.parentNode.insertBefore(t,x)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
   fbq('init',PIXEL);fb=(ev,p,id,custom)=>{try{fbq(custom?'trackCustom':'track',ev,p||{},id?{eventID:id}:undefined)}catch(e){}};fb('PageView',{},s+'-visita')}
- const pix=(event,plan)=>{if(event==='oferta')fb('ViewContent',{content_name:'Genesis',content_category:L},s+'-oferta');
-  else if(event==='click')fb('InitiateCheckout',{value:plan==='pro'?78:49,currency:'USD',content_name:plan==='pro'?'Plan completo':'Fast Roadmap + Test Builder'},s+'-click-'+Date.now())};
- const send=(event,plan)=>{pix(event,plan);const b=JSON.stringify({landing:L,event,session:s,plan,utm,titular:T,video:V});try{if(!(navigator.sendBeacon&&navigator.sendBeacon(API+'/evento',new Blob([b],{type:'application/json'}))))fetch(API+'/evento',{method:'POST',body:b,keepalive:true,headers:{'Content-Type':'application/json'}})}catch(e){}};
+ const pix=(event,plan,ic)=>{if(event==='oferta')fb('ViewContent',{content_name:'Genesis',content_category:L},s+'-oferta');
+  else if(event==='click')fb('InitiateCheckout',{value:plan==='pro'?78:49,currency:'USD',content_name:plan==='pro'?'Plan completo':'Fast Roadmap + Test Builder'},ic||s+'-click-'+Date.now())};
+ const send=(event,plan,ic)=>{pix(event,plan,ic);const b=JSON.stringify({landing:L,event,session:s,plan,utm,titular:T,video:V});try{if(!(navigator.sendBeacon&&navigator.sendBeacon(API+'/evento',new Blob([b],{type:'application/json'}))))fetch(API+'/evento',{method:'POST',body:b,keepalive:true,headers:{'Content-Type':'application/json'}})}catch(e){}};
  const link=plan=>API+'/checkout?'+new URLSearchParams({landing:L,plan,session:s,...(T?{titular:T}:{}),video:V,...utm});
- self.LP={send,link,fb};send('visita');
+ /* al tocar pagar: checkout iniciado. El servidor avisa lo mismo con este id, por si la página cambia antes de que salga */
+ const pagar=(b,plan)=>{const ic=s+'-click-'+Date.now();if(PIXEL)b.href=link(plan)+'&ic='+ic;send('click',plan,ic)};
+ self.LP={send,link,fb,pagar};send('visita');
 }
 </script>
 <script>
@@ -1283,7 +1285,7 @@ small,.hero-sub small{text-wrap:balance}
  const pick=()=>{const p=plan(),pro=p==='pro';buy.forEach(b=>b.href=self.LP?LP.link(p):(pro?b.dataset.pro:b.dataset.base));
   document.querySelectorAll('[data-buy]').forEach(l=>l.textContent=pro?'Empezar por USD 78':'Empezar por USD 49');if(amt)amt.textContent=pro?'78':'49';
   document.querySelectorAll('.pc-list .pro').forEach(li=>li.classList.toggle('off',!pro))};
- buy.forEach(b=>b.addEventListener('click',()=>self.LP&&LP.send('click',plan())));
+ buy.forEach(b=>b.addEventListener('click',()=>self.LP&&LP.pagar(b,plan())));
  const of=document.getElementById('oferta');
  if(self.LP&&of&&'IntersectionObserver' in self){const seen=new IntersectionObserver(es=>{if(es.some(x=>x.isIntersecting)){LP.send('oferta');seen.disconnect()}},{threshold:.35});seen.observe(of)}
  document.querySelectorAll('input[name=plan]').forEach(r=>r.addEventListener('change',pick));
