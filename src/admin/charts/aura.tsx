@@ -98,28 +98,6 @@ export function AuraPuntas({ series }: { series: AuraSerie[] }) {
 }
 AuraPuntas.__isPostOverlay = true;
 
-/** Halo detrás de las barras verticales, con la misma cuenta que usa <Bar> para ubicarlas. */
-export function AuraBarras({ series, gap = 4 }: { series: AuraSerie[]; gap?: number }) {
-  const { data, barScale, bandWidth, barXAccessor } = useChartStable();
-  const y = useYScale();
-  if (!barScale || !bandWidth || !barXAccessor) return null;
-  const w = (bandWidth - gap * (series.length - 1)) / series.length;
-  const cero = y(0) ?? 0;
-  return (
-    <g className="aura-halo aura-halo--barras" pointerEvents="none" aria-hidden="true">
-      {series.map((s, j) => data.map((d, i) => {
-        const v = d[s.key];
-        if (typeof v !== 'number' || v <= 0) return null;
-        const x = (barScale(barXAccessor(d)) ?? 0) + j * (w + gap);
-        const top = y(v) ?? 0;
-        return [[9, 0.045], [6.5, 0.05], [4, 0.06], [2, 0.09]].map(([n, o]) => [Math.min(n, w * (n / 9)), o]).map(([e, o]) => (
-          <rect key={`${s.key}-${i}-${e}`} x={x - e} y={top - e} width={w + e * 2} height={cero - top + e} rx={Math.min(w / 2, 8) + e} fill={s.color} fillOpacity={o} />
-        ));
-      }))}
-    </g>
-  );
-}
-
 /** Mini gráfico: línea con halo, relleno que se apaga y la brasa en el último valor. */
 export function Sparkline({ values, color = 'var(--chart-1)', height = 44 }: { values: (number | null)[]; color?: string; height?: number }) {
   const nums = values.map((v) => (v === null || !Number.isFinite(Number(v)) ? null : Number(v)));

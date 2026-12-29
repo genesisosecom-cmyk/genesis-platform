@@ -186,16 +186,41 @@ body.admin-ui .gchart--luz > * { position: relative; }
   box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 20%, transparent), 0 0 12px 2px color-mix(in srgb, currentColor calc(70% * var(--aura-halo)), transparent);
 }
 
-/* Todas las barras horizontales: reparto, avance, embudos, meta, publicaciones, asistencia */
-body.admin-ui :is(.gchart__rank [data-slot='progress-indicator'], .gchart__rank .bg-legend-track > *, .bar__fill, .funnel__row .funnel__bar > span, .neg__barra i, .post__bar i, .ptest__bar i, .mins-bar > span, .vz-stack__bar span) {
-  background-color: var(--c, var(--chart-1)) !important;
-  background-image: linear-gradient(90deg, color-mix(in srgb, var(--p-surface) calc((1 - var(--aura-base)) * 78%), transparent), transparent 62%, color-mix(in srgb, var(--aura-luz) 70%, transparent));
-  border-radius: 999px;
-  box-shadow: 0 0 14px -1px color-mix(in srgb, var(--c, var(--chart-1)) calc(62% * var(--aura-halo)), transparent);
+/* Barras verticales: piezas de cada estilo (charts/barras.tsx) */
+body.admin-ui .gchart--bloques g[class^='bar-series-'] { mask: var(--m); -webkit-mask: var(--m); }
+body.admin-ui .barras-pista { fill: var(--p-text); opacity: 0.05; }
+body.admin-ui .barras-pie { stop-color: var(--c); stop-opacity: 0.68; }
+body.admin-ui .barras-t__fondo { fill-opacity: 0.16; }
+body.admin-ui .barras-t__raya { fill-opacity: 0.62; }
+body.admin-ui .barras-t__borde { fill: none; stroke: currentColor; stroke-opacity: 0.55; }
+body.admin-ui .barras-t__tapa { fill: color-mix(in oklab, var(--aura-luz) var(--aura-luz-n), var(--c)); }
+body.admin-ui .barras-b__centro { fill: var(--aura-brasa); }
+
+/* Todas las barras horizontales: reparto, avance, embudos, meta, publicaciones, asistencia. Mismo estilo que las verticales. */
+body.admin-ui :is(.gchart__rank .bg-legend-track, .bar, .funnel__row .funnel__bar, .neg__barra, .post__bar, .ptest__bar, .mins-bar) { height: 9px; overflow: visible; background: var(--p-fill-2); border-radius: 2px; }
+body.admin-ui :is(.gchart__rank [data-slot='progress-indicator'], .gchart__rank .bg-legend-track > *, .bar__fill, .funnel__row .funnel__bar > span, .neg__barra i, .post__bar i, .ptest__bar i, .mins-bar > span, .vz-stack__bar span) { background-color: var(--c, var(--chart-1)) !important; border-radius: 2px; }
+body.admin-ui :is(.gchart__rank [data-slot='progress-indicator'], .gchart__rank .bg-legend-track > *, .bar__fill, .funnel__row .funnel__bar > span, .neg__barra i, .post__bar i, .ptest__bar i, .mins-bar > span)[style*='width: 0%'] { box-shadow: none; min-width: 0; }
+body.admin-ui :is(.gchart__rank [data-slot='progress-indicator'], .gchart__rank .bg-legend-track > *, .bar__fill, .funnel__row .funnel__bar > span, .neg__barra i, .post__bar i, .ptest__bar i, .mins-bar > span)[style*='width: 0%']::after { display: none; }
+
+:is(body.admin-ui[data-barras='bloques'], body.admin-ui [data-barras='bloques']) :is(.gchart__rank .bg-legend-track, .bar, .funnel__row .funnel__bar, .neg__barra, .post__bar, .ptest__bar, .mins-bar), :is(body.admin-ui[data-barras='bloques'], body.admin-ui [data-barras='bloques']) .vz-stack__bar span {
+  --rejilla: repeating-linear-gradient(90deg, #000 0 5.5px, transparent 5.5px 8px);
+  mask-image: var(--rejilla); -webkit-mask-image: var(--rejilla);
 }
-body.admin-ui :is(.gchart__rank .bg-legend-track > *, .bar__fill, .funnel__bar > span, .neg__barra i, .post__bar i, .ptest__bar i, .mins-bar > span)[style*='width: 0%'] { box-shadow: none; min-width: 0; }
-body.admin-ui :is(.gchart__rank .bg-legend-track, .bar, .funnel__row .funnel__bar, .neg__barra, .post__bar, .ptest__bar, .mins-bar) { overflow: visible; background: var(--p-fill-2); border-radius: 999px; }
-body.admin-ui .goal .bar { height: 8px; }
+:is(body.admin-ui[data-barras='bloques'], body.admin-ui [data-barras='bloques']) :is(.gchart__rank [data-slot='progress-indicator'], .gchart__rank .bg-legend-track > *, .bar__fill, .funnel__row .funnel__bar > span, .neg__barra i, .post__bar i, .ptest__bar i, .mins-bar > span, .vz-stack__bar span) { background-image: linear-gradient(90deg, color-mix(in srgb, var(--p-surface) calc((1 - var(--aura-base)) * 78%), transparent), transparent 62%, color-mix(in srgb, var(--aura-luz) 70%, transparent)); }
+
+:is(body.admin-ui[data-barras='trama'], body.admin-ui [data-barras='trama']) :is(.gchart__rank [data-slot='progress-indicator'], .gchart__rank .bg-legend-track > *, .bar__fill, .funnel__row .funnel__bar > span, .neg__barra i, .post__bar i, .ptest__bar i, .mins-bar > span, .vz-stack__bar span) {
+  background-color: color-mix(in srgb, var(--c, var(--chart-1)) 16%, transparent) !important;
+  background-image: linear-gradient(90deg, transparent calc(100% - 3px), color-mix(in oklab, var(--aura-luz) var(--aura-luz-n), var(--c, var(--chart-1))) calc(100% - 3px)), repeating-linear-gradient(135deg, color-mix(in srgb, var(--c, var(--chart-1)) 62%, transparent) 0 2px, transparent 2px 6px);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c, var(--chart-1)) 50%, transparent), 0 0 12px -2px color-mix(in srgb, var(--c, var(--chart-1)) calc(50% * var(--aura-halo)), transparent);
+}
+
+:is(body.admin-ui[data-barras='brasas'], body.admin-ui [data-barras='brasas']) :is(.gchart__rank .bg-legend-track, .bar, .funnel__row .funnel__bar, .neg__barra, .post__bar, .ptest__bar, .mins-bar) { height: 2px; margin-block: 4px; border-radius: 2px; }
+:is(body.admin-ui[data-barras='brasas'], body.admin-ui [data-barras='brasas']) :is(.gchart__rank [data-slot='progress-indicator'], .gchart__rank .bg-legend-track > *, .bar__fill, .funnel__row .funnel__bar > span, .neg__barra i, .post__bar i, .ptest__bar i, .mins-bar > span) { position: relative; background-image: linear-gradient(90deg, color-mix(in srgb, var(--p-surface) 70%, transparent), transparent 80%); }
+:is(body.admin-ui[data-barras='brasas'], body.admin-ui [data-barras='brasas']) :is(.gchart__rank [data-slot='progress-indicator'], .gchart__rank .bg-legend-track > *, .bar__fill, .funnel__row .funnel__bar > span, .neg__barra i, .post__bar i, .ptest__bar i, .mins-bar > span)::after {
+  content: ''; position: absolute; right: -5px; top: 50%; width: 10px; height: 10px; margin-top: -5px; border-radius: 50%;
+  background: radial-gradient(circle, var(--aura-brasa) 0 2px, var(--c, var(--chart-1)) 2.6px);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--c, var(--chart-1)) 18%, transparent), 0 0 14px 2px color-mix(in srgb, var(--c, var(--chart-1)) calc(60% * var(--aura-halo)), transparent);
+}
 
 /* Puntos de color de las referencias, también encendidos */
 body.admin-ui :is(.gchart__legend i, .vz-stack__legend i, .vz-head__fig-label i) { box-shadow: 0 0 8px color-mix(in srgb, currentColor calc(75% * var(--aura-halo)), transparent); }

@@ -22,7 +22,8 @@ import { Ring } from '@/components/charts/ring';
 import { RingCenter } from '@/components/charts/ring-center';
 import { ChartTooltip } from '@/components/charts/tooltip';
 import { XAxis } from '@/components/charts/x-axis';
-import { AuraBarras, AuraDefs, AuraEmbudo, AuraLineas, AuraPuntas, conAura, Sparkline, useAngosto } from './aura';
+import { AuraDefs, AuraEmbudo, AuraLineas, AuraPuntas, conAura, Sparkline, useAngosto } from './aura';
+import { BarrasAdmin } from './barras';
 
 export { Sparkline };
 
@@ -170,28 +171,23 @@ export function BarsChart({ categories, series, format, height = 240, label }: {
   if (!categories.length) return <p className="muted">Sin datos para graficar.</p>;
   const aura = conAura();
   const luces = series.map((s, j) => ({ key: `s${j}`, color: s.color ?? CHART_COLORS[j % CHART_COLORS.length] }));
-  // Con pocas categorías las barras quedan finas y con aire, en vez de llenar todo el ancho.
-  const base = categories.length <= 2 ? 0.72 : categories.length <= 4 ? 0.56 : categories.length <= 7 ? 0.4 : 0.24;
-  const aire = aura ? Math.max(0.24, base - (series.length - 1) * 0.09) : 0.2;
   return (
     <div className="gchart__wrap">
     {series.length > 1 && (
       <ul className="gchart__keys">
-        {series.map((s, j) => <li key={s.name}><i style={{ background: s.color ?? CHART_COLORS[j % CHART_COLORS.length] }} />{s.name}</li>)}
+        {series.map((s, j) => <li key={s.name}><i style={{ background: luces[j].color }} />{s.name}</li>)}
       </ul>
     )}
-    {aura && <AuraDefs id={id} colors={luces.map((s) => s.color)} />}
-    <div className="gchart gchart--luz" style={{ height }} role="img" aria-label={label}>
-      <BarChart data={data} barGap={aire} xDataKey="cat" margin={{ top: 16, right: 8, bottom: 32, left: 8 }} aspectRatio="auto" className="gchart__fill">
-        <Grid horizontal strokeDasharray={aura ? '0' : undefined} />
-        {aura && <AuraBarras series={luces} />}
-        {series.map((s, j) => (
-          <Bar key={s.name} dataKey={`s${j}`} fill={aura ? `url(#${id}-${j})` : luces[j].color} lineCap="round" />
-        ))}
-        <BarXAxis maxLabels={{ base: 5, sm: 12 }} />
-        <ChartTooltip rows={rows} showDatePill={false} />
-      </BarChart>
-    </div>
+    {aura ? <BarrasAdmin id={id} data={data} series={luces} rows={rows} height={height} label={label} /> : (
+      <div className="gchart" style={{ height }} role="img" aria-label={label}>
+        <BarChart data={data} xDataKey="cat" margin={{ top: 16, right: 8, bottom: 32, left: 8 }} aspectRatio="auto" className="gchart__fill">
+          <Grid horizontal />
+          {series.map((s, j) => <Bar key={s.name} dataKey={`s${j}`} fill={luces[j].color} lineCap="round" />)}
+          <BarXAxis maxLabels={{ base: 5, sm: 12 }} />
+          <ChartTooltip rows={rows} showDatePill={false} />
+        </BarChart>
+      </div>
+    )}
     </div>
   );
 }
