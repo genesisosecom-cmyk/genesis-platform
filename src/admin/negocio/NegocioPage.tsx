@@ -29,7 +29,10 @@ const pct = (a: number, b: number) => (b ? `${((a / b) * 100).toLocaleString('es
 const num = (n: number) => n.toLocaleString('es-AR');
 const plural = (n: number, uno: string, varios: string) => `${num(n)} ${n === 1 ? uno : varios}`;
 
-export default function NegocioPage() {
+interface DatosNegocio { r: Resumen; desde: Date; hasta: Date; personas: Persona[]; fuentes: Fuentes; periodo: Periodo }
+
+/** Período arriba y los datos del negocio debajo: lo usan el Resumen de Negocio y el Inicio de Low ticket. */
+function ConPeriodo({ children }: { children: (d: DatosNegocio) => ReactNode }) {
   const [periodo, setPeriodo] = useState<Periodo>('30');
   const resumen = useAsync(async () => {
     const [desde, hasta] = rango(periodo);
@@ -50,13 +53,34 @@ export default function NegocioPage() {
         <button type="button" className="btn btn--ghost neg__act" onClick={reload}>Actualizar</button>
       </div>
       <State loading={resumen.loading || gente.loading} error={resumen.error ?? gente.error}>
-        {resumen.data && gente.data && <Vista {...resumen.data} personas={gente.data.personas} fuentes={gente.data.fuentes} periodo={periodo} />}
+        {resumen.data && gente.data && children({ ...resumen.data, personas: gente.data.personas, fuentes: gente.data.fuentes, periodo })}
       </State>
     </div>
   );
 }
 
-function Vista({ r, desde, hasta, personas, fuentes, periodo }: { r: Resumen; desde: Date; hasta: Date; personas: Persona[]; fuentes: Fuentes; periodo: Periodo }) {
+/** Resumen de Negocio: toda la plata y la gente, mentoría y low ticket juntos. */
+export default function NegocioPage() {
+  return <ConPeriodo>{(d) => <Vista {...d} />}</ConPeriodo>;
+}
+
+/** Inicio del espacio Low ticket: ventas, embudo hasta el primer uso y de dónde viene cada compra. */
+export function LowTicketPage() {
+  return <ConPeriodo>{(d) => <VistaLow {...d} />}</ConPeriodo>;
+}
+
+/** Low ticket → Uso de la app: quién entró, qué conectó y en qué paso está su test. */
+export function UsoAppPage() {
+  const { data, loading, error, reload } = useAsync(fetchPersonas, []);
+  useLiveReload(['whop_access', 'clients'], reload, { delayMs: 2500 });
+  return (
+    <div className="neg">
+      <State loading={loading} error={error}>{data && <Uso gente={data.personas.filter((p) => !p.equipo)} />}</State>
+    </div>
+  );
+}
+
+function Vista({ r, desde, hasta, personas, fuentes, periodo }: DatosNegocio) {
   const en = (v: string | null | undefined) => !!v && new Date(v) >= desde && new Date(v) < hasta;
   const gente = useMemo(() => personas.filter((p) => !p.equipo), [personas]);
 
@@ -102,12 +126,34 @@ function Vista({ r, desde, hasta, personas, fuentes, periodo }: { r: Resumen; de
       {r.equipo.pagos > 0 && <p className="muted neg__nota">Aparte, sin contar en estos números: {plural(r.equipo.pagos, 'pago', 'pagos')} de cuentas del equipo ({plata(r.equipo.usd)}).</p>}
 
       <Alertas gente={gente} fuentes={fuentes} />
-      <Embudo r={r} gente={gente} en={en} fuentes={fuentes} desde={desde} />
-      <Evolucion r={r} />
+      <Evolucion r={r} que="cobrado" />
       <Desglose r={r} />
-      <Origenes r={r} />
-      <Uso gente={gente} />
       <Definiciones />
+    </>
+  );
+}
+
+function VistaLow({ r, desde, hasta, personas, fuentes, periodo }: DatosNegocio) {
+  const en = (v: string | null | undefined) => !!v && new Date(v) >= desde && new Date(v) < hasta;
+  const gente = useMemo(() => personas.filter((p) => !p.equipo), [personas]);
+  const low = r.ingresos.filter((i) => i.origen === 'low_ticket');
+  const neto = porMoneda(low, (i) => i.cobrado - i.devuelto);
+  const ventas = low.reduce((s, i) => s + i.primeros, 0);
+  const renovaciones = low.reduce((s, i) => s + i.pagos - i.primeros, 0);
+  const activos = gente.filter(lowActivo);
+  const bajas = gente.filter((p) => p.low?.estado === 'baja');
+  const bajasPeriodo = fuentes.fecha_baja ? bajas.filter((p) => en(p.low!.baja_at)) : bajas;
+  return (
+    <>
+      <div className="kpis kpis--4 neg__kpis">
+        <Kpi label="Ventas" value={ventas} hint={renovaciones ? `Más ${plural(renovaciones, 'renovación', 'renovaciones')}` : `${pct(ventas, r.visitas.visitas) ?? 'Sin'} ${r.visitas.visitas ? 'de las visitas' : 'visitas'}`} />
+        <Kpi label="Ingresos netos" value={plataTotal(neto)} tone={neto.some(([, n]) => n > 0) ? 'ok' : undefined} hint={periodo === 'todo' ? 'Desde el primer cobro' : `Antes: ${plataTotal(porMoneda(low, (i) => i.neto_previo))}`} />
+        <Kpi label="Activos hoy" value={activos.length} hint="Con la suscripción paga" />
+        <Kpi label="Bajas" value={bajasPeriodo.length} tone={bajasPeriodo.length ? 'warn' : undefined} hint={fuentes.fecha_baja ? 'En este período' : 'En total: todavía no se guarda la fecha'} />
+      </div>
+      <Embudo r={r} gente={gente} en={en} fuentes={fuentes} desde={desde} />
+      <Evolucion r={r} que="visitas" />
+      <Origenes r={r} />
     </>
   );
 }
@@ -190,7 +236,7 @@ function Embudo({ r, gente, en, fuentes, desde }: { r: Resumen; gente: Persona[]
 }
 
 // ---------- Evolución ----------
-function Evolucion({ r }: { r: Resumen }) {
+function Evolucion({ r, que }: { r: Resumen; que: 'cobrado' | 'visitas' }) {
   // Más de 60 días se agrupan de a 7 para que se lea.
   const paso = r.dias.length > 60 ? 7 : 1;
   const grupos: Resumen['dias'][] = [];
@@ -199,17 +245,16 @@ function Evolucion({ r }: { r: Resumen }) {
   const suma = (f: (d: Resumen['dias'][number]) => number) => grupos.map((g) => g.reduce((s, d) => s + Number(f(d)), 0));
   if (keys.length < 2) return null;
   const cada = paso === 7 ? 'Por semana' : 'Por día';
-  return (
-    <div className="two-col neg__cols">
-      <section className="glass panel">
-        <div className="panel__head"><h2 className="panel__title">Cobrado</h2><span className="muted">{cada} · USD</span></div>
-        <TimeChart keys={keys} series={[{ name: 'Low ticket', values: suma((d) => d.low) }, { name: 'Mentoría', values: suma((d) => d.mentoria) }]} format={(v) => plata(v ?? 0)} label="Cobrado en dólares, low ticket y mentoría" />
-      </section>
-      <section className="glass panel">
-        <div className="panel__head"><h2 className="panel__title">Visitas y ventas</h2><span className="muted">{cada} · low ticket</span></div>
-        <TimeChart keys={keys} series={[{ name: 'Visitas', values: suma((d) => d.visitas), color: 'var(--chart-2)' }, { name: 'Ventas', values: suma((d) => d.ventas), color: 'var(--chart-1)' }]} format={(v) => num(v ?? 0)} label="Visitas a las landings y ventas del low ticket" />
-      </section>
-    </div>
+  return que === 'cobrado' ? (
+    <section className="glass panel neg__sec">
+      <div className="panel__head"><h2 className="panel__title">Cobrado</h2><span className="muted">{cada} · USD</span></div>
+      <TimeChart keys={keys} series={[{ name: 'Low ticket', values: suma((d) => d.low) }, { name: 'Mentoría', values: suma((d) => d.mentoria) }]} format={(v) => plata(v ?? 0)} label="Cobrado en dólares, low ticket y mentoría" />
+    </section>
+  ) : (
+    <section className="glass panel neg__sec">
+      <div className="panel__head"><h2 className="panel__title">Visitas y ventas</h2><span className="muted">{cada}</span></div>
+      <TimeChart keys={keys} series={[{ name: 'Visitas', values: suma((d) => d.visitas), color: 'var(--chart-2)' }, { name: 'Ventas', values: suma((d) => d.ventas), color: 'var(--chart-1)' }]} format={(v) => num(v ?? 0)} label="Visitas a las landings y ventas del low ticket" />
+    </section>
   );
 }
 
@@ -279,7 +324,7 @@ function Uso({ gente }: { gente: Persona[] }) {
   return (
     <>
       <div className="panel__head neg__titulo">
-        <h2 className="section-title">Uso del campus y de la app</h2>
+        <h2 className="section-title">Quién la está usando</h2>
         <div className="seg" role="tablist" aria-label="De quién">
           {([['low', 'Low ticket'], ['todos', 'Todos']] as const).map(([k, l]) => (
             <button key={k} type="button" role="tab" aria-selected={quien === k} className={`seg__opt${quien === k ? ' is-on' : ''}`} onClick={() => setQuien(k)}>{l}</button>

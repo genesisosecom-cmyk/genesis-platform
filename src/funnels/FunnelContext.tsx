@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, Layers, Rocket } from '../components/Icons';
+import { Calendar, Check } from '../components/Icons';
 import { useAuth } from '../auth/AuthContext';
 import { supabase, unwrap } from '../lib/supabase';
 import type { Funnel, Launch } from '../lib/types';
@@ -30,6 +30,9 @@ interface FunnelContextValue {
   cycles: Launch[];
   funnelOf: (launchId: string | null | undefined) => Funnel | null;
   currentOf: (funnelId: string) => Launch | null;
+  /** Ciclo elegido en cada funnel, y cómo cambiarlo (lo usa FunnelScope). */
+  picked: Record<string, string>;
+  setCycle: (funnelId: FunnelChoice, id: string) => void;
   reload: () => void;
 }
 
@@ -94,33 +97,72 @@ export function FunnelProvider({ children }: { children: ReactNode }) {
     [userId],
   );
 
-  const value = useMemo<FunnelContextValue>(() => {
-    const funnels = (data?.funnels ?? []).filter((f) => f.active);
-    const launches = data?.launches ?? [];
-    const funnel = funnels.find((f) => f.id === stored.funnel) ?? null;
-    const funnelId: FunnelChoice = funnel ? funnel.id : 'all';
-    const cycles = funnel ? launches.filter((l) => l.funnel_id === funnel.id) : launches;
-    const currentOf = (id: string) => launches.find((l) => l.funnel_id === id && l.is_current) ?? launches.find((l) => l.funnel_id === id) ?? null;
-    // Con «Todos», el ciclo por defecto es el actual del primer funnel (hoy, el webinar): igual que antes.
-    const fallback = funnel ? currentOf(funnel.id) : funnels.map((f) => currentOf(f.id)).find(Boolean) ?? launches[0] ?? null;
-    const launch = cycles.find((l) => l.id === stored.cycles[funnelId]) ?? fallback;
-    return {
+  const value = useMemo<FunnelContextValue>(
+    () => build((data?.funnels ?? []).filter((f) => f.active), data?.launches ?? [], stored.funnel, stored.cycles, {
       loading: team && !data && !error,
       error,
-      funnels,
-      launches,
-      funnelId,
-      funnel,
       setFunnel: (id) => save({ ...stored, funnel: id }),
-      launch,
-      setLaunch: (id) => save({ ...stored, cycles: { ...stored.cycles, [funnelId]: id } }),
-      cycles,
-      funnelOf: (launchId) => funnels.find((f) => f.id === launches.find((l) => l.id === launchId)?.funnel_id) ?? null,
-      currentOf,
+      setCycle: (funnelId, id) => save({ ...stored, cycles: { ...stored.cycles, [funnelId]: id } }),
       reload: () => setTick((t) => t + 1),
-    };
-  }, [data, error, stored, save, team]);
+    }),
+    [data, error, stored, save, team],
+  );
 
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
+interface Acciones {
+  loading: boolean;
+  error: string | null;
+  setFunnel: (id: FunnelChoice) => void;
+  setCycle: (funnelId: FunnelChoice, id: string) => void;
+  reload: () => void;
+}
+
+/** Arma el contexto para un funnel elegido ('all' = Todos). */
+function build(funnels: Funnel[], launches: Launch[], choice: FunnelChoice, picked: Record<string, string>, acc: Acciones): FunnelContextValue {
+  const funnel = funnels.find((f) => f.id === choice) ?? null;
+  const funnelId: FunnelChoice = funnel ? funnel.id : 'all';
+  const cycles = funnel ? launches.filter((l) => l.funnel_id === funnel.id) : launches;
+  const currentOf = (id: string) => launches.find((l) => l.funnel_id === id && l.is_current) ?? launches.find((l) => l.funnel_id === id) ?? null;
+  // Con «Todos», el ciclo por defecto es el actual del primer funnel (hoy, el webinar): igual que antes.
+  const fallback = funnel ? currentOf(funnel.id) : funnels.map((f) => currentOf(f.id)).find(Boolean) ?? launches[0] ?? null;
+  const launch = cycles.find((l) => l.id === picked[funnelId]) ?? fallback;
+  return {
+    loading: acc.loading,
+    error: acc.error,
+    funnels,
+    launches,
+    funnelId,
+    funnel,
+    setFunnel: acc.setFunnel,
+    launch,
+    setLaunch: (id) => acc.setCycle(funnelId, id),
+    cycles,
+    picked,
+    setCycle: acc.setCycle,
+    funnelOf: (launchId) => funnels.find((f) => f.id === launches.find((l) => l.id === launchId)?.funnel_id) ?? null,
+    currentOf,
+    reload: acc.reload,
+  };
+}
+
+/**
+ * Fija el funnel para lo que tiene adentro: cada espacio del admin (Webinar, Orgánico) trabaja con el suyo
+ * sin tocar el que la persona dejó elegido en otro lado. El ciclo elegido se recuerda por funnel.
+ */
+export function FunnelScope({ funnelId, setFunnel, children }: { funnelId: FunnelChoice; setFunnel?: (id: FunnelChoice) => void; children: ReactNode }) {
+  const base = useFunnels();
+  const value = useMemo(
+    () => build(base.funnels, base.launches, funnelId, base.picked, {
+      loading: base.loading,
+      error: base.error,
+      setFunnel: setFunnel ?? base.setFunnel,
+      setCycle: base.setCycle,
+      reload: base.reload,
+    }),
+    [base, funnelId, setFunnel],
+  );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
@@ -157,12 +199,11 @@ export function FunnelSwitcher({ compact }: { compact?: boolean }) {
 }
 
 /**
- * Selector de funnel de la barra lateral del admin: una tarjeta con el funnel en uso que abre un
- * menú para cambiar de funnel (Todos · Webinars · Evergreen orgánico) y, dentro del funnel, de ciclo.
- * Con la barra achicada queda solo el ícono.
+ * Selector de ciclo de un espacio del admin (en Webinar, la clase). Si hay más de un funnel del mismo
+ * tipo, también deja elegir cuál. Con un solo ciclo y un solo funnel no hay nada para elegir y no se muestra.
  */
-export function FunnelMenu() {
-  const { funnels, funnelId, funnel, setFunnel, cycles, launch, setLaunch, loading } = useFunnels();
+export function CycleMenu({ funnels: own, label }: { funnels: Funnel[]; label: string }) {
+  const { funnelId, setFunnel, cycles, launch, setLaunch, loading } = useFunnels();
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState({ left: 0, top: 0 });
   const btn = useRef<HTMLButtonElement>(null);
@@ -180,47 +221,45 @@ export function FunnelMenu() {
     };
   }, [open]);
 
-  if (loading || !funnels.length) return null;
+  if (loading || !launch || (own.length < 2 && cycles.length < 2)) return null;
   const toggle = () => {
     const r = btn.current?.getBoundingClientRect();
-    if (r) setPos({ left: r.left, top: r.bottom + 6 });
+    if (r) setPos({ left: Math.max(12, Math.min(r.left, window.innerWidth - 292)), top: r.bottom + 6 });
     setOpen((o) => !o);
   };
-  const Icon = funnel?.kind === 'webinar' ? Rocket : Layers;
-  const name = funnel?.name ?? 'Todos los funnels';
 
   return (
     <>
-      <button ref={btn} type="button" className={`fpick${open ? ' is-open' : ''}`} onClick={toggle} aria-haspopup="menu" aria-expanded={open} title={`Funnel · ${name}`}>
-        <span className="fpick__icon"><Icon width={16} height={16} /></span>
-        <span className="fpick__text rail__label">
-          <small>Funnel</small>
-          <span className="fpick__name">{name}</span>
+      <button ref={btn} type="button" className={`fpick${open ? ' is-open' : ''}`} onClick={toggle} aria-haspopup="menu" aria-expanded={open} aria-label={`${label}: ${launch.name}`} title={`${label} · ${launch.name}`}>
+        <span className="fpick__icon"><Calendar width={16} height={16} /></span>
+        <span className="fpick__text">
+          <small>{label}</small>
+          <span className="fpick__name">{launch.name}</span>
         </span>
-        <svg className="fpick__chev rail__label" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <svg className="fpick__chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="m7 15 5 5 5-5" /><path d="m7 9 5-5 5 5" />
         </svg>
       </button>
       {open && createPortal(
         <div className="fmenu glass" role="menu" style={{ left: pos.left, top: pos.top }}>
-          <span className="fmenu__title">Funnel</span>
-          {[{ id: 'all', name: 'Todos los funnels', hint: 'Consolidado de caja y ventas' }, ...funnels.map((f) => ({ id: f.id, name: f.name, hint: f.kind === 'webinar' ? 'Lanzamientos con clase' : f.kind === 'evergreen' ? 'Contenido, palabras y llamadas' : '' }))].map((f) => (
-            <button key={f.id} type="button" role="menuitemradio" aria-checked={funnelId === f.id} className={`fmenu__item${funnelId === f.id ? ' is-on' : ''}`} onClick={() => { setFunnel(f.id); if (f.id === 'all') setOpen(false); }}>
-              <span><span className="fmenu__name">{f.name}</span>{f.hint && <small>{f.hint}</small>}</span>
-              {funnelId === f.id && <Check width={15} height={15} />}
-            </button>
-          ))}
-          {cycles.length > 0 && (
+          {own.length > 1 && (
             <>
-              <span className="fmenu__title">{funnel ? `Ciclo de ${funnel.name}` : 'Ciclo'}</span>
-              {cycles.map((l) => (
-                <button key={l.id} type="button" role="menuitemradio" aria-checked={launch?.id === l.id} className={`fmenu__item${launch?.id === l.id ? ' is-on' : ''}`} onClick={() => { setLaunch(l.id); setOpen(false); }}>
-                  <span><span className="fmenu__name">{l.name}</span>{l.is_current && <small>Actual</small>}</span>
-                  {launch?.id === l.id && <Check width={15} height={15} />}
+              <span className="fmenu__title">Funnel</span>
+              {own.map((f) => (
+                <button key={f.id} type="button" role="menuitemradio" aria-checked={funnelId === f.id} className={`fmenu__item${funnelId === f.id ? ' is-on' : ''}`} onClick={() => setFunnel(f.id)}>
+                  <span className="fmenu__name">{f.name}</span>
+                  {funnelId === f.id && <Check width={15} height={15} />}
                 </button>
               ))}
             </>
           )}
+          <span className="fmenu__title">{label}</span>
+          {cycles.map((l) => (
+            <button key={l.id} type="button" role="menuitemradio" aria-checked={launch.id === l.id} className={`fmenu__item${launch.id === l.id ? ' is-on' : ''}`} onClick={() => { setLaunch(l.id); setOpen(false); }}>
+              <span><span className="fmenu__name">{l.name}</span>{l.is_current && <small>Actual</small>}</span>
+              {launch.id === l.id && <Check width={15} height={15} />}
+            </button>
+          ))}
         </div>,
         document.body,
       )}

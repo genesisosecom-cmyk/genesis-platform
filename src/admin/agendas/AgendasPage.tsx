@@ -5,6 +5,7 @@ import { useLiveReload } from '../../lib/realtime';
 import { fmtDateTime, fmtMoney } from '../../lib/format';
 import { Kpi, Modal, Pill, State } from '../ui';
 import { fetchSalesReps } from '../../crm/api';
+import { useFunnels } from '../../funnels/FunnelContext';
 import { StatusPill, WhatsAppButton } from '../../crm/components';
 import { SegmentBadge } from '../../crm/segment';
 import { AgendasCalendar, AppointmentDetail, type CalCloser } from './AgendasCalendar';
@@ -26,6 +27,7 @@ const GRACE = 2 * 3_600_000;
  * detalle de cada lead y la rutina del closer: cada etapa con su hora límite antes de la llamada.
  */
 export default function AgendasPage() {
+  const { funnel, funnelOf } = useFunnels();
   const { data, loading, error, reload } = useAsync(load, []);
   useLiveReload(['ghl_appointments', 'sales_calls'], reload, { delayMs: 1500 });
   const [when, setWhen] = useState<When>('proximas');
@@ -56,10 +58,17 @@ export default function AgendasPage() {
   // Lo que devuelven las acciones no trae el resultado de la llamada: se conserva el de la carga.
   const all = (data?.appts ?? []).map((a) => local[a.id] && local[a.id].updated_at >= a.updated_at ? { ...local[a.id], sales_call: a.sales_call } : a);
   const isUpcoming = (a: GhlAppointment) => !a.start_at || Date.parse(a.start_at) >= now - GRACE;
-  const base = all.filter((a) => (allCals || a.prioritario) && (cancelled || !isCancelled(a)));
+  const leadOf = (a: GhlAppointment) => (a.lead_id ? data?.leads.get(a.lead_id) : undefined);
+  // Cada espacio muestra las citas de su funnel, según el lead. Las que GHL manda sin un lead conocido no se
+  // sabe de quién son: se avisan en los dos espacios y se ven aparte, para que ninguna quede sin atender.
+  const deQuien = (a: GhlAppointment) => funnelOf(leadOf(a)?.launch_id)?.id ?? null;
+  const visibles = all.filter((a) => (allCals || a.prioritario) && (cancelled || !isCancelled(a)));
+  const sueltas = funnel ? visibles.filter((a) => !deQuien(a)) : [];
+  const sueltasProximas = sueltas.filter(isUpcoming).length;
+  const verSueltas = params.get('sin') === 'funnel' && sueltas.length > 0;
+  const base = !funnel ? visibles : verSueltas ? sueltas : visibles.filter((a) => deQuien(a) === funnel.id);
   const upcoming = base.filter(isUpcoming);
   const q = query.trim().toLowerCase();
-  const leadOf = (a: GhlAppointment) => (a.lead_id ? data?.leads.get(a.lead_id) : undefined);
   const filtered = base
     .filter((a) => {
       if (!pending) return true;
@@ -88,7 +97,7 @@ export default function AgendasPage() {
   const sinResultado = base.filter((a) => callOutcome(a, now)?.pending).length;
   // Closers con calendario propio: los activos de Equipo y los que tengan alguna cita asignada.
   const calClosers = (data?.reps ?? [])
-    .filter((r) => r.closer_status === 'activo' || all.some((a) => a.closer_id === r.id))
+    .filter((r) => r.closer_status === 'activo' || base.some((a) => a.closer_id === r.id))
     .sort((x, y) => x.name.localeCompare(y.name, 'es'));
   const openAppt = openId ? all.find((a) => a.id === openId) : undefined;
   // Rutina de las próximas: etapas para hacer ahora, atrasadas y citas al día.
@@ -155,6 +164,14 @@ export default function AgendasPage() {
       </div>
 
       <State loading={loading} error={error}>
+        {funnel && sueltas.length > 0 && (
+          <div className="aviso">
+            <p>{verSueltas
+              ? <>Estás viendo las citas sin lead: no se sabe de qué funnel son.</>
+              : <><strong>{sueltasProximas || sueltas.length}</strong> {(sueltasProximas || sueltas.length) === 1 ? 'cita' : 'citas'} {sueltasProximas ? 'por venir' : ''} sin lead: no se sabe de qué funnel {(sueltasProximas || sueltas.length) === 1 ? 'es' : 'son'}.</>}</p>
+            <button type="button" className="btn btn--sm" onClick={() => setParam('sin', verSueltas ? null : 'funnel')}>{verSueltas ? `Volver a ${funnel.name}` : 'Verlas'}</button>
+          </div>
+        )}
         <div className="kpis kpis--4">
           <Kpi label="Próximas" value={upcoming.length} hint={`${alDia} con la rutina al día`} />
           <Kpi label="Para hacer ahora" value={states.ahora + states.ya} tone={states.ahora + states.ya ? 'warn' : 'ok'} hint={states.ya ? `${states.ya} de citas agendadas tarde` : 'Etapas abiertas, todavía en hora'} />
@@ -209,7 +226,7 @@ export default function AgendasPage() {
           loading={false}
           error={null}
           empty={!rows.length}
-          emptyState={all.length ? { title: 'Ninguna cita coincide', text: 'Probá con otra pestaña o filtro.' } : { title: 'Todavía no hay agendas', text: 'Llegan solas cuando alguien agenda en el calendario prioritario de GHL.' }}
+          emptyState={base.length ? { title: 'Ninguna cita coincide', text: 'Probá con otra pestaña o filtro.' } : { title: 'Todavía no hay agendas', text: 'Llegan solas cuando alguien agenda en el calendario prioritario de GHL.' }}
         >
           <div className="glass table-wrap">
             <table className="table agendas-table">

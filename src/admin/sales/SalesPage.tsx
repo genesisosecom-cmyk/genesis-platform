@@ -17,12 +17,15 @@ import { followupDue, inFollowup, inRange, isBooked, isFinalized, isNoCuenta, pe
 import CallCard from '../../crm/CallCard';
 import { CallCalendar } from '../../crm/widgets';
 import { useLaunchPicker } from '../leads/LeadsPage';
+import { useFunnels } from '../../funnels/FunnelContext';
 
 type Tab = 'resumen' | 'leads' | 'cobros' | 'equipo' | 'calendario';
 const usd = (n: number) => fmtMoney(n, 'USD');
 
-async function load(launchId: string) {
-  const [rows, calls, reps] = await Promise.all([fetchLeadRows(launchId), fetchCalls({}), fetchSalesReps()]);
+/** `propios`: los ciclos del funnel del espacio. Sin eso (Negocio, con «Todos»), las llamadas de todos. */
+async function load(launchId: string, propios: string[] | null) {
+  const [rows, todas, reps] = await Promise.all([fetchLeadRows(launchId), fetchCalls({}), fetchSalesReps()]);
+  const calls = propios ? todas.filter((c) => propios.includes(c.lead_launch.launch_id)) : todas;
   const payments = await fetchSalePayments(calls.filter((c) => c.result === 'cerro').map((c) => c.id));
   return { rows, calls, reps, payments };
 }
@@ -30,15 +33,17 @@ async function load(launchId: string) {
 /** Vista del director de ventas. */
 export default function SalesPage() {
   const { launches, launchId, picker } = useLaunchPicker();
+  const { funnelId, cycles } = useFunnels();
+  const propios = funnelId === 'all' ? null : cycles.map((l) => l.id);
   return (
     <State loading={launches.loading} error={launches.error} empty={!launchId}>
-      {launchId && <Director key={launchId} launchId={launchId} picker={picker} />}
+      {launchId && <Director key={`${funnelId}:${launchId}`} launchId={launchId} propios={propios} picker={picker} />}
     </State>
   );
 }
 
-function Director({ launchId, picker }: { launchId: string; picker: ReactNode }) {
-  const { data, loading, error, reload } = useAsync(() => load(launchId), [launchId]);
+function Director({ launchId, propios, picker }: { launchId: string; propios: string[] | null; picker: ReactNode }) {
+  const { data, loading, error, reload } = useAsync(() => load(launchId, propios), [launchId, propios?.join(',')]);
   useLiveReload(['sales_calls', 'payments', 'lead_launches', 'sales_reps'], reload, { delayMs: 1500 });
   const [tab, setTab] = useState<Tab>('resumen');
   const [period, setPeriod] = useState<Period>('mes');

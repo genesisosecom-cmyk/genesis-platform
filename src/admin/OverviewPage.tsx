@@ -6,7 +6,6 @@ import { summarizeProgress } from '../progress/ProgressContext';
 import { useContent } from '../content/ContentContext';
 import { Kpi, Pill, State } from './ui';
 import { fmtDate, fmtDateTime, fmtMoney, todayISO } from '../lib/format';
-import FunnelOverviewSection from './funnel/FunnelOverviewSection';
 import { BarRank, BarsChart, Rings, Spark, TimeChart, monthLabel } from './charts';
 import { monthRange } from './finance/compute';
 
@@ -19,8 +18,6 @@ export default function OverviewPage() {
 
   return (
     <>
-      {/* Ventas por funnel: con «Todos», el consolidado y una tarjeta por funnel; con un funnel, sus KPIs. */}
-      <FunnelOverviewSection />
       <State loading={loading} error={error}>
         {data && <Overview data={data} />}
       </State>

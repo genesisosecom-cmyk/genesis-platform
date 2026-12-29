@@ -3,7 +3,7 @@
 // Supabase, así que los datos son los mismos y se actualizan en vivo entre las dos apps.
 // Los permisos reales están en el servidor (RLS y funciones `crm_*` / `admin-users`); este
 // archivo solo decide qué pantalla ve cada uno.
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import AmbientBackground from './components/AmbientBackground';
 import TeamLayout from './components/TeamLayout';
 import RequireAuth, { useTeamHome } from './auth/RequireAuth';
@@ -14,7 +14,11 @@ import SopsPage from './pages/SopsPage';
 import AdminLayout from './admin/AdminLayout';
 import { AdminThemeProvider } from './admin/theme';
 import OverviewPage from './admin/OverviewPage';
-import NegocioPage from './admin/negocio/NegocioPage';
+import EspaciosPage from './admin/EspaciosPage';
+import { ultimoDeFunnel } from './admin/espacios';
+import InicioFunnelPage from './admin/funnel/InicioFunnelPage';
+import FunnelOverviewSection from './admin/funnel/FunnelOverviewSection';
+import NegocioPage, { LowTicketPage, UsoAppPage } from './admin/negocio/NegocioPage';
 import PersonasPage from './admin/negocio/PersonasPage';
 import PersonaPage from './admin/negocio/PersonaPage';
 import UsersPage from './admin/UsersPage';
@@ -59,6 +63,12 @@ function TeamHome() {
   const { isAdmin } = useAuth();
   const teamHome = useTeamHome();
   return <Navigate to={isAdmin ? '/admin' : teamHome ?? '/login'} replace />;
+}
+
+/** /admin/leads → /admin/webinar/leads (o el espacio de funnel que se usó último), con sus filtros. */
+function AlEspacio({ pantalla }: { pantalla: string }) {
+  const { search, hash } = useLocation();
+  return <Navigate to={`/admin/${ultimoDeFunnel()}/${pantalla}${search}${hash}`} replace />;
 }
 
 export default function AdminApp() {
@@ -110,6 +120,13 @@ function Pantallas() {
           <Route path="closer" element={<RequireAuth area="closer"><CloserPage /></RequireAuth>} />
           <Route path="closer/:callId" element={<RequireAuth area="closer"><CloserPage /></RequireAuth>} />
         </Route>
+        {/* La vista inicial con los cinco espacios. */}
+        <Route path="admin" element={<RequireAuth area="admin"><EspaciosPage /></RequireAuth>} />
+        {/* Links viejos sin espacio: abren la misma pantalla en el último funnel usado. */}
+        {['leads', 'agendas', 'ventas', 'reportes-ventas'].map((r) => (
+          <Route key={r} path={`admin/${r}`} element={<RequireAuth area="admin"><AlEspacio pantalla={r} /></RequireAuth>} />
+        ))}
+        {/* Qué pantalla va en qué espacio: src/admin/espacios.tsx */}
         <Route
           path="admin"
           element={
@@ -118,7 +135,23 @@ function Pantallas() {
             </RequireAuth>
           }
         >
-          <Route index element={<NegocioPage />} />
+          <Route path="resumen" element={<NegocioPage />} />
+          <Route path="resumen/funnels" element={<FunnelOverviewSection />} />
+          <Route path="resumen/ventas" element={<SalesPage />} />
+          {['webinar', 'organico'].map((e) => (
+            <Route key={e} path={e}>
+              <Route index element={<InicioFunnelPage />} />
+              <Route path="leads" element={<LeadsPage />} />
+              <Route path="agendas" element={<AgendasPage />} />
+              <Route path="ventas" element={<SalesPage />} />
+              <Route path="reportes-ventas" element={<SalesReportsPage />} />
+            </Route>
+          ))}
+          <Route path="low-ticket" element={<LowTicketPage />} />
+          <Route path="low-ticket/compradores" element={<PersonasPage soloLow />} />
+          <Route path="low-ticket/uso" element={<UsoAppPage />} />
+          <Route path="alumnos" element={<Navigate to="/admin/resumen-mentoria" replace />} />
+          <Route path="negocio" element={<Navigate to="/admin/resumen" replace />} />
           <Route path="personas" element={<PersonasPage />} />
           <Route path="personas/:clave" element={<PersonaPage />} />
           <Route path="resumen-mentoria" element={<OverviewPage />} />
@@ -138,8 +171,6 @@ function Pantallas() {
           <Route path="sops" element={<SopsPage embedded />} />
           <Route path="onboarding/:userId" element={<OnboardingDetailPage />} />
           <Route path="finanzas" element={<FinancePage />} />
-          <Route path="leads" element={<LeadsPage />} />
-          <Route path="agendas" element={<AgendasPage />} />
           <Route path="asistencia" element={<AsistenciaPage />} />
           <Route path="llamadas" element={<CallsPage />} />
           <Route path="llamadas/:callId" element={<CallDetailPage />} />
@@ -147,11 +178,9 @@ function Pantallas() {
           <Route path="leads/:leadLaunchId" element={<AdminLeadPage />} />
           <Route path="metricas" element={<MetricsPage />} />
           <Route path="equipo" element={<TeamPage />} />
-          <Route path="ventas" element={<SalesPage />} />
           <Route path="crm" element={<CrmConfigPage />} />
           <Route path="tareas" element={<TasksPage />} />
           <Route path="piezas" element={<ContentPiecesPage />} />
-          <Route path="reportes-ventas" element={<SalesReportsPage />} />
           <Route path="testimonios" element={<TestimoniosPage />} />
           <Route path="landings" element={<LandingsPage />} />
           <Route path="panel-sdr" element={<SdrPage />} />

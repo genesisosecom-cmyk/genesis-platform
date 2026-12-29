@@ -11,6 +11,7 @@ import {
 import './negocio.css';
 
 const TIPOS: [Tipo | 'todas', string][] = [['todas', 'Todas'], ['low', 'Low ticket'], ['mentoria', 'Mentoría'], ['sin_pago', 'Sin pago registrado'], ['intento', 'No pudo pagar'], ['equipo', 'Equipo']];
+const TIPOS_LOW: [Tipo, string][] = [['low', 'Compraron'], ['intento', 'No pudieron pagar']];
 const ORDEN = { pago: 'Último pago', ltv: 'LTV', actividad: 'Última actividad', alta: 'Más nuevas', nombre: 'Nombre' } as const;
 const ESTADOS: [string, string][] = [['', 'Cualquier estado'], ['activado', 'Activa'], ['pagado', 'Pagó, sin activar'], ['baja', 'Baja'], ['base', 'Plan base'], ['pro', 'Plan completo'], ['sin_app', 'Sin la app'], ['con_test', 'Con un test']];
 const POR_PAGINA = 60;
@@ -86,7 +87,8 @@ function exportar(filas: Persona[]) {
   ]);
 }
 
-export default function PersonasPage() {
+/** `soloLow`: la misma lista en Low ticket → Compradores, con los que compraron o no pudieron pagar el low ticket. */
+export default function PersonasPage({ soloLow }: { soloLow?: boolean }) {
   const { data, loading, error, reload } = useAsync(fetchPersonas, []);
   useLiveReload(['lp_sales', 'whop_access', 'payments', 'clients'], reload, { delayMs: 2500 });
   const navigate = useNavigate();
@@ -95,7 +97,7 @@ export default function PersonasPage() {
   const get = (k: string) => params.get(k) ?? '';
   // Los filtros viven en el link: se pueden compartir y vuelven igual al salir de una ficha.
   const set = (k: string, v: string) => { setCuantas(POR_PAGINA); setParams((p) => { const n = new URLSearchParams(p); if (v) n.set(k, v); else n.delete(k); return n; }, { replace: true }); };
-  const q = plano(get('q').trim()), tipo = (get('tipo') || 'todas') as Tipo | 'todas', estado = get('estado'), conexion = get('conexion'), alerta = get('alerta') as AlertaTipo | 'todas' | '';
+  const q = plano(get('q').trim()), tipo = (get('tipo') || (soloLow ? 'low' : 'todas')) as Tipo | 'todas', estado = get('estado'), conexion = get('conexion'), alerta = get('alerta') as AlertaTipo | 'todas' | '';
   const orden = (get('orden') in ORDEN ? get('orden') : 'pago') as keyof typeof ORDEN;
 
   const personas = data?.personas ?? [];
@@ -107,7 +109,7 @@ export default function PersonasPage() {
     .filter((p) => !alerta || (alerta === 'todas' ? p.alertas.length > 0 : p.alertas.some((a) => a.tipo === alerta)))
     .sort(comparar[orden]), [personas, q, tipo, estado, conexion, alerta, orden]);
   const contar = (t: Tipo | 'todas') => personas.filter((p) => (t === 'todas' ? !p.equipo : tiposDe(p).includes(t))).length;
-  const filtrando = !!(q || estado || conexion || alerta || tipo !== 'todas');
+  const filtrando = !!(q || estado || conexion || alerta || (get('tipo') && tipo !== (soloLow ? 'low' : 'todas')));
 
   return (
     <div className="neg">
@@ -116,8 +118,8 @@ export default function PersonasPage() {
         <button type="button" className="btn btn--ghost" disabled={!filas.length} onClick={() => exportar(filas)}>Bajar CSV ({filas.length})</button>
       </div>
       <div className="chips neg__tipos">
-        {TIPOS.filter(([t]) => t === 'todas' || t === tipo || contar(t) > 0).map(([t, l]) => (
-          <button key={t} type="button" aria-pressed={tipo === t} className={`chip${tipo === t ? ' is-active' : ''}`} onClick={() => set('tipo', t === 'todas' ? '' : t)}>{l} <span className="muted">{contar(t)}</span></button>
+        {(soloLow ? TIPOS_LOW : TIPOS.filter(([t]) => t === 'todas' || t === tipo || contar(t) > 0)).map(([t, l]) => (
+          <button key={t} type="button" aria-pressed={tipo === t} className={`chip${tipo === t ? ' is-active' : ''}`} onClick={() => set('tipo', t === (soloLow ? 'low' : 'todas') ? '' : t)}>{l} <span className="muted">{contar(t)}</span></button>
         ))}
       </div>
       <div className="neg__filtros">

@@ -174,7 +174,7 @@ export function BarsChart({ categories, series, format, height = 240, label }: {
         {series.map((s, j) => (
           <Bar key={s.name} dataKey={`s${j}`} fill={s.color ?? CHART_COLORS[j % CHART_COLORS.length]} lineCap="round" />
         ))}
-        <BarXAxis />
+        <BarXAxis maxLabels={{ base: 5, sm: 12 }} />
         <ChartTooltip rows={rows} showDatePill={false} />
       </BarChart>
     </div>

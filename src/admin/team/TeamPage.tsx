@@ -37,7 +37,7 @@ export default function TeamPage() {
 
       <div className="toolbar">
         <p className="muted" style={{ margin: 0 }}>
-          Cada persona necesita un usuario del campus (se crea en <Link className="link" to="/admin/usuarios">Usuarios</Link> como Miembro). SDRs y closers ven solo su panel.
+          Cada persona necesita un usuario del campus (se crea en <Link className="link" to="/admin/usuarios">Alumnos, en Accesos</Link>, como Miembro). SDRs y closers ven solo su panel.
         </p>
         <div className="toolbar__right">
           <button className="btn btn--primary" onClick={() => setEditing('new')}>+ Nueva persona</button>

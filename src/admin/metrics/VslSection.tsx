@@ -85,7 +85,7 @@ function VslBody({ data }: { data: VslData }) {
     <div className="lt">
       {leaks.map((p) => (
         <p key={p.player_id} className="vsl__warn">
-          ⚠ El player de <strong>{p.nombre}</strong> ({p.player_id}) tuvo {fmt(p.plays_despues, 'num')} reproducciones después de salir de la landing ({fmtDateTime(p.hasta)}).
+          El player de <strong>{p.nombre}</strong> ({p.player_id}) tuvo {fmt(p.plays_despues, 'num')} reproducciones después de salir de la landing ({fmtDateTime(p.hasta)}).
           Puede haber una página que todavía tiene el player viejo.
         </p>
       ))}

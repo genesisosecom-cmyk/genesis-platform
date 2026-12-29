@@ -10,6 +10,7 @@ import { ArrowLeft } from '../../components/Icons';
 import { EmptyState, Kpi, Pill, State } from '../ui';
 import { EstadoPersona } from './PersonasPage';
 import { ALERTA, CONEXION, CONEXIONES, LANDING, disputaLabel, fecha, fetchFicha, ltvTexto, membresiaLabel, nombreDe, osLabel, pasoLabel, planLabel, plata, type Conexion, type Ficha } from './api';
+import { ultimoEspacio } from '../espacios';
 import './negocio.css';
 
 const CUENTA = { sin_cuenta: 'No tiene cuenta', sin_acceso: 'Sin acceso', clave_temporal: 'Con clave temporal, todavía no eligió la suya', activa: 'Activa' };
@@ -26,16 +27,20 @@ function Datos({ filas }: { filas: [string, ReactNode][] }) {
 const EstadoCx = ({ e }: { e: Conexion }) =>
   e === 'conectado' ? <Pill tone="ok">Conectado</Pill> : e === 'pendiente' ? <Pill tone="warn">A medio hacer</Pill> : e === 'error' ? <Pill tone="bad">Con error</Pill> : <span className="muted">Sin empezar</span>;
 
+/** Ficha de una persona. */
 export default function PersonaPage() {
   const { clave = '' } = useParams();
   const navigate = useNavigate();
+  // La ficha se abre desde Personas (Negocio) y desde Compradores (Low ticket): vuelve a la que corresponde.
+  const low = ultimoEspacio() === 'low-ticket';
+  const lista = low ? '/admin/low-ticket/compradores' : '/admin/personas';
   const { data, loading, error, reload } = useAsync(() => fetchFicha(clave), [clave]);
   useLiveReload(['lp_sales', 'whop_access', 'payments'], reload, { delayMs: 2500 });
   return (
     <div className="neg">
-      <button type="button" className="back neg__volver" onClick={() => (window.history.state?.idx > 0 ? navigate(-1) : navigate('/admin/personas'))}><ArrowLeft width={16} height={16} /> Personas</button>
+      <button type="button" className="back neg__volver" onClick={() => (window.history.state?.idx > 0 ? navigate(-1) : navigate(lista))}><ArrowLeft width={16} height={16} /> {low ? 'Compradores' : 'Personas'}</button>
       <State loading={loading} error={error}>
-        {data ? <Detalle f={data} /> : <EmptyState title="No encontramos a esta persona" text="Puede que se haya borrado su cuenta." action={{ label: 'Ver todas', onClick: () => navigate('/admin/personas') }} />}
+        {data ? <Detalle f={data} /> : <EmptyState title="No encontramos a esta persona" text="Puede que se haya borrado su cuenta." action={{ label: 'Ver todas', onClick: () => navigate(lista) }} />}
       </State>
     </div>
   );

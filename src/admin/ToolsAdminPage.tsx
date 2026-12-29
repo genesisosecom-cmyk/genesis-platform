@@ -73,9 +73,9 @@ export default function ToolsAdminPage() {
                   <td>{t.category}</td>
                   <td>
                     {t.filePath ? (
-                      <button className="link link--btn" onClick={() => preview(t)}>📎 {t.fileName ?? 'Archivo'}</button>
+                      <button className="link link--btn" onClick={() => preview(t)}>{t.fileName ?? 'Archivo'}</button>
                     ) : t.url ? (
-                      <button className="link link--btn" onClick={() => preview(t)}>🔗 Link</button>
+                      <button className="link link--btn" onClick={() => preview(t)}>Link</button>
                     ) : (
                       <span className="plan__warn">Sin archivo ni link</span>
                     )}
@@ -203,8 +203,8 @@ function ToolModal({ tool, categories, nextPosition, onClose, onSaved }: { tool:
 
         <Field label="Contenido" full>
           <div className="role-pick">
-            <button type="button" className={`chip${source === 'file' ? ' is-active' : ''}`} onClick={() => setSource('file')}>📎 Subir archivo</button>
-            <button type="button" className={`chip${source === 'link' ? ' is-active' : ''}`} onClick={() => setSource('link')}>🔗 Pegar link</button>
+            <button type="button" className={`chip${source === 'file' ? ' is-active' : ''}`} onClick={() => setSource('file')}>Subir archivo</button>
+            <button type="button" className={`chip${source === 'link' ? ' is-active' : ''}`} onClick={() => setSource('link')}>Pegar link</button>
           </div>
         </Field>
 

@@ -1,5 +1,7 @@
-import { useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { useFunnels } from '../../funnels/FunnelContext';
+import { espacioDeFunnel, recordarEspacio, ultimoDeFunnel } from '../espacios';
 import LeadDetail from '../../crm/LeadDetail';
 import { reassignSdr, type LeadRow } from '../../crm/api';
 import type { SalesRep } from '../../lib/types';
@@ -9,18 +11,34 @@ import { fetchLeadAppointments, LeadAppointments } from '../../crm/ghl';
 
 export default function AdminLeadPage() {
   const { leadLaunchId = '' } = useParams();
+  const base = `/admin/${ultimoDeFunnel()}`;
   return (
     <LeadDetail
       leadLaunchId={leadLaunchId}
-      back={{ to: '/admin/leads', label: 'Leads' }}
+      back={{ to: `${base}/leads`, label: 'Leads' }}
       extra={({ row, reps, reload }) => (
         <>
+          <EspacioDelLead launchId={row.launch_id} />
           <GhlBlock leadId={row.lead_id} />
           <ReassignSdr row={row} reps={reps} onDone={reload} />
         </>
       )}
     />
   );
+}
+
+/** Un link directo a la ficha abre en el espacio del funnel de ese lead, aunque el último usado sea otro. */
+function EspacioDelLead({ launchId }: { launchId: string }) {
+  const { funnelOf } = useFunnels();
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const suyo = espacioDeFunnel(funnelOf(launchId))?.id;
+  useEffect(() => {
+    if (!suyo || suyo === ultimoDeFunnel()) return;
+    recordarEspacio(suyo);
+    navigate(pathname, { replace: true });
+  }, [suyo, navigate, pathname]);
+  return null;
 }
 
 /** Citas del lead en los calendarios de GoHighLevel (la prioritaria resaltada). */

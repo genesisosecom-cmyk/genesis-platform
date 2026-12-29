@@ -1,166 +1,20 @@
-import { useEffect, useState, type ComponentType, type SVGProps } from 'react';
-import { Link, NavLink, useLocation, useNavigate, useOutlet } from 'react-router-dom';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link, useLocation, useNavigate, useOutlet } from 'react-router-dom';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { useAuth } from '../auth/AuthContext';
 import { CAMPUS_URL } from '../config';
 import { LeadSoundToggle } from '../components/NewLeadSound';
-import { FunnelMenu, useFunnels } from '../funnels/FunnelContext';
+import { ArrowLeft, Grid, Logout, Menu } from '../components/Icons';
+import { CycleMenu, FunnelScope, FunnelSwitcher, useFunnels, type FunnelChoice } from '../funnels/FunnelContext';
 import type { Funnel } from '../lib/types';
-import { fetchClients } from './api';
-import { clientActivity, fetchActivityInputs, needsAttention } from './activity';
-import {
-  Bars,
-  Book,
-  Calendar,
-  Chart,
-  Checklist,
-  Coins,
-  Doc,
-  Folder,
-  Grid,
-  Headset,
-  Home,
-  Inbox,
-  Layers,
-  Logout,
-  Menu,
-  Phone,
-  Play,
-  Rocket,
-  Sliders,
-  Target,
-  Team,
-  Trend,
-  Trophy,
-  Vault,
-  User,
-  UserCheck,
-  Wallet,
-  Wrench,
-  Chat,
-} from '../components/Icons';
 import { ThemeToggle } from './theme';
-
-type Icon = ComponentType<SVGProps<SVGSVGElement>>;
-interface Item {
-  to: string;
-  label: string;
-  icon: Icon;
-  end?: boolean;
-  /** Tipos de funnel en los que se ve (con «Todos» se ve siempre). Sin esto, siempre. */
-  kinds?: Funnel['kind'][];
-  /** Mira todo el negocio: no cambia con el funnel elegido. */
-  global?: boolean;
-  /** Aviso con número al lado del ítem (por ahora, clientes inactivos en el campus). */
-  badge?: 'inactivos';
-}
-
-/** Secciones de la barra lateral, agrupadas como en el diseño. */
-const GROUPS: { title: string; items: Item[] }[] = [
-  {
-    title: 'General',
-    items: [
-      // El negocio entero (low ticket + mentoría) y cada persona con sus pagos, LTV, conexiones y uso.
-      { to: '/admin', label: 'Resumen', icon: Home, end: true, global: true },
-      { to: '/admin/personas', label: 'Personas', icon: UserCheck, global: true },
-      { to: '/admin/resumen-mentoria', label: 'Resumen de mentoría', icon: Chart },
-      { to: '/admin/tareas', label: 'Tareas', icon: Checklist },
-      { to: '/admin/sops', label: 'SOPs', icon: Folder },
-    ],
-  },
-  {
-    title: 'Ventas',
-    items: [
-      { to: '/admin/ventas', label: 'Ventas', icon: Trend },
-      { to: '/admin/leads', label: 'Leads', icon: Target },
-      // Métricas de landing, VSL, tests y ads: son del webinar.
-      { to: '/admin/metricas', label: 'Métricas', icon: Bars, kinds: ['webinar'] },
-      { to: '/admin/reportes-ventas', label: 'Reportes de ventas', icon: Chart },
-      // Las tres landings del low ticket (Fast Roadmap + Test Builder) y sus ventas en Whop.
-      { to: '/admin/landings', label: 'Landings low ticket', icon: Rocket },
-    ],
-  },
-  {
-    title: 'Llamadas',
-    items: [
-      // Citas del calendario prioritario de GHL, con la rutina del closer.
-      { to: '/admin/agendas', label: 'Agendas', icon: Calendar },
-      // Quién vino a la clase (lista de Zoom) y quién no, cruzado con las agendas.
-      { to: '/admin/asistencia', label: 'Asistencia', icon: UserCheck, kinds: ['webinar'] },
-      // Banco de llamadas: grabaciones de Fathom.
-      { to: '/admin/llamadas', label: 'Grabaciones', icon: Play },
-      // Análisis con IA de las llamadas: objeciones, frases y desempeño de cada closer.
-      { to: '/admin/objeciones', label: 'Banco de objeciones', icon: Chat },
-    ],
-  },
-  {
-    title: 'Equipo comercial',
-    items: [
-      { to: '/admin/equipo', label: 'Equipo', icon: Team },
-      { to: '/admin/panel-sdr', label: 'Panel SDR', icon: Headset },
-      { to: '/admin/panel-closer', label: 'Panel closer', icon: Phone },
-      { to: '/admin/crm', label: 'Config. CRM', icon: Sliders },
-    ],
-  },
-  {
-    title: 'Orgánico',
-    items: [
-      // Registro de contenido del funnel (no confundir con el contenido del campus).
-      { to: '/admin/piezas', label: 'Contenido', icon: Layers, kinds: ['evergreen', 'otro'] },
-      // Wins y casos de éxito de los clientes, con capturas para marketing.
-      { to: '/admin/testimonios', label: 'Wins y casos', icon: Trophy },
-    ],
-  },
-  {
-    title: 'Campus',
-    items: [
-      { to: '/admin/onboarding', label: 'Onboarding', icon: Rocket },
-      { to: '/admin/usuarios', label: 'Usuarios', icon: User },
-      { to: '/admin/contenido', label: 'Contenido', icon: Book },
-      { to: '/admin/herramientas', label: 'Herramientas', icon: Wrench },
-      // Los tests de los alumnos (visto bueno y costo opcionales).
-      { to: '/admin/test-builder', label: 'Test Builder', icon: Rocket },
-      // Qué lee cada cuenta del método y qué intentos frenaron los controles de la IA.
-      { to: '/admin/seguridad-ia', label: 'Seguridad de la IA', icon: Vault },
-      // Los contactos que brinda Genesis en el Test Builder y quién pidió cada uno.
-      { to: '/admin/contactos', label: 'Contactos', icon: Phone },
-    ],
-  },
-  {
-    title: 'Formularios',
-    items: [
-      { to: '/admin/respuestas', label: 'Respuestas', icon: Inbox },
-      { to: '/admin/formularios', label: 'Formularios', icon: Doc },
-      { to: '/admin/agenda', label: 'Agenda', icon: Calendar },
-    ],
-  },
-  {
-    title: 'Finanzas',
-    items: [
-      { to: '/admin/clientes', label: 'Clientes y pagos', icon: Wallet, badge: 'inactivos' },
-      { to: '/admin/finanzas', label: 'Finanzas', icon: Coins },
-    ],
-  },
-];
-
-/** Clientes activos que no entran al campus hace 10 días o más (o nunca entraron). Se refresca cada 10 min. */
-function useInactiveClients() {
-  const [n, setN] = useState(0);
-  useEffect(() => {
-    let alive = true;
-    const run = () =>
-      Promise.all([fetchClients(), fetchActivityInputs()])
-        .then(([clients, byUser]) => { if (alive) setN(clients.filter((c) => needsAttention(c, clientActivity(c, byUser))).length); })
-        .catch(() => undefined);
-    run();
-    const t = window.setInterval(run, 10 * 60 * 1000);
-    return () => { alive = false; window.clearInterval(t); };
-  }, []);
-  return n;
-}
+import { EmptyState } from './ui';
+import { espacioDeFunnel, lugarDe, recordarEspacio, ultimoEspacio, useInactivos, type Entrada, type Lugar } from './espacios';
 
 // Clave nueva con el rediseño: la barra arranca abierta, con los nombres a la vista.
 const STORAGE_KEY = 'admin-rail';
+/** Funnel elegido adentro de un espacio, cuando tiene más de uno del mismo tipo. */
+const ELEGIDO = (id: string) => `admin-funnel:${id}`;
 
 function readOpen() {
   try {
@@ -170,26 +24,70 @@ function readOpen() {
   }
 }
 
-/** Sección activa (la más específica que coincide con la ruta). */
-function useCurrent() {
+/** Le pone a la pantalla el funnel de su espacio. En los que miran todo el negocio, el que la persona elija. */
+export default function AdminLayout() {
   const { pathname } = useLocation();
-  const all = GROUPS.flatMap((g) => g.items.map((i) => ({ ...i, group: g.title })));
-  return all
-    .filter((i) => (i.end ? pathname === i.to : pathname === i.to || pathname.startsWith(`${i.to}/`)))
-    .sort((a, b) => b.to.length - a.to.length)[0];
+  const { funnels, funnelId, setFunnel } = useFunnels();
+  const navigate = useNavigate();
+  const lugar = lugarDe(pathname, ultimoEspacio());
+  const espacio = lugar?.espacio ?? null;
+  const propios = useMemo(() => (espacio?.kinds ? funnels.filter((f) => espacio.kinds!.includes(f.kind)) : []), [espacio, funnels]);
+  const [, refrescar] = useState(0);
+  let elegido: string | null = null;
+  try {
+    elegido = espacio ? localStorage.getItem(ELEGIDO(espacio.id)) : null;
+  } catch {
+    /* sin storage: el primero */
+  }
+  const propio = propios.find((f) => f.id === elegido) ?? propios[0] ?? null;
+
+  useEffect(() => {
+    if (espacio) recordarEspacio(espacio.id);
+  }, [espacio]);
+
+  // Elegir un funnel de otro espacio (las tarjetas de «Por funnel») lleva a ese espacio.
+  const irAFunnel = useCallback(
+    (id: FunnelChoice) => {
+      const f = funnels.find((x) => x.id === id);
+      const destino = espacioDeFunnel(f);
+      if (!destino) return;
+      try {
+        localStorage.setItem(ELEGIDO(destino.id), id);
+      } catch {
+        /* sin storage */
+      }
+      if (destino.id === espacio?.id) refrescar((n) => n + 1);
+      else navigate(destino.menu[0].to);
+    },
+    [funnels, espacio, navigate],
+  );
+
+  const conSelector = Boolean(lugar?.pestana.funnel);
+  const alcance: FunnelChoice = espacio?.kinds ? propio?.id ?? 'all' : conSelector ? funnelId : 'all';
+  return (
+    <FunnelScope funnelId={alcance} setFunnel={conSelector ? setFunnel : irAFunnel}>
+      <Marco lugar={lugar} propios={propios} />
+    </FunnelScope>
+  );
 }
 
-export default function AdminLayout() {
+function Marco({ lugar, propios }: { lugar: Lugar | null; propios: Funnel[] }) {
+  const espacio = lugar?.espacio ?? null;
+  const entrada = lugar?.entrada ?? null;
+  const conSelector = Boolean(lugar?.pestana.funnel);
   const { profile, logout } = useAuth();
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const outlet = useOutlet();
-  const current = useCurrent();
-  const { funnel, launch } = useFunnels();
-  const groups = GROUPS.map((g) => ({ ...g, items: g.items.filter((i) => !i.kinds || !funnel || i.kinds.includes(funnel.kind)) })).filter((g) => g.items.length);
+  const { launch, loading } = useFunnels();
   const [open, setOpen] = useState(readOpen);
-  const [mobileOpen, setMobileOpen] = useState(false);
   const [menu, setMenu] = useState(false);
+  const [mas, setMas] = useState(false);
+  const inactivos = useInactivos(espacio?.id === 'alumnos');
+  const items = espacio?.menu ?? [];
+  // En el celular el menú va abajo: hasta cinco entradas. Si hay más, las cuatro primeras y «Más».
+  const abajo = items.length > 5 ? items.slice(0, 4) : items;
+  const resto = items.length > 5 ? items.slice(4) : [];
 
   useEffect(() => {
     try {
@@ -200,55 +98,63 @@ export default function AdminLayout() {
   }, [open]);
 
   useEffect(() => {
-    setMobileOpen(false);
     setMenu(false);
+    setMas(false);
   }, [pathname]);
 
-  const inactive = useInactiveClients();
+  useEffect(() => {
+    if (!mas && !menu) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { setMas(false); setMenu(false); } };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [mas, menu]);
+
   const initial = (profile?.full_name || profile?.email || '?').charAt(0).toUpperCase();
-  const expanded = open || mobileOpen;
+  const destino = (i: Entrada) => (i.badge === 'inactivos' && inactivos ? `${i.to}?campus=atencion` : i.to);
+  const aviso = (i: Entrada) => i.badge === 'inactivos' && inactivos > 0 && (
+    <span className="rail__badge" title={`${inactivos} cliente${inactivos === 1 ? '' : 's'} sin entrar al campus hace 10 días o más`} aria-label={`${inactivos} clientes inactivos`}>{inactivos}</span>
+  );
+  // El ciclo se elige solo en los espacios de un funnel (en Webinar, la clase).
+  const ciclo = espacio?.ciclo ? <CycleMenu funnels={propios} label={espacio.ciclo} /> : null;
+  const sinFunnel = Boolean(espacio?.kinds && !loading && !propios.length);
 
   return (
     // reducedMotion="user": con «reducir movimiento» del sistema, Motion apaga las animaciones de movimiento.
     <MotionConfig reducedMotion="user">
-    <div className={`admin${expanded ? ' admin--open' : ''}${mobileOpen ? ' admin--mobile-open' : ''}`}>
-      <aside className="rail" aria-label="Panel de control">
-        <button type="button" className="rail__item rail__toggle" onClick={() => (window.matchMedia('(max-width: 900px)').matches ? setMobileOpen(false) : setOpen((o) => !o))} aria-label={expanded ? 'Achicar menú' : 'Expandir menú'} aria-expanded={expanded}>
-          <Menu width={18} height={18} />
-        </button>
-        <div className="rail__sep" />
-        <Link to="/admin" className="rail__brand" title="Genesis · Panel de control">
-          <span className="rail__logo">G</span>
-          <span className="rail__label rail__brand-name">Genesis <small>Superadmin</small></span>
-        </Link>
-        <FunnelMenu />
+    <div className={`admin${open ? ' admin--open' : ''}`}>
+      <aside className="rail" aria-label={espacio ? `Menú de ${espacio.nombre}` : 'Menú'}>
+        <div className="rail__top">
+          <Link to="/admin" className="rail__item rail__volver" title={open ? undefined : 'Todos los espacios'}>
+            <ArrowLeft width={18} height={18} />
+            <span className="rail__label">Todos los espacios</span>
+          </Link>
+          <button type="button" className="icon-btn rail__toggle" onClick={() => setOpen((o) => !o)} aria-label={open ? 'Achicar menú' : 'Expandir menú'} aria-expanded={open}>
+            <Menu width={18} height={18} />
+          </button>
+        </div>
+        {espacio && (
+          <Link to={espacio.menu[0].to} className="rail__brand" title={espacio.nombre}>
+            <span className="rail__logo"><espacio.icon width={18} height={18} /></span>
+            <span className="rail__label rail__brand-name">{espacio.nombre}</span>
+          </Link>
+        )}
+        {ciclo}
 
-        <nav className="rail__nav">
-          {groups.map((g) => (
-            <div key={g.title} className="rail__group">
-              <span className="rail__group-title">{g.title}</span>
-              {g.items.map((i) => (
-                <NavLink key={i.to} to={i.badge === 'inactivos' && inactive ? `${i.to}?campus=atencion` : i.to} end={i.end} className="rail__item" title={expanded ? undefined : i.label}>
-                  {({ isActive }) => (
-                    <>
-                      {/* Fondo de la sección activa: se desliza de un ítem al otro. */}
-                      {isActive && <motion.span layoutId="rail-active" className="rail__active" transition={{ type: 'spring', stiffness: 520, damping: 40 }} />}
-                      <i.icon width={18} height={18} />
-                      <span className="rail__label">{i.label}</span>
-                      {i.badge === 'inactivos' && inactive > 0 && (
-                        <span className="rail__badge" title={`${inactive} cliente${inactive === 1 ? '' : 's'} sin entrar al campus hace 10 días o más`} aria-label={`${inactive} clientes inactivos`}>{inactive}</span>
-                      )}
-                    </>
-                  )}
-                </NavLink>
-              ))}
-            </div>
+        <nav className="rail__nav" aria-label={espacio?.nombre}>
+          {items.map((i) => (
+            <Link key={i.to} to={destino(i)} className={`rail__item${entrada?.to === i.to ? ' active' : ''}`} aria-current={entrada?.to === i.to ? 'page' : undefined} title={open ? undefined : i.label}>
+              {/* Fondo de la sección activa: se desliza de un ítem al otro. */}
+              {entrada?.to === i.to && <motion.span layoutId="rail-active" className="rail__active" transition={{ type: 'spring', stiffness: 520, damping: 40 }} />}
+              <i.icon width={18} height={18} />
+              <span className="rail__label">{i.label}</span>
+              {aviso(i)}
+            </Link>
           ))}
         </nav>
 
         <div className="rail__bottom">
           {CAMPUS_URL && (
-            <a href={CAMPUS_URL} className="rail__item" title={expanded ? undefined : 'Ir al campus'}>
+            <a href={CAMPUS_URL} className="rail__item" title={open ? undefined : 'Ir al campus'}>
               <Grid width={18} height={18} />
               <span className="rail__label">Ir al campus</span>
             </a>
@@ -273,41 +179,84 @@ export default function AdminLayout() {
           </div>
         </div>
       </aside>
-      <AnimatePresence>
-        {mobileOpen && <motion.div className="rail__scrim" onClick={() => setMobileOpen(false)} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} />}
-      </AnimatePresence>
 
       <div className="admin__main">
         <header className="admin__top">
-          <button type="button" className="icon-btn admin__burger" onClick={() => setMobileOpen(true)} aria-label="Abrir menú">
-            <Menu width={18} height={18} />
-          </button>
+          <Link to="/admin" className="icon-btn admin__volver" aria-label="Todos los espacios">
+            <ArrowLeft width={18} height={18} />
+          </Link>
           <div>
-            <span className="eyebrow">{current?.group ?? 'Superadmin'}</span>
+            {/* En qué espacio estás: acá y arriba del menú. */}
+            {espacio && <span className="eyebrow">{espacio.nombre}</span>}
             <AnimatePresence mode="wait" initial={false}>
-              <motion.h1 key={current?.label ?? 'panel'} className="admin__title"
+              <motion.h1 key={`${espacio?.id}-${entrada?.label}`} className="admin__title"
                 initial={{ opacity: 0, y: 6, filter: 'blur(4px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} exit={{ opacity: 0, y: -4, filter: 'blur(4px)' }}
                 transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}>
-                {current?.label ?? 'Panel de control'}
+                {entrada?.label ?? 'Admin'}
               </motion.h1>
             </AnimatePresence>
-            {/* Qué funnel y ciclo se está mirando (se cambia desde la barra lateral). */}
-            <span className="admin__scope muted">{current?.global ? 'Todo el negocio' : funnel ? `${funnel.name}${launch ? ` · ${launch.name}` : ''}` : 'Todos los funnels'}</span>
+            {espacio?.kinds && launch && !sinFunnel && <span className="admin__scope muted">{launch.name}</span>}
           </div>
           <div className="admin__tools">
             <ThemeToggle />
             <LeadSoundToggle className="icon-btn admin__sound" />
           </div>
         </header>
+        {/* En el celular no hay barra lateral: la clase se elige debajo del título. */}
+        {ciclo && <div className="admin__ciclo">{ciclo}</div>}
+        {(entrada?.tabs || conSelector) && (
+          <div className="admin__sub">
+            {entrada?.tabs && (
+              <nav className="tabs admin__tabs" aria-label={entrada.label}>
+                {entrada.tabs.map((t) => <Link key={t.to} to={t.to} className={`tabs__link${lugar?.pestana.to === t.to ? ' active' : ''}`} aria-current={lugar?.pestana.to === t.to ? 'page' : undefined}>{t.label}</Link>)}
+              </nav>
+            )}
+            {conSelector && <FunnelSwitcher />}
+          </div>
+        )}
         {/* Transición entre pantallas: la que se va sale hacia arriba y la nueva entra desde abajo. */}
         <AnimatePresence mode="wait" initial={false}>
           <motion.div key={pathname} className="admin__content"
             initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}>
-            {outlet}
+            {sinFunnel ? (
+              <EmptyState title={`Todavía no hay un funnel en ${espacio!.nombre}`} text={<>Cuando exista, sus números aparecen acá. Los ciclos se cargan en <Link className="link" to="/admin/crm">Configuración</Link>.</>} />
+            ) : outlet}
           </motion.div>
         </AnimatePresence>
       </div>
+
+      {items.length > 0 && (
+        <nav className="mnav" aria-label={espacio?.nombre}>
+          {abajo.map((i) => (
+            <Link key={i.to} to={destino(i)} className={`mnav__item${entrada?.to === i.to ? ' is-on' : ''}`} aria-current={entrada?.to === i.to ? 'page' : undefined}>
+              <i.icon width={20} height={20} />
+              <span>{i.label === 'Clientes y pagos' ? 'Clientes' : i.label}</span>
+              {aviso(i)}
+            </Link>
+          ))}
+          {resto.length > 0 && (
+            <button type="button" className={`mnav__item${mas || resto.some((i) => i.to === entrada?.to) ? ' is-on' : ''}`} onClick={() => setMas((m) => !m)} aria-haspopup="menu" aria-expanded={mas}>
+              <Menu width={20} height={20} />
+              <span>Más</span>
+            </button>
+          )}
+        </nav>
+      )}
+      <AnimatePresence>
+        {mas && (
+          <>
+            <motion.div key="fondo" className="mnav__scrim" onClick={() => setMas(false)} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }} />
+            <motion.div key="hoja" className="mnav__hoja" role="menu" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 16 }} transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}>
+              {resto.map((i) => (
+                <Link key={i.to} to={i.to} role="menuitem" className={`mnav__fila${entrada?.to === i.to ? ' is-on' : ''}`}>
+                  <i.icon width={20} height={20} /> {i.label}
+                </Link>
+              ))}
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
     </div>
     </MotionConfig>
   );

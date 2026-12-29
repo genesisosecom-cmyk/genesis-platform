@@ -161,8 +161,8 @@ export default function LeadCard({ row, ctx, defaultOpen = false }: { row: LeadR
       {open && (
         <div className="lcard__body">
           <div className="lcard__info">
-            <span>📞 {l.phone ? `+${l.phone}` : '—'}</span>
-            <span>✉️ {l.email ?? '—'}</span>
+            <span>{l.phone ? `+${l.phone}` : '—'}</span>
+            <span className="lcard__mail">{l.email ?? '—'}</span>
             <WithTip tip={T.optin}>Entró el {fmtDate(row.optin_at ?? row.created_at)}</WithTip>
             <WithTip tip={T.origin}>{row.source ?? '—'}{row.landing ? ` · ${landingShort(row.landing)}` : ''} · versión {row.variant ?? '—'}</WithTip>
             <WithTip tip={T.group}>Grupo: {row.toco_grupo ? 'sí' : 'no'}</WithTip>

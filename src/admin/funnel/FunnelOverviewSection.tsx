@@ -35,16 +35,18 @@ export default function FunnelOverviewSection() {
   const { funnels, funnel, setFunnel, loading } = useFunnels();
   const key = funnel?.id ?? `all:${funnels.map((f) => f.id).join(',')}`;
   const { data, error, reload } = useAsync(
-    () => (funnel ? fetchFunnelOverview(funnel.id).then((o) => [o]) : Promise.all([fetchFunnelOverview(null), ...funnels.map((f) => fetchFunnelOverview(f.id))])),
+    async () => ({ key, filas: funnel ? [await fetchFunnelOverview(funnel.id)] : await Promise.all([fetchFunnelOverview(null), ...funnels.map((f) => fetchFunnelOverview(f.id))]) }),
     [key],
   );
   useLiveReload(['sales_calls', 'payments', 'lead_launches'], reload, { delayMs: 4000 });
   if (loading || !funnels.length) return null;
   if (error) return <p className="state--error">Funnels: {error}</p>;
-  if (!data) return null;
+  // Al cambiar de funnel, useAsync muestra un instante lo anterior: esos datos son de otra lista de funnels.
+  if (!data || data.key !== key) return null;
+  const filas = data.filas;
 
   if (funnel) {
-    const o = data[0];
+    const o = filas[0];
     const kpis = (funnel.config.kpis ?? DEFAULT_KPIS).filter((k) => KPI_DEFS[k]);
     return (
       <section style={{ marginBottom: 28 }}>
@@ -56,7 +58,7 @@ export default function FunnelOverviewSection() {
     );
   }
 
-  const [total, ...each] = data;
+  const [total, ...each] = filas;
   return (
     <section style={{ marginBottom: 28 }}>
       <h2 className="section-title section-title--sm">Ventas · todos los funnels</h2>
@@ -91,7 +93,7 @@ export default function FunnelOverviewSection() {
           );
         })}
       </div>
-      <p className="muted" style={{ marginTop: 10 }}>Elegí un funnel arriba para ver sus leads, tareas y métricas. Las tareas de cada uno están en <Link className="link" to="/admin/tareas">Tareas</Link>.</p>
+      <p className="muted" style={{ marginTop: 10 }}>Tocá un funnel para entrar a su espacio. Las tareas de todos están en <Link className="link" to="/admin/tareas">Tareas</Link>.</p>
     </section>
   );
 }

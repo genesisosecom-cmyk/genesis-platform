@@ -77,7 +77,7 @@ export default function MetricsPage() {
   };
   // Landing, VSL, tests y ads son del webinar. Los otros funnels tienen su tablero en Contenido → Resultados.
   if (funnel && funnel.kind !== 'webinar') {
-    return <EmptyState title={`Estas métricas son del funnel de webinars`} text={<>Para {funnel.name}, mirá <Link className="link" to="/admin/piezas?v=resultados">Contenido → Resultados</Link> (por pieza, por palabra y por subavatar) o el <Link className="link" to="/admin">Resumen</Link>.</>} />;
+    return <EmptyState title={`Estas métricas son del funnel de webinars`} text={<>Para {funnel.name}, mirá <Link className="link" to="/admin/piezas?v=resultados">Contenido → Resultados</Link> (por pieza, por palabra y por subavatar) o el <Link className="link" to="/admin/resumen/funnels">resumen por funnel</Link>.</>} />;
   }
   return (
     <State loading={launches.loading} error={launches.error} empty={!launchId}>

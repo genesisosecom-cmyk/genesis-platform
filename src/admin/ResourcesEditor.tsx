@@ -121,8 +121,8 @@ export default function ResourcesEditor({ value, onChange }: { value: DraftResou
             <span className="res-editor__n">{String(i + 1).padStart(2, '0')}</span>
             <input className="field" placeholder="Título · ej: Documento de la clase (.docx)" value={r.title} onChange={(e) => set(i, { title: e.target.value })} />
             <div className="role-pick">
-              <button type="button" className={`chip chip--sm${r.kind === 'file' ? ' is-active' : ''}`} onClick={() => set(i, { kind: 'file' })}>📎 Archivo</button>
-              <button type="button" className={`chip chip--sm${r.kind === 'link' ? ' is-active' : ''}`} onClick={() => set(i, { kind: 'link' })}>🔗 Link</button>
+              <button type="button" className={`chip chip--sm${r.kind === 'file' ? ' is-active' : ''}`} onClick={() => set(i, { kind: 'file' })}>Archivo</button>
+              <button type="button" className={`chip chip--sm${r.kind === 'link' ? ' is-active' : ''}`} onClick={() => set(i, { kind: 'link' })}>Link</button>
             </div>
           </div>
           <div className="res-editor__row res-editor__row--indent">
