@@ -8,6 +8,7 @@ import EvergreenLeads from '../../crm/EvergreenLeads';
 import { useFunnels } from '../../funnels/FunnelContext';
 import { fetchLandingVariants, isCrossed, landingOf, landingShort, type LandingVariant } from '../../crm/segment';
 import { fetchPriorityAppointments, mainAppointment, PriorityBadge, type GhlAppointment } from '../../crm/ghl';
+import { Selector } from '@/admin/campos/Selector';
 
 /**
  * Ciclo en uso. Lo define el selector de funnel de arriba (funnel + ciclo), así que las páginas
@@ -146,45 +147,45 @@ function LaunchLeads({ launchId, picker }: { launchId: string; picker: ReactNode
             )}
           </div>
           <div className="filters">
-            <select className="field field--select" value={sdr} onChange={(e) => setSdr(e.target.value)} aria-label="SDR">
+            <Selector className="field field--select" value={sdr} onChange={(e) => setSdr(e.target.value)} aria-label="SDR">
               <option value="all">Todos los SDR</option>
               <option value="none">Sin SDR</option>
               {sdrs.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
-            </select>
-            <select className="field field--select" value={closer} onChange={(e) => setCloser(e.target.value)} aria-label="Closer">
+            </Selector>
+            <Selector className="field field--select" value={closer} onChange={(e) => setCloser(e.target.value)} aria-label="Closer">
               <option value="all">Todos los closers</option>
               <option value="none">Sin closer</option>
               {closers.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
-            </select>
+            </Selector>
             {hasAvatar && (
               <>
-                <select className="field field--select" value={segment} onChange={(e) => setSegment(e.target.value)} aria-label="Segmento">
+                <Selector className="field field--select" value={segment} onChange={(e) => setSegment(e.target.value)} aria-label="Segmento">
                   <option value="all">Segmento: todos</option>
                   <option value="b2b">B2B</option>
                   <option value="b2c">B2C</option>
                   <option value="none">Sin segmento</option>
-                </select>
-                <select className="field field--select" value={landing} onChange={(e) => { setLanding(e.target.value); setVariant('all'); }} aria-label="Landing">
+                </Selector>
+                <Selector className="field field--select" value={landing} onChange={(e) => { setLanding(e.target.value); setVariant('all'); }} aria-label="Landing">
                   <option value="all">Landing: todas</option>
                   {landings.map(([k]) => <option key={k} value={k}>{landingShort(k)}</option>)}
                   <option value="none">Sin landing</option>
-                </select>
-                <select className="field field--select" value={variant} onChange={(e) => setVariant(e.target.value)} aria-label="Versión">
+                </Selector>
+                <Selector className="field field--select" value={variant} onChange={(e) => setVariant(e.target.value)} aria-label="Versión">
                   <option value="all">Versión: todas</option>
                   {variants.filter((v) => landing === 'all' || v.landing === landing).map((v) => (
                     <option key={v.variant} value={v.variant}>{landingShort(v.landing)} · {v.variant}</option>
                   ))}
-                </select>
+                </Selector>
                 <button type="button" className={`chip${crossed ? ' is-active' : ''}`} onClick={() => setCrossed((c) => !c)} title="Leads cuyo segmento no coincide con el avatar de su landing (un B2B que entró por Lite o un B2C que entró por OS).">
                   Cruzados <span className="muted">{rows.filter((r) => isCrossed(r, variants)).length}</span>
                 </button>
               </>
             )}
-            <select className="field field--select" value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Estado">
+            <Selector className="field field--select" value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Estado">
               <option value="all">Todos los estados</option>
               <option value="none">Sin estado</option>
               {POST_CLASS_STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
-            </select>
+            </Selector>
           </div>
         </div>
 

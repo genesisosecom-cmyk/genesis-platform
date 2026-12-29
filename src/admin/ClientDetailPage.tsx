@@ -20,6 +20,9 @@ import ClientCommissions from './finance/ClientCommissions';
 import ClientOnboardingPanel from './onboarding/ClientOnboardingPanel';
 import StoreView from '../store/StoreView';
 import { fetchOnboarding, type OnboardingRow } from '../onboarding/api';
+import { Selector } from '@/admin/campos/Selector';
+import { Fecha } from '@/admin/campos/Fecha';
+import { Sugerencias } from '@/admin/campos/Sugerencias';
 
 const escape = (v: string) => v.replace(/[\\%_]/g, '\\$&');
 
@@ -252,10 +255,9 @@ function RegisterPaymentModal({ payment, onClose, onSaved }: { payment: Payment;
   return (
     <Modal title={`Registrar pago · ${fmtMoney(Number(payment.amount), payment.currency)}`} onClose={onClose}>
       <form className="aform" onSubmit={submit}>
-        <Field label="Fecha de pago"><input className="field" type="date" value={paidAt} onChange={(e) => setPaidAt(e.target.value)} required /></Field>
+        <Field label="Fecha de pago"><Fecha className="field" type="date" value={paidAt} onChange={(e) => setPaidAt(e.target.value)} required /></Field>
         <Field label="Método">
-          <input className="field" list="methods" value={method} onChange={(e) => setMethod(e.target.value)} />
-          <datalist id="methods">{METHODS.map((m) => <option key={m} value={m} />)}</datalist>
+          <Sugerencias className="field" opciones={METHODS} value={method} onChange={(e) => setMethod(e.target.value)} />
         </Field>
         {error && <p className="login__error afield--full">{error}</p>}
         <div className="aform__actions afield--full">
@@ -308,15 +310,14 @@ function PaymentModal({ client, payment, nextNumber, onClose, onSaved }: { clien
         <Field label="N° de cuota"><input className="field" type="number" min="1" value={v.installment_number} onChange={set('installment_number')} /></Field>
         <Field label="Monto"><input className="field" type="number" min="0" step="0.01" value={v.amount} onChange={set('amount')} /></Field>
         <Field label="Moneda"><input className="field" value={v.currency} onChange={set('currency')} maxLength={3} /></Field>
-        <Field label="Vencimiento"><input className="field" type="date" value={v.due_date} onChange={set('due_date')} /></Field>
-        <Field label="Fecha de pago (vacío = pendiente)"><input className="field" type="date" value={v.paid_at} onChange={set('paid_at')} /></Field>
-        <Field label="Método"><input className="field" list="methods2" value={v.method} onChange={set('method')} /></Field>
-        <datalist id="methods2">{METHODS.map((m) => <option key={m} value={m} />)}</datalist>
+        <Field label="Vencimiento"><Fecha className="field" type="date" value={v.due_date} onChange={set('due_date')} /></Field>
+        <Field label="Fecha de pago (vacío = pendiente)"><Fecha className="field" type="date" value={v.paid_at} onChange={set('paid_at')} /></Field>
+        <Field label="Método"><Sugerencias className="field" opciones={METHODS} value={v.method} onChange={set('method')} /></Field>
         <Field label="Tipo">
-          <select className="field field--select" value={v.kind} onChange={set('kind')}>
+          <Selector className="field field--select" value={v.kind} onChange={set('kind')}>
             <option value="venta">Venta</option>
             <option value="upsell">Upsell</option>
-          </select>
+          </Selector>
         </Field>
         <Field label="Notas" full><input className="field" value={v.notes} onChange={set('notes')} /></Field>
         {error && <p className="login__error afield--full">{error}</p>}
@@ -402,13 +403,13 @@ function UpsellModal({ client, nextNumber, onClose, onSaved }: { client: Client;
     <Modal title={`Upsell · ${client.full_name}`} onClose={onClose}>
       <form className="aform" onSubmit={submit}>
         <Field label="Pasa al programa">
-          <select className="field field--select" value={program} onChange={(e) => setProgram(e.target.value)}>
+          <Selector className="field field--select" value={program} onChange={(e) => setProgram(e.target.value)}>
             {PROGRAMS.map((p) => <option key={p} value={p}>{p}</option>)}
-          </select>
+          </Selector>
         </Field>
         <Field label={`Monto del upsell (${client.currency})`}><input className="field" type="number" min="0" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} autoFocus /></Field>
         <Field label="Cantidad de cuotas"><input className="field" type="number" min="1" max="24" value={count} onChange={(e) => setCount(e.target.value)} /></Field>
-        <Field label="Primer vencimiento"><input className="field" type="date" value={firstDue} onChange={(e) => setFirstDue(e.target.value)} /></Field>
+        <Field label="Primer vencimiento"><Fecha className="field" type="date" value={firstDue} onChange={(e) => setFirstDue(e.target.value)} /></Field>
         {total > 0 && (
           <div className="afield--full plan">
             <div className="plan__head"><span>Cuota</span><span>Monto ({client.currency})</span><span>Vencimiento</span></div>
@@ -416,7 +417,7 @@ function UpsellModal({ client, nextNumber, onClose, onSaved }: { client: Client;
               <div key={i} className="plan__row">
                 <span className="plan__n">{nextNumber + i}</span>
                 <input className="field" type="number" min="0" step="0.01" value={r.amount} onChange={(e) => editRow(i, { amount: e.target.value })} aria-label={`Monto cuota ${i + 1}`} />
-                <input className="field" type="date" value={r.due} onChange={(e) => editRow(i, { due: e.target.value })} aria-label={`Vencimiento cuota ${i + 1}`} />
+                <Fecha className="field" type="date" value={r.due} onChange={(e) => editRow(i, { due: e.target.value })} aria-label={`Vencimiento cuota ${i + 1}`} />
               </div>
             ))}
             <div className="plan__foot">
@@ -430,8 +431,7 @@ function UpsellModal({ client, nextNumber, onClose, onSaved }: { client: Client;
         </label>
         {firstPaid && (
           <Field label="Método del primer pago">
-            <input className="field" list="methods-upsell" value={method} onChange={(e) => setMethod(e.target.value)} />
-            <datalist id="methods-upsell">{METHODS.map((m) => <option key={m} value={m} />)}</datalist>
+            <Sugerencias className="field" opciones={METHODS} value={method} onChange={(e) => setMethod(e.target.value)} />
           </Field>
         )}
         <p className="muted aform__note afield--full">

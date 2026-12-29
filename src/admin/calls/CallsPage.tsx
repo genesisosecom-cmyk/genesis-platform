@@ -11,6 +11,7 @@ import {
   callStart, connectFathom, disconnectFathom, externals, fetchCalls, fetchLeadsFor, fetchStatus, fmtDuration, summaryPreview, syncFathom,
   type FathomCall, type FathomStatus,
 } from './api';
+import { Selector } from '@/admin/campos/Selector';
 
 async function load() {
   const [calls, status] = await Promise.all([fetchCalls(), fetchStatus()]);
@@ -241,10 +242,10 @@ function Connection({ status, onChange }: { status: FathomStatus; onChange: () =
             <li>Elegí el closer y pegá la key. Se traen las llamadas del último mes y desde ahí cada llamada nueva llega al terminar.</li>
           </ol>
           <form className="fathom-connect__form" onSubmit={submit}>
-            <select className="field" value={owner} onChange={(e) => setOwner(e.target.value)} aria-label="Closer dueño de la cuenta">
+            <Selector className="field" value={owner} onChange={(e) => setOwner(e.target.value)} aria-label="Closer dueño de la cuenta">
               <option value="">Sin closer (cuenta general)</option>
               {closers.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
-            </select>
+            </Selector>
             <input className="field" type="password" autoComplete="off" placeholder="API key de Fathom" value={key} onChange={(e) => setKey(e.target.value)} />
             <button className="btn btn--primary" disabled={busy || key.trim().length < 10}>{busy ? 'Vinculando…' : replaces ? 'Reemplazar' : 'Vincular'}</button>
             {adding && <button type="button" className="btn btn--ghost" onClick={() => setAdding(false)}>Cancelar</button>}

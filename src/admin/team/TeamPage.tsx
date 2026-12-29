@@ -6,6 +6,7 @@ import { Field, Modal, Pill, State } from '../ui';
 import { useFunnels } from '../../funnels/FunnelContext';
 import { distributeLeads, fetchLaunches, fetchLeadCountBySdr, fetchSalesReps, fetchSettings, saveDefaultWhatsapp, saveRep, type RepInput } from '../../crm/api';
 import type { Profile, RepStatus, SalesRep, SdrSegment } from '../../lib/types';
+import { Selector } from '@/admin/campos/Selector';
 
 const SEGMENT_LABEL: Record<SdrSegment, string> = { todos: 'Todos los leads', calificados: 'Solo calificados', no_calificados: 'Solo no calificados' };
 
@@ -186,7 +187,7 @@ function RepModal({
   };
 
   const roleSelect = (key: 'sdr_status' | 'closer_status', none: string) => (
-    <select
+    <Selector
       className="field field--select"
       value={v[key] ?? ''}
       onChange={(e) => setV((s) => ({ ...s, [key]: (e.target.value || null) as RepStatus | null }))}
@@ -195,19 +196,19 @@ function RepModal({
       <option value="activo">Activo</option>
       <option value="pausado">Pausado</option>
       <option value="baja">Baja</option>
-    </select>
+    </Selector>
   );
 
   return (
     <Modal title={rep ? `Editar · ${rep.name}` : 'Nueva persona del equipo'} onClose={onClose}>
       <form className="aform" onSubmit={submit}>
         <Field label="Usuario del campus">
-          <select className="field field--select" value={v.profile_id ?? ''} onChange={(e) => pickProfile(e.target.value)}>
+          <Selector className="field field--select" value={v.profile_id ?? ''} onChange={(e) => pickProfile(e.target.value)}>
             <option value="">Sin usuario (no puede entrar al panel)</option>
             {available.map((p) => (
               <option key={p.id} value={p.id}>{p.full_name ? `${p.full_name} · ${p.email}` : p.email}{p.role === 'superadmin' ? ' (admin)' : ''}</option>
             ))}
-          </select>
+          </Selector>
         </Field>
         <Field label="Nombre">
           <input className="field" value={v.name} onChange={(e) => setV((s) => ({ ...s, name: e.target.value }))} />
@@ -220,11 +221,11 @@ function RepModal({
           <input className="field" type="number" min="1" max="100" disabled={!v.sdr_status} value={v.sdr_weight} onChange={(e) => setV((s) => ({ ...s, sdr_weight: Number(e.target.value) }))} />
         </Field>
         <Field label="Qué leads recibe">
-          <select className="field field--select" disabled={!v.sdr_status} value={v.sdr_segment} onChange={(e) => setV((s) => ({ ...s, sdr_segment: e.target.value as SdrSegment }))}>
+          <Selector className="field field--select" disabled={!v.sdr_status} value={v.sdr_segment} onChange={(e) => setV((s) => ({ ...s, sdr_segment: e.target.value as SdrSegment }))}>
             <option value="todos">Todos los leads</option>
             <option value="calificados">Solo calificados (100 USD/día o más)</option>
             <option value="no_calificados">Solo no calificados</option>
-          </select>
+          </Selector>
         </Field>
         <Field label="Rol closer">{roleSelect('closer_status', 'No es closer')}</Field>
         {error && <p className="login__error afield--full">{error}</p>}

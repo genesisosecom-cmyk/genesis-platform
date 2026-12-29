@@ -4,6 +4,8 @@ import { Field, Modal, Pill } from '../ui';
 import { FORMATS, isoDay, labelOf, type ContentPiece } from '../../funnels/api';
 import { createPiece, isLong, movePiece, nextStep, STEPS, stepLabel, stepOf, stepsFor, type Pipeline, type PipelineData, type Step } from '../../funnels/pipeline';
 import type { SocialPost } from '../../funnels/social';
+import { Selector } from '@/admin/campos/Selector';
+import { Fecha } from '@/admin/campos/Fecha';
 
 /** Grupos de formatos que se miran juntos. */
 const GROUPS: [string, string, string[] | null][] = [
@@ -193,8 +195,8 @@ export function NewVideo({ funnelId, onClose, onCreated }: { funnelId: string; o
           <span className="afield__label">De dónde salió</span>
           <Seg value={v.source} options={[['propia', 'Idea propia'], ['poppy', 'Poppy Genesis']]} onChange={(source) => setV({ ...v, source })} label="De dónde salió" />
         </div>
-        <Field label="Formato"><select className="field field--select" value={v.format} onChange={(e) => setV({ ...v, format: e.target.value })}>{FORMATS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
-        <Field label="Cuándo sale (si ya lo sabés)"><input className="field" type="date" value={v.date} onChange={(e) => setV({ ...v, date: e.target.value })} /></Field>
+        <Field label="Formato"><Selector className="field field--select" value={v.format} onChange={(e) => setV({ ...v, format: e.target.value })}>{FORMATS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Selector></Field>
+        <Field label="Cuándo sale (si ya lo sabés)"><Fecha className="field" type="date" value={v.date} onChange={(e) => setV({ ...v, date: e.target.value })} /></Field>
         {error && <p className="login__error afield--full" role="alert">{error}</p>}
         <div className="aform__actions afield--full"><button className="btn btn--primary" disabled={busy}>{busy ? 'Guardando…' : 'Guardar idea'}</button></div>
       </form>

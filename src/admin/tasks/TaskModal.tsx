@@ -20,6 +20,8 @@ import {
   type TaskPerson,
   type TaskPhase,
 } from './api';
+import { Selector } from '@/admin/campos/Selector';
+import { Fecha } from '@/admin/campos/Fecha';
 
 const LABELS: Record<keyof TaskFields, string> = {
   title: 'Título',
@@ -177,32 +179,32 @@ export default function TaskModal({
           <input className="field" maxLength={200} value={draft.title} onChange={(e) => set('title', e.target.value)} autoFocus={creating} />
         </Field>
         <Field label="Fase">
-          <select className="field field--select" value={draft.phase} onChange={(e) => set('phase', e.target.value)}>
+          <Selector className="field field--select" value={draft.phase} onChange={(e) => set('phase', e.target.value)}>
             {phases.map((p) => <option key={p.name} value={p.name}>{funnelName && !funnelId && creating ? `${funnelName(p.funnel_id)} · ${p.name}` : p.name}</option>)}
-          </select>
+          </Selector>
         </Field>
         <Field label="Estado">
-          <select className={`field field--select tstatus-select tstatus--${STATUS_CLASS[draft.status]}`} value={draft.status} onChange={(e) => set('status', e.target.value as TaskFields['status'])}>
+          <Selector className={`field field--select tstatus-select tstatus--${STATUS_CLASS[draft.status]}`} value={draft.status} onChange={(e) => set('status', e.target.value as TaskFields['status'])}>
             {STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
-          </select>
+          </Selector>
         </Field>
         <Field label="Responsable">
-          <select className="field field--select" value={draft.responsible_name} onChange={(e) => set('responsible_name', e.target.value)}>
+          <Selector className="field field--select" value={draft.responsible_name} onChange={(e) => set('responsible_name', e.target.value)}>
             <option value="">Sin asignar</option>
             {responsibleOptions.map((p) => <option key={p.name} value={p.name}>{p.name}</option>)}
-          </select>
+          </Selector>
         </Field>
         <Field label={creating && !dueTouched ? 'Fecha límite (por defecto, según la fase)' : 'Fecha límite'}>
-          <input className="field" type="date" value={draft.due_date ?? ''} onChange={(e) => { setDueTouched(true); set('due_date', e.target.value || null); }} />
+          <Fecha className="field" type="date" value={draft.due_date ?? ''} onChange={(e) => { setDueTouched(true); set('due_date', e.target.value || null); }} />
         </Field>
         <Field label="Cantidad">
           <input className="field" type="number" min={1} max={999} value={draft.quantity} onChange={(e) => set('quantity', Math.max(1, Math.min(999, Number(e.target.value) || 1)))} />
         </Field>
         <Field label="Se repite">
-          <select className="field field--select" value={repeat} onChange={(e) => changeRepeat(e.target.value)}>
+          <Selector className="field field--select" value={repeat} onChange={(e) => changeRepeat(e.target.value)}>
             <option value="">No se repite</option>
             {WEEKDAYS.map(([k]) => <option key={k} value={`semanal:${k}`}>{recurrenceLabel(`semanal:${k}`)}</option>)}
-          </select>
+          </Selector>
         </Field>
         {repeat && <p className="muted afield--full" style={{ margin: 0 }}>Al pasarla a «Hecha» se crea sola la de la semana siguiente.</p>}
         <Field label="Agente (del repo)" full>

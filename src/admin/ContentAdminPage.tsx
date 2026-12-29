@@ -8,6 +8,7 @@ import { removeFiles } from '../content/files';
 import ResourcesEditor, { draftsFrom, saveResources, validateResources, type DraftResource } from './ResourcesEditor';
 import VideoPlayer from '../components/VideoPlayer';
 import { Field, Modal, Pill, State } from './ui';
+import { Selector } from '@/admin/campos/Selector';
 
 type Editing =
   | { kind: 'module'; module: Module | null }
@@ -338,10 +339,10 @@ function LessonModal({ module, lesson, defaultSectionId, onClose, onSaved }: { m
         <Field label="Título" full><input className="field" value={title} onChange={(e) => setTitle(e.target.value)} autoFocus /></Field>
         {module.sections.length > 0 && (
           <Field label="Sección" full>
-            <select className="field field--select" value={sectionId} onChange={(e) => setSectionId(e.target.value)}>
+            <Selector className="field field--select" value={sectionId} onChange={(e) => setSectionId(e.target.value)}>
               <option value="">Sin sección</option>
               {module.sections.map((x) => <option key={x.id} value={x.id}>{x.title}</option>)}
-            </select>
+            </Selector>
           </Field>
         )}
         <Field label="Link del video" full>

@@ -9,6 +9,7 @@ import {
   type AlertaTipo, type ConexionId, type Persona, type Tipo,
 } from './api';
 import './negocio.css';
+import { Selector } from '@/admin/campos/Selector';
 
 const TIPOS: [Tipo | 'todas', string][] = [['todas', 'Todas'], ['low', 'Low ticket'], ['mentoria', 'Mentoría'], ['sin_pago', 'Sin pago registrado'], ['intento', 'No pudo pagar'], ['equipo', 'Equipo']];
 const TIPOS_LOW: [Tipo, string][] = [['low', 'Compraron'], ['intento', 'No pudieron pagar']];
@@ -123,19 +124,19 @@ export default function PersonasPage({ soloLow }: { soloLow?: boolean }) {
         ))}
       </div>
       <div className="neg__filtros">
-        <select className="field field--select" aria-label="Estado" value={estado} onChange={(e) => set('estado', e.target.value)}>{ESTADOS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
-        <select className="field field--select" aria-label="Conexión" value={conexion} onChange={(e) => set('conexion', e.target.value)}>
+        <Selector className="field field--select" aria-label="Estado" value={estado} onChange={(e) => set('estado', e.target.value)}>{ESTADOS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Selector>
+        <Selector className="field field--select" aria-label="Conexión" value={conexion} onChange={(e) => set('conexion', e.target.value)}>
           <option value="">Cualquier conexión</option>
           {CONEXIONES.map((c) => <option key={c} value={c}>Con {CONEXION[c]}</option>)}
           {CONEXIONES.map((c) => <option key={`no-${c}`} value={`no-${c}`}>Sin {CONEXION[c]}</option>)}
-        </select>
-        <select className="field field--select" aria-label="Alerta" value={alerta} onChange={(e) => set('alerta', e.target.value)}>
+        </Selector>
+        <Selector className="field field--select" aria-label="Alerta" value={alerta} onChange={(e) => set('alerta', e.target.value)}>
           <option value="">Con o sin alertas</option><option value="todas">Con alguna alerta</option>
           {ALERTAS.map((a) => <option key={a} value={a}>{ALERTA[a].label}</option>)}
-        </select>
-        <select className="field field--select" aria-label="Ordenar por" value={orden} onChange={(e) => set('orden', e.target.value === 'pago' ? '' : e.target.value)}>
+        </Selector>
+        <Selector className="field field--select" aria-label="Ordenar por" value={orden} onChange={(e) => set('orden', e.target.value === 'pago' ? '' : e.target.value)}>
           {Object.entries(ORDEN).map(([v, l]) => <option key={v} value={v}>Orden: {l}</option>)}
-        </select>
+        </Selector>
       </div>
       {alerta && alerta !== 'todas' && ALERTA[alerta] && <p className="muted neg__nota">{ALERTA[alerta].que}</p>}
 

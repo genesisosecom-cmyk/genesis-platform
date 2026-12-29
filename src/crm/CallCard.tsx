@@ -29,6 +29,8 @@ import { WithTip } from '../components/InfoTip';
 /** Programas que se venden en las llamadas (Campus es la oferta de USD 800). */
 export const SALE_PROGRAMS = ['Genesis Lite', 'Genesis OS', 'Campus'] as const;
 import { CALL_TIPS as T } from './tips';
+import { Fecha } from '@/admin/campos/Fecha';
+import { Sugerencias } from '@/admin/campos/Sugerencias';
 
 const Label = ({ children, tip }: { children: string; tip: string }) => <span className="afield__label"><WithTip tip={tip}>{children}</WithTip></span>;
 
@@ -161,8 +163,8 @@ export default function CallCard({
   const payFields = (p: PayRow, set: (p: PayRow) => void, remove?: () => void) => (
     <div className="pay-row">
       <input className="field" type="number" min="0" step="0.01" placeholder="Monto" value={p.amount} onChange={(e) => set({ ...p, amount: e.target.value })} />
-      <input className="field" list="pay-methods" value={p.method} onChange={(e) => set({ ...p, method: e.target.value })} placeholder="Medio" />
-      <input className="field" type="date" value={p.paid_at} onChange={(e) => set({ ...p, paid_at: e.target.value })} />
+      <Sugerencias className="field" opciones={METHODS} value={p.method} onChange={(e) => set({ ...p, method: e.target.value })} placeholder="Medio" />
+      <Fecha className="field" type="date" value={p.paid_at} onChange={(e) => set({ ...p, paid_at: e.target.value })} />
       <input className="field" type="file" accept="image/*,application/pdf" onChange={(e) => set({ ...p, file: e.target.files?.[0] ?? null })} aria-label="Comprobante" />
       {remove && <button type="button" className="icon-btn" onClick={remove} aria-label="Quitar pago">✕</button>}
     </div>
@@ -225,14 +227,14 @@ export default function CallCard({
 
       {mode === 'reagendar' && (
         <div className="lcard__panel">
-          <input className="field" type="datetime-local" value={at} onChange={(e) => setAt(e.target.value)} />
+          <Fecha className="field" type="datetime-local" value={at} onChange={(e) => setAt(e.target.value)} />
           <button className="btn btn--primary btn--sm" disabled={busy || !at} onClick={() => run(() => rescheduleCall(call.id, localToIso(at)!))}>Guardar nueva fecha</button>
         </div>
       )}
 
       {mode === 'seguimiento' && (
         <div className="aform">
-          <Field label={<WithTip tip={T.followupAt}>Próximo contacto</WithTip>}><input className="field" type="datetime-local" value={fuAt} onChange={(e) => setFuAt(e.target.value)} /></Field>
+          <Field label={<WithTip tip={T.followupAt}>Próximo contacto</WithTip>}><Fecha className="field" type="datetime-local" value={fuAt} onChange={(e) => setFuAt(e.target.value)} /></Field>
           <Field label="Nota"><input className="field" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Qué quedó pendiente" /></Field>
           <ReportFields value={report} onChange={setReport} outcome="seguimiento" />
           <div className="aform__actions afield--full">
@@ -257,13 +259,11 @@ export default function CallCard({
 
       {mode === 'cerro' && (
         <div className="aform">
-          <Field label={<WithTip tip={T.program}>Programa</WithTip>}><input className="field" list="programs-crm" value={program} onChange={(e) => setProgram(e.target.value)} placeholder="Genesis Lite, Genesis OS o Campus" /></Field>
-          <datalist id="programs-crm">{SALE_PROGRAMS.map((p) => <option key={p} value={p} />)}</datalist>
+          <Field label={<WithTip tip={T.program}>Programa</WithTip>}><Sugerencias className="field" opciones={SALE_PROGRAMS} value={program} onChange={(e) => setProgram(e.target.value)} placeholder="Genesis Lite, Genesis OS o Campus" /></Field>
           <Field label={<WithTip tip={T.amount}>Monto de la venta</WithTip>}><input className="field" type="number" min="0" step="0.01" value={total} onChange={(e) => { setTotal(e.target.value); setQuotas(null); }} /></Field>
           <Field label={<WithTip tip={T.currency}>Moneda</WithTip>}><input className="field" value={currency} maxLength={3} onChange={(e) => setCurrency(e.target.value.toUpperCase())} /></Field>
           <div className="afield--full">
             <Label tip={T.payments}>Pagos de hoy (se puede dividir en varios medios) · comprobante opcional</Label>
-            <datalist id="pay-methods">{METHODS.map((m) => <option key={m} value={m} />)}</datalist>
             {pays.map((p, i) => (
               <div key={i}>
                 {payFields(p, (np) => { setPays((ps) => ps.map((x, j) => (j === i ? np : x))); setQuotas(null); }, pays.length > 1 ? () => setPays((ps) => ps.filter((_, j) => j !== i)) : undefined)}
@@ -281,7 +281,7 @@ export default function CallCard({
             {shownQuotas.map((q, i) => (
               <div key={i} className="pay-row">
                 <input className="field" type="number" min="0" step="0.01" value={q.amount} onChange={(e) => setQuotas(shownQuotas.map((x, j) => (j === i ? { ...x, amount: e.target.value } : x)))} />
-                <input className="field" type="date" value={q.due_date} onChange={(e) => setQuotas(shownQuotas.map((x, j) => (j === i ? { ...x, due_date: e.target.value } : x)))} />
+                <Fecha className="field" type="date" value={q.due_date} onChange={(e) => setQuotas(shownQuotas.map((x, j) => (j === i ? { ...x, due_date: e.target.value } : x)))} />
               </div>
             ))}
           </div>
@@ -323,7 +323,6 @@ export default function CallCard({
           )}
           {mode === 'pago' && (
             <div className="afield--full">
-              <datalist id="pay-methods">{METHODS.map((m) => <option key={m} value={m} />)}</datalist>
               {payFields(pay, setPay)}
               <p className="muted">Se descuenta de las cuotas pendientes en orden.</p>
               <button className="btn btn--primary btn--sm" disabled={busy} onClick={savePayment}>Guardar pago</button>
@@ -334,7 +333,7 @@ export default function CallCard({
               {editQuotas.map((q, i) => (
                 <div key={i} className="pay-row">
                   <input className="field" type="number" min="0" step="0.01" value={q.amount} onChange={(e) => setEditQuotas(editQuotas.map((x, j) => (j === i ? { ...x, amount: e.target.value } : x)))} />
-                  <input className="field" type="date" value={q.due_date} onChange={(e) => setEditQuotas(editQuotas.map((x, j) => (j === i ? { ...x, due_date: e.target.value } : x)))} />
+                  <Fecha className="field" type="date" value={q.due_date} onChange={(e) => setEditQuotas(editQuotas.map((x, j) => (j === i ? { ...x, due_date: e.target.value } : x)))} />
                   <button type="button" className="icon-btn" onClick={() => setEditQuotas(editQuotas.filter((_, j) => j !== i))} aria-label="Quitar cuota">✕</button>
                 </div>
               ))}

@@ -6,6 +6,7 @@ import { fetchForms, fetchResponses } from './api';
 import { Pill, State } from './ui';
 import { fmtDate, fmtDateTime, todayISO } from '../lib/format';
 import type { FormResponse } from '../lib/types';
+import { Selector } from '@/admin/campos/Selector';
 
 const load = () => Promise.all([fetchResponses(), fetchForms()]);
 
@@ -62,15 +63,15 @@ export default function ResponsesPage() {
             </button>
           ))}
           {coaches.length > 0 && (
-            <select className="field field--select" value={coach} onChange={(e) => setCoach(e.target.value)}>
+            <Selector className="field field--select" value={coach} onChange={(e) => setCoach(e.target.value)}>
               <option value="all">Todos los coaches</option>
               {coaches.map((c) => <option key={c} value={c}>{c}</option>)}
-            </select>
+            </Selector>
           )}
-          <select className="field field--select" value={formId} onChange={(e) => setFormId(e.target.value)}>
+          <Selector className="field field--select" value={formId} onChange={(e) => setFormId(e.target.value)}>
             <option value="all">Todos los formularios</option>
             {forms.map((f) => <option key={f.id} value={f.id}>{f.title}</option>)}
-          </select>
+          </Selector>
         </div>
       </div>
 

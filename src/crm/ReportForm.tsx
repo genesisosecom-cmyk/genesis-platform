@@ -3,6 +3,7 @@ import { Field } from '../admin/ui';
 import type { SalesReport } from '../lib/types';
 import { PAINS } from '../funnels/api';
 import { saveReport, type ReportInput } from './api';
+import { Selector } from '@/admin/campos/Selector';
 
 const KEYS: (keyof ReportInput)[] = ['first_touch', 'last_touch', 'entry_quote', 'pain', 'pain_quote', 'beliefs', 'buy_reason', 'no_close_reason', 'objections', 'lane', 'goes_to'];
 
@@ -44,10 +45,10 @@ export function ReportFields({ value, onChange, phases = [1, 2, 3], outcome }: {
         <>
           <h4 className="rphase afield--full">Fase 2 · Triage / setting</h4>
           <Field label="Dolor del mapa">
-            <select className="field field--select" value={value.pain ?? ''} onChange={(e) => set('pain', e.target.value ? Number(e.target.value) : null)}>
+            <Selector className="field field--select" value={value.pain ?? ''} onChange={(e) => set('pain', e.target.value ? Number(e.target.value) : null)}>
               <option value="">Sin definir</option>
               {PAINS.map((p) => <option key={p} value={p}>Dolor {p}</option>)}
-            </select>
+            </Selector>
           </Field>
           <Field label="Creencias que trajo">{text('beliefs', 1, 'Ej: «en Argentina no se suscribe nadie»')}</Field>
           <Field label="El dolor, textual" full>{text('pain_quote', 2, 'Con las palabras del lead, sin resumir')}</Field>
@@ -60,13 +61,13 @@ export function ReportFields({ value, onChange, phases = [1, 2, 3], outcome }: {
           {outcome !== 'cerro' && <Field label={`Por qué no cerró (textual)${outcome === 'no_cerro' ? ' *' : ''}`} full>{text('no_close_reason')}</Field>}
           <Field label="Objeciones (textuales)" full>{text('objections')}</Field>
           <Field label={`Carril${outcome === 'cerro' ? ' *' : ''}`}>
-            <select className="field field--select" value={value.lane ?? ''} onChange={(e) => set('lane', (e.target.value || null) as ReportInput['lane'])}>
+            <Selector className="field field--select" value={value.lane ?? ''} onChange={(e) => set('lane', (e.target.value || null) as ReportInput['lane'])}>
               <option value="">Sin definir</option>
               <option value="os">Genesis OS</option>
               {/* Lite es interno: solo aparece acá, en el carril de la llamada. */}
               <option value="lite">Genesis Lite (interno)</option>
               <option value="ninguno">Ninguno</option>
-            </select>
+            </Selector>
           </Field>
           <Field label={`A qué pieza va cada dato${outcome && outcome !== 'seguimiento' ? ' *' : ''}`} full>{text('goes_to', 2, 'Ej: la frase del dolor → reel del lunes; la objeción → historia del domingo')}</Field>
         </>

@@ -26,6 +26,8 @@ import CallScheduler from './CallScheduler';
 import { NewLeadModal } from './modals';
 import { ReportEditor } from './ReportForm';
 import { CHANNELS, fetchPieceOptions, FORMATS, labelOf, LANES, PAINS, SUBAVATARS } from '../funnels/api';
+import { Selector } from '@/admin/campos/Selector';
+import { Sugerencias } from '@/admin/campos/Sugerencias';
 
 type View = 'tablero' | 'lista';
 
@@ -90,16 +92,16 @@ export default function EvergreenLeads({ launchId, funnel, me, linkTo }: { launc
         </div>
 
         <div className="filters">
-          <select className="field field--select" value={keyword} onChange={(e) => setKeyword(e.target.value)} aria-label="Palabra">
+          <Selector className="field field--select" value={keyword} onChange={(e) => setKeyword(e.target.value)} aria-label="Palabra">
             <option value="all">Todas las palabras</option>
             <option value="none">Sin palabra</option>
             {keywords.map((k) => <option key={k} value={k}>{k}</option>)}
-          </select>
-          <select className="field field--select" value={sub} onChange={(e) => setSub(e.target.value)} aria-label="Subavatar">
+          </Selector>
+          <Selector className="field field--select" value={sub} onChange={(e) => setSub(e.target.value)} aria-label="Subavatar">
             <option value="all">Todos los subavatares</option>
             <option value="none">Sin clasificar</option>
             {SUBAVATARS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
-          </select>
+          </Selector>
           {me && <button type="button" className={`chip${mine ? ' is-active' : ''}`} onClick={() => setMine((m) => !m)}>Solo los míos</button>}
         </div>
 
@@ -258,40 +260,39 @@ function LeadFicha({ row, funnel, reps, pieces, canEdit, canClaim, fullLink, onC
       {tab === 'ficha' && (
         <form className="aform" onSubmit={save}>
           <Field label="Etapa">
-            <select className="field field--select" disabled={!canEdit} value={draft.stage} onChange={(e) => set('stage', e.target.value)}>
+            <Selector className="field field--select" disabled={!canEdit} value={draft.stage} onChange={(e) => set('stage', e.target.value)}>
               {!(funnel.config.stages ?? []).includes(draft.stage) && <option value={draft.stage}>{draft.stage}</option>}
               {(funnel.config.stages ?? []).map((s) => <option key={s} value={s}>{s}</option>)}
-            </select>
+            </Selector>
           </Field>
           <Field label="Subavatar">
-            <select className="field field--select" disabled={!canEdit} value={draft.subavatar ?? ''} onChange={(e) => set('subavatar', (e.target.value || null) as Draft['subavatar'])}>
+            <Selector className="field field--select" disabled={!canEdit} value={draft.subavatar ?? ''} onChange={(e) => set('subavatar', (e.target.value || null) as Draft['subavatar'])}>
               <option value="">Sin clasificar</option>
               {SUBAVATARS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
-            </select>
+            </Selector>
           </Field>
 
           <h4 className="rphase afield--full">De dónde vino</h4>
           <Field label="Palabra">
-            <input className="field" list="ev-keywords" disabled={!canEdit} value={draft.entry_keyword ?? ''} onChange={(e) => set('entry_keyword', e.target.value.toUpperCase() || null)} />
-            <datalist id="ev-keywords">{(funnel.config.keywords ?? []).map((k) => <option key={k} value={k} />)}</datalist>
+            <Sugerencias className="field" opciones={funnel.config.keywords ?? []} disabled={!canEdit} value={draft.entry_keyword ?? ''} onChange={(e) => set('entry_keyword', e.target.value.toUpperCase() || null)} />
           </Field>
           <Field label="Canal">
-            <select className="field field--select" disabled={!canEdit} value={draft.entry_channel ?? ''} onChange={(e) => set('entry_channel', (e.target.value || null) as Draft['entry_channel'])}>
+            <Selector className="field field--select" disabled={!canEdit} value={draft.entry_channel ?? ''} onChange={(e) => set('entry_channel', (e.target.value || null) as Draft['entry_channel'])}>
               <option value="">Sin dato</option>
               {CHANNELS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
-            </select>
+            </Selector>
           </Field>
           <Field label="Video o pieza que lo trajo" full>
-            <select className="field field--select" style={{ width: '100%' }} disabled={!canEdit} value={draft.entry_content_id ?? ''} onChange={(e) => set('entry_content_id', e.target.value || null)}>
+            <Selector className="field field--select" style={{ width: '100%' }} disabled={!canEdit} value={draft.entry_content_id ?? ''} onChange={(e) => set('entry_content_id', e.target.value || null)}>
               <option value="">Sin dato</option>
               {pieces.map((p) => <option key={p.id} value={p.id}>{p.publish_at ? `${fmtDate(p.publish_at)} · ` : ''}{labelOf(FORMATS, p.format)} · {p.title.slice(0, 90)}{p.keyword ? ` (${p.keyword})` : ''}</option>)}
-            </select>
+            </Selector>
           </Field>
           <Field label="Dolor del mapa">
-            <select className="field field--select" disabled={!canEdit} value={draft.pain ?? ''} onChange={(e) => set('pain', e.target.value ? Number(e.target.value) : null)}>
+            <Selector className="field field--select" disabled={!canEdit} value={draft.pain ?? ''} onChange={(e) => set('pain', e.target.value ? Number(e.target.value) : null)}>
               <option value="">Sin definir</option>
               {PAINS.map((p) => <option key={p} value={p}>Dolor {p}</option>)}
-            </select>
+            </Selector>
           </Field>
           <Field label="Frase textual del lead">{text('quote', 'Con sus palabras, sin resumir')}</Field>
 
@@ -308,10 +309,10 @@ function LeadFicha({ row, funnel, reps, pieces, canEdit, canClaim, fullLink, onC
           <Field label="3 · Con cuánto capital cuenta para la marca">{text('capital', 'Ej: USD 5.000 en dos pagos')}</Field>
           <Field label="4 · Para cuándo lo quiere">{text('wanted_when')}</Field>
           <Field label="Carril">
-            <select className="field field--select" disabled={!canEdit} value={draft.lane ?? ''} onChange={(e) => set('lane', (e.target.value || null) as Draft['lane'])}>
+            <Selector className="field field--select" disabled={!canEdit} value={draft.lane ?? ''} onChange={(e) => set('lane', (e.target.value || null) as Draft['lane'])}>
               <option value="">Sin definir</option>
               {LANES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
-            </select>
+            </Selector>
           </Field>
           <p className="muted afield--full" style={{ margin: 0 }}>
             Calificado = vende hoy + capital para Genesis OS (carril «Llamada de OS»). {qualified ? 'Con lo cargado, califica.' : draft.sells_today === false || (draft.lane && draft.lane !== 'os') ? 'Con lo cargado, no califica para OS.' : 'Falta completar para saberlo.'}
@@ -379,13 +380,12 @@ function KeywordModal({ launchId, keywords, onClose, onSaved }: { launchId: stri
     <Modal title="Cargar palabra" onClose={onClose}>
       <form className="aform" onSubmit={submit}>
         <Field label="Palabra *">
-          <input className="field" list="kw-list" value={v.keyword} onChange={(e) => setV((s) => ({ ...s, keyword: e.target.value.toUpperCase() }))} autoFocus />
-          <datalist id="kw-list">{keywords.map((k) => <option key={k} value={k} />)}</datalist>
+          <Sugerencias className="field" opciones={keywords} value={v.keyword} onChange={(e) => setV((s) => ({ ...s, keyword: e.target.value.toUpperCase() }))} autoFocus />
         </Field>
         <Field label="Canal">
-          <select className="field field--select" value={v.canal} onChange={set('canal')}>
+          <Selector className="field field--select" value={v.canal} onChange={set('canal')}>
             {CHANNELS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
-          </select>
+          </Selector>
         </Field>
         <Field label="Nombre" full><input className="field" value={v.nombre} onChange={set('nombre')} /></Field>
         <Field label="Instagram"><input className="field" value={v.instagram} onChange={set('instagram')} placeholder="@usuario" /></Field>

@@ -22,6 +22,8 @@ import {
   type WinKind,
   type WinSource,
 } from './api';
+import { Selector } from '@/admin/campos/Selector';
+import { Fecha } from '@/admin/campos/Fecha';
 
 export const stageTone = (stage: ReturnType<typeof stageOf>) => (stage === 'caso_exito' ? 'ok' : stage === 'win' ? 'accent' : 'muted');
 
@@ -166,12 +168,12 @@ function WinModal({ clientId, win, urls, onClose, onSaved }: { clientId: string;
           <span className="muted">{v.kind === 'win' ? 'Un primer resultado concreto: primera venta, producto validado, primer mes con ganancia.' : 'Un resultado grande que sirve como testimonio.'}</span>
         </div>
         <Field label="Título" full><input className="field" value={v.title} onChange={(e) => set('title', e.target.value)} placeholder="Ej: Primera venta · USD 12.000 facturados en noviembre" autoFocus /></Field>
-        <Field label="Fecha"><input className="field" type="date" value={v.achieved_on} onChange={(e) => set('achieved_on', e.target.value)} /></Field>
+        <Field label="Fecha"><Fecha className="field" type="date" value={v.achieved_on} onChange={(e) => set('achieved_on', e.target.value)} /></Field>
         <Field label="De dónde salió">
-          <select className="field field--select" value={v.source ?? ''} onChange={(e) => set('source', (e.target.value || null) as WinSource | null)}>
+          <Selector className="field field--select" value={v.source ?? ''} onChange={(e) => set('source', (e.target.value || null) as WinSource | null)}>
             <option value="">Sin especificar</option>
             {Object.entries(WIN_SOURCE_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
-          </select>
+          </Selector>
         </Field>
         <Field label="Monto facturado (opcional)"><input className="field" type="number" min="0" step="0.01" value={v.amount ?? ''} onChange={(e) => set('amount', e.target.value === '' ? null : Number(e.target.value))} /></Field>
         <Field label="Moneda"><input className="field" value={v.currency} maxLength={3} onChange={(e) => set('currency', e.target.value.toUpperCase())} /></Field>

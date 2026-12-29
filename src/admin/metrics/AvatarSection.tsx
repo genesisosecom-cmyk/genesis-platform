@@ -15,6 +15,7 @@ import { BarsChart } from '../charts';
 import { fetchAdsMetrics, type AdsMetrics, type AvatarRow } from './api';
 import { variantTip, type LandingVariant } from '../../crm/segment';
 import { AVATAR_LABEL, filterMeta, saveCampaignAvatar, type Avatar, type MetaInsights, type MetaState } from './meta';
+import { Selector } from '@/admin/campos/Selector';
 
 export type AvatarSel = 'todos' | 'lite' | 'os' | 'comparar';
 export const AVATAR_OPTIONS: [AvatarSel, string][] = [
@@ -73,13 +74,13 @@ function CampaignAvatarRow({ id, nombre, spend, avatar, fuente, onSaved }: { id:
     <li className="mx__avatar-row">
       <span className="mx__avatar-name" title={id}>{nombre || id}</span>
       <span className="muted">{fmt(spend, 'usd')}</span>
-      <select className="field field--select field--sm" disabled={busy} value={fuente === 'manual' ? avatar ?? '' : ''} onChange={(e) => e.target.value && save(e.target.value)} aria-label={`Avatar de ${nombre}`}>
+      <Selector className="field field--select field--sm" disabled={busy} value={fuente === 'manual' ? avatar ?? '' : ''} onChange={(e) => e.target.value && save(e.target.value)} aria-label={`Avatar de ${nombre}`}>
         <option value="">{avatar ? `${AVATAR_LABEL[avatar]}${fuente === 'nombre' ? ' (por el nombre)' : ''}` : 'Asignar avatar…'}</option>
         <option value="lite">B2C · Lite</option>
         <option value="os">B2B · OS</option>
         <option value="comun">Común (las dos landings, reminder, remarketing)</option>
         {fuente === 'manual' && <option value="auto">Volver al del nombre</option>}
-      </select>
+      </Selector>
       {error && <span className="state--error">{error}</span>}
     </li>
   );

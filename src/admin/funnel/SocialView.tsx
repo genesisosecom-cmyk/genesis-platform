@@ -9,6 +9,7 @@ import {
   type Network, type SocialAccount, type SocialData, type SocialPost,
 } from '../../funnels/social';
 import { shortDate } from './PipelineView';
+import { Selector } from '@/admin/campos/Selector';
 
 const PERIODS = [[7, '7 días'], [30, '30 días'], [90, '90 días'], [365, '1 año']] as const;
 type Sort = 'published' | 'views' | 'interactions' | 'comments' | 'saves' | 'shares';
@@ -216,7 +217,7 @@ function Posts({ posts, days, both, pieces, onOpen }: { posts: SocialPost[]; day
       <div className="social__head">
         <h2 className="section-title">Publicaciones <span className="muted">{list.length}</span></h2>
         <input className="field field--search" type="search" placeholder="Buscar" aria-label="Buscar publicación" value={q} onChange={(e) => setQ(e.target.value)} />
-        <select className="field field--select" value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="Orden">{SORTS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+        <Selector className="field field--select" value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="Orden">{SORTS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Selector>
       </div>
       {!list.length && <p className="muted">{q ? 'Ninguna publicación coincide.' : 'No se publicó nada en este período.'}</p>}
       <ul className="posts">
@@ -296,10 +297,10 @@ function PostSheet({ post, account, pieces, onClose, onChanged, onOpenPiece }: {
           ? <p className="psheet__note">Es la pieza <button type="button" className="link link--btn" onClick={() => onOpenPiece(linked.id)}>{linked.title}</button> <button type="button" className="link link--btn" onClick={() => void link(null)}>Desunir</button></p>
           : (
             <label className="afield"><span className="afield__label">Unir con un video del pipeline</span>
-              <select className="field field--select" value="" onChange={(e) => void link(e.target.value)}>
+              <Selector className="field field--select" value="" onChange={(e) => void link(e.target.value)}>
                 <option value="">Elegir video</option>
                 {pieces.filter((p) => p.status !== 'descartado' && formats.includes(p.format)).map((p) => <option key={p.id} value={p.id}>{p.title.slice(0, 80)}</option>)}
-              </select>
+              </Selector>
             </label>
           )}
         {error && <p className="state--error" role="alert">{error}</p>}

@@ -4,6 +4,7 @@ import { Calendar, Check } from '../components/Icons';
 import { useAuth } from '../auth/AuthContext';
 import { supabase, unwrap } from '../lib/supabase';
 import type { Funnel, Launch } from '../lib/types';
+import { Selector } from '@/admin/campos/Selector';
 
 /** 'all' = Todos los funnels. */
 export type FunnelChoice = 'all' | string;
@@ -188,11 +189,11 @@ export function FunnelSwitcher({ compact }: { compact?: boolean }) {
         ))}
       </div>
       {launch && cycles.length > 0 && (funnelId !== 'all' || cycles.length > 1) && (
-        <select className="field field--select fswitch__cycle" value={launch.id} onChange={(e) => setLaunch(e.target.value)} aria-label="Ciclo">
+        <Selector className="field field--select fswitch__cycle" value={launch.id} onChange={(e) => setLaunch(e.target.value)} aria-label="Ciclo">
           {cycles.map((l) => (
             <option key={l.id} value={l.id}>{l.name}{l.is_current ? ' (actual)' : ''}</option>
           ))}
-        </select>
+        </Selector>
       )}
     </div>
   );

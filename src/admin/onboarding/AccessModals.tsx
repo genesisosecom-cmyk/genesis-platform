@@ -6,6 +6,7 @@ import { Field, Modal } from '../ui';
 import { CredentialsCard } from '../UsersPage';
 import { setModuleAccess } from '../api';
 import ModuleAccessPicker, { FULL_ACCESS, confirmEmptyAccess, type ModuleAccessValue } from '../ModuleAccessPicker';
+import { Selector } from '@/admin/campos/Selector';
 
 /** Crea el usuario del campus para un cliente y lo deja vinculado a su ficha. */
 export function GiveAccessModal({ client, onClose, onDone }: { client: Client; onClose: () => void; onDone: () => void }) {
@@ -104,11 +105,11 @@ export function LinkUserModal({ client, profiles, linkedIds, onClose, onDone }: 
     <Modal title={`Vincular usuario · ${client.full_name}`} onClose={onClose}>
       <form className="aform" onSubmit={submit}>
         <Field label="Usuario del campus" full>
-          <select className="field" value={userId} onChange={(e) => setUserId(e.target.value)} autoFocus>
+          <Selector className="field" value={userId} onChange={(e) => setUserId(e.target.value)} autoFocus>
             <option value="">Elegí…</option>
             {free.length > 0 && <optgroup label="Sin ficha de cliente">{free.map((p) => <option key={p.id} value={p.id}>{label(p)}</option>)}</optgroup>}
             {taken.length > 0 && <optgroup label="Ya vinculados a otro cliente">{taken.map((p) => <option key={p.id} value={p.id}>{label(p)}</option>)}</optgroup>}
-          </select>
+          </Selector>
         </Field>
         <p className="muted aform__note afield--full">Usalo cuando el alumno ya tenía usuario con otro email. Su avance y su onboarding pasan a verse en esta ficha.</p>
         {error && <p className="login__error afield--full">{error}</p>}
@@ -145,11 +146,11 @@ export function LinkClientModal({ profile, clients, onClose, onDone }: { profile
     <Modal title={`Vincular a un cliente · ${profile.full_name || profile.email}`} onClose={onClose}>
       <form className="aform" onSubmit={submit}>
         <Field label="Ficha de cliente" full>
-          <select className="field" value={clientId} onChange={(e) => setClientId(e.target.value)} autoFocus>
+          <Selector className="field" value={clientId} onChange={(e) => setClientId(e.target.value)} autoFocus>
             <option value="">Elegí…</option>
             {free.length > 0 && <optgroup label="Sin usuario">{free.map((c) => <option key={c.id} value={c.id}>{label(c)}</option>)}</optgroup>}
             {taken.length > 0 && <optgroup label="Con otro usuario (se reemplaza)">{taken.map((c) => <option key={c.id} value={c.id}>{label(c)}</option>)}</optgroup>}
-          </select>
+          </Selector>
         </Field>
         <p className="muted aform__note afield--full">
           Si todavía no tiene ficha, creala en Clientes y pagos (o se crea sola cuando el closer registra la venta) y después vinculala acá.

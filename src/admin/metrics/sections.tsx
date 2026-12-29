@@ -8,6 +8,7 @@ import { TrendArrow } from './charts';
 import { BarRank, BarsChart, CHART_COLORS, FunnelSteps, TimeChart } from '../charts';
 import { DefCard, Details, DotSteps, Gauge, HeadlineCard, MetricCard, StackBar, scaleFor } from './viz';
 import { cuentaNombre, derive, moneyFmt, type MetaState } from './meta';
+import { Selector } from '@/admin/campos/Selector';
 
 /** Título de sección con su ⓘ. */
 export function SectionTitle({ id, children, tip }: { id: string; children: ReactNode; tip?: string }) {
@@ -131,13 +132,13 @@ export function PautaSection({ m, meta }: { m: AdsMetrics; meta: MetaState }) {
         ]}
         actions={(
           <>
-            <select className="field field--select mx__select" value={metric} onChange={(e) => setMetric(e.target.value)} aria-label="Métrica del gráfico">
+            <Selector className="field field--select mx__select" value={metric} onChange={(e) => setMetric(e.target.value)} aria-label="Métrica del gráfico">
               {chartDefs.map((d) => <option key={d.key} value={d.key}>{d.label}</option>)}
-            </select>
-            <select className="field field--select mx__select" value={cmpDef ? compare : ''} onChange={(e) => setCompare(e.target.value)} aria-label="Comparar con">
+            </Selector>
+            <Selector className="field field--select mx__select" value={cmpDef ? compare : ''} onChange={(e) => setCompare(e.target.value)} aria-label="Comparar con">
               <option value="">Comparar con…</option>
               {chartDefs.filter((d) => d.key !== metric && d.fmt === chartDef.fmt).map((d) => <option key={d.key} value={d.key}>{d.label}</option>)}
-            </select>
+            </Selector>
           </>
         )}>
         <TimeChart keys={rows.map((r) => r.dia)} label={`${chartDef.label} por día`} area={!cmpDef} height={280} series={chartSeries} format={(v) => fmt(v, chartDef.fmt)} />

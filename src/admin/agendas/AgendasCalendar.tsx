@@ -7,6 +7,8 @@ import type { LeadRow } from '../../crm/api';
 import { StatusPill, WhatsAppButton } from '../../crm/components';
 import { SegmentBadge } from '../../crm/segment';
 import { AppointmentStatus, isCancelled, MovedPill, NextAction, routine, RoutineChecks, routineTone, useNow, type GhlAppointment, type Step } from '../../crm/ghl';
+import { Selector } from '@/admin/campos/Selector';
+import { Fecha } from '@/admin/campos/Fecha';
 
 /** Qué calendario se mira: todas las citas, las de un closer o las que no tienen closer. */
 export type CalCloser = 'todas' | 'sin' | string;
@@ -341,7 +343,7 @@ export function AppointmentDetail({ a, lead, closers, repName, busy, onToggle, o
 }) {
   const r = lead;
   const now = useNow();
-  // Fecha y hora local para el campo «Mover a» (formato de <input type="datetime-local">).
+  // Fecha y hora local para el campo «Mover a» (formato de <Fecha type="datetime-local">).
   const toLocalInput = (iso: string | null) => {
     if (!iso) return '';
     const d = new Date(iso);
@@ -368,7 +370,7 @@ export function AppointmentDetail({ a, lead, closers, repName, busy, onToggle, o
       {!isCancelled(a) && (
         <div className="agcal-detail__move">
           <label className="muted" htmlFor={`move-${a.id}`}>Mover a</label>
-          <input id={`move-${a.id}`} className="field field--sm" type="datetime-local" step={SNAP_MIN * 60} value={when} onChange={(e) => setWhen(e.target.value)} />
+          <Fecha id={`move-${a.id}`} className="field field--sm" type="datetime-local" step={SNAP_MIN * 60} value={when} onChange={(e) => setWhen(e.target.value)} />
           <button type="button" className="btn btn--ghost btn--sm" disabled={!changed || busy === `${a.id}:move`} onClick={() => newStart && onMove(a, newStart)}>Mover…</button>
           {a.moved_at && a.ghl_start_at && (
             <button type="button" className="btn btn--ghost btn--sm" disabled={busy === `${a.id}:move`} onClick={() => onMove(a, new Date(a.ghl_start_at!))}>Volver al horario de GHL</button>
@@ -394,7 +396,7 @@ export function AppointmentDetail({ a, lead, closers, repName, busy, onToggle, o
         <dd>{r ? repName(r.lead.sdr_id) : '—'}</dd>
         <dt>Closer</dt>
         <dd>
-          <select
+          <Selector
             className={`field field--select field--sm agendas-closer${a.closer_id ? '' : ' is-empty'}`}
             value={a.closer_id ?? ''}
             disabled={busy === `${a.id}:closer`}
@@ -403,7 +405,7 @@ export function AppointmentDetail({ a, lead, closers, repName, busy, onToggle, o
           >
             <option value="">Elegir closer…</option>
             {closers.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </select>
+          </Selector>
         </dd>
         {a.notes && (<><dt>Notas</dt><dd>{a.notes}</dd></>)}
       </dl>

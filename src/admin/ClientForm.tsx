@@ -6,6 +6,9 @@ import { fetchSalesReps } from '../crm/api';
 import { useAsync } from '../lib/useAsync';
 import { Field, Modal } from './ui';
 import { PROGRAMS } from '../data/schedule';
+import { Selector } from '@/admin/campos/Selector';
+import { Fecha } from '@/admin/campos/Fecha';
+import { Sugerencias } from '@/admin/campos/Sugerencias';
 
 /** Duración de cada programa en meses: con esto se completa la fecha de fin sola. */
 const PROGRAM_MONTHS: Record<string, number> = { 'genesis lite': 3, 'genesis os': 4 };
@@ -172,28 +175,27 @@ export default function ClientFormModal({ client, onClose, onSaved }: { client: 
         <Field label="Empresa"><input className="field" value={v.company} onChange={set('company')} /></Field>
         <Field label="Canal de Discord"><input className="field" value={v.discord_channel} onChange={set('discord_channel')} placeholder="#nombre-del-canal" /></Field>
         <Field label="Programa">
-          <input className="field" list="programs" value={v.program} onChange={setAndEnd('program')} placeholder="Genesis OG, Genesis Lite, Genesis OS…" />
-          <datalist id="programs">{PROGRAMS.map((p) => <option key={p} value={p} />)}</datalist>
+          <Sugerencias className="field" opciones={PROGRAMS} value={v.program} onChange={setAndEnd('program')} placeholder="Genesis OG, Genesis Lite, Genesis OS…" />
         </Field>
         <Field label={closerSinComision ? 'Closer (no suma comisión)' : 'Closer'}>
-          <select className="field field--select" value={v.closer_id} onChange={set('closer_id')}>
+          <Selector className="field field--select" value={v.closer_id} onChange={set('closer_id')}>
             <option value="">Sin asignar</option>
             {closers.map((r) => <option key={r.id} value={r.id}>{r.name}{r.cobra_comision ? '' : ' · sin comisión'}</option>)}
-          </select>
+          </Selector>
         </Field>
         <Field label="SDR">
-          <select className="field field--select" value={v.sdr_id} onChange={set('sdr_id')}>
+          <Selector className="field field--select" value={v.sdr_id} onChange={set('sdr_id')}>
             <option value="">Ninguno</option>
             {sdrs.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
-          </select>
+          </Selector>
         </Field>
         <Field label="Estado">
-          <select className="field field--select" value={v.status} onChange={set('status')}>
+          <Selector className="field field--select" value={v.status} onChange={set('status')}>
             {Object.entries(STATUS_LABELS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
-          </select>
+          </Selector>
         </Field>
-        <Field label="Inicio"><input className="field" type="date" value={v.start_date} onChange={setAndEnd('start_date')} /></Field>
-        <Field label={autoMonths ? `Fin (${autoMonths} meses desde el inicio)` : 'Fin'}><input className="field" type="date" value={v.end_date} onChange={set('end_date')} /></Field>
+        <Field label="Inicio"><Fecha className="field" type="date" value={v.start_date} onChange={setAndEnd('start_date')} /></Field>
+        <Field label={autoMonths ? `Fin (${autoMonths} meses desde el inicio)` : 'Fin'}><Fecha className="field" type="date" value={v.end_date} onChange={set('end_date')} /></Field>
         <Field label="Monto total"><input className="field" type="number" min="0" step="0.01" value={v.total_amount} onChange={set('total_amount')} /></Field>
         <Field label="Moneda"><input className="field" value={v.currency} onChange={set('currency')} maxLength={3} /></Field>
         <Field label="Cantidad de cuotas"><input className="field" type="number" min="1" value={v.installments_count} onChange={set('installments_count')} /></Field>
@@ -208,7 +210,7 @@ export default function ClientFormModal({ client, onClose, onSaved }: { client: 
             <>
               <label className="afield">
                 <span className="afield__label">Primer vencimiento</span>
-                <input className="field" type="date" value={firstDue} onChange={(e) => setFirstDue(e.target.value)} />
+                <Fecha className="field" type="date" value={firstDue} onChange={(e) => setFirstDue(e.target.value)} />
               </label>
               <div className="plan">
                 <div className="plan__head">
@@ -220,7 +222,7 @@ export default function ClientFormModal({ client, onClose, onSaved }: { client: 
                   <div key={i} className="plan__row">
                     <span className="plan__n">{i + 1}</span>
                     <input className="field" type="number" min="0" step="0.01" value={r.amount} onChange={(e) => editRow(i, { amount: e.target.value })} aria-label={`Monto cuota ${i + 1}`} />
-                    <input className="field" type="date" value={r.due} onChange={(e) => editRow(i, { due: e.target.value })} aria-label={`Vencimiento cuota ${i + 1}`} />
+                    <Fecha className="field" type="date" value={r.due} onChange={(e) => editRow(i, { due: e.target.value })} aria-label={`Vencimiento cuota ${i + 1}`} />
                   </div>
                 ))}
                 <div className="plan__foot">

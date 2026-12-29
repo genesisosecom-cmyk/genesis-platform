@@ -6,6 +6,7 @@ import {
   CrossedBadge, SegmentBadge, bajadaAt, landingOf, respuestaOf, segmentSourceLabel, setSegment, titularAt, variantOf,
   type LandingVariant, type Segment,
 } from './segment';
+import { Selector } from '@/admin/campos/Selector';
 
 const LANE_LABEL: Record<string, string> = { os: 'OS', lite: 'Lite', sin_llamada: 'Sin llamada' };
 
@@ -56,12 +57,12 @@ export default function OriginPanel({ row, variants, onChange }: { row: LeadRow;
             : ''}
         </span>
         <CrossedBadge row={row} variants={variants} />
-        <select className="field field--select field--sm" aria-label="Cambiar segmento" disabled={busy} value="" onChange={(e) => e.target.value && changeSegment(e.target.value)}>
+        <Selector className="field field--select field--sm" aria-label="Cambiar segmento" disabled={busy} value="" onChange={(e) => e.target.value && changeSegment(e.target.value)}>
           <option value="">Cambiar…</option>
           <option value="b2b" disabled={row.segment === 'b2b' && row.segment_source === 'manual'}>B2B</option>
           <option value="b2c" disabled={row.segment === 'b2c' && row.segment_source === 'manual'}>B2C</option>
           {row.segment_source === 'manual' && <option value="auto">Volver al del registro</option>}
-        </select>
+        </Selector>
       </div>
     )],
     ['Respuesta', respuesta],
@@ -74,13 +75,13 @@ export default function OriginPanel({ row, variants, onChange }: { row: LeadRow;
     ['Carril', (
       <div className="origin__row">
         <span>{row.lane ? LANE_LABEL[row.lane] : suggestedLane ? `${LANE_LABEL[suggestedLane]} (sugerido por el segmento)` : '—'}</span>
-        <select className="field field--select field--sm" aria-label="Cambiar carril" disabled={busy} value="" onChange={(e) => e.target.value && changeLane(e.target.value === 'none' ? '' : e.target.value)}>
+        <Selector className="field field--select field--sm" aria-label="Cambiar carril" disabled={busy} value="" onChange={(e) => e.target.value && changeLane(e.target.value === 'none' ? '' : e.target.value)}>
           <option value="">Cambiar…</option>
           <option value="os">OS</option>
           <option value="lite">Lite</option>
           <option value="sin_llamada">Sin llamada</option>
           {row.lane && <option value="none">Sin carril</option>}
-        </select>
+        </Selector>
       </div>
     )],
   ];

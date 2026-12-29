@@ -9,6 +9,7 @@ import { fetchClients } from '../api';
 import { Kpi, Pill, State } from '../ui';
 import { BarRank } from '../charts';
 import { WIN_KIND_LABEL, WIN_SOURCE_LABEL, fetchWins, signedUrls, stageOf, type WinKind } from './api';
+import { Selector } from '@/admin/campos/Selector';
 
 const load = () => Promise.all([fetchWins(), fetchClients()]);
 const DAY = 86400000;
@@ -99,10 +100,10 @@ export default function TestimoniosPage() {
           ))}
         </div>
         <div className="toolbar__right">
-          <select className="field field--select" value={program} onChange={(e) => setProgram(e.target.value)} aria-label="Programa">
+          <Selector className="field field--select" value={program} onChange={(e) => setProgram(e.target.value)} aria-label="Programa">
             <option value="all">Todos los programas</option>
             {programs.map((p) => <option key={p} value={p}>{p}</option>)}
-          </select>
+          </Selector>
           <label className="check"><input type="checkbox" checked={consentOnly} onChange={(e) => setConsentOnly(e.target.checked)} /> Solo con permiso</label>
           <label className="check"><input type="checkbox" checked={withImages} onChange={(e) => setWithImages(e.target.checked)} /> Solo con capturas</label>
         </div>

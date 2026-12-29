@@ -10,6 +10,8 @@ import {
   addDays, analyzeCall, closerOf, dayStart, fetchAnalyses, fetchInsights, fetchWeeklyReports, fmtDay, periodDays, runWeek, saleGroup, scoreTone, todayAr, weekStartOf,
   type CallAnalysisRow, type Insight, type Period, type SaleInfo, type WeeklyReport,
 } from './api';
+import { Selector } from '@/admin/campos/Selector';
+import { Fecha } from '@/admin/campos/Fecha';
 
 type Tab = 'resumen' | 'objeciones' | 'desempeno' | 'llamadas';
 const TABS: [Tab, string][] = [['resumen', 'Resumen semanal'], ['objeciones', 'Objeciones y frases'], ['desempeno', 'Desempeño de closers'], ['llamadas', 'Llamadas analizadas']];
@@ -62,8 +64,8 @@ export default function ObjecionesPage() {
           </div>
           {period === 'rango' ? (
             <div className="toolbar__right">
-              <input className="field" type="date" value={custom.from} max={custom.to} onChange={(e) => setCustom((c) => ({ ...c, from: e.target.value }))} aria-label="Desde" />
-              <input className="field" type="date" value={custom.to} min={custom.from} onChange={(e) => setCustom((c) => ({ ...c, to: e.target.value }))} aria-label="Hasta" />
+              <Fecha className="field" type="date" value={custom.from} max={custom.to} onChange={(e) => setCustom((c) => ({ ...c, from: e.target.value }))} aria-label="Desde" />
+              <Fecha className="field" type="date" value={custom.to} min={custom.from} onChange={(e) => setCustom((c) => ({ ...c, to: e.target.value }))} aria-label="Hasta" />
             </div>
           ) : (
             <span className="muted">{fmtDay(days.from)} al {fmtDay(days.to)}</span>
@@ -138,9 +140,9 @@ function WeeklyTab({ reports, onChange }: { reports: WeeklyReport[]; onChange: (
         <div className="analisis-week">
           <label className="analisis-week__pick">
             <span className="muted">Semana</span>
-            <select className="field" value={week} onChange={(e) => setWeek(e.target.value)}>
+            <Selector className="field" value={week} onChange={(e) => setWeek(e.target.value)}>
               {weeks.map((w) => <option key={w} value={w}>Sábado {fmtDay(w)} al viernes {fmtDay(addDays(w, 6))}{w === current ? ' (en curso)' : ''}</option>)}
-            </select>
+            </Selector>
           </label>
           <div className="analisis-week__actions">
             {r?.status === 'listo' && rep && (

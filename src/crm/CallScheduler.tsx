@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { SalesRep } from '../lib/types';
 import { localToIso } from './api';
+import { Fecha } from '@/admin/campos/Fecha';
 
 const WEEKDAY = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
 const WEEKDAY_LONG = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
@@ -70,7 +71,7 @@ export default function CallScheduler({ closers, busy, onSubmit }: { closers: Sa
           })}
           <label className={`sched__opt sched__day sched__other${otherDay ? ' is-on' : ''}`}>
             <b>Otro día</b>
-            <input type="date" min={today} value={otherDay} onChange={(e) => setDay(e.target.value)} aria-label="Elegir otro día" />
+            <Fecha type="date" min={today} value={otherDay} onChange={(e) => setDay(e.target.value)} aria-label="Elegir otro día" />
           </label>
         </div>
       </div>

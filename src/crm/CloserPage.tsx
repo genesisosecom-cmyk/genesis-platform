@@ -29,6 +29,7 @@ import { useLaunchPicker } from '../admin/leads/LeadsPage';
 import { FunnelSwitcher, useFunnels } from '../funnels/FunnelContext';
 import type { Launch } from '../lib/types';
 import { countStates, fetchCloserAppointments, markStep, NextAction, routine, RoutineChecks, RoutineTrack, useNow, type GhlAppointment, type Step } from './ghl';
+import { Fecha } from '@/admin/campos/Fecha';
 
 /** Las citas de GHL se muestran en la rutina hasta 3 horas después de empezar. */
 const ROUTINE_GRACE = 3 * 3_600_000;
@@ -373,7 +374,7 @@ function ManualCallModal({ closerId, launchId, onClose, onSaved }: { closerId: s
             ))}
           </ul>
         )}
-        <Field label="Fecha y hora"><input className="field" type="datetime-local" value={at} onChange={(e) => setAt(e.target.value)} /></Field>
+        <Field label="Fecha y hora"><Fecha className="field" type="datetime-local" value={at} onChange={(e) => setAt(e.target.value)} /></Field>
         <Field label="Nota"><input className="field" value={note} onChange={(e) => setNote(e.target.value)} /></Field>
         <p className="muted afield--full">Si el lead no existe, cargalo con "+ Nuevo lead" eligiéndote como closer y la fecha de la call.</p>
         {error && <p className="login__error afield--full">{error}</p>}

@@ -2,6 +2,7 @@ import { useMemo, useState, type FormEvent } from 'react';
 import { useAsync } from '../lib/useAsync';
 import { supabase, unwrap } from '../lib/supabase';
 import { Field, Kpi, Modal, Pill, State } from './ui';
+import { Selector } from '@/admin/campos/Selector';
 
 // Contactos que brinda Genesis en el Test Builder: el equipo carga los datos de cada uno y ve
 // quién reclamó qué contacto y cuándo. Tablas genesis_contactos y genesis_contactos_reclamos
@@ -95,10 +96,10 @@ export default function ContactosAdminPage() {
           <h3 className="section-title" style={{ margin: 0 }}>Quién pidió qué</h3>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
             <input className="field" value={buscar} onChange={(e) => setBuscar(e.target.value)} placeholder="Buscar alumno" aria-label="Buscar alumno" style={{ width: 200 }} />
-            <select className="field" value={filtro} onChange={(e) => setFiltro(e.target.value)} aria-label="Contacto" style={{ width: 'auto' }}>
+            <Selector className="field" value={filtro} onChange={(e) => setFiltro(e.target.value)} aria-label="Contacto" style={{ width: 'auto' }}>
               <option value="">Todos los contactos</option>
               {contactos.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
-            </select>
+            </Selector>
             <div className="seg">
               {PERIODOS.map((p) => (
                 <button key={p.d} type="button" aria-pressed={dias === p.d} className={`seg__opt${dias === p.d ? ' is-on' : ''}`} onClick={() => setDias(p.d)}>{p.label}</button>

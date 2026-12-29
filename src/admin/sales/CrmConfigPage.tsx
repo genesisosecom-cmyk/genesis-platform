@@ -7,6 +7,8 @@ import { fetchAgents, fetchLaunches, fetchResources, fetchSettings } from '../..
 import type { CrmAgent, CrmResource, CrmSettings, Launch } from '../../lib/types';
 import LandingTestsEditor from './LandingTestsEditor';
 import { useFunnels } from '../../funnels/FunnelContext';
+import { Selector } from '@/admin/campos/Selector';
+import { Fecha } from '@/admin/campos/Fecha';
 
 const load = () => Promise.all([fetchSettings(), fetchLaunches(), fetchAgents(), fetchResources()]);
 
@@ -162,12 +164,12 @@ function LaunchModal({ launch, onClose, onSaved }: { launch: Launch | null; onCl
         <Field label="Nombre"><input className="field" value={v.name} onChange={set('name')} placeholder="Clase martes 01/12 · 18 hs" /></Field>
         <Field label="Funnel">
           {/* Un ciclo no cambia de funnel: sus leads, tareas y métricas quedarían mezclados. */}
-          <select className="field field--select" value={v.funnel_id} onChange={set('funnel_id')} disabled={Boolean(launch)}>
+          <Selector className="field field--select" value={v.funnel_id} onChange={set('funnel_id')} disabled={Boolean(launch)}>
             {funnels.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
-          </select>
+          </Selector>
         </Field>
-        <Field label="Fecha y hora de la clase"><input className="field" type="datetime-local" value={v.starts_at} onChange={set('starts_at')} /></Field>
-        <Field label="Cierre de ventas"><input className="field" type="date" value={v.sales_close_at} onChange={set('sales_close_at')} /></Field>
+        <Field label="Fecha y hora de la clase"><Fecha className="field" type="datetime-local" value={v.starts_at} onChange={set('starts_at')} /></Field>
+        <Field label="Cierre de ventas"><Fecha className="field" type="date" value={v.sales_close_at} onChange={set('sales_close_at')} /></Field>
         <Field label="Meta de cash (USD)"><input className="field" type="number" min="0" value={v.cash_goal} onChange={set('cash_goal')} /></Field>
         <Field label="Meta diaria (USD)"><input className="field" type="number" min="0" value={v.daily_cash_goal} onChange={set('daily_cash_goal')} /></Field>
         {error && <p className="login__error afield--full">{error}</p>}
@@ -290,17 +292,17 @@ function ResourceModal({ resource, onClose, onSaved }: { resource: CrmResource |
       <form className="aform" onSubmit={submit}>
         <Field label="Título" full><input className="field" value={v.title} onChange={(e) => setV((s) => ({ ...s, title: e.target.value }))} /></Field>
         <Field label="Tipo">
-          <select className="field field--select" value={v.kind} onChange={(e) => setV((s) => ({ ...s, kind: e.target.value as CrmResource['kind'] }))}>
+          <Selector className="field field--select" value={v.kind} onChange={(e) => setV((s) => ({ ...s, kind: e.target.value as CrmResource['kind'] }))}>
             <option value="link">Link</option>
             <option value="guion">Guion (texto para copiar)</option>
-          </select>
+          </Selector>
         </Field>
         <Field label="Para">
-          <select className="field field--select" value={v.audience} onChange={(e) => setV((s) => ({ ...s, audience: e.target.value as CrmResource['audience'] }))}>
+          <Selector className="field field--select" value={v.audience} onChange={(e) => setV((s) => ({ ...s, audience: e.target.value as CrmResource['audience'] }))}>
             <option value="todos">Todo el equipo</option>
             <option value="sdr">SDRs</option>
             <option value="closer">Closers</option>
-          </select>
+          </Selector>
         </Field>
         {v.kind === 'link' ? (
           <Field label="URL" full><input className="field" type="url" value={v.url} onChange={(e) => setV((s) => ({ ...s, url: e.target.value }))} /></Field>

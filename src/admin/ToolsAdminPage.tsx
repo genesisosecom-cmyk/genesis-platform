@@ -6,6 +6,7 @@ import { useContent } from '../content/ContentContext';
 import { TOOL_TYPES, type Tool } from '../data/content';
 import { Field, Modal, Pill, State } from './ui';
 import { fileSize, MAX_FILE_MB, removeFiles, tooBig, uploadFile } from '../content/files';
+import { Sugerencias } from '@/admin/campos/Sugerencias';
 
 export default function ToolsAdminPage() {
   const { data, loading, error, reload } = useAsync(fetchTools, []);
@@ -189,8 +190,7 @@ function ToolModal({ tool, categories, nextPosition, onClose, onSaved }: { tool:
       <form className="aform" onSubmit={submit}>
         <Field label="Nombre"><input className="field" value={name} onChange={(e) => setName(e.target.value)} autoFocus /></Field>
         <Field label="Categoría">
-          <input className="field" list="tool-categories" value={category} onChange={(e) => setCategory(e.target.value)} placeholder="Ej: Oferta, Ventas, Operación…" />
-          <datalist id="tool-categories">{categories.map((c) => <option key={c} value={c} />)}</datalist>
+          <Sugerencias className="field" opciones={categories} value={category} onChange={(e) => setCategory(e.target.value)} placeholder="Ej: Oferta, Ventas, Operación…" />
         </Field>
         <Field label="Descripción" full><input className="field" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Para qué sirve, en una línea" /></Field>
         <Field label="Tipo" full>

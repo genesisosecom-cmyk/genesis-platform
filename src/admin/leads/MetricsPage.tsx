@@ -18,6 +18,7 @@ import { AfterSection, AnswersSection, PautaSection, SalesSection, SectionTitle,
 import LandingTestsSection from '../metrics/LandingTestsSection';
 import VslSection from '../metrics/VslSection';
 import { AdsSection, MetaNotice, TrafficSection } from '../metrics/AdsSection';
+import { Fecha } from '@/admin/campos/Fecha';
 
 const RANGES: [RangeKey, string][] = [
   ['hoy', 'Hoy'],
@@ -100,9 +101,9 @@ export default function MetricsPage() {
               )}
               {range === 'custom' && (
                 <div className="tm__dates">
-                  <input className="field" type="date" aria-label="Desde" value={custom.from} max={custom.to || undefined} onChange={(e) => setCustom((c) => ({ ...c, from: e.target.value }))} />
+                  <Fecha className="field" type="date" aria-label="Desde" value={custom.from} max={custom.to || undefined} onChange={(e) => setCustom((c) => ({ ...c, from: e.target.value }))} />
                   <span className="muted">a</span>
-                  <input className="field" type="date" aria-label="Hasta" value={custom.to} min={custom.from || undefined} onChange={(e) => setCustom((c) => ({ ...c, to: e.target.value }))} />
+                  <Fecha className="field" type="date" aria-label="Hasta" value={custom.to} min={custom.from || undefined} onChange={(e) => setCustom((c) => ({ ...c, to: e.target.value }))} />
                 </div>
               )}
             </div>

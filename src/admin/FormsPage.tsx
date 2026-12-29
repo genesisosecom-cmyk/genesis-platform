@@ -6,6 +6,7 @@ import { fetchForms, fetchResponses } from './api';
 import { Field, Modal, Pill, State } from './ui';
 import type { CallType, Form, FormKind, FormSettings, Question, QuestionType } from '../lib/types';
 import { External } from '../components/Icons';
+import { Selector } from '@/admin/campos/Selector';
 
 const load = () => Promise.all([fetchForms(), fetchResponses()]);
 const publicUrl = (slug: string) => `${window.location.origin}/f/${slug}`;
@@ -150,10 +151,10 @@ function FormEditor({ form, onClose, onSaved }: { form: Form | null; onClose: ()
         )}
         {kind === 'custom' && (
           <Field label="Tipo de llamada">
-            <select className="field field--select" value={callType} onChange={(e) => setCallType(e.target.value as CallType)}>
+            <Selector className="field field--select" value={callType} onChange={(e) => setCallType(e.target.value as CallType)}>
               <option value="1:1">1:1</option>
               <option value="grupal">Grupal</option>
-            </select>
+            </Selector>
           </Field>
         )}
         <Field label="Descripción" full><textarea className="field field--area" rows={2} value={description} onChange={(e) => setDescription(e.target.value)} /></Field>
@@ -182,9 +183,9 @@ function FormEditor({ form, onClose, onSaved }: { form: Form | null; onClose: ()
                 <div className="q-editor__row">
                   <span className="row__num">{i + 1}</span>
                   <input className="field" placeholder="Pregunta" value={q.label} onChange={(e) => setQ(i, { label: e.target.value })} />
-                  <select className="field field--select" value={q.type} onChange={(e) => setQ(i, { type: e.target.value as QuestionType })}>
+                  <Selector className="field field--select" value={q.type} onChange={(e) => setQ(i, { type: e.target.value as QuestionType })}>
                     {Object.entries(TYPE_LABELS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-                  </select>
+                  </Selector>
                 </div>
                 <div className="q-editor__row">
                   <input className="field" placeholder="Ayuda (opcional)" value={q.help ?? ''} onChange={(e) => setQ(i, { help: e.target.value || undefined })} />

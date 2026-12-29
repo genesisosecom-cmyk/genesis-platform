@@ -35,6 +35,7 @@ import {
   type Group,
   type Phase,
 } from './followup';
+import { Selector } from '@/admin/campos/Selector';
 
 const TZ = 'America/Argentina/Buenos_Aires';
 const hhmm = (iso: string | null) =>
@@ -304,11 +305,11 @@ function Asistencia({ launchId, launchName }: { launchId: string; launchName: st
         <div className="toolbar asistencia-filters">
           <div className="filters">
             <input className="field field--search" type="search" placeholder="Buscar por nombre, email o teléfono…" value={query} onChange={(e) => setQuery(e.target.value)} />
-            <select className="field field--select" value={sdr} onChange={(e) => setSdr(e.target.value)} aria-label="SDR">
+            <Selector className="field field--select" value={sdr} onChange={(e) => setSdr(e.target.value)} aria-label="SDR">
               <option value="all">Todos los SDR</option>
               {reps.filter((r) => r.sdr_status || rows.some((x) => x.sdr_id === r.id)).map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
               <option value="none">Sin SDR</option>
-            </select>
+            </Selector>
             <label className="asistencia-check">
               <input type="checkbox" checked={onlyQualified} onChange={(e) => setOnlyQualified(e.target.checked)} /> Solo calificados
             </label>
@@ -489,7 +490,7 @@ function Row({ r, attendeeTab, phase, save, canEdit, onPhase, sdr, closer, class
         {tel.raro && <div className="cell-sub"><Pill tone="warn">Teléfono raro</Pill></div>}
       </td>
       <td>
-        <select
+        <Selector
           className="field field--select phase-select"
           style={{ ['--phase' as string]: p.color }}
           value={phase}
@@ -499,7 +500,7 @@ function Row({ r, attendeeTab, phase, save, canEdit, onPhase, sdr, closer, class
           aria-label="Fase"
         >
           {PHASES.map((x) => <option key={x.key} value={x.key}>{x.label}</option>)}
-        </select>
+        </Selector>
         {save && (
           <div className={`cell-sub phase-save phase-save--${save.state}`}>
             {save.state === 'saving' ? 'Guardando…' : save.state === 'saved' ? 'Guardado' : `No se guardó: ${save.msg ?? 'error'}`}

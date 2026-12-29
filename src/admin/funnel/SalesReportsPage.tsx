@@ -7,6 +7,7 @@ import { useFunnels } from '../../funnels/FunnelContext';
 import { fetchCalls, fetchReports, type CallRow, type ReportRow } from '../../crm/api';
 import { ReportEditor, ReportView } from '../../crm/ReportForm';
 import { PAINS, SUBAVATARS } from '../../funnels/api';
+import { Selector } from '@/admin/campos/Selector';
 
 type Outcome = 'all' | 'cerro' | 'no_cerro' | 'seguimiento' | 'sin_llamada';
 const OUTCOMES: [Outcome, string][] = [['all', 'Todos'], ['cerro', 'Cerró'], ['no_cerro', 'No cerró'], ['seguimiento', 'Seguimiento'], ['sin_llamada', 'Antes de la llamada']];
@@ -75,15 +76,15 @@ export default function SalesReportsPage() {
           {OUTCOMES.map(([o, l]) => <button key={o} className={`chip${outcome === o ? ' is-active' : ''}`} onClick={() => setOutcome(o)}>{l}{o !== 'all' && <span className="muted"> {count(o)}</span>}</button>)}
         </div>
         <div className="filters" style={{ marginBottom: 0 }}>
-          <select className="field field--select" value={pain} onChange={(e) => setPain(e.target.value)} aria-label="Dolor">
+          <Selector className="field field--select" value={pain} onChange={(e) => setPain(e.target.value)} aria-label="Dolor">
             <option value="all">Todos los dolores</option>
             {PAINS.map((p) => <option key={p} value={p}>Dolor {p}</option>)}
-          </select>
-          <select className="field field--select" value={sub} onChange={(e) => setSub(e.target.value)} aria-label="Subavatar">
+          </Selector>
+          <Selector className="field field--select" value={sub} onChange={(e) => setSub(e.target.value)} aria-label="Subavatar">
             <option value="all">Todos los subavatares</option>
             <option value="none">Sin clasificar</option>
             {SUBAVATARS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
-          </select>
+          </Selector>
           <input className="field field--search" type="search" placeholder="Motivo de no cierre, objeción…" value={reason} onChange={(e) => setReason(e.target.value)} />
         </div>
       </div>

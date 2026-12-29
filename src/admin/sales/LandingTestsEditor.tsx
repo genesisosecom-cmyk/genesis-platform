@@ -4,6 +4,8 @@ import { useAsync } from '../../lib/useAsync';
 import { fmtDateTime } from '../../lib/format';
 import { Field, Modal, Pill, State } from '../ui';
 import { isoToLocal, localToIso } from '../../crm/api';
+import { Selector } from '@/admin/campos/Selector';
+import { Fecha } from '@/admin/campos/Fecha';
 
 interface TestRow { id: string; nombre: string; descripcion: string; tipo: 'test' | 'landing'; starts_at: string; ends_at: string | null; stable_from: string | null }
 interface VariantRow { test_id: string; code: string; nombre: string; titular_key: string; titular: string; bajada: string; orden_key: string; orden: string; sort: number; retired_at: string | null }
@@ -150,14 +152,14 @@ function TestModal({ test, variants, events, taken, onClose, onSaved }: {
         <Field label="Nombre" full><input className="field" value={v.nombre} onChange={(e) => setV((s) => ({ ...s, nombre: e.target.value }))} placeholder="Ej: Titular × orden (20/11)" autoFocus={!test} /></Field>
         <Field label="Descripción" full><textarea className="field field--area" rows={2} value={v.descripcion} onChange={(e) => setV((s) => ({ ...s, descripcion: e.target.value }))} /></Field>
         <Field label="Tipo">
-          <select className="field field--select" value={v.tipo} onChange={(e) => setV((s) => ({ ...s, tipo: e.target.value as 'test' | 'landing' }))}>
+          <Selector className="field field--select" value={v.tipo} onChange={(e) => setV((s) => ({ ...s, tipo: e.target.value as 'test' | 'landing' }))}>
             <option value="test">Test (tiene ganador)</option>
             <option value="landing">Landings sueltas (sin ganador)</option>
-          </select>
+          </Selector>
         </Field>
-        <Field label="Empieza"><input className="field" type="datetime-local" value={v.inicio} onChange={(e) => setV((s) => ({ ...s, inicio: e.target.value }))} /></Field>
-        <Field label="Termina (vacío = abierto)"><input className="field" type="datetime-local" value={v.fin} onChange={(e) => setV((s) => ({ ...s, fin: e.target.value }))} /></Field>
-        <Field label="Página estable desde (opcional)"><input className="field" type="datetime-local" value={v.estable} onChange={(e) => setV((s) => ({ ...s, estable: e.target.value }))} /></Field>
+        <Field label="Empieza"><Fecha className="field" type="datetime-local" value={v.inicio} onChange={(e) => setV((s) => ({ ...s, inicio: e.target.value }))} /></Field>
+        <Field label="Termina (vacío = abierto)"><Fecha className="field" type="datetime-local" value={v.fin} onChange={(e) => setV((s) => ({ ...s, fin: e.target.value }))} /></Field>
+        <Field label="Página estable desde (opcional)"><Fecha className="field" type="datetime-local" value={v.estable} onChange={(e) => setV((s) => ({ ...s, estable: e.target.value }))} /></Field>
 
         <div className="afield--full">
           <span className="afield__label">Versiones</span>
@@ -170,7 +172,7 @@ function TestModal({ test, variants, events, taken, onClose, onSaved }: {
                 <input className="field" value={x.titular} onChange={(e) => setVar(i, 'titular', e.target.value)} placeholder="Texto del titular" aria-label="Titular" />
                 <input className="field lte__key" value={x.orden_key} onChange={(e) => setVar(i, 'orden_key', e.target.value)} placeholder="Orden (1, 2…)" aria-label="Clave del orden" />
                 <input className="field" value={x.orden} onChange={(e) => setVar(i, 'orden', e.target.value)} placeholder="Qué es ese orden" aria-label="Orden" />
-                <input className="field" type="datetime-local" value={x.salio} onChange={(e) => setVar(i, 'salio', e.target.value)} title="Salió del test (vacío = sigue)" aria-label="Salió del test" />
+                <Fecha className="field" type="datetime-local" value={x.salio} onChange={(e) => setVar(i, 'salio', e.target.value)} title="Salió del test (vacío = sigue)" aria-label="Salió del test" />
                 <button type="button" className="icon-btn" onClick={() => setVars((xs) => xs.filter((_, j) => j !== i))} aria-label="Quitar versión">✕</button>
               </div>
             ))}
@@ -184,7 +186,7 @@ function TestModal({ test, variants, events, taken, onClose, onSaved }: {
           <div className="lte__list">
             {evs.map((x, i) => (
               <div key={i} className="lte__row lte__row--ev">
-                <input className="field" type="datetime-local" value={x.at} onChange={(e) => setEvs((xs) => xs.map((y, j) => (j === i ? { ...y, at: e.target.value } : y)))} aria-label="Cuándo" />
+                <Fecha className="field" type="datetime-local" value={x.at} onChange={(e) => setEvs((xs) => xs.map((y, j) => (j === i ? { ...y, at: e.target.value } : y)))} aria-label="Cuándo" />
                 <input className="field" value={x.descripcion} onChange={(e) => setEvs((xs) => xs.map((y, j) => (j === i ? { ...y, descripcion: e.target.value } : y)))} placeholder="Qué cambió" aria-label="Qué cambió" />
                 <input className="field lte__key" value={x.vs} onChange={(e) => setEvs((xs) => xs.map((y, j) => (j === i ? { ...y, vs: e.target.value } : y)))} placeholder="Versiones (vacío = todas)" aria-label="Versiones" />
                 <button type="button" className="icon-btn" onClick={() => setEvs((xs) => xs.filter((_, j) => j !== i))} aria-label="Quitar cambio">✕</button>

@@ -23,6 +23,9 @@ import {
   type TeamProgramRate,
 } from './compute';
 import { BarsChart, monthLabel as shortMonth, Rings } from '../charts';
+import { Selector } from '@/admin/campos/Selector';
+import { Fecha } from '@/admin/campos/Fecha';
+import { Sugerencias } from '@/admin/campos/Sugerencias';
 
 type Mode = 'month' | 'months' | 'year' | 'all';
 
@@ -48,12 +51,12 @@ export default function FinancePage() {
               {m === 'month' ? 'Mes' : m === 'months' ? 'Varios meses' : m === 'year' ? 'Año' : 'Todo'}
             </button>
           ))}
-          {mode === 'month' && <input className="field field--month" type="month" value={month} max={current} onChange={(e) => e.target.value && setMonth(e.target.value)} />}
+          {mode === 'month' && <Fecha className="field field--month" type="month" value={month} max={current} onChange={(e) => e.target.value && setMonth(e.target.value)} />}
           {mode === 'months' && <MonthsPicker value={picked} onChange={setPicked} current={current} />}
           {mode === 'year' && (
-            <select className="field field--select" value={year} onChange={(e) => setYear(e.target.value)}>
+            <Selector className="field field--select" value={year} onChange={(e) => setYear(e.target.value)}>
               {Array.from({ length: 4 }, (_, i) => String(Number(current.slice(0, 4)) - i)).map((y) => <option key={y} value={y}>{y}</option>)}
-            </select>
+            </Selector>
           )}
         </div>
       </div>
@@ -528,16 +531,16 @@ function MemberModal({ member, rates, onClose, onSaved }: { member: TeamMember |
       <form className="aform" onSubmit={submit}>
         <Field label="Nombre"><input className="field" value={v.name} onChange={set('name')} autoFocus /></Field>
         <Field label="Rol">
-          <select className="field field--select" value={v.role} onChange={set('role')}>
+          <Selector className="field field--select" value={v.role} onChange={set('role')}>
             {TEAM_ROLES.map((r) => <option key={r} value={r}>{r}</option>)}
-          </select>
+          </Selector>
         </Field>
         <Field label="% por defecto sobre ventas (al asignar a mano)"><input className="field" type="number" min="0" max="100" step="0.5" value={v.commission_pct} onChange={set('commission_pct')} /></Field>
         <Field label="% por defecto sobre upsells (al asignar a mano)"><input className="field" type="number" min="0" max="100" step="0.5" value={v.upsell_pct} onChange={set('upsell_pct')} /></Field>
         <Field label="Fijo mensual (USD)"><input className="field" type="number" min="0" step="1" value={v.monthly_fee} onChange={set('monthly_fee')} /></Field>
         <Field label="Reparto de ganancia (%)"><input className="field" type="number" min="0" max="100" step="0.5" value={v.profit_share_pct} onChange={set('profit_share_pct')} /></Field>
-        <Field label="Desde"><input className="field" type="date" value={v.start_date} onChange={set('start_date')} /></Field>
-        <Field label="Fecha de baja (opcional)"><input className="field" type="date" value={v.end_date} onChange={set('end_date')} /></Field>
+        <Field label="Desde"><Fecha className="field" type="date" value={v.start_date} onChange={set('start_date')} /></Field>
+        <Field label="Fecha de baja (opcional)"><Fecha className="field" type="date" value={v.end_date} onChange={set('end_date')} /></Field>
         <label className="check" style={{ alignSelf: 'end', paddingBottom: 12 }}>
           <input type="checkbox" checked={v.active} onChange={(e) => setV((s) => ({ ...s, active: e.target.checked }))} /> Activo
         </label>
@@ -606,16 +609,15 @@ function ExpenseModal({ expense, onClose, onSaved }: { expense: Expense | null; 
       <form className="aform" onSubmit={submit}>
         <Field label="Concepto" full><input className="field" value={v.concept} onChange={set('concept')} placeholder="Ej: Meta Ads, Skool, editor de video…" autoFocus /></Field>
         <Field label="Categoría">
-          <input className="field" list="expense-cats" value={v.category} onChange={set('category')} />
-          <datalist id="expense-cats">{EXPENSE_CATEGORIES.map((c) => <option key={c} value={c} />)}</datalist>
+          <Sugerencias className="field" opciones={EXPENSE_CATEGORIES} value={v.category} onChange={set('category')} />
         </Field>
         <Field label="Monto"><input className="field" type="number" min="0" step="0.01" value={v.amount} onChange={set('amount')} /></Field>
-        <Field label={v.recurring ? 'Desde' : 'Fecha'}><input className="field" type="date" value={v.date} onChange={set('date')} /></Field>
+        <Field label={v.recurring ? 'Desde' : 'Fecha'}><Fecha className="field" type="date" value={v.date} onChange={set('date')} /></Field>
         <Field label="Moneda"><input className="field" value={v.currency} onChange={set('currency')} maxLength={3} /></Field>
         <label className="check afield--full">
           <input type="checkbox" checked={v.recurring} onChange={(e) => setV((s) => ({ ...s, recurring: e.target.checked }))} /> Se repite todos los meses (suscripciones, sueldos externos…)
         </label>
-        {v.recurring && <Field label="Hasta (opcional, si se dio de baja)"><input className="field" type="date" value={v.end_date} onChange={set('end_date')} /></Field>}
+        {v.recurring && <Field label="Hasta (opcional, si se dio de baja)"><Fecha className="field" type="date" value={v.end_date} onChange={set('end_date')} /></Field>}
         <Field label="Notas" full><input className="field" value={v.notes} onChange={set('notes')} /></Field>
         {error && <p className="login__error afield--full">{error}</p>}
         <div className="aform__actions afield--full">
@@ -645,7 +647,7 @@ function PayoutModal({ member, suggested, onClose, onSaved }: { member: TeamMemb
     <Modal title={`Registrar pago · ${member.name}`} onClose={onClose}>
       <form className="aform" onSubmit={submit}>
         <Field label="Monto (USD)"><input className="field" type="number" min="0" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} autoFocus /></Field>
-        <Field label="Fecha"><input className="field" type="date" value={date} onChange={(e) => setDate(e.target.value)} /></Field>
+        <Field label="Fecha"><Fecha className="field" type="date" value={date} onChange={(e) => setDate(e.target.value)} /></Field>
         <Field label="Nota" full><input className="field" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Ej: Comisiones de octubre" /></Field>
         <p className="muted aform__note afield--full">Saldo pendiente actual: {usd(suggested)}.</p>
         {error && <p className="login__error afield--full">{error}</p>}

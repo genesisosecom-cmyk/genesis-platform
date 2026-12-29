@@ -22,6 +22,7 @@ import {
 } from './api';
 import TaskModal from './TaskModal';
 import { useFunnels } from '../../funnels/FunnelContext';
+import { Selector } from '@/admin/campos/Selector';
 
 type View = 'tablero' | 'lista' | 'mias' | 'resumen';
 const VIEWS: [View, string][] = [['tablero', 'Tablero'], ['lista', 'Lista por fase'], ['mias', 'Mis tareas'], ['resumen', 'Resumen por persona']];
@@ -128,20 +129,20 @@ export default function TasksPage() {
 
       {(view === 'tablero' || view === 'lista') && (
         <div className="filters">
-          <select className="field field--select" value={who} onChange={(e) => setWho(e.target.value)} aria-label="Responsable">
+          <Selector className="field field--select" value={who} onChange={(e) => setWho(e.target.value)} aria-label="Responsable">
             <option value="all">Todos los responsables</option>
             <option value="none">Sin asignar</option>
             {people.map((p) => <option key={p.name} value={p.name}>{p.name}</option>)}
-          </select>
-          <select className="field field--select" value={phase} onChange={(e) => setPhase(e.target.value)} aria-label="Fase">
+          </Selector>
+          <Selector className="field field--select" value={phase} onChange={(e) => setPhase(e.target.value)} aria-label="Fase">
             <option value="all">Todas las fases</option>
             {phases.map((p) => <option key={p.name} value={p.name}>{p.name}</option>)}
-          </select>
+          </Selector>
           {view === 'lista' && (
-            <select className="field field--select" value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Estado">
+            <Selector className="field field--select" value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Estado">
               <option value="all">Todos los estados</option>
               {STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
-            </select>
+            </Selector>
           )}
           <button type="button" className={`chip${overdueOnly ? ' is-active' : ''}`} onClick={() => setOverdueOnly((o) => !o)}>
             Vencidas <span className="muted">{overdue}</span>
@@ -223,9 +224,9 @@ function Board({ tasks, onOpen, onMove }: { tasks: Task[]; onOpen: (id: string) 
                     <Due task={t} />
                   </div>
                   {/* En pantallas táctiles no hay arrastrar: se elige el estado acá. */}
-                  <select className="field field--select tcard__move" value={t.status} onClick={(e) => e.stopPropagation()} onChange={(e) => onMove(t, e.target.value as TaskStatus)} aria-label={`Estado de ${t.id}`}>
+                  <Selector className="field field--select tcard__move" value={t.status} onClick={(e) => e.stopPropagation()} onChange={(e) => onMove(t, e.target.value as TaskStatus)} aria-label={`Estado de ${t.id}`}>
                     {STATUSES.map((x) => <option key={x} value={x}>{x}</option>)}
-                  </select>
+                  </Selector>
                 </article>
               ))}
               {col.length === 0 && <p className="muted tcol__empty">Soltá una tarea acá</p>}

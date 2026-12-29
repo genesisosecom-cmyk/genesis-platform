@@ -45,6 +45,8 @@ import PipelineSheet from './PipelineSheet';
 import EliminarPieza from './EliminarPieza';
 import SocialView from './SocialView';
 import './contenido.css';
+import { Selector } from '@/admin/campos/Selector';
+import { Fecha } from '@/admin/campos/Fecha';
 
 type View = 'pipeline' | 'metricas' | 'semana' | 'lista' | 'resultados';
 const VIEWS: [View, string][] = [['pipeline', 'Pipeline'], ['metricas', 'Métricas'], ['semana', 'Semana'], ['lista', 'Lista'], ['resultados', 'Resultados']];
@@ -247,16 +249,16 @@ function WeekHeader({ funnelId, start, week, onSaved }: { funnelId: string; star
           <textarea className="field field--area rfield" rows={2} value={v.thread} onChange={(e) => setV({ ...v, thread: e.target.value })} placeholder="Un dolor por semana" />
         </Field>
         <Field label="Dolor del mapa">
-          <select className="field field--select" value={v.pain ?? ''} onChange={(e) => setV({ ...v, pain: e.target.value ? Number(e.target.value) : null })}>
+          <Selector className="field field--select" value={v.pain ?? ''} onChange={(e) => setV({ ...v, pain: e.target.value ? Number(e.target.value) : null })}>
             <option value="">Sin definir</option>
             {PAINS.map((p) => <option key={p} value={p}>Dolor {p}</option>)}
-          </select>
+          </Selector>
         </Field>
         <Field label="Subavatar de la semana">
-          <select className="field field--select" value={v.subavatar} onChange={(e) => setV({ ...v, subavatar: e.target.value })}>
+          <Selector className="field field--select" value={v.subavatar} onChange={(e) => setV({ ...v, subavatar: e.target.value })}>
             <option value="">Sin definir</option>
             {PIECE_SUBAVATARS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
-          </select>
+          </Selector>
         </Field>
         <Field label="El pedido de la semana y su palabra" full>
           <textarea className="field field--area rfield" rows={2} value={v.ask} onChange={(e) => setV({ ...v, ask: e.target.value })} placeholder="Un solo pedido de conversación por semana (sábado)" />
@@ -302,22 +304,22 @@ function ListView({ pieces, metrics, results, onOpen }: { pieces: ContentPiece[]
   return (
     <>
       <div className="filters">
-        <select className="field field--select" value={format} onChange={(e) => setFormat(e.target.value)} aria-label="Formato">
+        <Selector className="field field--select" value={format} onChange={(e) => setFormat(e.target.value)} aria-label="Formato">
           <option value="all">Todos los formatos</option>
           {FORMATS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
-        </select>
-        <select className="field field--select" value={sub} onChange={(e) => setSub(e.target.value)} aria-label="Subavatar">
+        </Selector>
+        <Selector className="field field--select" value={sub} onChange={(e) => setSub(e.target.value)} aria-label="Subavatar">
           <option value="all">Todos los subavatares</option>
           {PIECE_SUBAVATARS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
-        </select>
-        <select className="field field--select" value={pain} onChange={(e) => setPain(e.target.value)} aria-label="Dolor">
+        </Selector>
+        <Selector className="field field--select" value={pain} onChange={(e) => setPain(e.target.value)} aria-label="Dolor">
           <option value="all">Todos los dolores</option>
           {PAINS.map((p) => <option key={p} value={p}>Dolor {p}</option>)}
-        </select>
-        <select className="field field--select" value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Estado">
+        </Selector>
+        <Selector className="field field--select" value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Estado">
           <option value="all">Todos los estados</option>
           {PIECE_STATUSES.map((s) => <option key={s} value={s}>{STATUS_LABEL[s]}</option>)}
-        </select>
+        </Selector>
         <button type="button" className={`chip${dueOnly ? ' is-active' : ''}`} onClick={() => setDueOnly((d) => !d)}>Lecturas pendientes</button>
         <input className="field field--search" type="search" placeholder="Buscar hook, palabra…" value={query} onChange={(e) => setQuery(e.target.value)} />
       </div>
@@ -463,29 +465,29 @@ function PieceModal({ piece, defaults, weeks, pieces, metrics, result, publicati
       <form className="aform" onSubmit={submit}>
         <Field label="Hook o título (textual) *" full><textarea className="field field--area rfield" rows={2} value={v.title ?? ''} onChange={str('title')} autoFocus={!piece} /></Field>
         <Field label="Formato">
-          <select className="field field--select" value={v.format} onChange={(e) => set('format', e.target.value)}>{FORMATS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+          <Selector className="field field--select" value={v.format} onChange={(e) => set('format', e.target.value)}>{FORMATS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Selector>
         </Field>
         <Field label="Trabajo">
-          <select className="field field--select" value={v.job ?? ''} onChange={(e) => set('job', e.target.value || null)}>
+          <Selector className="field field--select" value={v.job ?? ''} onChange={(e) => set('job', e.target.value || null)}>
             <option value="">Sin definir</option>
             {JOBS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
-          </select>
+          </Selector>
         </Field>
-        <Field label="Sale (fecha y hora)"><input className="field" type="datetime-local" value={toLocal(v.publish_at ?? null)} onChange={(e) => set('publish_at', e.target.value ? new Date(e.target.value).toISOString() : null)} /></Field>
+        <Field label="Sale (fecha y hora)"><Fecha className="field" type="datetime-local" value={toLocal(v.publish_at ?? null)} onChange={(e) => set('publish_at', e.target.value ? new Date(e.target.value).toISOString() : null)} /></Field>
         <Field label="Estado">
-          <select className="field field--select" value={v.status} disabled={isLive(publication)} title={isLive(publication) ? 'Está programada en Zernio: se cancela desde Poppy Genesis' : undefined} onChange={(e) => set('status', e.target.value as PieceStatus)}>{PIECE_STATUSES.map((s) => <option key={s} value={s}>{STATUS_LABEL[s]}</option>)}</select>
+          <Selector className="field field--select" value={v.status} disabled={isLive(publication)} title={isLive(publication) ? 'Está programada en Zernio: se cancela desde Poppy Genesis' : undefined} onChange={(e) => set('status', e.target.value as PieceStatus)}>{PIECE_STATUSES.map((s) => <option key={s} value={s}>{STATUS_LABEL[s]}</option>)}</Selector>
         </Field>
         <Field label="Subavatar (uno por pieza)">
-          <select className="field field--select" value={v.subavatar ?? ''} onChange={(e) => set('subavatar', e.target.value || null)}>
+          <Selector className="field field--select" value={v.subavatar ?? ''} onChange={(e) => set('subavatar', e.target.value || null)}>
             <option value="">Sin definir</option>
             {PIECE_SUBAVATARS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
-          </select>
+          </Selector>
         </Field>
         <Field label="Dolor del mapa">
-          <select className="field field--select" value={v.pain ?? ''} onChange={(e) => set('pain', e.target.value ? Number(e.target.value) : null)}>
+          <Selector className="field field--select" value={v.pain ?? ''} onChange={(e) => set('pain', e.target.value ? Number(e.target.value) : null)}>
             <option value="">Sin definir</option>
             {PAINS.map((p) => <option key={p} value={p}>Dolor {p}</option>)}
-          </select>
+          </Selector>
         </Field>
         <Field label="Palabra (ManyChat)"><input className="field" value={v.keyword ?? ''} onChange={str('keyword')} placeholder="CUENTA, PISO…" /></Field>
         <Field label="Ángulo (A–I)"><input className="field" value={v.angle ?? ''} onChange={str('angle')} maxLength={20} /></Field>
@@ -495,10 +497,10 @@ function PieceModal({ piece, defaults, weeks, pieces, metrics, result, publicati
         {isTrial && (
           <>
             <Field label="Pieza base del trial">
-              <select className="field field--select" style={{ width: '100%' }} value={v.variant_of ?? ''} onChange={(e) => set('variant_of', e.target.value || null)}>
+              <Selector className="field field--select" style={{ width: '100%' }} value={v.variant_of ?? ''} onChange={(e) => set('variant_of', e.target.value || null)}>
                 <option value="">Sin pieza base</option>
                 {pieces.filter((p) => p.id !== piece?.id && p.format !== 'trial_reel').map((p) => <option key={p.id} value={p.id}>{p.title.slice(0, 70)}</option>)}
-              </select>
+              </Selector>
             </Field>
             <Field label="Variable que cambia (una sola)"><input className="field" value={v.variable ?? ''} onChange={str('variable')} placeholder="gancho, look, CTA…" /></Field>
           </>

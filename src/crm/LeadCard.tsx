@@ -42,6 +42,7 @@ import { AgentsModal } from './modals';
 import { Timeline, WhatsAppButton } from './components';
 import InfoTip, { WithTip } from '../components/InfoTip';
 import { LEAD_TIPS as T } from './tips';
+import { Selector } from '@/admin/campos/Selector';
 
 export interface CardContext {
   reps: SalesRep[];
@@ -235,7 +236,7 @@ export default function LeadCard({ row, ctx, defaultOpen = false }: { row: LeadR
           {canEdit && (
             <div className="lcard__actions">
               <span className="with-tip lcard__move">
-                <select className="field field--select lcard__moveselect" value="" disabled={busy} aria-label="Mover a otra lista"
+                <Selector className="field field--select lcard__moveselect" value="" disabled={busy} aria-label="Mover a otra lista"
                   onChange={(e) => {
                     const to = e.target.value as typeof MOVE_TARGETS[number]['key'];
                     if (to === 'finalizados') return setPanel('finalizar');
@@ -245,7 +246,7 @@ export default function LeadCard({ row, ctx, defaultOpen = false }: { row: LeadR
                   }}>
                   <option value="">Mover a…</option>
                   {MOVE_TARGETS.filter((m) => m.key !== currentList(row)).map((m) => <option key={m.key} value={m.key}>{m.label}</option>)}
-                </select>
+                </Selector>
                 <InfoTip text={T.move} />
               </span>
               {!isFinalized(row) && !isBooked(row) && !isNoCuenta(row) && (

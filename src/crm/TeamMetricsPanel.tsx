@@ -19,6 +19,8 @@ import {
   type MetricRow,
   type RangeKey,
 } from './teamMetrics';
+import { Selector } from '@/admin/campos/Selector';
+import { Fecha } from '@/admin/campos/Fecha';
 
 type Role = 'sdr' | 'closer';
 
@@ -60,9 +62,9 @@ export default function TeamMetricsPanel({ launchId, picker, only, fixedRange }:
           </div>
           {range === 'custom' && (
             <div className="tm__dates">
-              <input className="field" type="date" aria-label="Desde" value={custom.from} max={custom.to || undefined} onChange={(e) => setCustom((c) => ({ ...c, from: e.target.value }))} />
+              <Fecha className="field" type="date" aria-label="Desde" value={custom.from} max={custom.to || undefined} onChange={(e) => setCustom((c) => ({ ...c, from: e.target.value }))} />
               <span className="muted">a</span>
-              <input className="field" type="date" aria-label="Hasta" value={custom.to} min={custom.from || undefined} onChange={(e) => setCustom((c) => ({ ...c, to: e.target.value }))} />
+              <Fecha className="field" type="date" aria-label="Hasta" value={custom.to} min={custom.from || undefined} onChange={(e) => setCustom((c) => ({ ...c, to: e.target.value }))} />
             </div>
           )}
         </div>
@@ -124,9 +126,9 @@ function TeamCompare({ rows, role }: { rows: MetricRow[]; role: Role }) {
     <article className="glass panel tm__card">
       <div className="panel__head">
         <h3 className="panel__title"><WithTip tip={def.tip}>Comparación del equipo</WithTip></h3>
-        <select className="field field--select" value={def.key} onChange={(e) => setKey(e.target.value)} aria-label="Métrica a comparar">
+        <Selector className="field field--select" value={def.key} onChange={(e) => setKey(e.target.value)} aria-label="Métrica a comparar">
           {defs.map((d) => <option key={d.key} value={d.key}>{d.label}</option>)}
-        </select>
+        </Selector>
       </div>
       <BarsChart categories={rows.map((r) => r.nombre)} series={[{ name: def.label, values: rows.map((r) => num(r[def.key])) }]}
         format={(v) => fmtMetric(v, def.fmt)} height={220} label={`${def.label} de cada ${role === 'sdr' ? 'SDR' : 'closer'}`} />

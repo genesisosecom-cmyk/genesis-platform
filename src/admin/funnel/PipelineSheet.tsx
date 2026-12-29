@@ -11,6 +11,8 @@ import {
 import { linkPost, postKind, postTitle, type SocialPost } from '../../funnels/social';
 import { Seg, shortDate } from './PipelineView';
 import { PostNumbers } from './SocialView';
+import { Selector } from '@/admin/campos/Selector';
+import { Fecha } from '@/admin/campos/Fecha';
 
 const toLocal = (iso: string | null) => (iso ? new Date(new Date(iso).getTime() - new Date(iso).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : '');
 const httpsOrNull = (v: string, driveOnly = false) => {
@@ -46,7 +48,7 @@ function Auto({ label, value, onSave, type = 'text', rows, placeholder, max, ful
   const common = { className: `field${rows ? ' field--area rfield' : ''}`, value: v, placeholder, maxLength: max, onBlur: () => void save(), onChange: (e: { target: { value: string } }) => { setV(e.target.value); setState('idle'); } };
   return (
     <Field full={full} label={<span className="psheet__label">{label}<small aria-live="polite">{state === 'busy' ? 'Guardando…' : state === 'ok' ? 'Guardado' : max ? `${v.length}/${max}` : ''}</small></span>}>
-      {rows ? <textarea rows={rows} {...common} /> : <input type={type} {...common} />}
+      {rows ? <textarea rows={rows} {...common} /> : type === 'date' || type === 'datetime-local' ? <Fecha type={type} className="field" value={v} onChange={common.onChange} onBlur={common.onBlur} /> : <input type={type} {...common} />}
       {error && <span className="psheet__error" role="alert">{error}</span>}
     </Field>
   );
@@ -293,10 +295,10 @@ function Published({ piece, pipe, posts, options, onPiece, onPipe, onChanged }: 
           <Auto label="Link de la publicación" type="url" value={piece.url ?? ''} onSave={async (v) => onPiece({ url: httpsOrNull(v) })} placeholder={net === 'youtube' ? 'https://youtu.be/…' : 'https://www.instagram.com/reel/…'} />
           {candidates.length > 0 && (
             <Field label="O elegila de lo ya publicado" full>
-              <select className="field field--select" value="" onChange={(e) => choose(e.target.value)}>
+              <Selector className="field field--select" value="" onChange={(e) => choose(e.target.value)}>
                 <option value="">Elegir publicación</option>
                 {candidates.map((p) => <option key={p.id} value={p.id}>{p.published_at ? `${shortDate(p.published_at)} · ` : ''}{postTitle(p).slice(0, 70)}</option>)}
-              </select>
+              </Selector>
             </Field>
           )}
           <p className="muted psheet__note afield--full">Con el link, sus métricas aparecen acá solas en la próxima actualización.</p>
@@ -332,8 +334,8 @@ function Test({ test, options, onSave }: { test: AbTest | null; options: Option[
       <strong>Competencia de títulos y miniaturas</strong>
       <p className="muted psheet__note">El resultado se ve en YouTube Studio, en la pestaña Alcance del video. Ni YouTube ni Zernio lo pasan solos: copialo acá.</p>
       <div className="aform">
-        <Field label="Qué compite"><select className="field field--select" value={t.que} onChange={(e) => void save({ ...t, que: e.target.value as AbTest['que'] })}>{TEST_WHAT.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
-        <Field label="Resultado"><select className="field field--select" value={t.resultado} onChange={(e) => void save({ ...t, resultado: e.target.value as AbTest['resultado'], ganadora: e.target.value === 'ganador' ? t.ganadora : null })}>{TEST_RESULT.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
+        <Field label="Qué compite"><Selector className="field field--select" value={t.que} onChange={(e) => void save({ ...t, que: e.target.value as AbTest['que'] })}>{TEST_WHAT.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Selector></Field>
+        <Field label="Resultado"><Selector className="field field--select" value={t.resultado} onChange={(e) => void save({ ...t, resultado: e.target.value as AbTest['resultado'], ganadora: e.target.value === 'ganador' ? t.ganadora : null })}>{TEST_RESULT.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Selector></Field>
       </div>
       {!slots.length && <p className="muted psheet__note">Cargá primero los títulos o las miniaturas en su paso.</p>}
       <ul className="ptest__list">

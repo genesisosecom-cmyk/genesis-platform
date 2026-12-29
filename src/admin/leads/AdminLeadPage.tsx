@@ -8,6 +8,7 @@ import type { SalesRep } from '../../lib/types';
 import { useAsync } from '../../lib/useAsync';
 import { useLiveReload } from '../../lib/realtime';
 import { fetchLeadAppointments, LeadAppointments } from '../../crm/ghl';
+import { Selector } from '@/admin/campos/Selector';
 
 export default function AdminLeadPage() {
   const { leadLaunchId = '' } = useParams();
@@ -72,14 +73,14 @@ function ReassignSdr({ row, reps, onDone }: { row: LeadRow; reps: SalesRep[]; on
     <>
       <h2 className="panel__title">SDR asignado</h2>
       <div className="filters">
-        <select className="field field--select" value={sdrId} onChange={(e) => setSdrId(e.target.value)}>
+        <Selector className="field field--select" value={sdrId} onChange={(e) => setSdrId(e.target.value)}>
           <option value="">Sin asignar</option>
           {options.map((r) => (
             <option key={r.id} value={r.id} disabled={r.sdr_status === 'baja'}>
               {r.name}{r.sdr_status !== 'activo' ? ` (${r.sdr_status})` : ''}
             </option>
           ))}
-        </select>
+        </Selector>
         <button className="btn btn--primary" disabled={busy || sdrId === (row.lead.sdr_id ?? '')} onClick={save}>
           {busy ? 'Guardando…' : 'Reasignar'}
         </button>

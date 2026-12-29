@@ -4,6 +4,7 @@ import { adminApprove, adminCallSettings, adminListCalls, adminListTests, adminR
 import Markdown from '../testbuilder/Markdown';
 import { Field, Modal, Pill, State } from './ui';
 import '../testbuilder/testbuilder.css';
+import { Selector } from '@/admin/campos/Selector';
 
 const STATUS: Record<string, string> = { sin_empezar: 'Sin empezar', trabajando: 'Trabajando', esperando: 'Esperando', listo: 'Listo' };
 /** "7.000", "7000", "12.5", "7.000,50" y "12,5" → número. Con coma, los puntos son de miles; sin coma, un punto con 3 cifras atrás también. */
@@ -126,10 +127,10 @@ function CostModal({ row, onClose, onSaved }: { row: AdminTestRow; onClose: () =
           <input className="field" inputMode="decimal" value={unit} onChange={(e) => setUnit(e.target.value)} placeholder="7000" autoFocus />
         </Field>
         <Field label="Moneda">
-          <select className="field" value={currency} onChange={(e) => setCurrency(e.target.value as 'ARS' | 'USD')}>
+          <Selector className="field" value={currency} onChange={(e) => setCurrency(e.target.value as 'ARS' | 'USD')}>
             <option value="ARS">Pesos</option>
             <option value="USD">Dólares</option>
-          </select>
+          </Selector>
         </Field>
         <Field label="Qué incluye la unidad (lo ve el alumno)" full>
           <input className="field" value={unitsNote} onChange={(e) => setUnitsNote(e.target.value)} placeholder="Frasco de 60 cápsulas, con etiqueta" maxLength={200} />

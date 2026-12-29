@@ -13,6 +13,7 @@ import {
   activeVersions, confidence, costByVersion, fetchLandingTests, groupBy, hourLabel, lowData, MIN_REGISTROS, MIN_VISITAS, rates, retiredVersions, totalsOf, winnerOf,
   type LandingTest, type LandingTestsData, type TestFilters, type TestVersion, type Totals, type WinBy,
 } from './landingTests';
+import { Selector } from '@/admin/campos/Selector';
 
 const TIPS = {
   visitas: 'Visitas a la landing en esta versión. «≈» = incluye visitas de días con corte repartidas por hora (estimado).',
@@ -62,18 +63,18 @@ export default function LandingTestsSection({ launchId, from, to, meta, variants
             <button key={k} type="button" className={`seg__opt${fuente === k ? ' is-on' : ''}`} onClick={() => setFuente(k)}>{l}</button>
           ))}
         </div>
-        <select className="field field--select lt__select" value={campana} onChange={(e) => setCampana(e.target.value)} aria-label="Campaña (utm_campaign)">
+        <Selector className="field field--select lt__select" value={campana} onChange={(e) => setCampana(e.target.value)} aria-label="Campaña (utm_campaign)">
           <option value="">Todas las campañas</option>
           {d?.opciones.campanas.map((c) => <option key={c} value={c}>{c}</option>)}
-        </select>
-        <select className="field field--select lt__select" value={contenido} onChange={(e) => setContenido(e.target.value)} aria-label="Contenido (utm_content)">
+        </Selector>
+        <Selector className="field field--select lt__select" value={contenido} onChange={(e) => setContenido(e.target.value)} aria-label="Contenido (utm_content)">
           <option value="">Todos los utm_content</option>
           {d?.opciones.contenidos.map((c) => <option key={c} value={c}>{c}</option>)}
-        </select>
-        <select className="field field--select lt__select" value={anuncio} onChange={(e) => setAnuncio(e.target.value)} aria-label="Anuncio">
+        </Selector>
+        <Selector className="field field--select lt__select" value={anuncio} onChange={(e) => setAnuncio(e.target.value)} aria-label="Anuncio">
           <option value="">Todos los anuncios</option>
           {d?.opciones.anuncios.map((c) => <option key={c} value={c}>{adName(c)}</option>)}
-        </select>
+        </Selector>
         {current?.estable_desde && <label className="check lt__check">
           <input type="checkbox" checked={estable} onChange={(e) => setEstable(e.target.checked)} />
           <WithTip tip="Toma los datos desde que la página quedó estable (por ejemplo, el 12/11 desde las 04:01). Destildalo para ver desde el inicio del test.">Desde que la página quedó estable</WithTip>
@@ -482,17 +483,17 @@ function Evolution({ test, active }: { test: LandingTest; active: string[] }) {
       <div className="panel__head lt__evohead">
         <h3 className="panel__title"><WithTip tip="Cómo evoluciona cada grupo de versiones. ◆ = cambios en la página (pasá el cursor para ver cuáles).">Evolución</WithTip></h3>
         <div className="lt__evoctl">
-          <select className="field field--select mx__select" value={mode} onChange={(e) => setMode(e.target.value as typeof mode)} aria-label="Agrupar">
+          <Selector className="field field--select mx__select" value={mode} onChange={(e) => setMode(e.target.value as typeof mode)} aria-label="Agrupar">
             {hasMatrix && <option value="titular">Por titular</option>}
             {hasMatrix && <option value="orden">Por orden</option>}
             <option value="versiones">Versiones elegidas (hasta 3)</option>
-          </select>
-          <select className="field field--select mx__select" value={metric} onChange={(e) => setMetric(e.target.value as Metric)} aria-label="Métrica">
+          </Selector>
+          <Selector className="field field--select mx__select" value={metric} onChange={(e) => setMetric(e.target.value as Metric)} aria-label="Métrica">
             <option value="conversion">Conversión</option>
             <option value="calificados_por_visita" disabled={gran === 'hora'}>Calificados por visita</option>
             <option value="visitas">Visitas</option>
             <option value="registros">Registros</option>
-          </select>
+          </Selector>
           <div className="seg">
             <button type="button" className={`seg__opt${gran === 'dia' ? ' is-on' : ''}`} onClick={() => setGran('dia')}>Por día</button>
             <button type="button" className={`seg__opt${gran === 'hora' ? ' is-on' : ''}`} disabled={!hasHours} title={hasHours ? undefined : 'Todavía no hay visitas con hora'} onClick={() => { setGran('hora'); if (metric === 'calificados_por_visita') setMetric('conversion'); }}>Por hora</button>

@@ -3,6 +3,7 @@ import { supabase, unwrap } from '../../lib/supabase';
 import { useAsync } from '../../lib/useAsync';
 import { Pill } from '../ui';
 import type { ClientTeam, TeamMember } from './compute';
+import { Selector } from '@/admin/campos/Selector';
 
 /** Ficha de cliente: quién cobra comisión por este cliente y con qué %. */
 export default function ClientCommissions({ clientId }: { clientId: string }) {
@@ -83,10 +84,10 @@ export default function ClientCommissions({ clientId }: { clientId: string }) {
         <p className="muted">Primero cargá al equipo en Finanzas.</p>
       ) : available.length > 0 && (
         <div className="commission-add">
-          <select className="field field--select" value={memberId} onChange={(e) => pick(e.target.value)}>
+          <Selector className="field field--select" value={memberId} onChange={(e) => pick(e.target.value)}>
             <option value="">Agregar miembro…</option>
             {available.map((t) => <option key={t.id} value={t.id}>{t.name} · {t.role}</option>)}
-          </select>
+          </Selector>
           <input className="field field--num" type="number" min="0" max="100" step="0.5" placeholder="% venta" title="% sobre las cuotas de la venta" value={pct} onChange={(e) => setPct(e.target.value)} />
           <input className="field field--num" type="number" min="0" max="100" step="0.5" placeholder="% upsell" title="% sobre las cuotas de upsells" value={upsellPct} onChange={(e) => setUpsellPct(e.target.value)} />
           <button className="btn btn--ghost btn--sm" onClick={add}>Agregar</button>

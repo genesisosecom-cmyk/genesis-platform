@@ -92,3 +92,13 @@ Regla: si algo es naranja, tiene que poder responder «¿esto es lo más importa
   - Verde, amarillo y rojo son solo para bien, atención y problema.
   - Una barra suelta usa las clases que ya están en el bloque «Todas las barras horizontales» de `charts.css`; no inventar otra.
   - En el celular, un embudo de más de 4 pasos baja en vez de ir de costado.
+
+## Desplegables y fechas del admin
+
+En `src/admin` y `src/crm` no se usan `<select>`, `<input type="date|time|month|datetime-local">` ni `<datalist>`: abren la lista del navegador. Van los de `src/admin/campos`, que se usan igual (mismo `value`, `onChange(e)` con `e.target.value`, mismos formatos guardados):
+
+- `Selector` con `<option>` y `<optgroup>` adentro.
+- `Fecha` con `type="date|datetime-local|time|month"`.
+- `Sugerencias` para texto libre con opciones (`opciones={[...]}`).
+
+En el celular, `Selector` y `Fecha` se abren como hoja desde abajo. El campus y los formularios públicos siguen con los suyos.

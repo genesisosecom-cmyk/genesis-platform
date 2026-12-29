@@ -6,6 +6,9 @@ import { useLiveReload } from '../lib/realtime';
 import type { CrmAgent, CrmResource, SalesRep } from '../lib/types';
 import { createLead, deleteOwnResource, fetchResources, localToIso, logAgents, saveOwnResource, type LeadRow } from './api';
 import { INVESTMENT_LEVELS } from './model';
+import { Selector } from '@/admin/campos/Selector';
+import { Fecha } from '@/admin/campos/Fecha';
+import { Sugerencias } from '@/admin/campos/Sugerencias';
 
 const MAX_AGENTS = 3;
 
@@ -237,24 +240,23 @@ export function NewLeadModal({ closers, canAssign, funnelId, evergreen, onClose,
           <Field label="Instagram"><input className="field" value={v.instagram} onChange={set('instagram')} placeholder="@usuario" /></Field>
         ) : (
           <Field label="Inversión diaria en Meta">
-            <select className="field field--select" value={v.inversion} onChange={set('inversion')}>
+            <Selector className="field field--select" value={v.inversion} onChange={set('inversion')}>
               <option value="">Sin dato</option>
               {INVESTMENT_LEVELS.map((i) => <option key={i} value={i}>{i}</option>)}
-            </select>
+            </Selector>
           </Field>
         )}
         <Field label="Origen">
-          <input className="field" list="lead-origins" value={v.origin} onChange={set('origin')} />
-          <datalist id="lead-origins">{['DM de Instagram', 'Referido', 'WhatsApp', 'Evento', 'Otro'].map((o) => <option key={o} value={o} />)}</datalist>
+          <Sugerencias className="field" opciones={['DM de Instagram', 'Referido', 'WhatsApp', 'Evento', 'Otro']} value={v.origin} onChange={set('origin')} />
         </Field>
         <Field label="Closer (si ya tiene call)">
-          <select className="field field--select" value={v.closerId} onChange={set('closerId')}>
+          <Selector className="field field--select" value={v.closerId} onChange={set('closerId')}>
             <option value="">Sin call todavía</option>
             {closers.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </select>
+          </Selector>
         </Field>
         <Field label="Fecha de la call">
-          <input className="field" type="datetime-local" value={v.callAt} onChange={set('callAt')} disabled={!v.closerId} />
+          <Fecha className="field" type="datetime-local" value={v.callAt} onChange={set('callAt')} disabled={!v.closerId} />
         </Field>
         {canAssign && (
           <label className="check afield--full">

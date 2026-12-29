@@ -5,6 +5,8 @@ import { fetchSlots } from './api';
 import { Field, Modal, Pill, State } from './ui';
 import { PROGRAMS, WEEKDAYS, slotLabel, sortSlots } from '../data/schedule';
 import type { CallType, ClassSlot } from '../lib/types';
+import { Selector } from '@/admin/campos/Selector';
+import { Fecha } from '@/admin/campos/Fecha';
 
 /** Agenda de clases: define qué opciones ve cada programa en el formulario Pre-clase. */
 export default function AgendaPage() {
@@ -107,11 +109,11 @@ function SlotModal({ slot, onClose, onSaved }: { slot: ClassSlot | null; onClose
         {kind === 'grupal' && (
           <>
             <Field label="Día">
-              <select className="field field--select" value={weekday} onChange={(e) => setWeekday(Number(e.target.value))}>
+              <Selector className="field field--select" value={weekday} onChange={(e) => setWeekday(Number(e.target.value))}>
                 {WEEKDAYS.map((d, i) => <option key={d} value={i + 1}>{d}</option>)}
-              </select>
+              </Selector>
             </Field>
-            <Field label="Hora"><input className="field" type="time" value={time} onChange={(e) => setTime(e.target.value)} /></Field>
+            <Field label="Hora"><Fecha className="field" type="time" value={time} onChange={(e) => setTime(e.target.value)} /></Field>
           </>
         )}
         <Field label="Coach" full><input className="field" value={coach} onChange={(e) => setCoach(e.target.value)} placeholder="Ej: Manu" /></Field>

@@ -6,6 +6,8 @@ import { fmtDate } from '../lib/format';
 import type { Sop } from '../lib/types';
 import { Field, Modal, Pill, State } from '../admin/ui';
 import { ArrowRight } from '../components/Icons';
+import { Selector } from '@/admin/campos/Selector';
+import { Sugerencias } from '@/admin/campos/Sugerencias';
 
 const fetchSops = async () =>
   unwrap(await supabase.from('sops').select('*').order('area').order('position').order('title')) as Sop[];
@@ -139,18 +141,17 @@ function SopModal({ sop, onClose, onSaved }: { sop: Sop | null; onClose: () => v
       <form className="aform" onSubmit={submit}>
         <Field label="Título" full><input className="field" value={v.title} onChange={set('title')} required autoFocus /></Field>
         <Field label="Área">
-          <input className="field" list="sop-areas" value={v.area} onChange={set('area')} />
-          <datalist id="sop-areas">{AREAS.map((a) => <option key={a} value={a} />)}</datalist>
+          <Sugerencias className="field" opciones={AREAS} value={v.area} onChange={set('area')} />
         </Field>
         <Field label="Orden dentro del área"><input className="field" type="number" value={v.position} onChange={set('position')} /></Field>
         <Field label="De qué se trata (una línea)" full><input className="field" value={v.description} onChange={set('description')} /></Field>
         <Field label="Link al SOP (artifact, Google Doc, Loom…)" full><input className="field" type="url" value={v.url} onChange={set('url')} placeholder="https://" /></Field>
         <Field label="O escribilo acá" full><textarea className="field field--area" rows={8} value={v.body} onChange={set('body')} placeholder="Paso 1…" /></Field>
         <Field label="Quién lo ve">
-          <select className="field field--select" value={v.audience} onChange={set('audience')}>
+          <Selector className="field field--select" value={v.audience} onChange={set('audience')}>
             <option value="equipo">Todo el equipo (admins, SDRs y closers)</option>
             <option value="admin">Solo admins</option>
-          </select>
+          </Selector>
         </Field>
         <label className="check">
           <input type="checkbox" checked={v.published} onChange={(e) => setV((s) => ({ ...s, published: e.target.checked }))} /> Publicado

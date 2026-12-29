@@ -10,6 +10,7 @@ import { StatusPill, WhatsAppButton } from '../../crm/components';
 import { SegmentBadge } from '../../crm/segment';
 import { AgendasCalendar, AppointmentDetail, type CalCloser } from './AgendasCalendar';
 import { AppointmentStatus, callOutcome, countStates, fetchAllAppointments, fetchLeadRowsFor, isCancelled, markStep, moveAppointment, MovedPill, NextAction, routine, RoutineTrack, setAppointmentCloser, STEPS, stepAt, useNow, type GhlAppointment, type Step } from '../../crm/ghl';
+import { Selector } from '@/admin/campos/Selector';
 
 async function load() {
   const [appts, reps] = await Promise.all([fetchAllAppointments(), fetchSalesReps()]);
@@ -198,12 +199,12 @@ export default function AgendasPage() {
             ))}
           </div>
           <div className="filters">
-            <select className="field field--select" value={pending ?? ''} onChange={(e) => setPending((e.target.value || null) as Step | 'atrasadas' | 'ahora' | null)} aria-label="Rutina">
+            <Selector className="field field--select" value={pending ?? ''} onChange={(e) => setPending((e.target.value || null) as Step | 'atrasadas' | 'ahora' | null)} aria-label="Rutina">
               <option value="">Toda la rutina</option>
               <option value="atrasadas">Con etapas atrasadas</option>
               <option value="ahora">Con algo para hacer ahora</option>
               {STEPS.map((s) => <option key={s.key} value={s.key}>Falta: {s.long.toLowerCase()}</option>)}
-            </select>
+            </Selector>
             <button type="button" className={`chip${cancelled ? ' is-active' : ''}`} onClick={() => setCancelled((c) => !c)}>Ver canceladas</button>
             <button type="button" className={`chip${allCals ? ' is-active' : ''}`} onClick={() => setAllCals((c) => !c)} title="Por defecto solo el calendario prioritario.">Todos los calendarios</button>
           </div>
@@ -269,7 +270,7 @@ export default function AgendasPage() {
                       </td>
                       <td>
                         <div>{r ? repName(r.lead.sdr_id) : '—'}</div>
-                        <select
+                        <Selector
                           className={`field field--select field--sm agendas-closer${a.closer_id ? '' : ' is-empty'}`}
                           value={a.closer_id ?? ''}
                           disabled={busy === `${a.id}:closer`}
@@ -279,7 +280,7 @@ export default function AgendasPage() {
                         >
                           <option value="">Elegir closer…</option>
                           {closersFor(a.closer_id).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                        </select>
+                        </Selector>
                         {(() => {
                           const o = callOutcome(a, now);
                           return o && (
