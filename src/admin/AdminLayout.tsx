@@ -1,5 +1,4 @@
-import { useEffect, useState, type ComponentType, type MouseEvent, type SVGProps } from 'react';
-import { flushSync } from 'react-dom';
+import { useEffect, useState, type ComponentType, type SVGProps } from 'react';
 import { Link, NavLink, useLocation, useNavigate, useOutlet } from 'react-router-dom';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { useAuth } from '../auth/AuthContext';
@@ -25,12 +24,10 @@ import {
   Layers,
   Logout,
   Menu,
-  Moon,
   Phone,
   Play,
   Rocket,
   Sliders,
-  Sun,
   Target,
   Team,
   Trend,
@@ -42,9 +39,7 @@ import {
   Wrench,
   Chat,
 } from '../components/Icons';
-// Orden: primero el modo claro del CSS viejo (generado), después el estilo del panel, que manda.
-import './admin-light-legacy.css';
-import './admin-ui.css';
+import { ThemeToggle } from './theme';
 
 type Icon = ComponentType<SVGProps<SVGSVGElement>>;
 interface Item {
@@ -164,26 +159,14 @@ function useInactiveClients() {
   return n;
 }
 
-const STORAGE_KEY = 'admin-rail-open';
-const THEME_KEY = 'admin-theme';
-type Theme = 'light' | 'dark';
-
-/** Modo elegido; si nunca se eligió, el del sistema. */
-function readTheme(): Theme {
-  try {
-    const saved = localStorage.getItem(THEME_KEY);
-    if (saved === 'light' || saved === 'dark') return saved;
-  } catch {
-    /* sin storage */
-  }
-  return window.matchMedia?.('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
-}
+// Clave nueva con el rediseño: la barra arranca abierta, con los nombres a la vista.
+const STORAGE_KEY = 'admin-rail';
 
 function readOpen() {
   try {
-    return localStorage.getItem(STORAGE_KEY) === '1';
+    return localStorage.getItem(STORAGE_KEY) !== 'cerrada';
   } catch {
-    return false;
+    return true;
   }
 }
 
@@ -207,52 +190,14 @@ export default function AdminLayout() {
   const [open, setOpen] = useState(readOpen);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [menu, setMenu] = useState(false);
-  const [theme, setTheme] = useState<Theme>(readTheme);
 
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, open ? '1' : '0');
-    } catch {
-      /* sin storage: la barra arranca cerrada */
-    }
-  }, [open]);
-
-  // Estilo del panel (admin-ui.css): va en <body> para alcanzar también a los modales y menús en portal.
-  useEffect(() => {
-    document.body.classList.add('admin-ui');
-    return () => document.body.classList.remove('admin-ui');
-  }, []);
-
-  useEffect(() => {
-    document.body.classList.toggle('admin-ui--light', theme === 'light');
-    return () => document.body.classList.remove('admin-ui--light');
-  }, [theme]);
-
-  // Cambio de tema con un círculo que se expande desde el botón (View Transitions; sin soporte, cambia directo).
-  const toggleTheme = (e: MouseEvent<HTMLButtonElement>) => {
-    const next: Theme = theme === 'light' ? 'dark' : 'light';
-    try {
-      localStorage.setItem(THEME_KEY, next);
+      localStorage.setItem(STORAGE_KEY, open ? 'abierta' : 'cerrada');
     } catch {
       /* sin storage: vale para esta visita */
     }
-    const apply = () => {
-      document.body.classList.toggle('admin-ui--light', next === 'light');
-      flushSync(() => setTheme(next));
-    };
-    const doc = document as Document & { startViewTransition?: (cb: () => void) => { ready: Promise<void> } };
-    if (!doc.startViewTransition || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return apply();
-    const { left, top, width, height } = e.currentTarget.getBoundingClientRect();
-    const x = left + width / 2;
-    const y = top + height / 2;
-    const r = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
-    doc.startViewTransition(apply).ready.then(() => {
-      document.documentElement.animate(
-        { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] },
-        { duration: 520, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', pseudoElement: '::view-transition-new(root)' },
-      );
-    });
-  };
+  }, [open]);
 
   useEffect(() => {
     setMobileOpen(false);
@@ -350,15 +295,7 @@ export default function AdminLayout() {
             <span className="admin__scope muted">{current?.global ? 'Todo el negocio' : funnel ? `${funnel.name}${launch ? ` · ${launch.name}` : ''}` : 'Todos los funnels'}</span>
           </div>
           <div className="admin__tools">
-            <button type="button" className="icon-btn" onClick={toggleTheme} aria-label={theme === 'light' ? 'Pasar a modo oscuro' : 'Pasar a modo claro'} title={theme === 'light' ? 'Modo oscuro' : 'Modo claro'}>
-              <AnimatePresence mode="wait" initial={false}>
-                <motion.span key={theme} className="admin__theme-icon"
-                  initial={{ opacity: 0, rotate: -90, scale: 0.6 }} animate={{ opacity: 1, rotate: 0, scale: 1 }} exit={{ opacity: 0, rotate: 90, scale: 0.6 }}
-                  transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}>
-                  {theme === 'light' ? <Moon width={18} height={18} /> : <Sun width={18} height={18} />}
-                </motion.span>
-              </AnimatePresence>
-            </button>
+            <ThemeToggle />
             <LeadSoundToggle className="icon-btn admin__sound" />
           </div>
         </header>

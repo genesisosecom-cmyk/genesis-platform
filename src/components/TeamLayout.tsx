@@ -3,6 +3,7 @@ import { useAuth } from '../auth/AuthContext';
 import { useTeamHome } from '../auth/RequireAuth';
 import { Logout } from './Icons';
 import { LeadSoundToggle } from './NewLeadSound';
+import { ThemeToggle } from '../admin/theme';
 
 /** Barra de la app de admin para SDRs y closers (y admins que entran a sus paneles o a los SOPs). */
 export default function TeamLayout() {
@@ -40,12 +41,13 @@ export default function TeamLayout() {
           )}
         </nav>
         <div className="topbar__user">
+          <ThemeToggle />
           <LeadSoundToggle />
           <span className="avatar" title={profile?.email}>
             {(profile?.full_name || profile?.email || '?').charAt(0).toUpperCase()}
           </span>
           <button className="icon-btn" onClick={handleLogout} aria-label="Cerrar sesión" title="Cerrar sesión">
-            <Logout />
+            <Logout width={18} height={18} />
           </button>
         </div>
       </header>

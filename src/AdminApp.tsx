@@ -12,6 +12,7 @@ import LoginPage from './pages/LoginPage';
 import UpdatePasswordPage from './pages/UpdatePasswordPage';
 import SopsPage from './pages/SopsPage';
 import AdminLayout from './admin/AdminLayout';
+import { AdminThemeProvider } from './admin/theme';
 import OverviewPage from './admin/OverviewPage';
 import NegocioPage from './admin/negocio/NegocioPage';
 import PersonasPage from './admin/negocio/PersonasPage';
@@ -61,6 +62,14 @@ function TeamHome() {
 }
 
 export default function AdminApp() {
+  return (
+    <AdminThemeProvider>
+      <Pantallas />
+    </AdminThemeProvider>
+  );
+}
+
+function Pantallas() {
   if (!isSupabaseConfigured) {
     return (
       <>

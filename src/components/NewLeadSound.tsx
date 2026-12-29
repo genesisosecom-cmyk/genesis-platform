@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../auth/AuthContext';
 import { useRealtime } from '../lib/realtime';
+import { Bell, BellOff } from './Icons';
 
 const STORAGE_KEY = 'lead-sound';
 const EVENT = 'lead-sound-change';
@@ -99,7 +100,7 @@ export function LeadSoundToggle({ className = 'icon-btn' }: { className?: string
   const label = on ? 'Sonido de leads nuevos: prendido (tocá para apagarlo)' : 'Sonido de leads nuevos: apagado (tocá para prenderlo)';
   return (
     <button type="button" className={className} onClick={toggle} aria-label={label} title={label} aria-pressed={on}>
-      <span aria-hidden="true">{on ? '🔔' : '🔕'}</span>
+      {on ? <Bell width={18} height={18} /> : <BellOff width={18} height={18} />}
     </button>
   );
 }

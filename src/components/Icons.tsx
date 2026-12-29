@@ -134,3 +134,9 @@ export const Trophy = (p: P) => (
 export const Chat = (p: P) => (
   <svg {...base} {...p}><path d="M4 5h16v11H9l-5 4V5z" /><path d="M8 9h8M8 12h5" /></svg>
 );
+export const Bell = (p: P) => (
+  <svg {...base} {...p}><path d="M6 9.5a6 6 0 0 1 12 0c0 5 2 6.5 2 6.5H4s2-1.5 2-6.5M10 19.5a2.2 2.2 0 0 0 4 0" /></svg>
+);
+export const BellOff = (p: P) => (
+  <svg {...base} {...p}><path d="M8.5 4.7A6 6 0 0 1 18 9.5c0 2.6.5 4.2 1.1 5.2M16 16H4s2-1.5 2-6.5c0-.7.1-1.3.3-1.9M10 19.5a2.2 2.2 0 0 0 4 0M4 4l16 16" /></svg>
+);
