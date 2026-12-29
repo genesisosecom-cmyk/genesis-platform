@@ -1,0 +1,11 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>diag</title><style>body{margin:0;background:#555;font:12px monospace;color:#fff}#f{display:flex;gap:12px;padding:0}iframe{border:0;background:#000;flex:none}#m{white-space:pre;padding:4px}</style></head><body><div id="f"></div><div id="m"></div><script>
+/* temporal: marcos con anchos de celular para revisar la vista previa. No va a main. ?p=&w=&h=&y=0,800&s=#como,#faq */
+const q=new URLSearchParams(location.search),p=q.get('p')||'/lp/vsl3',w=(q.get('w')||'390').split(',').map(Number),h=+(q.get('h')||844),t=q.get('t')||'1';
+const ys=(q.get('s')||q.get('y')||'0').split(',');const f=document.getElementById('f'),m=document.getElementById('m');
+ys.forEach((y,i)=>{const e=document.createElement('iframe');e.width=w[i%w.length];e.height=h;e.src=p+'?t='+(t.split(',')[i%t.split(',').length]);f.append(e);
+ const go=()=>{const d=e.contentDocument,W=e.contentWindow;if(!d||!d.documentElement)return;let v=0;if(/^[#.]/.test(y)){const [s,o]=y.split('~');const n=d.querySelector(s);v=n?n.getBoundingClientRect().top+W.scrollY+(+o||0):0}else v=+y;W.scrollTo({top:v,behavior:'instant'})};
+ e.onload=()=>{go();let k=0;const id=setInterval(()=>{go();if(++k>14)clearInterval(id)},400)}});
+setInterval(()=>{m.textContent=[...f.children].map(e=>{const d=e.contentDocument.documentElement,b=e.contentDocument.body;
+ const W=e.contentWindow.innerWidth;const o=[...e.contentDocument.querySelectorAll('main *,footer *')].filter(n=>!n.closest('.lp-app,.cases,.hero::before')&&n.getBoundingClientRect().right>W+1&&n.getBoundingClientRect().width).slice(0,4).map(n=>n.className||n.tagName);
+ const vc=e.contentDocument.querySelector('.hero-cta .mbtn');return `w${W} sw${d.scrollWidth}/${b.scrollWidth} alto${d.scrollHeight} y${Math.round(e.contentWindow.scrollY)} btn${vc?Math.round(vc.getBoundingClientRect().bottom+e.contentWindow.scrollY):''} fuera[${o}]`}).join('   |   ')},700);
+</script></body></html>
