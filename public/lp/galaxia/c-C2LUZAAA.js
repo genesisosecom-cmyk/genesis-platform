@@ -63,7 +63,7 @@ const F1 = [
   ad(...CN, 'regalo', 'El regalo que tu viejo sí va a usar', 'Set completo con maletín. Envío gratis a todo el país.', 'Comprar ahora'),
   ad(...CN, 'placard', 'Armé el placard en 10 minutos', 'Probalo 30 días. Si no te sirve, te devolvemos la plata.', 'Ver oferta', false),
   ad(...CN, 'tornillos', 'Dejá de pelear con los tornillos', 'Recargable por USB-C, liviano y con luz LED.', 'Comprar ahora'),
-  ad(...CN, 'descuento', 'Hasta 40 % menos solo esta semana', 'Stock limitado.', 'Comprar ahora'),
+  ad(...CN, 'descuento', 'Hasta 40 % menos solo esta semana', 'Stock limitado.', 'Comprar ahora', false),
 ];
 const F2 = [
   ad(...CN, 'ganchos', 'Organizá todo el taller en un solo lugar', 'Organizador de pared con 48 ganchos. Se instala sin agujerear.', 'Ver más'),

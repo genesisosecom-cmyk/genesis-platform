@@ -16,3 +16,6 @@ npm run build
 ```
 
 Los videos: en `public/lp/vsl.html`, el `div#video` tiene `data-v1` y `data-v2`. Se pega el link de cada VSL (YouTube, Vimeo, Wistia o un .mp4). `?v=1` o `?v=2` en la URL elige cuál se ve; sin parámetro, el 1. El titular sigue con `?t=1`, `?t=2` o `?t=3` (sin parámetro, uno al azar que queda fijo para esa persona).
+
+## Ad Radar y Funnel Hacking
+Los datos y los dibujos de estas dos pantallas salen de `src/anuncios-demo.js` (reemplaza a `app/src/ads/demo.ts` al armar). Las fotos de los tres anuncios reales están en `public/lp/vsl3/ads/`.
