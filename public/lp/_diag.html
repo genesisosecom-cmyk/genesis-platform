@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>diag</title><style>body{margin:0;background:#555;font:12px monospace;color:#fff}#f{display:flex;gap:12px;padding:0}iframe{border:0;background:#000;flex:none}#m{white-space:pre;padding:4px}</style></head><body><div id="f"></div><div id="m"></div><script>
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>diag</title><style>body{margin:0;background:#555;font:12px monospace;color:#fff}#f{display:flex;gap:12px;padding:0}iframe{border:0;background:#000;flex:none}#m{white-space:pre;padding:4px}</style></head><body><div id="f" aria-hidden="true"></div><div id="m"></div><script>
 /* temporal: marcos con anchos de celular para revisar la vista previa. No va a main. ?p=&w=&h=&y=0,800&s=#como,#faq */
 const q=new URLSearchParams(location.search),p=q.get('p')||'/lp/vsl3',w=(q.get('w')||'390').split(',').map(Number),h=+(q.get('h')||844),t=q.get('t')||'1';
 const ys=(q.get('s')||q.get('y')||'0').split(',');const f=document.getElementById('f'),m=document.getElementById('m');

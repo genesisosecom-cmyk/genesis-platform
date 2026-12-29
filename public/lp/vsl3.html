@@ -104,8 +104,10 @@ html[data-t="t1"] .hero .t1[data-t="t1"],html[data-t="t2"] .hero .t1[data-t="t2"
 .node .n i{margin-left:4px;font-style:normal;font-size:14px;letter-spacing:-.01em;color:var(--pmut)}
 .node .d{display:block;margin-top:8px;font-size:14px;line-height:1.35;color:var(--pmut);text-wrap:balance}
 .node.main{grid-column:1/-1;display:flex;align-items:center;gap:20px;padding:24px;background:var(--pink);color:var(--ink);box-shadow:0 30px 60px -34px rgba(40,20,5,.7)}
-.node.main img{flex:none;width:92px;height:92px;border-radius:50%;object-fit:cover;object-position:50% 0;box-shadow:0 0 0 2px var(--pink),0 0 0 4px var(--acc)}
-.node.main .n{font-size:46px}
+.foto{flex:none;display:block;width:92px;height:92px;border-radius:50%;overflow:hidden;box-shadow:0 0 0 2px var(--pink),0 0 0 4px var(--acc)}
+.foto img{width:210%;max-width:none;margin:-4% 0 0 -48%}
+@media(max-width:459px){.node:not(.main):not(.you){padding:20px 16px}.node:not(.main):not(.you) .n{font-size:25px}.node .n i{font-size:12px;margin-left:3px}}
+.node.main .n{font-size:46px}.node.main .n i{font-size:14px}
 .node.main .k,.node.main .d,.node.main .n i{color:var(--mut)}
 .node.you{grid-column:1/-1;background:none;box-shadow:none;border:1.5px dashed rgba(60,38,20,.3);text-align:center}
 .node.you .n{font-size:26px;letter-spacing:-.04em}
@@ -131,7 +133,7 @@ html[data-t="t1"] .hero .t1[data-t="t1"],html[data-t="t2"] .hero .t1[data-t="t2"
  @keyframes corre{to{stroke-dashoffset:-13}}
  .src{gap:14px}
  .node{padding:26px 24px}
- .node.main{padding:28px}.node.main img{width:108px;height:108px}.node.main .n{font-size:56px}
+ .node.main{padding:28px}.foto{width:108px;height:108px}.node.main .n{font-size:56px}
  .hub{position:relative;z-index:1}.hub::before,.hub::after{display:none}
  .hub .tile{width:124px;height:124px;border-radius:36px}.hub .tile svg{width:68px;height:68px}
  .hub{padding-top:38px}
@@ -146,6 +148,16 @@ html[data-t="t1"] .hero .t1[data-t="t1"],html[data-t="t2"] .hero .t1[data-t="t2"
 .tag i{font-style:normal;color:var(--acc);font-variant-numeric:tabular-nums}
 .pro-tag{padding:4px 11px;border-radius:99px;font-size:12.5px;color:#ffc9a6;box-shadow:inset 0 0 0 1px rgba(255,106,26,.45)}
 .xv{position:relative;isolation:isolate}
+/* en compu, Genesis AI y Contactos van al costado del texto, de lados alternados */
+@media(min-width:1080px){
+ #genesis-ai .wrap,#contactos .wrap{display:grid;align-items:center;gap:clamp(56px,6vw,100px)}
+ #genesis-ai .wrap{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}#genesis-ai .head{order:2}
+ #contactos .wrap{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
+ #genesis-ai .head,#contactos .head{margin:0;text-align:left}
+ #genesis-ai .tag,#contactos .tag{justify-content:flex-start}
+ #genesis-ai .sub,#contactos .sub{margin-inline:0;max-width:430px}
+ #genesis-ai .t2,#contactos .t2{font-size:clamp(44px,4.4vw,62px)}
+}
 /* las pantallas de la app (landing/galaxia): sin marco, se funden con el fondo */
 .lp-gai{position:relative;max-width:980px;margin-inline:auto;height:680px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 10px,#000 calc(100% - 10px),transparent),linear-gradient(transparent,#000 10px,#000 calc(100% - 28px),transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent,#000 10px,#000 calc(100% - 10px),transparent),linear-gradient(transparent,#000 10px,#000 calc(100% - 28px),transparent);mask-composite:intersect}
 .lp-gai__app{position:absolute;inset:0;container-type:size}
@@ -279,7 +291,7 @@ html.rv-on [data-rv].in{opacity:1;transform:none}
  <div class="flow" id="flow" data-rv>
   <svg class="flow-svg" aria-hidden="true"></svg>
   <ul class="src">
-   <li class="node main" data-n><img src="/lp/prueba/manu.webp" alt="Manu, fundador de Genesis" width="849" height="852" loading="lazy"><div><span class="k">Lo que facturé</span><span class="n">+5M<i>USD</i></span><span class="d">con mis dos marcas de suplementos</span></div></li>
+   <li class="node main" data-n><span class="foto"><img src="/lp/prueba/manu.webp" alt="Manu, fundador de Genesis" width="849" height="852" loading="lazy"></span><div><span class="k">Lo que facturé</span><span class="n">+5M<i>USD</i></span><span class="d">con mis dos marcas de suplementos</span></div></li>
    <li class="node" data-n="i"><span class="k">Lo que invertí</span><span class="n">+55.000<i>USD</i></span><span class="d">en mentorías, adentro de Genesis AI</span></li>
    <li class="node" data-n><span class="k">Lo que tengo hoy</span><span class="n">+4.000</span><span class="d">suscriptores activos</span></li>
    <li class="node you" data-n><span class="k">Lo que ponés vos</span><span class="n">Tu producto</span></li>
