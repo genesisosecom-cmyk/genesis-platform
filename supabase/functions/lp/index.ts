@@ -35,11 +35,13 @@
 //   SITE_URL              (opcional) dominio del campus cuando el pedido no dice de cuál viene (webhook, mails); por
 //                         defecto https://genesis-platform-pi.vercel.app. Los dominios válidos están en SITIOS.
 //   SITE_MAIL             (opcional) dirección que llevan los links de los mails; por defecto https://app.genesisecom.com
+//   META_CAPI_TOKEN       (opcional) token de la API de conversiones de Meta: avisa las compras al píxel. Ver meta.ts.
 //   APP_DOWNLOAD_BASE     (opcional) dirección pública del bucket con los instaladores de la app.
 //   APP_CANAL             (opcional) carpeta del bucket que se ofrece: "alumnos" (por defecto) o "prueba".
 // Las claves nunca salen de acá: no van en las respuestas, ni en los errores, ni en los logs.
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 import { correosPrendidos, enviar, type TipoCorreo } from './correos.ts';
+import { avisarCompra, hayToken, navegadorDe, pixel, type Navegador } from './meta.ts';
 
 const LANDINGS = new Set(['digital', 'producto', 'vsl', 'vsl2', 'vsl3']);
 const EVENTS = new Set(['visita', 'oferta', 'click', 'fijo']);
@@ -196,7 +198,10 @@ async function checkout(req: Request, url: URL) {
       const to = typeof c?.purchase_url === 'string' ? c.purchase_url : '';
       if (r.ok && to) {
         despues((async () => {
-          const { error } = await db.from('lp_checkouts').insert({ claim, landing, titular, plan, session: session || null, utm: utmOf(p) });
+          const { error } = await db.from('lp_checkouts').insert({
+            claim, landing, titular, plan, session: session || null, utm: utmOf(p),
+            navegador: hayToken() ? navegadorDe(req, p, `${sitioDe(req)}${landing ? `/lp/${landing}` : '/'}`) : null,
+          });
           if (error) console.error('lp_checkouts', error.message);
         })());
         return ir(to.startsWith('http') ? to : `https://${to}`, { 'Set-Cookie': cookie });
@@ -644,6 +649,7 @@ async function pago(e: Obj, conAcceso = true) {
   // El aviso del reembolso o del contracargo pudo llegar antes que el del pago.
   await anotarReembolso(paymentId);
   await anotarContracargo(paymentId);
+  despues(compraAMeta(paymentId));
   if (!conAcceso) return;
 
   // Sin código (link directo o tienda de Whop) se arma uno igual: con él, el equipo le puede pasar su link.
@@ -654,6 +660,67 @@ async function pago(e: Obj, conAcceso = true) {
   if (e2) throw new Error(`acceso: ${e2.message}`);
   await completar((Array.isArray(data) ? data[0] : data) as Acceso);
   await revisarCorte(membershipId, paymentId);
+}
+
+// ---------- Meta: aviso de compra (ver meta.ts) ----------
+// Meta rechaza eventos de más de 7 días. Se corta un día antes.
+const META_DIAS = 6;
+/**
+ * Avisa a Meta el primer cobro de una suscripción que empezó en nuestra landing. Las renovaciones no son compras.
+ * Corre aparte: si Meta falla, el acceso y los mails salen igual y el repaso vuelve a probar.
+ */
+async function compraAMeta(paymentId: string) {
+  if (!hayToken()) return;
+  const { data: v } = await db.from('lp_sales').select('at, amount, billing_reason, membership_id, claim:raw->data->metadata->>claim').eq('whop_id', paymentId).maybeSingle();
+  const venta = v as { at: string; amount: number | null; billing_reason: string | null; membership_id: string | null; claim: string | null } | null;
+  if (!venta?.claim || !(Number(venta.amount) > 0) || Date.now() - Date.parse(venta.at) > META_DIAS * 86400_000) return;
+  if (venta.billing_reason && !['subscription_create', 'one_time'].includes(venta.billing_reason)) return;
+  if (venta.membership_id) {
+    const { count } = await db.from('lp_sales').select('id', { count: 'exact', head: true }).eq('membership_id', venta.membership_id).neq('whop_id', paymentId).lt('at', venta.at);
+    if (count) return;
+  }
+  if ((await pixel(SITE_MAIL)) === '') return; // píxel sin configurar
+  const { error } = await db.from('lp_meta_compras').insert({ payment_id: paymentId, claim: venta.claim, at: venta.at });
+  if (error?.code === '23505') return;
+  if (error) throw new Error(`lp_meta_compras: ${error.message}`);
+  await mandarAMeta(paymentId);
+}
+
+async function mandarAMeta(paymentId: string): Promise<boolean> {
+  const cerrar = (estado: string, detalle: string) => db.from('lp_meta_compras').update({ estado, detalle, tocado_at: new Date().toISOString() }).eq('payment_id', paymentId);
+  const [{ data: m }, { data: v }, id] = await Promise.all([
+    db.from('lp_meta_compras').select('claim').eq('payment_id', paymentId).maybeSingle(),
+    db.from('lp_sales').select('at, amount, currency, plan, email').eq('whop_id', paymentId).maybeSingle(),
+    pixel(SITE_MAIL),
+  ]);
+  if (!m || !v) return false;
+  const { data: c } = await db.from('lp_checkouts').select('navegador').eq('claim', m.claim).maybeSingle();
+  const nav = (c?.navegador ?? null) as Navegador | null;
+  // Meta exige el navegador en los eventos de un sitio web: sin ese dato no hay qué mandar.
+  if (!nav?.ua || !id) {
+    await cerrar(nav?.ua ? 'error' : 'vencido', nav?.ua ? 'sin píxel' : 'sin datos del navegador');
+    return false;
+  }
+  const r = await avisarCompra(id, { pago: paymentId, at: v.at, valor: Number(v.amount), moneda: v.currency, plan: v.plan, email: v.email, nav });
+  await cerrar(r.ok ? 'enviado' : 'error', r.detalle);
+  if (r.ok) await db.from('lp_checkouts').update({ navegador: null }).eq('claim', m.claim);
+  else console.error('meta', r.detalle);
+  return r.ok;
+}
+
+/** Compras que Meta no recibió: se prueba de nuevo en cada repaso, hasta que ya no las acepta. */
+async function repasarMeta(res: { meta: number }) {
+  const limite = new Date(Date.now() - META_DIAS * 86400_000).toISOString();
+  await db.from('lp_checkouts').update({ navegador: null }).not('navegador', 'is', null).lt('at', new Date(Date.now() - 7 * 86400_000).toISOString());
+  if (!hayToken()) return;
+  await db.from('lp_meta_compras').update({ estado: 'vencido' }).in('estado', ['enviando', 'error']).lt('at', limite);
+  const cortado = new Date(Date.now() - 5 * 60_000).toISOString();
+  const { data } = await db.from('lp_meta_compras').select('payment_id, intentos').or(`estado.eq.error,and(estado.eq.enviando,tocado_at.lt.${cortado})`).order('at').limit(20);
+  for (const x of data ?? []) {
+    // El contador hace de turno: si dos repasos se pisan, manda uno solo.
+    const { data: mio } = await db.from('lp_meta_compras').update({ estado: 'enviando', intentos: x.intentos + 1, tocado_at: new Date().toISOString() }).eq('payment_id', x.payment_id).eq('intentos', x.intentos).select('payment_id');
+    if (mio?.length && (await mandarAMeta(x.payment_id))) res.meta++;
+  }
 }
 
 /** Con el acceso guardado: si el mail ya tiene cuenta se suma solo; si no, queda esperando su contraseña. */
@@ -840,7 +907,7 @@ async function listar(filtros: Record<string, string>) {
 
 async function repasar(horas: number) {
   const desde = new Date(Date.now() - horas * 3600_000).toISOString();
-  const res = { whop: 0, vistos: 0, recuperados: 0, actualizados: 0, rechazados: 0, bajas: 0, vencidos: 0, membresias: 0, mails: 0, errores: 0 };
+  const res = { whop: 0, vistos: 0, recuperados: 0, actualizados: 0, rechazados: 0, bajas: 0, vencidos: 0, membresias: 0, mails: 0, meta: 0, errores: 0 };
   const recientes = await listar({ created_after: desde });
   res.whop = recientes.status;
   const nuestros = recientes.pagos.filter((d) => str(d.id) && esLowTicket(d, metaDe(d)));
@@ -877,6 +944,7 @@ async function repasar(horas: number) {
   await repasarMembresias(res);
   await cortarVencidos(res);
   await reintentarCorreos(res);
+  await repasarMeta(res);
   return res;
 }
 
@@ -965,7 +1033,7 @@ async function interno(req: Request) {
   }));
   const plan = (r: { status: number; data: Obj | null }) => ({ lectura: r.status, producto: r.data ? productoDe(r.data) : null, precio: monto(r.data?.initial_price), renovacion: monto(r.data?.renewal_price), dias: r.data?.billing_period ?? null });
   return json({
-    config: { api_key: Boolean(API_KEY), webhook_secret: Boolean(HOOK_SECRET), plan_base: Boolean(PLAN_ID.base), plan_pro: Boolean(PLAN_ID.pro), site: SITE, canal: APP_CANAL, mails: correosPrendidos() },
+    config: { api_key: Boolean(API_KEY), webhook_secret: Boolean(HOOK_SECRET), plan_base: Boolean(PLAN_ID.base), plan_pro: Boolean(PLAN_ID.pro), site: SITE, canal: APP_CANAL, mails: correosPrendidos(), meta_token: hayToken(), meta_pixel: await pixel(SITE_MAIL) },
     permisos: { webhooks: hooks.status, listar_pagos: pagos.status, leer_pago: unPago.status, leer_membresia: mem.status },
     membresia_ultima: mem.data?.status ?? null,
     webhooks: lista, planes: { base: plan(base), pro: plan(pro) },

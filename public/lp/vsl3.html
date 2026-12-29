@@ -1250,6 +1250,7 @@ small,.hero-sub small{text-wrap:balance}
  <div class="ft-bot"><p>© 2026 Genesis OS LLC</p><a id="ya-compre" href="https://app.genesisecom.com/activar">Ya compré: activar mi acceso</a> <a href="#top">Volver arriba ↑</a></div>
 </footer>
 
+<script src="/lp/pixel.js"></script>
 <script>
 {
  /* registro: visita, llegada a la oferta y clic (la función todavía no acepta "vsl3": hay que sumarla para medir esta variante) */
@@ -1260,10 +1261,11 @@ small,.hero-sub small{text-wrap:balance}
  if(!s){s=(crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)+Date.now()).replace(/-/g,'');try{localStorage.setItem('lp_s',s)}catch(e){}}
  const q=new URLSearchParams(location.search),utm={};K.forEach(k=>{if(q.get(k))utm[k]=q.get(k)});
  const T=document.documentElement.dataset.t||null,V=document.documentElement.dataset.v||'v1';
- /* Píxel de Meta: queda apagado hasta que se ponga el ID acá. Con el ID vacío no se carga nada de Meta.
+ /* Píxel de Meta: el ID va en /lp/pixel.js. Con el ID vacío no se carga nada de Meta.
     Eventos: PageView al entrar, ViewContent al llegar a los planes, InitiateCheckout al tocar pagar y ClicBotonFijo.
-    La compra (Purchase) la avisa el servidor cuando Whop confirma el pago, con el claim como event_id. */
- const PIXEL='';
+    La compra (Purchase) la avisa el servidor cuando Whop confirma el pago, con el id del pago como event_id. */
+ /* solo en las direcciones publicadas: una vista previa no manda nada al píxel real */
+ const PIXEL=/^(app\.genesisecom\.com|genesis-platform-pi\.vercel\.app)$/.test(location.hostname)&&self.META_PIXEL||'';
  let fb=()=>{};
  if(PIXEL){!function(f,b,e,v,n,t,x){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;x=b.getElementsByTagName(e)[0];x.parentNode.insertBefore(t,x)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
   fbq('init',PIXEL);fb=(ev,p,id,custom)=>{try{fbq(custom?'trackCustom':'track',ev,p||{},id?{eventID:id}:undefined)}catch(e){}};fb('PageView',{},s+'-visita')}
