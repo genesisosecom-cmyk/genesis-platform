@@ -138,8 +138,8 @@ body.admin-ui:not(.admin-ui--light) .pcard { background: var(--p-surface-2); bor
 .social__warn { margin: 0 0 12px; padding: 10px 12px; border-radius: 12px; background: var(--p-warning-surface); color: var(--p-warning-text); overflow-wrap: anywhere; }
 .social__chart { margin-bottom: 8px; }
 .social__chart .panel__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.social__head { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: center; margin-bottom: 12px; }
-.social__head .section-title { grid-column: 1 / -1; margin: 20px 0 0; }
+.social__head { display: grid; gap: 8px; align-items: center; margin-bottom: 14px; }
+.social__head .section-title { margin: 20px 0 0; }
 .social__head :is(.field, .field--search) { width: 100%; max-width: none; }
 .nodata { color: var(--p-text-2); font-size: 12px; font-weight: 400; }
 .posts { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
@@ -148,7 +148,6 @@ body.admin-ui:not(.admin-ui--light) .pcard { background: var(--p-surface-2); bor
 .post:hover { background: var(--p-surface-2); }
 .post__thumb { position: relative; display: grid; place-items: center; width: 64px; height: 80px; border-radius: 8px; background: var(--p-fill-2); color: var(--p-text-2); font-size: 12px; overflow: hidden; }
 .post__thumb--youtube { height: auto; aspect-ratio: 16 / 10; align-self: start; }
-.post__thumb img { width: 100%; height: 100%; object-fit: cover; }
 .post__thumb small { position: absolute; right: 3px; bottom: 3px; padding: 0 4px; border-radius: 4px; background: rgba(0, 0, 0, 0.75); color: #fff; font-size: 11px; line-height: 16px; }
 .post__main { display: grid; gap: 4px; align-content: start; min-width: 0; }
 .post__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; font-size: 13px; line-height: 18px; color: var(--p-text-2); }
@@ -166,8 +165,6 @@ body.admin-ui:not(.admin-ui--light) .pcard { background: var(--p-surface-2); bor
   .social__bar .pipe__seg .seg__opt { flex: none; min-height: 0; padding-inline: 12px; }
   .social__sync { margin-left: auto; }
   .social__sync .btn { min-height: 32px; }
-  .social__head { grid-template-columns: 1fr 240px 200px; }
-  .social__head .section-title { grid-column: auto; margin: 16px 0; }
   .post { grid-template-columns: 64px minmax(0, 1fr) auto; align-items: center; }
   .post__nums { grid-column: auto; grid-template-columns: repeat(5, 72px); text-align: right; }
   .post__wide { display: grid !important; }
@@ -177,11 +174,6 @@ body.admin-ui:not(.admin-ui--light) .pcard { background: var(--p-surface-2); bor
 .pnums > div:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .pnums dt { font-size: 13px; line-height: 18px; color: var(--p-text-2); }
 .pnums dd { margin: 2px 0 0; font-size: 16px; line-height: 22px; font-weight: 500; font-variant-numeric: tabular-nums; }
-.social__post { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; }
-.social__post .post__thumb { width: 88px; height: 110px; }
-.social__post .post__thumb--youtube { width: 128px; height: auto; }
-.modal .social__post ~ .btn { justify-content: center; min-height: 40px; }
-.social__caption { margin: 0 0 4px; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 120px; overflow-y: auto; }
 
 .social__setup { display: grid; gap: 14px; max-width: 620px; }
 .social__setup > * { margin: 0; }

@@ -45,6 +45,7 @@ import PipelineSheet from './PipelineSheet';
 import EliminarPieza from './EliminarPieza';
 import SocialView from './SocialView';
 import './contenido.css';
+import './publicaciones.css';
 import { Selector } from '@/admin/campos/Selector';
 import { Fecha } from '@/admin/campos/Fecha';
 

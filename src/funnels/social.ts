@@ -79,18 +79,39 @@ export async function fetchSocial(): Promise<SocialData> {
   return { accounts: unwrap(accounts) as SocialAccount[], posts, days, sync: unwrap(sync) as SocialData['sync'] };
 }
 
-async function call<T>(action: string): Promise<T> {
-  const { data, error } = await supabase.functions.invoke('social-metrics', { body: { action } });
+async function call<T>(action: string, extra: Record<string, unknown> = {}): Promise<T> {
+  const { data, error } = await supabase.functions.invoke('social-metrics', { body: { action, ...extra } });
   if (error) {
     const res = (error as { context?: Response }).context;
     const body = res && typeof res.json === 'function' ? await res.json().catch(() => null) : null;
-    throw new Error(body?.error ?? 'No se pudo conectar con las métricas. Probá de nuevo en un rato.');
+    throw new Error(body?.error ?? 'No se pudo conectar. Probá de nuevo en un rato.');
   }
   return data as T;
 }
 export const socialStatus = () => call<{ clave: boolean }>('estado');
 export const loadAccounts = () => call<{ ok: true }>('cuentas');
 export const syncSocial = () => call<{ ok: true; publicaciones?: number; en_curso?: boolean }>('sync');
+
+// ---------- Detalle de una publicación: se lee en vivo y no se guarda ----------
+/** `video` en null: la red no entregó el archivo (pasa con reels que usan música con derechos). */
+export interface PostMedia { tipo: 'video' | 'imagen'; video: string | null; imagen: string | null }
+export interface PostComment {
+  id: string;
+  autor: string;
+  foto: string | null;
+  texto: string;
+  fecha: string | null;
+  me_gusta: number | null;
+  imagen: string | null;
+  propio: boolean;
+  oculto: boolean;
+  total_respuestas: number | null;
+  hay_mas: boolean;
+  respuestas: PostComment[];
+}
+export interface CommentPage { comentarios: PostComment[]; cursor: string | null }
+export const fetchPostMedia = async (id: string) => (await call<{ medios: PostMedia[] }>('medios', { id })).medios;
+export const fetchPostComments = (id: string, at: { cursor?: string | null; padre?: string } = {}) => call<CommentPage>('comentarios', { id, ...at });
 
 export const setAccountVisible = async (id: string, visible: boolean) => unwrap(await supabase.from('social_accounts').update({ visible }).eq('id', id));
 export const linkPost = async (postId: string, pieceId: string | null) => unwrap(await supabase.from('social_posts').update({ piece_id: pieceId }).eq('id', postId));
@@ -108,3 +129,6 @@ export const total = (values: (number | null)[]) => {
 export const postTitle = (p: SocialPost) => p.body.split('\n').find((l) => l.trim())?.trim() || (p.platform === 'youtube' ? 'Video sin título' : 'Publicación sin texto');
 export const postKind = (p: SocialPost) =>
   p.platform === 'youtube' ? (p.url?.includes('/shorts/') ? 'Short' : 'Video') : p.url?.includes('/reel') || p.media_type === 'video' ? 'Reel' : p.media_type === 'carousel' ? 'Carrusel' : 'Post';
+/** El código de la publicación en su red: el del link de Instagram o el id del video de YouTube. */
+export const postCode = (p: SocialPost) =>
+  (p.platform === 'youtube' ? p.url?.match(/(?:v=|shorts\/|youtu\.be\/|live\/)([\w-]{11})/)?.[1] ?? p.id.slice(p.id.indexOf(':') + 1) : p.url?.match(/instagram\.com\/(?:[^/]+\/)?(?:p|reel|reels|tv)\/([\w-]+)/)?.[1]) || null;

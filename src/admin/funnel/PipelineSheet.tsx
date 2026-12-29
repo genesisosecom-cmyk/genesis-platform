@@ -10,7 +10,7 @@ import {
 } from '../../funnels/pipeline';
 import { linkPost, postKind, postTitle, type SocialPost } from '../../funnels/social';
 import { Seg, shortDate } from './PipelineView';
-import { PostNumbers } from './SocialView';
+import { PostNumbers } from './SocialPost';
 import { Selector } from '@/admin/campos/Selector';
 import { Fecha } from '@/admin/campos/Fecha';
 

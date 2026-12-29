@@ -4,6 +4,10 @@
 //   POST { action: 'cuentas' }  trae las cuentas conectadas en Zernio, para elegir cuáles se ven
 //   POST { action: 'sync' }     trae publicaciones y métricas de las cuentas elegidas. pg_cron la llama cada
 //                               2 horas con x-sync-key; un superadmin, con el botón «Actualizar».
+//   POST { action: 'medios', id }                       el video y las fotos de una publicación, con links del momento
+//   POST { action: 'comentarios', id, cursor?, padre? }  sus comentarios, o las respuestas de uno
+//                               Las dos son para el detalle: se leen en vivo y no se guardan en la base ni en logs.
+//   POST { action: 'probar' }   solo con x-sync-key: cuenta qué entregan esas dos lecturas, sin mostrar contenido.
 //
 // Secret: ZERNIO_API_KEY (conviene una de solo lectura). No sale de acá: ni en respuestas, ni en errores, ni en logs.
 // Deploy: supabase functions deploy social-metrics --no-verify-jwt (el permiso se valida acá adentro).
@@ -44,9 +48,12 @@ Deno.serve(async (req) => {
     if (!yo || yo.role !== 'superadmin' || !yo.active || yo.must_change_password) return json({ error: 'Sin permisos' }, 403);
   }
 
-  const { action } = await req.json().catch(() => ({ action: '' }));
+  const { action, id, cursor, padre } = await req.json().catch(() => ({ action: '' }));
   if (action === 'estado') return json({ clave: CLAVE !== '' });
-  if (action !== 'cuentas' && action !== 'sync') return json({ error: 'Acción desconocida' }, 400);
+  const detalle = action === 'medios' || action === 'comentarios';
+  // El contenido de los comentarios es solo para una persona con sesión de superadmin.
+  if ((detalle && cron) || (action === 'probar' && !cron)) return json({ error: 'Sin permisos' }, 403);
+  if (!detalle && action !== 'cuentas' && action !== 'sync' && action !== 'probar') return json({ error: 'Acción desconocida' }, 400);
   // Sin clave, el cron termina sin error: todavía no se conectó.
   if (!CLAVE) return cron ? json({ ok: true, sin_clave: true }) : json({ error: 'Falta cargar ZERNIO_API_KEY en los secretos de Supabase.' }, 409);
 
@@ -57,6 +64,28 @@ Deno.serve(async (req) => {
   const z = cliente(CLAVE);
 
   try {
+    if (detalle) {
+      if (typeof id !== 'string' || !id) return json({ error: 'Falta la publicación.' }, 400);
+      const { data: p, error } = await db.from('social_posts').select('id, account_id, published_at, social_accounts!inner(visible)').eq('id', id).eq('social_accounts.visible', true).maybeSingle();
+      if (error) throw new Error(`No se pudo leer la publicación: ${error.message}`);
+      if (!p) return json({ error: 'Esa publicación ya no está.' }, 404);
+      const codigo = id.slice(id.indexOf(':') + 1);
+      if (action === 'medios') return json({ medios: p.published_at ? await z.medios(p.account_id, codigo, p.published_at) : [] });
+      const t = (v: unknown) => (typeof v === 'string' && v && v.length < 2000 ? v : null);
+      return json(await z.comentarios(p.account_id, codigo, { cursor: t(cursor), padre: t(padre) }));
+    }
+    if (action === 'probar') {
+      const { data: con, error } = await db.from('social_posts').select('id, account_id, platform, media_type, published_at, comments').gt('comments', 0).order('published_at', { ascending: false }).limit(40);
+      if (error) throw new Error(`No se pudo leer: ${error.message}`);
+      const salida = [];
+      for (const red of ['instagram', 'youtube']) for (const p of (con ?? []).filter((x) => x.platform === red).slice(0, 3)) {
+        const codigo = p.id.slice(p.id.indexOf(':') + 1);
+        const m = await z.medios(p.account_id, codigo, p.published_at).catch((e) => limpio(e));
+        const c = await z.comentarios(p.account_id, codigo).catch((e) => limpio(e));
+        salida.push({ red, tipo: p.media_type, medios: typeof m === 'string' ? m : { videos: m.filter((x) => x.video).length, imagenes: m.filter((x) => x.imagen).length }, comentarios: typeof c === 'string' ? c : { esperados: p.comments, leidos: c.comentarios.length, con_autor: c.comentarios.filter((x) => x.autor).length, con_fecha: c.comentarios.filter((x) => x.fecha).length, con_foto: c.comentarios.filter((x) => x.foto).length, respuestas: c.comentarios.reduce((n, x) => n + x.respuestas.length, 0), sigue: c.cursor !== null } });
+      }
+      return json({ salida });
+    }
     if (action === 'cuentas') {
       await guardar({ cuentas: await z.cuentas() });
       return json({ ok: true });
