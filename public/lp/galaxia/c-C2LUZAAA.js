@@ -1,8 +1,8 @@
 // Los datos que muestran Ad Radar y Funnel Hacking en la landing (build.mjs lo pone en lugar de app/src/ads/demo.ts).
 // Son anuncios activos y públicos de Metabolae, AG1 y Resilia, leídos en GetHookd el 29/12/2026: textos, fechas y
 // números tal como estaban ese día. Los de Resilia los publican otras páginas de Facebook que venden en su tienda.
-// Las páginas de Metabolae son capturas de su sitio. Son ejemplos de lo que encuentra la herramienta: ninguna es
-// cliente ni recomienda Genesis. No llama a nadie.
+// Las páginas de Metabolae son capturas de su sitio. Son ejemplos de lo que encuentra la herramienta, no
+// recomendaciones de Genesis. No llama a nadie.
 const ADS = [
   {"id": "145886505", "brandId": 1, "brand": "Metabolae", "logo": "", "title": "Ceylon Cinnamon 7200mg Equivalent with MCT Oil", "body": "Looking to Support Healthy Blood Sugar Naturally? 🌿 Experience the Power of Metabolae Sri Lankan Ceylon Cinnamon! ✅ Helps support healthy blood sugar levels ✅ Supports steady daily energy ✅ Helps reduce blood sugar crashes ✅ Authentic Sri L", "format": "Estático", "start": "2026-08-11", "days": 141, "stars": 5, "score": "Winning", "used": 3, "variants": null, "thumb": "/lp/vsl3/ads/145886505.webp", "video": "", "length": null, "link": "", "domain": "metabolae.com", "cta": "Learn more", "pageType": "", "share": "", "meta": ""},
   {"id": "151672671", "brandId": 1, "brand": "Metabolae", "logo": "", "title": "Ceylon Cinnamon 7200mg Equivalent with MCT Oil", "body": "Looking to Support Healthy Blood Sugar Naturally? 🌿 Experience the Power of Metabolae Sri Lankan Ceylon Cinnamon! ✅ Helps support healthy blood sugar levels ✅ Supports steady daily energy ✅ Helps reduce blood sugar crashes ✅ Authentic Sri L", "format": "Estático", "start": "2026-08-24", "days": 128, "stars": 5, "score": "Winning", "used": 2, "variants": null, "thumb": "/lp/vsl3/ads/151672671.webp", "video": "", "length": null, "link": "", "domain": "metabolae.com", "cta": "Learn more", "pageType": "", "share": "", "meta": ""},
