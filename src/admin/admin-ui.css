@@ -516,6 +516,7 @@ body.admin-ui .table-wrap { scrollbar-width: thin; }
 body.admin-ui .cell-sub { font-size: 13px; line-height: 18px; }
 /* El nombre en su línea y las píldoras debajo: así ninguna columna se come a otra. */
 body.admin-ui .cell-main { flex-wrap: wrap; gap: 5px 6px; }
+body.admin-ui .cell-main > *, body.admin-ui .cell-main > span > :first-child { margin-left: 0; }
 body.admin-ui .table td:first-child { min-width: 168px; }
 body.admin-ui .table td .btn { white-space: nowrap; }
 body.admin-ui :is(.mx__daytable th, .mx__daytable th:first-child, .mx__daytable td:first-child) { background: var(--p-surface); }
