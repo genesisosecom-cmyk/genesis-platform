@@ -86,7 +86,9 @@ export function cliente(clave: string, pedir: typeof fetch = fetch, esperar = (m
     },
     /** Tiempo de reproducción y suscriptores del canal, por día. YouTube los da con 2 o 3 días de demora. */
     async canal(cuenta: string, hoy = new Date()) {
-      const filas = await todas('/metrics/insights', { accountId: cuenta, fromDate: diaUTC(restar(hoy, DIAS_DETALLE - 1)), toDate: diaUTC(hoy), granularity: 'day', metrics: 'estimatedMinutesWatched,subscribersGained,subscribersLost' });
+      // Sin `limit`: en esta ruta Zernio solo lo acepta para Search Console y con YouTube responde 400.
+      // Termina hace 3 días: el tope es de 89 días, y los últimos 3 YouTube todavía no los cerró y vendrían en 0.
+      const { data: filas } = await get('/metrics/insights', { accountId: cuenta, fromDate: diaUTC(restar(hoy, DIAS_DETALLE)), toDate: diaUTC(restar(hoy, 3)), granularity: 'day', metrics: 'estimatedMinutesWatched,subscribersGained,subscribersLost' });
       return filas.filter((f) => f.date).map((f) => {
         const m = (f.metrics ?? {}) as Fila;
         return { account_id: cuenta, day: String(f.date).slice(0, 10), watch_minutes: dato(m.estimatedMinutesWatched), subs_gained: entero(m.subscribersGained), subs_lost: entero(m.subscribersLost) };
