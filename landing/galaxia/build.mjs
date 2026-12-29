@@ -45,10 +45,8 @@ const PATCH = {
   'ads/BrandScraper.tsx': [["    top.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });\n", '']],
   // El campo de Genesis AI toma el foco sin mover la página.
   'genesis-ai/Composer.tsx': [['focus: () => area.current?.focus()', 'focus: () => area.current?.focus({ preventScroll: true })']],
-  // Anuncios con los datos de ejemplo de su demo (app/src/ads/demo.ts), sin llamar a GetHookd.
+  // Anuncios con los datos de ejemplo de la landing (src/anuncios-demo.js), sin llamar a GetHookd.
   'ads/api.ts': [["if (window.location.pathname.startsWith('/demo/')) {", 'if (true) {']],
-  // La landing dice 15 búsquedas por día: el ejemplo no puede mostrar más que eso.
-  'ads/demo.ts': [['remaining_today: 47', 'remaining_today: 12']],
   // Contactos abierto, como la demo de la app con ?contactos=1.
   'testbuilder/Contactos.tsx': [["new URLSearchParams(window.location.search).has('contactos')", 'true']],
   // La conversación de ejemplo de la app es del Validador: en la landing se ve solo en el Validador.
@@ -78,6 +76,7 @@ const aCaja = (s) => s.replace(/@media ((?:\((?:min|max)-(?:width|height): \d+px
 const appLanding = (stub, frRouter = false) => ({ name: 'appLanding', setup(b) {
   b.onResolve({ filter: stub }, (a) => ({ path: a.path, namespace: 'stub' }));
   b.onLoad({ filter: /.*/, namespace: 'stub' }, (a) => ({ contents: /useAgentChat$/.test(a.path) ? CHAT_DEMO : /(ContentContext|ProgressContext|content\/files)$/.test(a.path) || (frRouter && a.path === 'react-router-dom') ? FR_DEMO : STUB, loader: /ContentContext|ProgressContext|content\/files/.test(a.path) || (frRouter && a.path === 'react-router-dom') ? 'ts' : 'js', resolveDir: process.cwd() }));
+  b.onResolve({ filter: /^\.\/demo$/ }, (a) => (/ads\/api\.ts$/.test(a.importer) ? { path: resolve('src/anuncios-demo.js') } : undefined));
   b.onResolve({ filter: /^app-globals\.css$/ }, () => ({ path: 'app-globals.css', namespace: 'appcss' }));
   b.onLoad({ filter: /.*/, namespace: 'appcss' }, () => ({ contents: aCaja(appRules(readFileSync('app/src/styles.css', 'utf8'))), loader: 'css' }));
   b.onLoad({ filter: /app\/src\/.*\.(tsx?|css)$/ }, (a) => {

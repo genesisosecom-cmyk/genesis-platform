@@ -182,18 +182,47 @@ html[data-t="t1"] .hero .t1[data-t="t1"],html[data-t="t2"] .hero .t1[data-t="t2"
 @media(max-width:900px){.lp-ap,.lp-tb{padding:var(--fz) 0;-webkit-mask-image:linear-gradient(transparent,#000 var(--fz),#000 calc(100% - var(--fb,40px)),transparent calc(100% - var(--fz)));mask-image:linear-gradient(transparent,#000 var(--fz),#000 calc(100% - var(--fb,40px)),transparent calc(100% - var(--fz)))}.lp-tb__app,.lp-ap__app{left:0}}
 @media(max-width:759px){.lp-gai{height:620px;margin-inline:-12px}
  .lp-ap{--fb:140px;max-height:600px}
+ .lp-ap--sigue{--fb:90px}
+ /* Ad Radar en celular: los filtros plegados y dos anuncios por fila, así se ven los anuncios apenas se llega */
+ [data-ar-app] .ex__filters,[data-ar-app] .ex__applied,[data-ar-app] .ex__sort,[data-ar-app] .adc__copy-actions,[data-ar-app] .adc__dest,[data-ar-app] .adc__actions,[data-ar-app] .adc__ext{display:none}
+ [data-ar-app] .ex__presets{margin-bottom:10px}
+ [data-ar-app] .ex__toolbar{margin:12px 0 10px}
+ [data-ar-app] .ex__grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ [data-ar-app] .adc__head{padding:10px;gap:8px}
+ [data-ar-app] .adc__logo{display:none}
+ [data-ar-app] .adc__brand{font-size:13px}
+ [data-ar-app] .adc__date{font-size:11px}
+ [data-ar-app] .adc__stars{letter-spacing:0;font-size:11px}
+ [data-ar-app] .adc__score{padding:2px 6px;font-size:10.5px}
+ [data-ar-app] .adc__metrics{flex-wrap:nowrap;gap:6px;padding:9px 10px 0;overflow:hidden}
+ [data-ar-app] .adc__metrics>span[title]{display:none}
+ [data-ar-app] .adc__copy{padding:6px 10px 12px}
+ [data-ar-app] .adc__play{width:42px;height:42px}
+ /* Funnel Hacking en celular: la marca abierta y sus funnels, sin el buscador ni la lista de arriba */
+ [data-fh-app] .bs__finder,[data-fh-app] .bs__top,[data-fh-app] .bs__back,[data-fh-app] .bs__lead,[data-fh-app] .fn__toggle,[data-fh-app] .fn__meta>span:not(.fn__type){display:none}
+ [data-fh-app] .fn__title h4{font-size:16px}
+ [data-fh-app] .bs__section{margin-top:26px}
+ [data-fh-app] .bs__head{padding:16px}
+ [data-fh-app] .bs__head-main{gap:14px}
+ [data-fh-app] .bs__kpis>div{padding-top:12px}
+ [data-fh-app] .bs__sec-head{flex-direction:row;align-items:center;justify-content:space-between}
  .lp-tb .ia__input--area textarea{font-size:13px}
  .lp-tb .ia__input--area textarea::placeholder{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
 /* alumnos */
 .cases{--ph:230px;display:grid;grid-auto-flow:column;grid-auto-columns:auto;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding-inline:max(var(--pad),calc((100% - 1240px)/2 + var(--pad)));scroll-padding-inline:max(var(--pad),calc((100% - 1240px)/2 + var(--pad)))}
 .cases::-webkit-scrollbar{display:none}
 .cases figure{margin:0;scroll-snap-align:start;width:clamp(250px,calc(var(--r,1.6)*var(--ph) + 32px),620px);max-width:84vw;min-width:min(250px,84vw)}
-.cases .pic{display:grid;place-items:center;height:var(--ph);padding:16px;border-radius:24px;background:var(--pink)}
-.cases .pic img{max-height:100%;max-width:100%;width:auto;border-radius:8px}
+.cases{--pp:16px}
+.cases .pic{box-sizing:border-box;display:flex;align-items:center;justify-content:center;height:var(--ph);padding:var(--pp);border-radius:24px;background:var(--pink);overflow:hidden}
+/* el alto sale de la proporción de la captura (--r), sin porcentajes de alto: Safari no los resuelve acá y la captura se salía de la tarjeta */
+.cases .pic img{flex:none;display:block;width:min(100%,calc((var(--ph) - 2*var(--pp))*var(--r,1.6)));height:auto;border-radius:8px}
+/* las de celular, más grandes y con el pie dentro de la tarjeta */
+.cases figure[style*="--r:0"] .pic{align-items:flex-start;padding-bottom:0}
+.cases figure[style*="--r:0"] .pic img{width:min(100%,calc(var(--ph)*.76));border-radius:12px 12px 0 0}
 .cases figcaption{padding:18px 4px 0;font-size:16px;line-height:1.35;letter-spacing:-.015em;text-wrap:pretty}
 .cases figcaption b{display:block;font-weight:500}
 .cases figcaption span{display:block;margin-top:3px;font-size:14px;color:var(--pmut)}
-@media(min-width:760px){.cases{--ph:320px;gap:22px}.cases .pic{border-radius:30px;padding:22px}}
+@media(min-width:760px){.cases{--ph:320px;--pp:22px;gap:22px}.cases .pic{border-radius:30px}}
 .rail-ctl{display:flex;align-items:flex-start;justify-content:space-between;gap:24px;margin-top:36px}
 .disc{max-width:600px;font-size:13.5px;line-height:1.5;color:var(--pmut);text-wrap:pretty}
 .arrows{display:flex;gap:8px;flex:none}
@@ -251,7 +280,7 @@ html.rv-on [data-rv].in{opacity:1;transform:none}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}html.rv-on [data-rv]{opacity:1;transform:none;transition:none}.fixcta{transition:none}.hub::before,.hub::after,.flow-svg path{animation:none}}
 
 /* en celular, la primera captura va recortada a los números: entera no se leía */
-@media(max-width:759px){.cases figure:first-child .pic{place-items:start;padding:0;overflow:hidden;background:#000}.cases figure:first-child .pic img{max-width:none;max-height:none;width:219%;margin:-18% 0 0 -12%;border-radius:0}
+@media(max-width:759px){.cases figure:first-child .pic{align-items:flex-start;justify-content:flex-start;padding:0;background:#000}.cases figure:first-child .pic img{max-width:none;width:219%;margin:-18% 0 0 -12%;border-radius:0}
  .lp-tb{margin-top:-52px!important}}
 </style>
 <script>
@@ -408,6 +437,7 @@ html.rv-on [data-rv].in{opacity:1;transform:none}
 <footer class="pie"><div class="wrap">
  <a class="brand" href="#top"><img class="flame" src="/lp/vsl3/marca.webp" alt="" width="160" height="160"><span>GENE<b>SIS</b></span></a>
  <p>© 2026 Genesis OS LLC · 30 N Gould St Ste N, Sheridan, Wyoming, USA 82801<br><span class="nw">hola@programa-genesis.com</span></p>
+ <p>Los anuncios que se ven en Ad Radar y Funnel Hacking son públicos y van como ejemplo. No significa que esas marcas recomienden Genesis.</p>
  <a class="act" id="ya-compre" href="https://app.genesisecom.com/activar">Ya compré: activar mi acceso</a>
 </div></footer>
 
