@@ -1,5 +1,5 @@
 // Ad Radar y Funnel Hacking en la landing: las pantallas reales de Anuncios de la app (app/src/ads/Explore.tsx
-// y app/src/ads/BrandScraper.tsx, copia de la rama de prueba) con los datos de ejemplo de src/anuncios-demo.js.
+// y app/src/ads/BrandScraper.tsx, copia de la rama de prueba) con anuncios reales y públicos guardados en src/anuncios-demo.js.
 // Cada una se maneja sola: Explore arranca en Suplementos y busca; Brand Scraper arranca con la marca abierta. Se frenan fuera de pantalla y con movimiento reducido quedan quietas.
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -43,7 +43,7 @@ function ar(host: HTMLElement) {
     for (;;) {
       await espera(5000);
       q<HTMLButtonElement>('.ex__applied .ex__link')?.click();
-      for (const txt of ['destornillador', 'organizador']) {
+      for (const txt of ['metabolae', 'ag1', 'resilia']) {
         await tipear(input, txt);
         await espera(400);
         q<HTMLButtonElement>('.ex__search button[type="submit"]')?.click();
@@ -68,7 +68,7 @@ function fh(host: HTMLElement) {
   const { espera, hasta } = vigilar(host);
   const q = <T extends Element>(s: string) => host.querySelector<T>(s);
   (async () => {
-    escribir(await hasta(() => q<HTMLInputElement>('.bs input')), 'Casa Norte');
+    escribir(await hasta(() => q<HTMLInputElement>('.bs input')), 'Metabolae');
     await hasta(() => q('.fn'));
     if (quieto) return;
     const tira = q<HTMLElement>('.ads')!;
