@@ -2123,6 +2123,14 @@ td.cell-clip .cell-main { display: block; overflow: hidden; text-overflow: ellip
 .dl__step-body p { font-size: 14px; line-height: 1.6; color: var(--text); max-width: 56ch; }
 .dl__skip { align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; min-height: 38px; font-size: 14px; color: var(--muted); }
 .dl__skip:hover { color: var(--accent); }
+/* Compró en el celular y sigue en la compu (components/SeguiEnLaCompu.tsx). */
+.seguir__mail { display: flex; align-items: flex-start; gap: 16px; }
+.seguir__icono { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; border: 1px solid var(--accent-line); background: var(--accent-soft); color: var(--accent); }
+.seguir__dato { color: var(--text); font-weight: 500; overflow-wrap: anywhere; }
+.seguir__reenvio { display: flex; align-items: center; justify-content: space-between; gap: 12px 16px; flex-wrap: wrap; padding-top: 16px; border-top: 1px solid var(--line); }
+.seguir__reenvio .btn { min-height: 44px; min-width: 148px; justify-content: center; font-variant-numeric: tabular-nums; }
+.seguir__direccion { font-size: 17px; text-align: center; border-color: var(--accent-line); background: var(--accent-soft); }
+
 @media (max-width: 560px) {
   .dl { padding: 44px 16px; }
   .dl__card { grid-template-columns: minmax(0, 1fr); padding: 20px; }

@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
-import { ArrowRight, Check, Copy } from '../components/Icons';
+import { ArrowRight, Check } from '../components/Icons';
+import SeguiEnLaCompu from '../components/SeguiEnLaCompu';
+import { ES_CELULAR } from '../lib/dispositivo';
 import Soporte from '../components/Soporte';
 import Captura from '../ayuda/Captura';
 import VerTutorial from '../ayuda/VerTutorial';
@@ -49,10 +51,7 @@ const pasos = (os: Os, email: string): Step[] => {
 };
 
 const mb = (bytes: number | null) => (bytes ? `${Math.round(bytes / 1048576)} MB` : null);
-const ua = typeof navigator === 'undefined' ? '' : navigator.userAgent;
-// El iPad se presenta como Mac: se lo distingue porque la pantalla es táctil.
-const esCelular = /Android|iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
-const osDetectado: Os = /Mac/i.test(ua) ? 'mac' : 'win';
+const osDetectado: Os = typeof navigator !== 'undefined' && /Mac/i.test(navigator.userAgent) ? 'mac' : 'win';
 
 export default function DownloadPage() {
   const { session } = useAuth();
@@ -72,10 +71,9 @@ export default function DownloadPage() {
   const [error, setError] = useState('');
   const [bajado, setBajado] = useState<Record<Os, boolean>>({ win: false, mac: false });
   const [paso, setPaso] = useState(0);
-  const [copiado, setCopiado] = useState(false);
 
   useEffect(() => {
-    if (!token) return;
+    if (!token || ES_CELULAR) return;
     let alive = true;
     setLoadError(false);
     fetch(`${API}${canal ? '?canal=prueba' : ''}`, { headers: { Authorization: `Bearer ${token}` } })
@@ -121,24 +119,11 @@ export default function DownloadPage() {
     }
   };
 
-  // Del celular a la compu: se manda el link a sí mismo por donde le quede cómodo.
-  const urlDescarga = `${window.location.origin}/descargar`;
-  const recordatorio = `Bajar la app de Genesis desde la compu: ${urlDescarga}${email ? `\nEntro con ${email}` : ''}`;
-  const puedeCompartir = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
-  const compartir = () => navigator.share({ title: 'App de Genesis', text: recordatorio }).catch(() => undefined);
-
-  const copiarLink = async () => {
-    try {
-      await navigator.clipboard.writeText(urlDescarga);
-      setCopiado(true);
-      setTimeout(() => setCopiado(false), 2500);
-    } catch {
-      setCopiado(false);
-    }
-  };
-
   // Adentro de la app de escritorio no hay nada que bajar.
   if (typeof window !== 'undefined' && 'genesisDesktop' in window) return <Navigate to="/" replace />;
+
+  // Desde el celular no hay nada que bajar: sigue en su compu.
+  if (ES_CELULAR) return <SeguiEnLaCompu email={email} token={token} nuevo={nuevo} />;
 
   const yaBajo = bajado[os];
   const terminado = paso >= steps.length;
@@ -160,33 +145,7 @@ export default function DownloadPage() {
         </p>
       )}
 
-      {esCelular ? (
-        <section className="glass dl__card dl__card--col">
-          <div>
-            <h2 className="dl__card-title">La app se instala en tu compu</h2>
-            <p className="muted">
-              Mandate este link y abrilo desde tu Windows o tu Mac. Entrás con {email || 'tu mail'} y tu contraseña, y la bajás.
-            </p>
-          </div>
-          <VerTutorial t={ARRANQUE['instalar-windows']} texto="Mirá cómo se instala en Windows" />
-          <code className="dl__link">{urlDescarga.replace(/^https?:\/\//, '')}</code>
-          <div className="dl__actions dl__actions--col">
-            {puedeCompartir ? (
-              <button className="btn btn--primary btn--lg" type="button" onClick={compartir}>Mandarme el link</button>
-            ) : (
-              <a className="btn btn--primary btn--lg" href={`https://wa.me/?text=${encodeURIComponent(recordatorio)}`} target="_blank" rel="noreferrer">Mandármelo por WhatsApp</a>
-            )}
-            <a className="btn btn--ghost" href={`mailto:${email}?subject=${encodeURIComponent('Bajar la app de Genesis')}&body=${encodeURIComponent(recordatorio)}`}>Mandármelo por mail</a>
-            <button className="btn btn--ghost" type="button" onClick={copiarLink}>
-              {copiado ? <Check width={16} height={16} /> : <Copy width={16} height={16} />} {copiado ? 'Link copiado' : 'Copiar el link'}
-            </button>
-          </div>
-          <Link className="dl__skip" to="/modulos">
-            Mientras tanto, mirá las clases desde el celular <ArrowRight width={14} height={14} />
-          </Link>
-        </section>
-      ) : (
-        <>
+      <>
           <div className="seg dl__os" role="group" aria-label="Tu sistema">
             {(['win', 'mac'] as Os[]).map((o) => (
               <button key={o} type="button" className={`seg__opt${os === o ? ' is-on' : ''}`} aria-pressed={os === o} onClick={() => elegir(o)}>
@@ -284,8 +243,7 @@ export default function DownloadPage() {
               Ir a las clases desde el navegador <ArrowRight width={14} height={14} />
             </Link>
           )}
-        </>
-      )}
+      </>
       <Soporte antes="¿Te trabaste con la instalación?" mensaje="Hola, necesito ayuda para instalar la app de Genesis." />
     </main>
   );

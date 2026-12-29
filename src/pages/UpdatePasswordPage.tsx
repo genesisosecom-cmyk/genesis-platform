@@ -1,21 +1,27 @@
 import { useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { supabase } from '../lib/supabase';
 import { ArrowRight } from '../components/Icons';
 import FullScreenMessage from '../components/FullScreenMessage';
 
-/** Destino del link de "olvidé mi contraseña": Supabase abre una sesión temporal y acá se define la nueva clave. */
+/**
+ * Destino del link de "olvidé mi contraseña". El mail trae un código (?t=) que se usa recién al guardar: abrir el link
+ * no lo gasta, así que no importa si el correo lo revisa antes. Sin código, es el link de Supabase: ya abrió la sesión.
+ */
 export default function UpdatePasswordPage() {
   const { session, loading } = useAuth();
   const navigate = useNavigate();
+  const codigo = useSearchParams()[0].get('t') ?? '';
+  const [usado, setUsado] = useState(false);
+  const [vencido, setVencido] = useState(false);
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
-  if (loading) return <FullScreenMessage loading />;
-  if (!session) {
+  if (loading && !codigo) return <FullScreenMessage loading />;
+  if (vencido || (!session && !codigo)) {
     return (
       <FullScreenMessage
         title="Link vencido"
@@ -29,7 +35,18 @@ export default function UpdatePasswordPage() {
     e.preventDefault();
     if (password.length < 8) return setError('Mínimo 8 caracteres');
     if (password !== confirm) return setError('Las contraseñas no coinciden');
+    setError('');
     setSaving(true);
+    if (codigo && !usado) {
+      const { error: e1 } = await supabase.auth.verifyOtp({ type: 'recovery', token_hash: codigo });
+      if (e1) {
+        setSaving(false);
+        // Sin conexión el código no se gastó: puede volver a probar.
+        if (e1.name === 'AuthRetryableFetchError') return setError('No pudimos conectarnos. Revisá tu internet y probá de nuevo.');
+        return setVencido(true);
+      }
+      setUsado(true);
+    }
     const { error: err } = await supabase.auth.updateUser({ password });
     setSaving(false);
     if (err) {
@@ -39,7 +56,8 @@ export default function UpdatePasswordPage() {
         : 'No pudimos guardar tu contraseña. Pedí un link nuevo desde el login.',
       );
     }
-    navigate('/', { replace: true });
+    // El login decide a dónde va: el comprador que todavía no bajó la app, a la descarga; el resto, al campus.
+    navigate('/login', { replace: true });
   };
 
   return (
