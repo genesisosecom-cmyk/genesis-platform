@@ -48,6 +48,10 @@
       "destination": "https://zanwrwysbmvgytfzymaz.supabase.co/functions/v1/lp/:route"
     },
     {
+      "source": "/privacidad",
+      "destination": "/lp/privacidad.html"
+    },
+    {
       "source": "/lp/:name",
       "destination": "/lp/:name.html"
     },

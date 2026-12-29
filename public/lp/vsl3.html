@@ -251,8 +251,9 @@ html[data-t="t1"] .hero .t1[data-t="t1"],html[data-t="t2"] .hero .t1[data-t="t2"
 .pie .wrap{display:flex;flex-direction:column;align-items:center;gap:20px;text-align:center}
 .pie .brand{color:var(--ink)}
 .pie a.act{color:var(--ink);text-underline-offset:4px;text-decoration-color:var(--line2)}
+.pie .links{display:flex;flex-direction:column;align-items:center;gap:12px}
 .nw{white-space:nowrap}
-@media(min-width:760px){.pie .wrap{flex-direction:row;justify-content:space-between;text-align:left}.pie{padding-bottom:60px}}
+@media(min-width:760px){.pie .wrap{flex-direction:row;justify-content:space-between;text-align:left}.pie .links{align-items:flex-end}.pie{padding-bottom:60px}}
 /* botón fijo abajo */
 .fixcta{position:fixed;left:0;right:0;bottom:0;z-index:35;display:flex;justify-content:center;padding:12px 16px calc(14px + env(safe-area-inset-bottom,0px));transform:translateY(120%);transition:transform .35s cubic-bezier(.2,.8,.2,1);pointer-events:none}
 .fixcta.on{transform:none;pointer-events:auto}
@@ -418,7 +419,7 @@ html.rv-on [data-rv].in{opacity:1;transform:none}
 <footer class="pie"><div class="wrap">
  <a class="brand" href="#top"><img class="flame" src="/lp/vsl3/marca.webp" alt="" width="160" height="160"><span>GENE<b>SIS</b></span></a>
  <p>© 2026 Genesis OS LLC · 30 N Gould St Ste N, Sheridan, Wyoming, USA 82801<br><span class="nw">hola@programa-genesis.com</span></p>
- <a class="act" id="ya-compre" href="https://app.genesisecom.com/activar">Ya compré: activar mi acceso</a>
+ <p class="links"><a class="act" id="ya-compre" href="https://app.genesisecom.com/activar">Ya compré: activar mi acceso</a><a class="act" href="/privacidad">Política de privacidad</a></p>
 </div></footer>
 
 <script src="/lp/pixel.js"></script>
