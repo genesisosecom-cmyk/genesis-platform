@@ -1,0 +1,11 @@
+<!doctype html><meta charset=utf-8><title>Reparto</title><pre id=o>corriendo</pre><script>
+(async()=>{const o=document.getElementById('o'),q=new URLSearchParams(location.search),N=+(q.get('n')||300);const borra=()=>document.cookie='gz_landing=; Path=/; Max-Age=0; Secure';
+const L=t=>(/const L='([\w-]+)'/.exec(t)||[])[1]||'otra';const med=a=>a.sort((x,y)=>x-y)[a.length>>1].toFixed(0);const p95=a=>a.sort((x,y)=>x-y)[Math.floor(a.length*.95)].toFixed(0);
+const U='/?reparto=prueba&utm_source=prueba-interna&t=2';let c={},cookieOk=0,tR=[],tD=[],h='',st={};
+for(let i=0;i<N;i++){borra();const a=performance.now();const r=await fetch(U+'&i='+i,{cache:'no-store'});const t=await r.text();tR.push(performance.now()-a);const l=L(t);c[l]=(c[l]||0)+1;st[r.status+(r.redirected?' redirigida':'')]=(st[r.status+(r.redirected?' redirigida':'')]||0)+1;if(document.cookie.includes('gz_landing='+l))cookieOk++;h=r.headers.get('cache-control')+' | '+r.headers.get('x-vercel-cache');
+ if(i<60){const b=performance.now();await (await fetch('/lp/checkout-completa?i='+i,{cache:'no-store'})).text();tD.push(performance.now()-b)}}
+let fija=true;for(const l of['checkout-corta','checkout-completa']){document.cookie='gz_landing='+l+'; Path=/; Secure';for(let i=0;i<25;i++)if(L(await(await fetch(U,{})).text())!==l)fija=false}
+const v={};for(const x of['vsl3','vsl','vsl2','producto','digital','vsl3.html','vsl.html']){const r=await fetch('/lp/'+x+'?utm_source=a&t=3',{redirect:'manual'});v[x]=r.type+' '+r.status}
+borra();const s=await fetch('/',{cache:'no-store'});const campus=L(await s.text());
+o.textContent=JSON.stringify({N,c,cookieOk,st,h,msReparto:{med:med(tR),p95:p95(tR),primera:tR[0]},msDirecta:{med:med(tD),p95:p95(tD)},fija,v,sinParametro:campus},null,1)+'\nLISTO'})()
+</script>
