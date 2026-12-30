@@ -73,15 +73,17 @@ export const VENTANAS = (ahora: number): [string, string, string][] => [
   ['30', diaAr(ahora, -29), diaAr(ahora)],
 ];
 
-export interface Cuenta { account_id: string; nombre: string }
+/** `cotizacion`: pesos por dólar (1 en una cuenta en dólares). La base guarda todo en dólares. */
+export interface Cuenta { account_id: string; nombre: string; moneda: string; cotizacion: number }
 
 /** Todo lo de una cuenta, listo para lt_guardar. `desde`: primer día a pedir (null: desde que se creó la primera campaña). */
 export async function cuenta(leer: ReturnType<typeof lector>['leer'], c: Cuenta, desde: string | null, ahora = Date.now()) {
   const act = `act_${c.account_id}`;
   const [info] = await leer(act, { fields: 'currency,timezone_name' });
-  if (info?.currency && info.currency !== 'USD') throw new Error(`La cuenta ${c.nombre} está en ${info.currency} y esta pantalla solo suma dólares.`);
+  if (info?.currency && info.currency !== c.moneda) throw new Error(`La cuenta ${c.nombre} está en ${info.currency} y acá figura en ${c.moneda}.`);
+  const usd = (v: number) => v / c.cotizacion;
   const campanas = (await leer(`${act}/campaigns`, { fields: 'id,name,effective_status,created_time', limit: '500' })).filter((x) => esLowTicket(x.name));
-  const vacio = { cuenta: c.account_id, desde: desde ?? diaAr(ahora), anuncios: [] as Fila[], dias: [] as Fila[], alcance: [] as Fila[] };
+  const vacio = { cuenta: c.account_id, cotizacion: c.cotizacion, desde: desde ?? diaAr(ahora), anuncios: [] as Fila[], dias: [] as Fila[], alcance: [] as Fila[] };
   if (!campanas.length) return vacio;
 
   const filtro = JSON.stringify([{ field: 'campaign.id', operator: 'IN', value: campanas.map((x) => String(x.id)) }]);
@@ -107,12 +109,13 @@ export async function cuenta(leer: ReturnType<typeof lector>['leer'], c: Cuenta,
     return {
       ad_id: String(a.id), nombre: String(a.name ?? ''), estado: String(a.effective_status ?? ''), creado: a.created_time ?? null,
       adset_id: String(s.id ?? ''), adset: String(s.name ?? ''), adset_estado: String(s.effective_status ?? ''),
-      adset_presupuesto: s.daily_budget ? num(s.daily_budget) / 100 : null, adset_inicio: s.start_time ?? null,
+      adset_presupuesto: s.daily_budget ? usd(num(s.daily_budget) / 100) : null, adset_inicio: s.start_time ?? null,
       campaign_id: String(k.id ?? ''), campana: String(k.name ?? ''), campana_estado: String(k.effective_status ?? ''),
       miniatura: String(o(a.creative).thumbnail_url ?? '') || null,
     };
   });
   // Un anuncio borrado sigue en los números de Meta pero no en la lista: sin su nombre no se puede guardar.
   const listados = new Set(anuncios.map((a) => a.ad_id));
-  return { cuenta: c.account_id, desde: inicio, anuncios, dias: porDia.map(dia).filter((d) => listados.has(d.ad_id)), alcance };
+  const dias = porDia.map(dia).filter((d) => listados.has(d.ad_id)).map((d) => ({ ...d, gasto: usd(d.gasto), valor: usd(d.valor) }));
+  return { cuenta: c.account_id, cotizacion: c.cotizacion, desde: inicio, anuncios, dias, alcance };
 }
