@@ -30,13 +30,13 @@ export function Campanas({ d, l, hoy }: { d: Datos; l: Fila[]; hoy: string }) {
       hijos: c.ads.filter((a) => a.meta.gasto > 0 || a.ventas.n > 0).map((a) => deAd(a, (n + 1) as 1 | 2)),
     });
     const camp = [...new Set(cs.map((c) => c.campanaId))].map((id): Renglon => {
-      const suyos = cs.filter((c) => c.campanaId === id);
-      return { id, nombre: suyos[0].campana, nivel: 0, t: sumar(suyos.flatMap((c) => c.ads)), activo: suyos.some((c) => c.activo), sub: plural(suyos.length, 'conjunto', 'conjuntos'), hijos: suyos.map((c) => deConj(c, 1)) };
+      const suyos = cs.filter((c) => c.campanaId === id), de = d.cuentas.find((c) => c.id === suyos[0].cuentaId);
+      return { id, nombre: suyos[0].campana, nivel: 0, t: sumar(suyos.flatMap((c) => c.ads)), activo: suyos.some((c) => c.activo), sub: `${suyos[0].cuenta}${de && de.moneda === 'ARS' && de.cotizacion > 1 ? `, en pesos a ${fmt.num(de.cotizacion)} por dólar` : ''}`, hijos: suyos.map((c) => deConj(c, 1)) };
     });
-    const base = nivel === 'campanas' ? camp : nivel === 'conjuntos' ? cs.map((c) => deConj(c, 0)) : l.filter((a) => a.meta.gasto > 0 || a.ventas.n > 0).map((a) => ({ ...deAd(a, 0), sub: a.campana }));
+    const base = nivel === 'campanas' ? camp : nivel === 'conjuntos' ? cs.map((c) => ({ ...deConj(c, 0), sub: `${c.campana}, ${c.cuenta}` })) : l.filter((a) => a.meta.gasto > 0 || a.ventas.n > 0).map((a) => ({ ...deAd(a, 0), sub: `${a.campana}, ${a.cuenta}` }));
     const q = normal(busca.trim());
     const pasa = (r: Renglon): Renglon | null => {
-      if (!q || normal(r.nombre).includes(q)) return r;
+      if (!q || normal(`${r.nombre} ${r.nivel === 0 ? r.sub ?? '' : ''}`).includes(q)) return r;
       const h = (r.hijos ?? []).map(pasa).filter((x): x is Renglon => !!x);
       return h.length ? { ...r, hijos: h } : null;
     };
@@ -98,7 +98,7 @@ export function Campanas({ d, l, hoy }: { d: Datos; l: Fila[]; hoy: string }) {
                     <th scope="row">
                       <button type="button" className="ltk__fila" aria-expanded={abre ? abierto(r.id) : undefined} disabled={!abre && !r.ad} onClick={() => (r.ad ? setAd(r.ad) : alternar(r.id))}>
                         {r.ad ? <Miniatura src={r.ad.miniatura} /> : <i className={`ltk__flecha${abre ? '' : ' is-vacia'}`} aria-hidden="true" />}
-                        <span><strong>{r.nombre}</strong>{(q || r.sub) && <small>{q ? <span className={`ltk__que is-${q.tono}`}>{q.titulo}</span> : r.sub}</small>}</span>
+                        <span><strong>{r.nombre}</strong>{q && <small className={`ltk__que is-${q.tono}`}>{q.titulo}</small>}{r.sub && (!q || r.nivel === 0) && <small>{r.sub}</small>}</span>
                       </button>
                     </th>
                     {dibujar(r.t)}
@@ -111,7 +111,10 @@ export function Campanas({ d, l, hoy }: { d: Datos; l: Fila[]; hoy: string }) {
         </div>
       )}
       <p className="muted neg__nota">
-        {quietos.rechazados.length > 0 && <>Rechazados por Meta: {quietos.rechazados.map((a) => a.nombre).sort((a, b) => a.localeCompare(b, 'es', { numeric: true })).join(', ')}. </>}
+        {d.cuentas.map((c) => {
+          const suyos = quietos.rechazados.filter((a) => a.account_id === c.id).map((a) => a.nombre).sort((a, b) => a.localeCompare(b, 'es', { numeric: true }));
+          return suyos.length ? `Rechazados por Meta en ${c.nombre}: ${suyos.join(', ')}. ` : '';
+        })}
         {quietos.sinGasto > 0 && `${plural(quietos.sinGasto, 'anuncio', 'anuncios')} sin gasto en este período.`}
       </p>
       {editar && <Elegir titulo="Métricas de la tabla" grupos={[{ titulo: 'Lo que cuenta Meta', claves: COLUMNAS.meta }, { titulo: 'Lo que quedó de verdad', claves: COLUMNAS.real }]} elegidas={columnas} inicial={COLUMNAS_INICIALES} onChange={setColumnas} onClose={() => setEditar(false)} />}
@@ -128,7 +131,7 @@ function Anuncio({ a, d, total, onClose }: { a: Fila; d: Datos; total: number; o
   const pinta = (k: Clave) => { const v = valor(k, t, d); const s = tono(k, v, d); return <strong className={s ? `is-${s}` : undefined}>{escribir(k, v)}</strong>; };
   return (
     <Detalle titulo={a.nombre} onClose={onClose}>
-      <div className="ltk__quien"><Miniatura src={a.miniatura} /><div><Estado estado={a.estado} /><p className="muted">{a.campana} · {a.adset}</p></div></div>
+      <div className="ltk__quien"><Miniatura src={a.miniatura} /><div><Estado estado={a.estado} /><p className="muted">{a.cuenta} · {a.campana} · {a.adset}</p></div></div>
       <dl className="ltk__cuatro">
         {(['gasto', 'adsVentas', 'roasReal', 'adsGanancia'] as Clave[]).map((k) => <div key={k}><dt>{metrica(k).corto ?? metrica(k).label}</dt><dd>{pinta(k)}</dd></div>)}
       </dl>

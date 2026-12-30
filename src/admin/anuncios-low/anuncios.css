@@ -38,6 +38,7 @@ body.admin-ui .ltk .neg__bar { justify-content: space-between; margin-bottom: 14
 .ltk__hacer ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
 .ltk__hacer li > div { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
 .ltk__hacer li strong { font-weight: 500; }
+.ltk__hacer li small { display: block; font-size: 13px; line-height: 18px; color: var(--p-text-2); }
 .ltk__hacer li p { margin: 6px 0 0; font-size: 14px; line-height: 20px; color: var(--p-text-2); text-wrap: pretty; }
 .ltk__hacer .btn { min-height: 40px; }
 
