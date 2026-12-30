@@ -50,15 +50,13 @@
  /* el formulario está en otro marco: que lo tocó se nota porque el foco pasa a ese marco */
  setInterval(()=>{const a=document.activeElement;if(actual&&a&&a.tagName==='IFRAME'&&marco.contains(a))empezo(actual)},400);
  document.querySelectorAll('input[name=plan]').forEach(r=>r.addEventListener('change',()=>{if(actual)montar()}));
- /* Cuándo se carga: primero el video. El formulario (pesa casi 2 MB de Whop) arranca apenas la persona baja o toca la página,
-    si ya se ve en la pantalla, o solo, un momento después de que el video está listo. Nunca espera más de TOPE. */
- const TOPE=5000,TRAS_VIDEO=1200,GESTOS=['scroll','pointerdown','touchstart','keydown'];let ya=false;
+ /* Cuándo se carga: primero el video. El formulario de Whop pesa casi 2 MB y antes bajaba a la vez que el arranque del VSL.
+    Ahora arranca apenas la persona baja o toca la página, si ya se ve en la pantalla, o solo, cuando terminó de bajar el
+    primer tramo del video. Si no hay noticias del video, arranca igual a los TOPE ms. */
+ const TOPE=7000,GESTOS=['scroll','pointerdown','touchstart','keydown'];let ya=false;
  const arranca=()=>{if(ya)return;ya=true;GESTOS.forEach(g=>removeEventListener(g,arranca));montar()};
  GESTOS.forEach(g=>addEventListener(g,arranca,{passive:true}));
- const adelanta=()=>{const l=document.createElement('link');l.rel='preload';l.as='script';l.fetchPriority='low';l.href=GUION;document.head.appendChild(l)};
- const video=document.querySelector('vturb-smartplayer');let visto=false;
- const listo=()=>{if(visto)return;visto=true;if(!ya)adelanta();setTimeout(()=>(self.requestIdleCallback||(f=>f()))(arranca,{timeout:1000}),TRAS_VIDEO)};
- if(video)video.addEventListener('player:ready',listo,{once:true});
  setTimeout(arranca,TOPE);
+ try{const po=new PerformanceObserver(l=>{if(l.getEntries().some(e=>/converteai\.net\/.+\.(ts|m4s|mp4)(\?|$)/.test(e.name)&&/segment/.test(e.name))){po.disconnect();(self.requestIdleCallback||(f=>f()))(arranca,{timeout:500})}});po.observe({type:'resource',buffered:true})}catch(e){}
  if('IntersectionObserver' in self){const io=new IntersectionObserver(es=>{if(es.some(x=>x.isIntersecting)){io.disconnect();arranca()}});io.observe(caja)}else arranca();
 }
