@@ -44,7 +44,7 @@ function desdeHace(dias: number) {
 
 // SOLO DEMO: datos inventados.
 async function cargar(desde: Date): Promise<Datos> {
-  const vieja = desde.getTime() === INICIO.getTime(), hoy = new URLSearchParams(location.search).get('caso') === 'cero';
+  const vieja = desde === INICIO, hoy = new URLSearchParams(location.search).get('caso') === 'cero';
   const c = (landing: string, titular: string | null, visitas: number, oferta: number, clics: number) => ({ landing, titular, visitas, oferta, clics });
   const celdas = vieja
     ? [c('vsl', 't1', 14, 3, 1), c('vsl2', 't2', 3, 1, 0), c('producto', null, 4, 2, 1), c('digital', null, 7, 2, 1)]
