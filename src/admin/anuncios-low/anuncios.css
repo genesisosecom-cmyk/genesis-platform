@@ -25,9 +25,8 @@ body.admin-ui .ltk .neg__bar { justify-content: space-between; margin-bottom: 14
 .ltk__bajo { font-size: 12px; line-height: 16px; color: var(--p-text-2); text-wrap: pretty; }
 .ltk__tend { margin-top: auto; padding-top: 6px; }
 .ltk__tend:empty { display: none; }
-.ltk__bajo button { position: relative; display: inline-block; margin-left: 6px; padding: 0; border: 0; background: none; color: var(--p-text); font: inherit; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.ltk__bajo button { position: relative; display: inline-block; padding: 0; border: 0; background: none; color: var(--p-text); font: inherit; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 .ltk__bajo button::after { content: ''; position: absolute; inset: -12px -8px; }
-.ltk__bajo button:first-child { margin-left: 0; }
 .ltk__bajo button:focus-visible { outline: 2px solid var(--p-brand); outline-offset: 2px; border-radius: 4px; }
 .ltk__celdas--principal .ltk__valor strong { font-size: clamp(19px, 5.6vw, 24px); line-height: 32px; }
 .ltk__vermas { width: 100%; min-height: 44px; margin-top: 8px; justify-content: center; }
