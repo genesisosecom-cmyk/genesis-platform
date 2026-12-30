@@ -25,6 +25,41 @@ export const Info = S('M12 21a9 9 0 100-18 9 9 0 000 18zM12 11v5M12 8h.01');
 export const Buscar = S('M11 18a7 7 0 100-14 7 7 0 000 14zM20 20l-4-4');
 export const Puntos = S('M6 12h.01M12 12h.01M18 12h.01');
 export const Responder = S('M9 7L4 12l5 5M4 12h10a6 6 0 016 6');
+export const Agrandar = S('M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7');
+export const Achicar = S('M20 10h-6V4M14 10l6-6M4 14h6v6M10 14l-6 6');
+
+const PASO = 24;
+/** La línea entre dos columnas: se arrastra, se mueve con las flechas y con doble clic vuelve a su medida. `lado`: de qué lado está la columna que cambia. */
+export function Divisor({ rotulo, lado, ancho, min, max, base, onAncho, onListo }: { rotulo: string; lado: 'izq' | 'der'; ancho: number; min: number; max: number; base: number; onAncho: (n: number) => void; onListo: (n: number) => void }) {
+  const desde = useRef<{ x: number; medida: number } | null>(null);
+  const ultimo = useRef(ancho);
+  const signo = lado === 'izq' ? 1 : -1;
+  const poner = (n: number) => { ultimo.current = Math.round(Math.min(max, Math.max(min, n))); onAncho(ultimo.current); };
+  const soltar = () => { if (desde.current) { desde.current = null; document.body.classList.remove('dm-moviendo'); onListo(ultimo.current); } };
+  useEffect(() => () => document.body.classList.remove('dm-moviendo'), []);
+  return (
+    <div className="dm-divisor" role="separator" aria-orientation="vertical" aria-label={rotulo} aria-valuenow={ancho} aria-valuemin={min} aria-valuemax={max} tabIndex={0} title="Arrastrá para cambiar el ancho. Doble clic: como estaba"
+      onPointerDown={(e) => {
+        if (e.button) return;
+        // Se parte de lo que mide de verdad: en una ventana angosta la columna puede estar más chica que lo guardado.
+        const col = lado === 'izq' ? e.currentTarget.previousElementSibling : e.currentTarget.nextElementSibling;
+        desde.current = { x: e.clientX, medida: col?.getBoundingClientRect().width ?? ancho };
+        ultimo.current = ancho;
+        e.currentTarget.setPointerCapture(e.pointerId);
+        document.body.classList.add('dm-moviendo');
+      }}
+      onPointerMove={(e) => { if (desde.current) poner(desde.current.medida + (e.clientX - desde.current.x) * signo); }}
+      onPointerUp={soltar} onLostPointerCapture={soltar}
+      onDoubleClick={() => { poner(base); onListo(base); }}
+      onKeyDown={(e) => {
+        const n = { ArrowLeft: ancho - PASO * signo, ArrowRight: ancho + PASO * signo, Home: min, End: max }[e.key];
+        if (n === undefined) return;
+        e.preventDefault();
+        poner(n);
+        onListo(ultimo.current);
+      }} />
+  );
+}
 
 /** Menú que se abre pegado al botón que lo llamó, y se corre para no salirse de la pantalla. */
 export function MenuFlotante({ en, onClose, children }: { en: DOMRect; onClose: () => void; children: React.ReactNode }) {

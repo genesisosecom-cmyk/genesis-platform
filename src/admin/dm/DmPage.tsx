@@ -1,22 +1,38 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthContext';
 import { Sliders } from '../../components/Icons';
 import { useRealtime } from '../../lib/realtime';
 import { useAsync } from '../../lib/useAsync';
-import { useAngosto } from '../charts/aura';
 import { EmptyState } from '../ui';
 import AjustesDm from './Ajustes';
 import { ETAPAS, fetchChat, fetchChats, fetchConfig, hace, nombreDe, type Chat as TChat, type Filtro } from './api';
 import Chat from './Chat';
 import Ficha from './Ficha';
-import { Avatar, Buscar } from './partes';
+import { Achicar, Agrandar, Avatar, Buscar, Divisor } from './partes';
 import './dm.css';
 
 const FILTROS: [Filtro, string][] = [['todos', 'Todos'], ['esperan', 'Esperan respuesta'], ['sin_leer', 'Sin leer'], ['agendados', 'Agendaron'], ['archivados', 'Archivados']];
 const esFiltro = (f: string | null): f is Filtro => FILTROS.some(([k]) => k === f);
 const CUANTOS = 40;
+/** Hasta acá los chats van de a uno, como en el celular. El mismo corte que dm.css. */
+const consulta = () => window.matchMedia('(max-width: 900px)');
+const useAngosto = () => useSyncExternalStore((cb) => { const m = consulta(); m.addEventListener('change', cb); return () => m.removeEventListener('change', cb); }, () => consulta().matches);
+
+/** Cómo le gusta la pantalla a cada uno. Se guarda en su navegador. */
+interface Vista { grande: boolean; ficha: boolean; lista: number; lateral: number }
+const LISTA = { base: 340, min: 260, max: 520 }, LATERAL = { base: 310, min: 270, max: 560 };
+const CLAVE_VISTA = 'dm-vista';
+const leerVista = (): Vista => {
+  const v: Vista = { grande: false, ficha: window.matchMedia('(min-width: 1280px)').matches, lista: LISTA.base, lateral: LATERAL.base };
+  try {
+    const g = JSON.parse(localStorage.getItem(CLAVE_VISTA) ?? '{}') as Partial<Vista>;
+    const medida = (n: unknown, r: typeof LISTA) => (typeof n === 'number' && Number.isFinite(n) ? Math.min(r.max, Math.max(r.min, n)) : r.base);
+    return { grande: g.grande === true, ficha: typeof g.ficha === 'boolean' ? g.ficha : v.ficha, lista: medida(g.lista, LISTA), lateral: medida(g.lateral, LATERAL) };
+  } catch { return v; }
+};
+const guardarVista = (v: Vista) => { try { localStorage.setItem(CLAVE_VISTA, JSON.stringify(v)); } catch { /* Sin lugar o en modo privado: dura lo que la pestaña. */ } };
 
 /** El chat a pantalla completa en el celular. Sigue el alto que deja libre el teclado (en iPhone, el navegador no lo descuenta). */
 function Pantalla({ children }: { children: React.ReactNode }) {
@@ -43,7 +59,13 @@ export default function DmPage() {
   const [limite, setLimite] = useState(CUANTOS);
   const [ajustes, setAjustes] = useState(false);
   const angosto = useAngosto();
-  const [info, setInfo] = useState(() => !angosto && window.matchMedia('(min-width: 1280px)').matches);
+  const [vista, setVista] = useState(leerVista);
+  const cambiarVista = useCallback((p: Partial<Vista>) => setVista((v) => { const n = { ...v, ...p }; guardarVista(n); return n; }), []);
+  // En el celular la ficha tapa el chat: se abre a pedido y no se recuerda.
+  const [infoCel, setInfoCel] = useState(false);
+  const info = angosto ? infoCel : vista.ficha;
+  const setInfo = (x: boolean) => (angosto ? setInfoCel(x) : cambiarVista({ ficha: x }));
+  const grande = vista.grande && !angosto;
 
   useEffect(() => { const t = window.setTimeout(() => setBuscando(busca), 250); return () => window.clearTimeout(t); }, [busca]);
   const { data: config, error: errorConfig, reload: recargarConfig } = useAsync(fetchConfig, []);
@@ -58,7 +80,15 @@ export default function DmPage() {
   const [, tic] = useState(0);
   useEffect(() => { const t = window.setInterval(() => tic((n) => n + 1), 60_000); return () => window.clearInterval(t); }, []);
 
-  const abrir = (c: string) => { setParams((p) => { p.set('chat', c); return p; }, { replace: Boolean(id) }); if (angosto) setInfo(false); };
+  useEffect(() => {
+    if (!grande) return;
+    // En la captura: así ve si había un menú o una ventana abiertos antes de que ellos se cierren con el mismo Escape.
+    const tecla = (e: KeyboardEvent) => { if (e.key === 'Escape' && !e.isComposing && !document.querySelector('.modal, .dm-menu, [role="listbox"]')) cambiarVista({ grande: false }); };
+    window.addEventListener('keydown', tecla, true);
+    return () => window.removeEventListener('keydown', tecla, true);
+  }, [grande, cambiarVista]);
+
+  const abrir = (c: string) => { setParams((p) => { p.set('chat', c); return p; }, { replace: Boolean(id) }); if (angosto) setInfoCel(false); };
   const cerrar = () => setParams((p) => { p.delete('chat'); return p; }, { replace: true });
   const filtrar = (f: Filtro) => { setLimite(CUANTOS); setParams((p) => { if (f === 'todos') p.delete('ver'); else p.set('ver', f); return p; }, { replace: true }); };
   const meta = (config?.meta_minutos ?? 60) * 60_000;
@@ -69,6 +99,7 @@ export default function DmPage() {
       <div className="dm-lista__top">
         <label className="dm-busca"><Buscar width={18} height={18} /><input type="search" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar" aria-label="Buscar por nombre o usuario" /></label>
         {isAdmin && <button type="button" className="dm-ico" onClick={() => setAjustes(true)} aria-label="Ajustes de Dm Instagram" title="Ajustes"><Sliders width={20} height={20} /></button>}
+        {!angosto && <button type="button" className={`dm-ico dm-agrandar${grande ? ' es-salir' : ''}`} onClick={() => cambiarVista({ grande: !grande })} aria-pressed={grande} aria-label={grande ? 'Salir de pantalla completa' : 'Agrandar los chats'} title={grande ? 'Salir de pantalla completa (Esc)' : 'Agrandar los chats'}>{grande ? <><Achicar width={18} height={18} /><span>Salir</span></> : <Agrandar width={20} height={20} />}</button>}
       </div>
       <div className="dm-filtros" role="group" aria-label="Qué chats ver">
         {FILTROS.map(([f, l]) => <button key={f} type="button" className={`chip chip--sm${filtro === f ? ' is-active' : ''}`} aria-pressed={filtro === f} onClick={() => filtrar(f)}>{l}</button>)}
@@ -106,14 +137,16 @@ export default function DmPage() {
       </>
     );
   }
-  const chat = abierto && <Chat key={abierto.id} chat={abierto} config={config} admin={isAdmin} onVolver={cerrar} onInfo={() => setInfo((i) => !i)} info={info} onCambio={recargar} script />;
+  const chat = abierto && <Chat key={abierto.id} chat={abierto} config={config} admin={isAdmin} onVolver={cerrar} onInfo={() => setInfo(!info)} info={info} onCambio={recargar} script />;
   const ficha = abierto && info && <Ficha key={`f-${abierto.id}`} chat={abierto} admin={isAdmin} onClose={() => setInfo(false)} onCambio={recargar} />;
   return (
-    <div className={`dm${ficha ? ' dm--ficha' : ''}`}>
+    <div className={`dm${ficha ? ' dm--ficha' : ''}${grande ? ' dm--grande' : ''}`} style={angosto ? undefined : { ['--dm-l' as string]: `${vista.lista}px`, ['--dm-f' as string]: `${vista.lateral}px` }}>
       {lista}
       {angosto ? abierto && <Pantalla>{ficha || chat}</Pantalla> : (
         <>
+          <Divisor rotulo="Ancho de la lista" lado="izq" ancho={vista.lista} {...LISTA} onAncho={(n) => setVista((v) => ({ ...v, lista: n }))} onListo={(n) => cambiarVista({ lista: n })} />
           {chat || <div className="dm-vacio"><strong>{id && suelto === null ? 'Ese chat ya no está' : 'Elegí un chat'}</strong><p>Los mensajes que mandes salen por el Instagram de {config?.usuario ? `@${config.usuario}` : 'la cuenta'}.</p></div>}
+          {ficha && <Divisor rotulo="Ancho de la ficha" lado="der" ancho={vista.lateral} {...LATERAL} onAncho={(n) => setVista((v) => ({ ...v, lateral: n }))} onListo={(n) => cambiarVista({ lateral: n })} />}
           {ficha}
         </>
       )}
