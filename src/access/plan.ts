@@ -16,7 +16,5 @@ export function canUse(profile: Profile | null | undefined, _feature: Feature) {
   return profile.plan !== 'base';
 }
 
-/** Checkout del plan completo (USD 78): vuelve al campus por /activar y suma lo que falta a la misma cuenta. */
-export const UPGRADE_URL = '/api/lp/checkout?plan=pro';
 /** Página del programa con acompañamiento (Lite y OS), para los módulos que no son del low ticket. */
 export const PROGRAM_URL = 'https://programa-genesis.com/';

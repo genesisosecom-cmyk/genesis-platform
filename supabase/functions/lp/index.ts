@@ -16,6 +16,10 @@
 //   POST /lp/recuperar  { email, para? }                            → manda el link para activar la compra (para: 'compra')
 //                                                                     o para cambiar la contraseña. Apagado sin mails
 //   POST /lp/reenviar   { c } o con la sesión                       → vuelve a mandar el mail para seguir en la computadora
+//   GET  /lp/mejorar    (con la sesión del campus)                  → cómo se pasa esta cuenta del plan de USD 49 al de 78:
+//                                                                     pagando la diferencia o con un checkout nuevo
+//   POST /lp/mejorar    (con la sesión del campus)                  → cobra la diferencia y cambia el plan en Whop, sobre
+//                                                                     la misma suscripción
 //   POST /lp/whop                                                   → webhook de Whop. Todo evento queda en whop_eventos;
 //                                                                     los pagos dan acceso, las membresías lo sacan o lo
 //                                                                     devuelven. El reembolso total y el contracargo
@@ -58,6 +62,8 @@ const LOW_TICKET_MODULES = ['4df41864-48a3-4b56-b893-fd28bff3a7d6'];
 const ACTIVE = new Set(['active', 'trialing', 'past_due', 'completed']);
 // Los que lo sacan. Cualquier otro estado (unresolved, drafted…) se guarda y no cambia nada.
 const ENDED = new Set(['canceled', 'expired']);
+// Cómo llama Whop al cobro de la diferencia cuando una suscripción cambia de plan.
+const CAMBIO_DE_PLAN = 'variant_change';
 // Los dos planes se cobran cada 4 semanas.
 const DIAS_PERIODO = 28;
 
@@ -102,11 +108,12 @@ const db = createClient(env('SUPABASE_URL'), env('SUPABASE_SERVICE_ROLE_KEY'), {
 // Los ajustes que no son secretos viven en private.lp_config y se releen cada minuto: así se prenden o apagan los mails
 // sin volver a publicar. Si la lectura falla, quedan los últimos.
 let ajustesHasta = 0;
+let ajustes: Record<string, string> = {};
 async function cargarAjustes() {
   if (ajustesHasta > Date.now()) return;
   ajustesHasta = Date.now() + 60_000;
   const { data, error } = await db.rpc('lp_config');
-  if (!error && data && typeof data === 'object') configurar(data as Record<string, string>);
+  if (!error && data && typeof data === 'object') configurar((ajustes = data as Record<string, string>));
   else {
     ajustesHasta = 0;
     console.error('lp_config', error?.message);
@@ -207,7 +214,9 @@ async function checkout(req: Request, url: URL) {
   }
   if (!API_KEY) return ir(direct);
   const claim = newClaim();
-  const metadata = { landing, titular, plan, session, claim, ...utmOf(p) };
+  // Un alumno que se pasa de plan desde el campus: la compra va a su cuenta aunque pague con otro mail.
+  const cuenta = (await cuentaDeFirma(p.get('cuenta'))) ? p.get('cuenta') : null;
+  const metadata = { landing, titular, plan, session, claim, ...(cuenta ? { cuenta } : {}), ...utmOf(p) };
   const redirect_url = `${sitioDe(req)}/activar?c=${claim}`;
   const cookie = `${COOKIE}=${[claim, ...cookieDe(req)].slice(0, 5).join('.')}; Path=/; Max-Age=${60 * 86400}; Secure; SameSite=Lax`;
   // La API documenta dos formas del mismo pedido (plan_id y variant_id): se prueba una y después la otra.
@@ -275,6 +284,26 @@ async function pagoEmpezado(req: Request) {
     })());
   }
   return json({ ok: true });
+}
+
+// ---------- De qué cuenta del campus es un checkout ----------
+// El link de pago se abre en el navegador, donde no está la sesión de la app: lleva la cuenta firmada. La firma viaja en
+// la metadata del pago y se vuelve a revisar al cobrarlo, así nadie puede sumarle una compra a una cuenta ajena.
+const FIRMA_DIAS = 7;
+async function firmaDe(texto: string) {
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(`cuenta|${env('SUPABASE_SERVICE_ROLE_KEY')}`), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const h = new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(texto)));
+  return Array.from(h.slice(0, 20), (x) => x.toString(16).padStart(2, '0')).join('');
+}
+async function firmarCuenta(id: string) {
+  const base = `${id}.${Math.floor(Date.now() / 1000) + FIRMA_DIAS * 86400}`;
+  return `${base}.${await firmaDe(base)}`;
+}
+/** El id de la cuenta si la firma es buena. Al cobrar no importa que haya vencido: el pago pudo empezar antes. */
+async function cuentaDeFirma(v: unknown, venceImporta = true): Promise<string | null> {
+  const m = /^([0-9a-f-]{36})\.(\d{10})\.([0-9a-f]{40})$/.exec(String(v ?? ''));
+  if (!m || (venceImporta && Number(m[2]) * 1000 < Date.now())) return null;
+  return (await firmaDe(`${m[1]}.${m[2]}`)) === m[3] ? m[1] : null;
 }
 
 // ---------- Acceso al campus ----------
@@ -673,10 +702,10 @@ async function revisarCorte(membershipId: string | null, paymentId: string | nul
   for (const r of (data ?? []) as Acceso[]) await aplicar(r);
 }
 /** Lleva a la cuenta el estado de un acceso que cambió. */
-async function aplicar(r: Acceso) {
+async function aplicar(r: Acceso, meta: Obj = {}) {
   if (r.status === 'baja') {
     if (r.profile_id) await syncPlan(r.profile_id);
-  } else await completar(r);
+  } else await completar(r, meta);
 }
 
 /** Un cobro que salió bien: guarda la venta y da (o renueva) el acceso. Se puede repetir sin duplicar nada. */
@@ -717,11 +746,13 @@ async function pago(e: Obj, conAcceso = true) {
 
   // Sin código (link directo o tienda de Whop) se arma uno igual: con él, el equipo le puede pasar su link.
   const claim = claimsDe(meta.claim)[0] ?? `whop_${clean(paymentId, 60)}`;
+  // El cobro de la diferencia puede salir bien y el cambio no aplicarse (Whop lo devuelve): ahí el plan lo dice la suscripción.
+  const planPago = d.billing_reason === CAMBIO_DE_PLAN ? null : plan;
   const { data, error: e2 } = await db.rpc('lp_registrar_acceso', {
-    p: { claim, paid_at: paidAt, email, whop_user_id: str(pick(d, 'user', 'id')) ?? str(d.user_id), membership_id: membershipId, payment_id: paymentId, plan, landing },
+    p: { claim, paid_at: paidAt, email, whop_user_id: str(pick(d, 'user', 'id')) ?? str(d.user_id), membership_id: membershipId, payment_id: paymentId, plan: planPago, landing },
   });
   if (e2) throw new Error(`acceso: ${e2.message}`);
-  await completar((Array.isArray(data) ? data[0] : data) as Acceso);
+  await completar((Array.isArray(data) ? data[0] : data) as Acceso, meta);
   await revisarCorte(membershipId, paymentId);
 }
 
@@ -786,10 +817,20 @@ async function repasarMeta(res: { meta: number }) {
   }
 }
 
-/** Con el acceso guardado: si el mail ya tiene cuenta se suma solo; si no, queda esperando su contraseña. */
-async function completar(row: Acceso) {
+/**
+ * Con el acceso guardado: si el pago salió del campus va a esa cuenta; si no, y el mail ya tiene cuenta, se suma solo.
+ * Si no hay cuenta, queda esperando su contraseña.
+ */
+async function completar(row: Acceso, meta: Obj = {}) {
   if (row.status === 'activado' && row.profile_id) return await syncPlan(row.profile_id);
-  if (row.status !== 'pagado' || !row.email) return;
+  if (row.status !== 'pagado') return;
+  const cuenta = await cuentaDeFirma(meta.cuenta, false);
+  if (cuenta) {
+    const { data, error } = await db.from('profiles').select('id, email, modules_restricted, active, role, plan').eq('id', cuenta).maybeSingle();
+    if (error) throw new Error(`cuenta: ${error.message}`);
+    if (data) return await sumarA(data as Perfil, row.claim);
+  }
+  if (!row.email) return;
   const perfil = await perfilPorMail(row.email);
   if (perfil) {
     await sumarA(perfil, row.claim);
@@ -827,7 +868,7 @@ async function membresia(e: Obj) {
     if (error) throw new Error(`acceso: ${error.message}`);
     rows = await guardar();
   }
-  for (const r of rows) await aplicar(r);
+  for (const r of rows) await aplicar(r, meta);
 }
 
 /** Reembolso: queda anotado en la venta y, si es del total, termina el acceso. */
@@ -1016,7 +1057,7 @@ async function repasar(horas: number) {
  * Necesita el permiso member:basic:read en la clave; sin él contesta 403 y queda solo la fecha (cortarVencidos).
  */
 async function repasarMembresias(res: { bajas: number; membresias: number; errores: number }) {
-  const { data: rows } = await db.from('whop_access').select('membership_id, membership_status, cancel_at_period_end, renews_at, status, corte').not('membership_id', 'is', null);
+  const { data: rows } = await db.from('whop_access').select('membership_id, membership_status, cancel_at_period_end, renews_at, status, corte, plan').not('membership_id', 'is', null);
   const nuestras = new Map((rows ?? []).map((r) => [r.membership_id as string, r]));
   if (!nuestras.size) return;
   const cuenta = await cuentaWhop();
@@ -1031,7 +1072,8 @@ async function repasarMembresias(res: { bajas: number; membresias: number; error
       const g = nuestras.get(String(m.id));
       if (!g) continue;
       const fin = fecha(m.current_period_end) ?? fecha(m.renewal_period_end);
-      const igual = g.membership_status === m.status && (g.cancel_at_period_end ?? false) === (m.cancel_at_period_end ?? false) && (!fin || Date.parse(g.renews_at ?? '') === Date.parse(fin));
+      const igual = g.membership_status === m.status && (g.cancel_at_period_end ?? false) === (m.cancel_at_period_end ?? false) && (!fin || Date.parse(g.renews_at ?? '') === Date.parse(fin))
+        && (planPorId(varianteDe(m)) ?? g.plan) === g.plan;
       if (igual && ENDED.has(String(m.status)) === (g.status === 'baja' && !g.corte)) continue;
       try {
         await membresia({ timestamp: leido, data: { ...m, updated_at: leido } });
@@ -1096,11 +1138,95 @@ async function interno(req: Request) {
   }));
   const plan = (r: { status: number; data: Obj | null }) => ({ lectura: r.status, producto: r.data ? productoDe(r.data) : null, precio: monto(r.data?.initial_price), renovacion: monto(r.data?.renewal_price), dias: r.data?.billing_period ?? null });
   return json({
-    config: { api_key: Boolean(API_KEY), webhook_secret: Boolean(HOOK_SECRET), plan_base: Boolean(PLAN_ID.base), plan_pro: Boolean(PLAN_ID.pro), site: SITE, canal: APP_CANAL, mails: correosPrendidos(), resend_key: Boolean(env('RESEND_API_KEY')), correos_de: remitente() || null, meta_token: hayToken(), meta_pixel: await pixel(SITE_MAIL) },
+    config: { api_key: Boolean(API_KEY), webhook_secret: Boolean(HOOK_SECRET), plan_base: Boolean(PLAN_ID.base), plan_pro: Boolean(PLAN_ID.pro), site: SITE, canal: APP_CANAL, mails: correosPrendidos(), mejora_directa: mejoraDirecta(), resend_key: Boolean(env('RESEND_API_KEY')), correos_de: remitente() || null, meta_token: hayToken(), meta_pixel: await pixel(SITE_MAIL) },
     permisos: { webhooks: hooks.status, listar_pagos: pagos.status, leer_pago: unPago.status, leer_membresia: mem.status },
     membresia_ultima: mem.data?.status ?? null,
     webhooks: lista, planes: { base: plan(base), pro: plan(pro) },
   });
+}
+
+// ---------- Pasarse del plan de USD 49 al de USD 78 desde el campus ----------
+// Whop cambia el plan de la misma suscripción (POST /memberships/{id}/change_variant con charge_now): cobra con la tarjeta
+// guardada la diferencia por los días que quedan del período, no mueve la fecha de renovación, y ahí cobra el plan nuevo.
+// Pide los permisos member:manage y payment:charge en la clave, así que se prende a mano en private.lp_config:
+//   MEJORA_DIRECTA   "si" para cobrar la diferencia. Cualquier otro valor: se ofrece el checkout del plan completo, que
+//                    cobra los USD 78 enteros y es otra suscripción.
+const PRECIO: Record<string, number> = { base: 49, pro: 78 };
+const CAMBIABLE = new Set(['active', 'trialing']);
+const mejoraDirecta = () => (ajustes.MEJORA_DIRECTA ?? '').trim() === 'si' && Boolean(API_KEY && PLAN_ID.pro && PLAN_ID.base);
+
+type Suscripcion = { claim: string; membership_id: string; renews_at: string | null; cancel_at_period_end: boolean | null; membership_status: string | null };
+/** La suscripción de USD 49 que sigue viva en esta cuenta (la última que pagó). */
+async function suscripcionBase(profileId: string) {
+  const { data, error } = await db.from('whop_access').select('claim, membership_id, renews_at, cancel_at_period_end, membership_status')
+    .eq('profile_id', profileId).eq('plan', 'base').neq('status', 'baja').not('membership_id', 'is', null).order('paid_at', { ascending: false, nullsFirst: false });
+  if (error) throw new Error(`suscripción: ${error.message}`);
+  const vivas = (data ?? []) as Suscripcion[];
+  return vivas.find((s) => !s.cancel_at_period_end) ?? vivas[0] ?? null;
+}
+const cambioDe = (m: Obj) => ({ estado: str(pick(m, 'latest_variant_change', 'status')), at: str(pick(m, 'latest_variant_change', 'created_at')) });
+/** El checkout del plan completo, para la cuenta de este alumno. Cobra los USD 78 enteros y es otra suscripción. */
+const checkoutDe = async (id: string, s: Suscripcion | null) => ({
+  modo: 'checkout' as const, precio: PRECIO.pro, url: `/api/lp/checkout?plan=pro&cuenta=${await firmarCuenta(id)}`,
+  // Si ya canceló la de USD 49, termina sola; si no, le van a quedar dos.
+  otra: s ? (s.cancel_at_period_end ? 'termina' : 'sigue') : 'no', renueva: s?.renews_at ?? null,
+});
+
+/** Cómo se pasa esta cuenta de plan, con lo que se cobra en cada caso. */
+async function opcionDeMejora(u: { id: string; plan: string | null }) {
+  if (u.plan !== 'base') return { modo: 'listo' as const };
+  const s = await suscripcionBase(u.id);
+  const checkout = await checkoutDe(u.id, s);
+  if (!s || s.cancel_at_period_end || !mejoraDirecta()) return checkout;
+  const { data: m } = await leerWhop(`/memberships/${s.membership_id}`);
+  if (!m || m.id !== s.membership_id) return checkout;
+  const cambio = cambioDe(m);
+  if (planPorId(varianteDe(m)) === 'pro') {
+    // Whop ya cambió el plan y el aviso todavía no llegó.
+    await membresia({ timestamp: new Date().toISOString(), data: { ...m, updated_at: new Date().toISOString() } });
+    return { modo: 'listo' as const };
+  }
+  if (cambio.estado === 'pending') return { modo: 'pendiente' as const };
+  if (!CAMBIABLE.has(String(m.status)) || m.cancel_at_period_end === true) return checkout;
+  return {
+    modo: 'diferencia' as const, tope: PRECIO.pro - PRECIO.base, precio: PRECIO.pro,
+    renueva: fecha(m.current_period_end) ?? fecha(m.renewal_period_end) ?? s.renews_at, ultimo: cambio.estado, ultimo_at: cambio.at, suscripcion: s,
+  };
+}
+
+async function mejorar(req: Request) {
+  const u = await usuario(req);
+  if (!u) return json({ error: 'sin sesión' }, 401);
+  const o = await opcionDeMejora(u);
+  if (o.modo !== 'diferencia') return json(o);
+  const { suscripcion, ...visible } = o;
+  if (req.method === 'GET') return json(visible);
+
+  // Con la misma clave, Whop no cobra dos veces un doble toque. Cambia a los dos minutos y después de cada intento, para
+  // que se pueda probar de nuevo con otra tarjeta.
+  const clave = `mejora-${suscripcion.membership_id}-${o.ultimo_at ?? 'primera'}-${Math.floor(Date.now() / 120_000)}`;
+  const r = await fetch(`${WHOP}/memberships/${suscripcion.membership_id}/change_variant`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${API_KEY}`, 'Content-Type': 'application/json', 'Idempotency-Key': clave },
+    body: JSON.stringify({ variant_id: PLAN_ID.pro, proration_behavior: 'charge_now' }),
+    signal: AbortSignal.timeout(20_000),
+  }).catch(() => null);
+  // Sin respuesta no se sabe si cobró: la pantalla sigue preguntando y no ofrece pagar de nuevo hasta saberlo.
+  if (!r) return json({ modo: 'pendiente' });
+  const d = (await r.json().catch(() => ({}))) as Obj;
+  if (r.ok) {
+    if (planPorId(varianteDe(d)) === 'pro') {
+      await membresia({ timestamp: new Date().toISOString(), data: { ...d, updated_at: new Date().toISOString() } });
+      return json({ modo: 'listo' });
+    }
+    return json({ modo: 'pendiente' });
+  }
+  console.error('whop cambio de plan', r.status, JSON.stringify(d.error ?? d).slice(0, 300));
+  if (r.status === 409 || r.status >= 500) return json({ modo: 'pendiente' });
+  // A la clave le falta un permiso: no se cobró nada y queda el checkout.
+  if (r.status === 401 || r.status === 403) return json({ ...(await checkoutDe(u.id, suscripcion)), rechazo: 'permiso' });
+  // Cualquier otro rechazo es de la tarjeta (sin fondos, pide verificación) o de la suscripción.
+  return json({ ...visible, rechazo: 'tarjeta' });
 }
 
 // ---------- Descarga de la app de escritorio ----------
@@ -1136,8 +1262,8 @@ async function usuario(req: Request) {
   if (!token) return null;
   const { data, error } = await db.auth.getUser(token);
   if (error || !data.user) return null;
-  const { data: p } = await db.from('profiles').select('id, active, role').eq('id', data.user.id).maybeSingle();
-  return p && p.active ? (p as { id: string; active: boolean; role: string | null }) : null;
+  const { data: p } = await db.from('profiles').select('id, active, role, plan').eq('id', data.user.id).maybeSingle();
+  return p && p.active ? (p as { id: string; active: boolean; role: string | null; plan: string | null }) : null;
 }
 /** El canal de prueba solo lo puede pedir un superadmin (para ver la página antes de publicar la de alumnos). */
 const canalDe = (pedido: unknown, u: { role: string | null }) => (pedido === 'prueba' && u.role === 'superadmin' ? 'prueba' : APP_CANAL);
@@ -1204,6 +1330,7 @@ Deno.serve(async (req) => {
     if (route === 'ayuda' && req.method === 'GET') return json({ mails: correosPrendidos() });
     if (route === 'recuperar' && req.method === 'POST') return await recuperar(req);
     if (route === 'reenviar' && req.method === 'POST') return await reenviar(req);
+    if (route === 'mejorar' && (req.method === 'GET' || req.method === 'POST')) return await mejorar(req);
     if (route === 'interno' && req.method === 'POST') return await interno(req);
     if (route === 'whop' && req.method === 'POST') return await whop(req);
     if (route === 'descarga' && req.method === 'GET') return await descargaInfo(req, url);

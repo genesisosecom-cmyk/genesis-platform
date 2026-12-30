@@ -17,6 +17,7 @@ import PrimerosPasos from '../app/PrimerosPasos';
 import { useClaude } from '../app/escritorio';
 import { listTests } from '../testbuilder/api';
 import { LockIcon } from '../access/Locked';
+import { canUse } from '../access/plan';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const TABS = [
@@ -107,11 +108,13 @@ export default function HubPage() {
             <button key={k} type="button" role="tab" id={`tab-${k}`} aria-selected={tab === k} aria-controls="home-panel" className={`htab${tab === k ? ' is-on' : ''}`} onClick={() => setTab(k)}>
               <span className="topbar__long">{label}</span>
               <span className="topbar__short">{short}</span>
+              {k === 'anuncios' && !canUse(profile, 'ads') && <><LockIcon width={13} height={13} /><span className="solo-lector">Bloqueado en tu plan</span></>}
             </button>
           ))}
           <Link to="/test-builder" className="htab htab--tb">Test Builder</Link>
           <Link to="/ia" className="htab htab--ia">
             <GenesisOrb size={22} tone="white" /> Genesis AI
+            {!canUse(profile, 'ai') && <><LockIcon width={13} height={13} /><span className="solo-lector">Bloqueado en tu plan</span></>}
           </Link>
         </div>
       </nav>

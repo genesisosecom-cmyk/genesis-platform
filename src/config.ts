@@ -15,6 +15,9 @@ export const ADMIN_URL = trimSlash(import.meta.env.VITE_ADMIN_URL as string | un
  */
 export const SOPORTE: { whatsapp: string; mail: string } = { whatsapp: '+54 9 2267 63-7954', mail: '' };
 
+/** El link de "Soporte" en la barra de la app: abre el WhatsApp del equipo afuera de la app. */
+export const SOPORTE_LINK = 'https://wa.link/sss9o4';
+
 /** Lo que el comprador escribe a mano en su computadora para bajar la app (también va en los mails: lp/correos.ts). */
 export const DIRECCION_COMPU = 'app.genesisecom.com/descargar';
 

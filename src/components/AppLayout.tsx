@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
-import { ADMIN_URL } from '../config';
-import { Chart, Grid, Home, Layers, Logout, Menu, Store, Target, Vault } from './Icons';
+import { ADMIN_URL, SOPORTE_LINK } from '../config';
+import { LockIcon } from '../access/Locked';
+import { canUse, type Feature } from '../access/plan';
+import { Chart, Grid, Headset, Home, Layers, Logout, Menu, Store, Target, Vault } from './Icons';
 import CommandPalette from './CommandPalette';
 import { useProgress } from '../progress/ProgressContext';
 import GenesisOrb from '../brand/GenesisOrb';
@@ -23,10 +25,10 @@ export const SECTIONS = [
 ];
 
 /** Las herramientas con IA: van en la barra, separadas del programa, para llegar desde cualquier página. */
-export const AI_SECTIONS = [
-  { to: '/ia', label: 'Genesis AI', short: 'Genesis AI', Icon: null },
+export const AI_SECTIONS: { to: string; label: string; short: string; Icon: typeof Target | null; feature?: Feature }[] = [
+  { to: '/ia', label: 'Genesis AI', short: 'Genesis AI', Icon: null, feature: 'ai' },
   { to: '/test-builder', label: 'Test Builder', short: 'Test Builder', Icon: Target },
-  { to: '/anuncios', label: 'Anuncios', short: 'Anuncios', Icon: Grid },
+  { to: '/anuncios', label: 'Anuncios', short: 'Anuncios', Icon: Grid, feature: 'ads' },
 ];
 
 /** La barra lateral plegada se recuerda en esta compu. */
@@ -126,10 +128,11 @@ export default function AppLayout({ prefix = '' }: { prefix?: string }) {
   };
 
   const nombre = profile?.full_name || profile?.email || '';
-  const link = (s: { to: string; label: string; Icon: ((p: Record<string, unknown>) => React.ReactElement) | null }, extra?: React.ReactNode) => (
-    <NavLink key={s.to} to={prefix + s.to} end={s.to === '/'} className="side__link" title={plegada ? s.label : undefined}>
+  const link = (s: { to: string; label: string; Icon: ((p: Record<string, unknown>) => React.ReactElement) | null }, extra?: React.ReactNode, cerrada = false) => (
+    <NavLink key={s.to} to={prefix + s.to} end={s.to === '/'} className={`side__link${cerrada ? ' is-cerrada' : ''}`} title={cerrada ? `${s.label}: es parte del Plan completo` : plegada ? s.label : undefined}>
       <span className="side__ico" aria-hidden="true">{s.Icon ? <s.Icon width={18} height={18} /> : <GenesisOrb size={16} />}</span>
       <span className="side__txt">{s.label}</span>
+      {cerrada && <span className="side__candado"><LockIcon width={14} height={14} /><span className="solo-lector">Bloqueado en tu plan</span></span>}
       {extra}
     </NavLink>
   );
@@ -148,9 +151,9 @@ export default function AppLayout({ prefix = '' }: { prefix?: string }) {
           {link({ to: '/', label: 'Inicio', Icon: Home })}
           {SECTIONS.map((s) => link(s))}
           <span className="side__group side__txt">Con IA</span>
-          {AI_SECTIONS.map((s) => link(s, ((s.to === '/test-builder' && nWorking > 0) || (s.to === '/ia' && genesisWorking)) ? (
+          {AI_SECTIONS.map((s) => (s.feature && !canUse(profile, s.feature) ? link(s, null, true) : link(s, ((s.to === '/test-builder' && nWorking > 0) || (s.to === '/ia' && genesisWorking)) ? (
             <span className="topbar__working" title={s.to === '/ia' ? 'Genesis AI está trabajando' : nWorking === 1 ? 'Un agente está trabajando' : `${nWorking} agentes están trabajando`} aria-label="Trabajando" />
-          ) : null))}
+          ) : null)))}
           {isAdmin && ADMIN_URL && (
             <a href={ADMIN_URL} className="side__link side__link--admin" title={plegada ? 'Admin' : undefined}>
               <span className="side__ico" aria-hidden="true"><Menu width={18} height={18} /></span>
@@ -159,6 +162,11 @@ export default function AppLayout({ prefix = '' }: { prefix?: string }) {
           )}
         </nav>
         <div className="side__foot">
+          <a href={SOPORTE_LINK} target="_blank" rel="noreferrer" className="side__link side__soporte" title="Escribirle a soporte por WhatsApp">
+            <span className="side__ico" aria-hidden="true"><Headset width={18} height={18} /></span>
+            <span className="side__txt">Soporte</span>
+            <span className="solo-lector">Se abre WhatsApp afuera de la app</span>
+          </a>
           {claude && (
             <button type="button" className={`side__claude${claude === 'conectado' ? ' is-ok' : claude === 'revisando' ? '' : ' is-falta'}`} onClick={() => void desktop()?.openSettings()} title={claude === 'conectado' ? 'Tu Claude está conectado' : 'Conectar mi Claude'}>
               <i aria-hidden="true" />

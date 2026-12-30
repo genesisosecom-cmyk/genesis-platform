@@ -1,0 +1,32 @@
+/* Pasarse de plan (solo la app). Primero el celular: una columna, con el precio y el botón abajo de lo que suma. */
+.mejorar { display: grid; gap: 24px; max-width: 920px; margin: 20px auto 32px; padding: 24px 20px; }
+.mejorar__que { min-width: 0; }
+.mejorar__icono { display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: 16px; border-radius: 12px; color: var(--text); background: rgba(255, 255, 255, 0.05); border: 1px solid var(--line); }
+.mejorar__titulo { margin: 0; font-size: 24px; font-weight: 500; line-height: 1.2; letter-spacing: -0.015em; text-wrap: balance; }
+.mejorar__sub { margin-top: 8px; color: var(--muted); font-size: 15px; }
+.mejorar__lista { display: grid; gap: 14px; margin: 22px 0 0; padding: 0; list-style: none; }
+.mejorar__lista li { display: flex; gap: 12px; font-size: 14px; line-height: 1.5; color: var(--muted); }
+.mejorar__lista svg { flex: none; margin-top: 3px; color: var(--good); }
+.mejorar__lista strong { display: block; font-size: 15px; font-weight: 500; color: var(--text); }
+.mejorar__queda { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 14px; color: var(--muted); }
+
+.mejorar__pago { display: flex; flex-direction: column; justify-content: center; gap: 10px; min-height: 260px; padding: 20px 18px; border-radius: 14px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.03); }
+.mejorar__rotulo { font-size: 14px; color: var(--muted); }
+.mejorar__precio { font-size: 34px; font-weight: 500; line-height: 1.1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.mejorar__precio small { font-size: 15px; font-weight: 400; letter-spacing: 0; color: var(--muted); }
+.mejorar__detalle { font-size: 14px; line-height: 1.5; color: var(--muted); }
+.mejorar__fuerte { font-size: 15px; font-weight: 500; }
+.mejorar__chico { font-size: 12.5px; line-height: 1.5; color: var(--muted); }
+.mejorar__pago .btn { justify-content: center; width: 100%; min-height: 48px; margin-top: 6px; text-align: center; }
+.mejorar__pago > .spinner { align-self: center; }
+.mejorar__confirmar { display: grid; gap: 4px; margin-top: 6px; }
+.mejorar__aviso { padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(255, 138, 92, 0.4); background: rgba(255, 138, 92, 0.08); font-size: 14px; line-height: 1.5; }
+.mejorar__link { text-decoration: underline; text-underline-offset: 3px; color: var(--text); }
+.mejorar__link:hover { color: var(--accent); }
+.mejorar .btn:focus-visible, .mejorar__link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+@media (min-width: 900px) {
+  .mejorar { grid-template-columns: minmax(0, 1fr) 340px; gap: 40px; align-items: stretch; margin-top: 32px; padding: 36px; }
+  .mejorar__titulo { font-size: 28px; }
+  .mejorar__pago { padding: 24px; }
+}

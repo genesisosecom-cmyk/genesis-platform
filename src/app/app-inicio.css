@@ -25,6 +25,16 @@
 .side__claude.is-ok i { background: var(--good); }
 .side__claude.is-falta { color: var(--text); }
 .side__claude.is-falta i { background: var(--accent); }
+/* Soporte: siempre a mano, abajo de todo. Las secciones que no entran en el plan se ven, con candado. */
+.side__foot .side__soporte { min-height: 40px; }
+.side__candado { display: grid; place-items: center; margin-left: auto; color: var(--muted); }
+.side__link.is-cerrada .side__ico { opacity: .55; }
+.side__link.is-cerrada:hover .side__candado, .side__link.is-cerrada.active .side__candado { color: var(--text); }
+@media (min-width: 900px) {
+  .is-plegada .side__link.is-cerrada { position: relative; }
+  .is-plegada .side__candado { position: absolute; top: 5px; right: 7px; width: 17px; height: 17px; margin: 0; border-radius: 50%; background: #1b1410; color: var(--text); }
+  .is-plegada .side__candado svg { width: 11px; height: 11px; }
+}
 .side__version { padding: 2px 12px 0; border: 0; background: none; color: var(--muted); font: inherit; font-size: 12px; text-align: left; cursor: pointer; }
 .side__version:hover { color: var(--text); text-decoration: underline; }
 @media (min-width: 900px) { .is-plegada .side__claude { justify-content: center; padding: 0; } }

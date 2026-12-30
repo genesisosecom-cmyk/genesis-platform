@@ -1,7 +1,7 @@
 import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
-import { LockedPanel } from '../access/Locked';
-import { canUse, UPGRADE_URL } from '../access/plan';
+import Mejorar from '../access/Mejorar';
+import { canUse } from '../access/plan';
 import VerTutorial from '../ayuda/VerTutorial';
 import { TUTORIALES } from '../ayuda/tutoriales';
 import Explore from '../ads/Explore';
@@ -21,14 +21,7 @@ export default function AdsLibraryPage({ embedded = false }: { embedded?: boolea
   const openBrand = (id: number | null) => go({ modo: 'marcas', marca: id ? String(id) : null });
 
   if (!canUse(profile, 'ads')) {
-    return (
-      <LockedPanel
-        title="Ad Radar y Funnel Hacking son parte del Plan completo"
-        text="Buscás los anuncios que están escalando y desarmás el embudo de una marca. Tu plan ya incluye el Fast Roadmap y el Test Builder con sus 13 agentes."
-        cta="Pasarme al Plan completo"
-        href={UPGRADE_URL}
-      />
-    );
+    return <Mejorar titulo="Anuncios es parte del Plan completo" embedded={embedded} />;
   }
 
   return (
