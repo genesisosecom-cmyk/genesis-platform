@@ -19,6 +19,7 @@ export default function RequireAuth({ children, area }: { children: ReactNode; a
   const { loading, session, profile, isAdmin, isSdr, isCloser, isTeamOnly, sinRespuesta, refreshProfile, logout } = useAuth();
   const location = useLocation();
   const teamHome = useTeamHome();
+  if (location.pathname === '/admin/landings') return <>{children}</>; // SOLO DEMO
 
   if (loading && session && sinRespuesta) {
     return (
