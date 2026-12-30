@@ -121,8 +121,8 @@ export const ESPACIOS: Espacio[] = [
       { to: '/admin/low-ticket', label: 'Inicio', icon: Home, end: true },
       { to: '/admin/low-ticket/anuncios', label: 'Anuncios', icon: Target },
       { to: '/admin/landings', label: 'Landings', icon: Doc },
-      { to: '/admin/low-ticket/compradores', label: 'Compradores', icon: UserCheck, fichas: ['/admin/personas/'] },
-      { to: '/admin/low-ticket/uso', label: 'Uso de la app', icon: Bars },
+      { to: '/admin/low-ticket/compradores', label: 'Compradores', corto: 'Compras', icon: UserCheck, fichas: ['/admin/personas/'] },
+      { to: '/admin/low-ticket/uso', label: 'Uso de la app', corto: 'Uso', icon: Bars },
     ],
   },
   {
