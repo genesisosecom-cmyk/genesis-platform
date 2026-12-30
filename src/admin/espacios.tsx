@@ -116,9 +116,10 @@ export const ESPACIOS: Espacio[] = [
     ],
   },
   {
-    id: 'low-ticket', nombre: 'Low ticket', para: 'Qué landing vende, quién compró y quién usa la app', icon: Rocket,
+    id: 'low-ticket', nombre: 'Low ticket', para: 'Qué anuncio y qué landing venden, quién compró y quién usa la app', icon: Rocket,
     menu: [
       { to: '/admin/low-ticket', label: 'Inicio', icon: Home, end: true },
+      { to: '/admin/low-ticket/anuncios', label: 'Anuncios', icon: Target },
       { to: '/admin/landings', label: 'Landings', icon: Doc },
       { to: '/admin/low-ticket/compradores', label: 'Compradores', icon: UserCheck, fichas: ['/admin/personas/'] },
       { to: '/admin/low-ticket/uso', label: 'Uso de la app', icon: Bars },

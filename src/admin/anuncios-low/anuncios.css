@@ -1,0 +1,100 @@
+/* Anuncios del low ticket: primero el celular. Período, barras y definiciones salen de negocio.css. */
+.ltk .is-ok { color: var(--p-success-text); }
+.ltk .is-bad { color: var(--p-critical-text); }
+.ltk__estado { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.ltk__estado p { margin: 0; font-size: 13px; line-height: 18px; }
+.ltk__estado .btn { flex: none; min-height: 40px; }
+.ltk__error { margin: 0 0 12px; padding: 12px 14px; border-radius: var(--p-r-field); background: var(--p-critical-surface); color: var(--p-critical-text); font-size: 14px; line-height: 20px; }
+
+/* Conjuntos */
+.ltk__conjuntos { display: grid; gap: var(--p-gap); margin-top: var(--p-gap); }
+.ltk__conj { min-width: 0; }
+.ltk__conj header { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 10px 14px; }
+.ltk__conj header p { flex: 1 1 100%; margin: 0; font-size: 15px; line-height: 22px; text-wrap: pretty; }
+.ltk__nombre { display: grid; gap: 2px; min-width: 0; }
+.ltk__nombre .muted { font-size: 13px; line-height: 18px; }
+.ltk__resumen { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 20px 0 0; font-variant-numeric: tabular-nums; }
+.ltk__resumen dt { font-size: 13px; line-height: 18px; color: var(--p-text-2); }
+.ltk__resumen dd { margin: 2px 0 0; font-size: 18px; line-height: 24px; font-weight: 500; letter-spacing: -0.01em; }
+.ltk__vsl { grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0 0 16px; }
+
+/* Anuncios: en el celular, una ficha por anuncio con lo que decide a la vista. */
+.ltk__ads { margin-top: 20px; border-top: 1px solid var(--p-border-2); }
+.ltk__ads summary { display: flex; align-items: center; gap: 8px; min-height: 48px; cursor: pointer; font-weight: 500; list-style: none; }
+.ltk__ads summary::-webkit-details-marker { display: none; }
+.ltk__ads summary::before { content: ''; width: 7px; height: 7px; margin: 0 4px 0 2px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); transition: transform 0.15s var(--p-ease); }
+.ltk__ads[open] summary::before { transform: rotate(45deg); }
+.ltk__ads summary:focus-visible { outline: 2px solid var(--p-brand); outline-offset: 2px; border-radius: 8px; }
+.ltk__orden { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; font-size: 13px; }
+.ltk__orden .field, .ltk__cab .field { min-height: 40px; width: auto; min-width: 0; }
+.ltk__scroll:focus-visible { outline: 2px solid var(--p-brand); outline-offset: 2px; border-radius: 8px; }
+.ltk__tabla { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.ltk__ad { display: flex; align-items: center; gap: 12px; text-align: left; }
+.ltk__ad > span:last-child { display: grid; }
+.ltk__ad strong { font-weight: 500; }
+.ltk__ad small { font-size: 12px; line-height: 16px; font-weight: 400; }
+.ltk__mini { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; object-fit: cover; background: var(--p-fill-2); color: var(--p-text-2); }
+
+/* Recorrido */
+.ltk__primero { margin: 0 0 20px; font-size: 15px; line-height: 22px; color: var(--p-text-2); max-width: 70ch; text-wrap: pretty; }
+.ltk__primero strong { font-weight: 500; color: var(--p-text); }
+.ltk__pasos { list-style: none; margin: 0; padding: 0; font-variant-numeric: tabular-nums; }
+.ltk__pasos li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 14px 0; border-top: 1px solid var(--p-border-2); }
+.ltk__pasos li:first-child { border-top: 0; padding-top: 0; }
+.ltk__pasos li:last-child { padding-bottom: 0; }
+.ltk__pasos strong { font-size: 18px; line-height: 24px; font-weight: 500; text-align: right; }
+.ltk__paso { font-size: 15px; line-height: 24px; }
+.ltk__tasa { grid-column: 1 / -1; font-size: 14px; line-height: 20px; }
+.ltk__tasa:empty { display: none; }
+.ltk__fuente { grid-column: 1 / -1; font-size: 13px; line-height: 18px; }
+
+/* Métricas que diagnostican */
+.ltk__blandas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 16px; margin: 0; }
+.ltk__blandas > div { min-width: 0; }
+.ltk__blandas dt { display: flex; align-items: center; gap: 4px; font-size: 13px; line-height: 18px; color: var(--p-text-2); }
+.ltk__blandas dd { margin: 2px 0 0; display: grid; gap: 2px; }
+.ltk__blandas strong { font-size: 22px; line-height: 28px; font-weight: 500; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.ltk__blandas dd .muted { font-size: 12px; line-height: 16px; }
+.ltk .neg__nota { margin-top: 18px; }
+.ltk__cab { flex-wrap: wrap; gap: 10px; }
+
+.ltk__dos { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--p-gap); margin-top: var(--p-gap); }
+.ltk__dos .panel { min-width: 0; align-content: start; justify-content: flex-start; }
+.ltk__bajada { margin: 0 0 16px; font-size: 15px; line-height: 22px; }
+.ltk__orig { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
+.ltk__orig li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; font-variant-numeric: tabular-nums; }
+.ltk__orig strong { font-weight: 500; }
+.ltk .ltk__orig .neg__barra { grid-column: 1 / -1; grid-row: auto; height: 6px; }
+.ltk__orig small { grid-column: 1 / -1; font-size: 13px; line-height: 18px; }
+
+@media (max-width: 760px) {
+  .ltk__tabla, .ltk__tabla tbody { display: block; }
+  .ltk__tabla thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .ltk__tabla tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; padding: 16px 0; border-top: 1px solid var(--p-border-2); }
+  .ltk__tabla tr:first-child { border-top: 0; padding-top: 8px; }
+  .ltk__tabla th { padding: 0; }
+  .ltk__tabla td { display: grid; align-content: start; padding: 0; font-size: 15px; line-height: 20px; }
+  .ltk__tabla td::before { content: attr(data-l); font-size: 12px; line-height: 16px; color: var(--p-text-2); }
+  .ltk__gasto { justify-items: end; }
+  .ltk__tabla tr:not(.is-abierto) .ltk__mas { display: none; }
+  .ltk__ver { grid-column: 1 / -1; }
+  .ltk__ver::before { content: none; }
+  .ltk__ver .btn { min-height: 40px; width: 100%; }
+}
+@media (min-width: 761px) {
+  .ltk__resumen { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .ltk__vsl { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ltk__conj header p { flex-basis: 100%; max-width: 75ch; }
+  .ltk__scroll { overflow-x: auto; }
+  .ltk__tabla th, .ltk__tabla td { padding: 12px 14px; text-align: right; white-space: nowrap; border-top: 1px solid var(--p-border-2); }
+  .ltk__tabla thead th { font-size: 13px; font-weight: 400; color: var(--p-text-2); border-top: 0; }
+  .ltk__tabla tr > th:first-child { position: sticky; left: 0; z-index: 1; padding-left: 0; text-align: left; background: var(--p-surface); }
+  .ltk__ver { display: none; }
+  .ltk__pasos { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 20px; }
+  .ltk__pasos li, .ltk__pasos li:first-child, .ltk__pasos li:last-child { grid-template-columns: minmax(0, 1fr); align-content: start; gap: 4px; padding: 14px 0 0; border-top: 2px solid var(--p-border); }
+  .ltk__pasos strong { font-size: 24px; line-height: 30px; letter-spacing: -0.02em; text-align: left; }
+  .ltk__paso { font-size: 14px; line-height: 20px; color: var(--p-text-2); }
+  .ltk__blandas { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px 24px; }
+}
+@media (min-width: 1000px) { .ltk__dos { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (prefers-reduced-motion: reduce) { .ltk__ads summary::before { transition: none; } }
