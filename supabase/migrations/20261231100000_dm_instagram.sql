@@ -418,7 +418,8 @@ begin
     hora_desde = coalesce((p ->> 'hora_desde')::time, hora_desde), hora_hasta = coalesce((p ->> 'hora_hasta')::time, hora_hasta),
     meta_minutos = coalesce((p ->> 'meta_minutos')::integer, meta_minutos),
     agenda_links = case when p ? 'agenda_links' then array(select trim(x) from jsonb_array_elements_text(p -> 'agenda_links') x where length(trim(x)) > 3) else agenda_links end,
-    analisis_auto = coalesce((p ->> 'analisis_auto')::boolean, analisis_auto), analisis_por_dia = coalesce((p ->> 'analisis_por_dia')::integer, analisis_por_dia), updated_at = now();
+    analisis_auto = coalesce((p ->> 'analisis_auto')::boolean, analisis_auto), analisis_por_dia = coalesce((p ->> 'analisis_por_dia')::integer, analisis_por_dia), updated_at = now()
+  where id;   -- PostgREST frena los update sin where
 end;
 $$;
 
