@@ -74,6 +74,10 @@
       "destination": "/lp/:name.html"
     },
     {
+      "source": "/admin/(.*)",
+      "destination": "/admin.html"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }
