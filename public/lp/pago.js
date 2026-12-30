@@ -52,11 +52,13 @@
  document.querySelectorAll('input[name=plan]').forEach(r=>r.addEventListener('change',()=>{if(actual)montar()}));
  /* Cuándo se carga: primero el video. El formulario de Whop pesa casi 2 MB y antes bajaba a la vez que el arranque del VSL.
     Ahora arranca apenas la persona baja o toca la página, si ya se ve en la pantalla, o solo, cuando terminó de bajar el
-    primer tramo del video. Si no hay noticias del video, arranca igual a los TOPE ms. */
+    primer tramo del video. Hay celulares donde el tramo no se
+    puede ver (iPhone lo baja por su cuenta): ahí arranca 3 segundos después de cargada la página, y nunca más tarde que TOPE. */
  const TOPE=7000,GESTOS=['scroll','pointerdown','touchstart','keydown'];let ya=false;
  const arranca=()=>{if(ya)return;ya=true;GESTOS.forEach(g=>removeEventListener(g,arranca));montar()};
  GESTOS.forEach(g=>addEventListener(g,arranca,{passive:true}));
  setTimeout(arranca,TOPE);
+ const trasCarga=()=>setTimeout(arranca,3000);if(document.readyState==='complete')trasCarga();else addEventListener('load',trasCarga,{once:true});
  try{const po=new PerformanceObserver(l=>{if(l.getEntries().some(e=>/converteai\.net\/.+\.(ts|m4s|mp4)(\?|$)/.test(e.name)&&/segment/.test(e.name))){po.disconnect();(self.requestIdleCallback||(f=>f()))(arranca,{timeout:500})}});po.observe({type:'resource',buffered:true})}catch(e){}
  if('IntersectionObserver' in self){const io=new IntersectionObserver(es=>{if(es.some(x=>x.isIntersecting)){io.disconnect();arranca()}});io.observe(caja)}else arranca();
 }
