@@ -1,5 +1,5 @@
 import { useMemo, useState, type FormEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { useAsync } from '../lib/useAsync';
 import { useLiveReload } from '../lib/realtime';
@@ -9,6 +9,7 @@ import type { Funnel, LeadLaunch, SalesRep } from '../lib/types';
 import {
   claimLead,
   fetchCallsOf,
+  fetchLeadChats,
   fetchLeadEvents,
   fetchLeadRows,
   fetchReportOf,
@@ -17,6 +18,7 @@ import {
   registerKeyword,
   scheduleCall,
   updateLead,
+  type LeadChat,
   type LeadPatch,
   type LeadRow,
 } from './api';
@@ -28,6 +30,11 @@ import { ReportEditor } from './ReportForm';
 import { CHANNELS, fetchPieceOptions, FORMATS, labelOf, LANES, PAINS, SUBAVATARS } from '../funnels/api';
 import { Selector } from '@/admin/campos/Selector';
 import { Sugerencias } from '@/admin/campos/Sugerencias';
+import { hace } from '@/admin/dm/api';
+import { Avatar } from '@/admin/dm/partes';
+import { Chat as IconoChat } from '../components/Icons';
+import '../admin/dm/dm.css';
+import './leads-dm.css';
 
 type View = 'tablero' | 'lista';
 
@@ -35,39 +42,60 @@ type View = 'tablero' | 'lista';
 const DONE_STAGES = ['Cerró OS', 'Cerró Lite', 'No cerró', 'No califica'];
 const stageTone = (s: string) => (s.startsWith('Cerró') ? 'ok' : s === 'No cerró' || s === 'No califica' ? 'muted' : s === 'Llamada agendada' || s === 'Aplicó' ? 'accent' : 'muted') as 'ok' | 'muted' | 'accent';
 
+/** Cuántas tarjetas muestra cada etapa antes de "Ver más". */
+const POR_ETAPA = 30;
+const NO_ES_LEAD = 'No es un lead';
+/** Cómo entró, cuando no fue por una palabra. */
+const ENTRO: Record<NonNullable<LeadChat['origen']>, string> = { comentario: 'Comentó un reel', historia: 'Contestó una historia', seguidor: 'Le escribieron primero', directo: 'Escribió directo' };
+const cuando = (iso: string, chat: boolean) => { const h = hace(iso); return h === 'ahora' ? (chat ? 'Ahora' : 'Entró recién') : `${chat ? 'Hace' : 'Entró hace'} ${h}`; };
+const urlDelChat = (c: LeadChat, admin: boolean) => `${admin ? '/admin/organico/dm' : '/dm'}?chat=${encodeURIComponent(c.id)}`;
+
 const contact = (r: LeadRow) => (r.lead.instagram ? `@${r.lead.instagram}` : r.lead.phone ? `+${r.lead.phone}` : r.lead.email ?? '—');
 
 /**
  * Leads de un ciclo del evergreen: entran por palabra clave (CUENTA, PISO…), avanzan por las
  * etapas de la configuración del funnel y se califican con la ficha (vende hoy + capital).
- * Lo usan el admin (Leads) y el setter (Panel SDR). `me` = id del SDR, para «Solo los míos».
+ * Lo usan el admin (Leads) y el setter (Panel SDR). `me` = id del SDR, para "Solo los míos".
  */
 export default function EvergreenLeads({ launchId, funnel, me, linkTo }: { launchId: string; funnel: Funnel; me?: string | null; /** Ruta de la ficha completa (solo admin). */ linkTo?: (r: LeadRow) => string }) {
-  const { data, loading, error, reload } = useAsync(() => Promise.all([fetchLeadRows(launchId), fetchSalesReps(), fetchPieceOptions(funnel.id)]), [launchId, funnel.id]);
-  useLiveReload([{ table: 'lead_launches', filter: `launch_id=eq.${launchId}` }, { table: 'leads', event: 'UPDATE' }, 'sales_calls'], reload, { delayMs: 1500 });
+  const { data, loading, error, reload } = useAsync(() => Promise.all([fetchLeadRows(launchId), fetchSalesReps(), fetchPieceOptions(funnel.id), fetchLeadChats().catch(() => [] as LeadChat[])]), [launchId, funnel.id]);
+  useLiveReload([{ table: 'lead_launches', filter: `launch_id=eq.${launchId}` }, { table: 'leads', event: 'UPDATE' }, 'sales_calls', 'dm_conversaciones'], reload, { delayMs: 3000 });
   const { isAdmin, isSdr } = useAuth();
   const [view, setView] = useState<View>('tablero');
   const [query, setQuery] = useState('');
   const [keyword, setKeyword] = useState('all');
   const [sub, setSub] = useState('all');
   const [mine, setMine] = useState(false);
-  const [open, setOpen] = useState<string | null>(null);
+  // El lead abierto va en la dirección: así se llega desde su chat y "atrás" vuelve al chat.
+  const [params, setParams] = useSearchParams();
+  const open = params.get('lead');
+  const setOpen = (id: string | null) => setParams((p) => { if (id) p.set('lead', id); else p.delete('lead'); return p; }, { replace: true });
+  const [vistos, setVistos] = useState<Record<string, number>>({});
   const [adding, setAdding] = useState<null | 'palabra' | 'lead'>(null);
 
-  const [rows = [], reps = [], pieces = []] = data ?? [];
+  const [todos = [], reps = [], pieces = [], chats = []] = data ?? [];
+  const rows = useMemo(() => todos.filter((r) => r.no_cuenta_reason !== NO_ES_LEAD), [todos]);
+  // Vienen del más reciente al más viejo: si alguien tiene dos chats, queda el último.
+  const chatDe = useMemo(() => { const m = new Map<string, LeadChat>(); for (const c of chats) if (!m.has(c.lead_id)) m.set(c.lead_id, c); return m; }, [chats]);
+  /** Lo último que pasó: el mensaje más nuevo o, sin chat, cuándo entró. */
+  const ultimo = (r: LeadRow) => chatDe.get(r.lead_id)?.ultimo_en ?? r.created_at;
   const stages = funnel.config.stages ?? [];
   const keywords = useMemo(() => [...new Set([...(funnel.config.keywords ?? []), ...rows.map((r) => r.entry_keyword).filter((k): k is string => Boolean(k))])], [funnel, rows]);
   const q = query.trim().toLowerCase();
+  const de = (r: LeadRow) => r.entry_keyword ?? (chatDe.get(r.lead_id)?.origen ? ENTRO[chatDe.get(r.lead_id)!.origen!] : null);
   const filtered = rows.filter(
     (r) =>
       (keyword === 'all' || (keyword === 'none' ? !r.entry_keyword : r.entry_keyword === keyword)) &&
       (sub === 'all' || (sub === 'none' ? !r.subavatar : r.subavatar === sub)) &&
       (!mine || r.lead.sdr_id === me) &&
-      (!q || `${searchText(r)} ${r.quote ?? ''} ${r.sells_what ?? ''}`.toLowerCase().includes(q)),
-  );
+      (!q || `${searchText(r)} ${r.quote ?? ''} ${r.sells_what ?? ''}`.toLowerCase().includes(q.replace(/^@/, ''))),
+  ).sort((a, b) => ultimo(b).localeCompare(ultimo(a)));
   const current = open ? rows.find((r) => r.id === open) ?? null : null;
   const pieceTitle = (id: string | null) => pieces.find((p) => p.id === id)?.title ?? null;
   const n = (test: (r: LeadRow) => boolean) => rows.filter(test).length;
+
+  // Un link a un lead de otro ciclo abre su ficha completa.
+  if (data && open && linkTo && !todos.some((r) => r.id === open)) return <Navigate to={`/admin/leads/${open}`} replace />;
 
   return (
     <>
@@ -85,7 +113,7 @@ export default function EvergreenLeads({ launchId, funnel, me, linkTo }: { launc
 
       <State loading={loading} error={error}>
         <div className="kpis kpis--4">
-          <Kpi label="Conversaciones" value={n((r) => Boolean(r.entry_keyword))} hint={`${rows.length} leads en el ciclo`} />
+          <Kpi label="Conversaciones" value={n((r) => Boolean(r.entry_keyword) || Boolean(r.entry_channel?.startsWith('instagram')))} hint={`${rows.length} leads en el ciclo`} />
           <Kpi label="Calificadas" value={n((r) => r.califica === true)} tone="ok" hint={funnel.config.qualified_rule ? 'Vende hoy + capital para OS' : undefined} />
           <Kpi label="Aplicaron" value={n((r) => r.route === 'aplicado')} />
           <Kpi label="Llamadas y cierres" value={`${n((r) => r.agendo === true)} · ${n((r) => r.stage.startsWith('Cerró'))}`} hint="agendadas · cerradas" />
@@ -105,7 +133,7 @@ export default function EvergreenLeads({ launchId, funnel, me, linkTo }: { launc
           {me && <button type="button" className={`chip${mine ? ' is-active' : ''}`} onClick={() => setMine((m) => !m)}>Solo los míos</button>}
         </div>
 
-        <State loading={false} error={null} empty={!rows.length} emptyState={{ title: 'Todavía no entró ninguna palabra', text: 'Llegan desde ManyChat (ruta /palabra) o se cargan a mano.', action: { label: 'Cargar palabra', onClick: () => setAdding('palabra') } }}>
+        <State loading={false} error={null} empty={!rows.length} emptyState={{ title: 'Todavía no hay leads en este ciclo', text: 'Los que escriben por Instagram entran solos cuando "Cargar los leads solos" está prendido en los ajustes de Dm Instagram. También se cargan a mano.', action: { label: 'Cargar palabra', onClick: () => setAdding('palabra') } }}>
           {view === 'tablero' ? (
             <div className="tboard eboard" style={{ gridTemplateColumns: `repeat(${stages.length}, minmax(230px, 1fr))` }}>
               {stages.map((s) => {
@@ -114,21 +142,33 @@ export default function EvergreenLeads({ launchId, funnel, me, linkTo }: { launc
                   <section key={s} className={`tcol${DONE_STAGES.includes(s) ? ' eboard__done' : ''}`}>
                     <header className="tcol__head"><span className="tdot" />{s}<span className="muted">{col.length}</span></header>
                     <div className="tcol__list">
-                      {col.map((r) => (
-                        <article key={r.id} className="tcard glass" onClick={() => setOpen(r.id)}>
-                          <div className="tcard__top">
-                            <span className="tcode">{r.entry_keyword ?? 'Sin palabra'}</span>
-                            {r.subavatar && <span className="muted">{r.subavatar}</span>}
-                          </div>
-                          <div className="tcard__title">{r.lead.full_name || contact(r)}</div>
-                          {r.quote && <div className="cell-sub">«{r.quote}»</div>}
-                          <div className="tcard__meta">
-                            <span className="tchip">{contact(r)}</span>
-                            {r.califica === true && <Pill tone="ok">Califica</Pill>}
-                            {r.lane === 'lite' && <Pill tone="muted">Lite</Pill>}
-                          </div>
-                        </article>
-                      ))}
+                      {col.slice(0, vistos[s] ?? POR_ETAPA).map((r) => {
+                        const chat = chatDe.get(r.lead_id);
+                        const pieza = pieceTitle(r.entry_content_id);
+                        return (
+                          <article key={r.id} className="tcard glass lead-card">
+                            <button type="button" className="lead-card__abrir" onClick={() => setOpen(r.id)}>
+                              {chat && <Avatar chat={chat} size={36} />}
+                              <span><strong className="tcard__title">{r.lead.full_name || contact(r)}</strong><small>{contact(r)}</small></span>
+                            </button>
+                            <p className="lead-card__de"><span>{r.entry_keyword ? <b>{r.entry_keyword}</b> : de(r) ?? 'Sin palabra'}</span>{pieza && <small>{pieza}</small>}</p>
+                            {r.quote && <div className="cell-sub">"{r.quote}"</div>}
+                            {(r.califica === true || r.lane === 'lite' || r.subavatar || r.lead.possible_duplicate) && (
+                              <div className="lead-card__marcas">
+                                {r.califica === true && <Pill tone="ok">Califica</Pill>}
+                                {r.lane === 'lite' && <Pill tone="muted">Lite</Pill>}
+                                {r.subavatar && <Pill tone="muted">{r.subavatar}</Pill>}
+                                {r.lead.possible_duplicate && <Pill tone="warn">Posible duplicado</Pill>}
+                              </div>
+                            )}
+                            <footer className="lead-card__pie">
+                              <time dateTime={ultimo(r)}>{cuando(ultimo(r), Boolean(chat))}</time>
+                              {chat && <Link className={`lead-chat${chat.sin_leer ? ' sin-leer' : ''}`} to={urlDelChat(chat, isAdmin)} aria-label={`Abrir el chat con ${r.lead.full_name || contact(r)}${chat.sin_leer ? ', sin leer' : ''}`}><IconoChat width={16} height={16} />Chat</Link>}
+                            </footer>
+                          </article>
+                        );
+                      })}
+                      {col.length > (vistos[s] ?? POR_ETAPA) && <button type="button" className="btn btn--sm" onClick={() => setVistos((v) => ({ ...v, [s]: (v[s] ?? POR_ETAPA) + POR_ETAPA }))}>Ver {Math.min(POR_ETAPA, col.length - (vistos[s] ?? POR_ETAPA))} más</button>}
                       {col.length === 0 && <p className="muted tcol__empty">—</p>}
                     </div>
                   </section>
@@ -138,16 +178,17 @@ export default function EvergreenLeads({ launchId, funnel, me, linkTo }: { launc
           ) : (
             <div className="glass table-wrap">
               <table className="table">
-                <thead><tr><th>Lead</th><th>Palabra</th><th>Video que lo trajo</th><th>Subavatar</th><th>Dolor</th><th>Frase textual</th><th>Carril</th><th>Etapa</th><th>Entró</th></tr></thead>
+                <thead><tr><th>Lead</th><th>Chat</th><th>Palabra</th><th>Video que lo trajo</th><th>Subavatar</th><th>Dolor</th><th>Frase textual</th><th>Carril</th><th>Etapa</th><th>Entró</th></tr></thead>
                 <tbody>
                   {filtered.slice(0, 300).map((r) => (
                     <tr key={r.id} className="table__row" onClick={() => setOpen(r.id)}>
                       <td><div className="cell-main">{r.lead.full_name || '—'}{r.califica === true && <Pill tone="ok">Califica</Pill>}</div><div className="cell-sub">{contact(r)}</div></td>
-                      <td>{r.entry_keyword ?? <span className="muted">—</span>}<div className="cell-sub">{r.entry_channel ? labelOf(CHANNELS, r.entry_channel) : ''}</div></td>
+                      <td onClick={(e) => e.stopPropagation()}>{chatDe.has(r.lead_id) ? <Link className="lead-chat" to={urlDelChat(chatDe.get(r.lead_id)!, isAdmin)}><IconoChat width={16} height={16} />Abrir</Link> : <span className="muted">—</span>}</td>
+                      <td>{de(r) ?? <span className="muted">—</span>}<div className="cell-sub">{r.entry_channel ? labelOf(CHANNELS, r.entry_channel) : ''}</div></td>
                       <td className="cell-clip">{pieceTitle(r.entry_content_id) ?? <span className="muted">—</span>}</td>
                       <td>{r.subavatar ?? <span className="muted">—</span>}</td>
                       <td>{r.pain ?? <span className="muted">—</span>}</td>
-                      <td className="cell-clip">{r.quote ? `«${r.quote}»` : <span className="muted">—</span>}</td>
+                      <td className="cell-clip">{r.quote ? `"${r.quote}"` : <span className="muted">—</span>}</td>
                       <td>{r.lane ? (r.lane === 'os' ? 'OS' : r.lane === 'lite' ? 'Lite' : 'Sin llamada') : <span className="muted">—</span>}</td>
                       <td><Pill tone={stageTone(r.stage)}>{r.stage}</Pill></td>
                       <td>{fmtDate(r.created_at)}</td>
@@ -165,6 +206,7 @@ export default function EvergreenLeads({ launchId, funnel, me, linkTo }: { launc
         <LeadFicha
           key={current.id}
           row={current}
+          chat={chatDe.get(current.lead_id) ?? null}
           funnel={funnel}
           reps={reps}
           pieces={pieces}
@@ -188,8 +230,9 @@ const FIELDS: (keyof Draft)[] = ['stage', 'subavatar', 'entry_keyword', 'entry_c
 const pick = (r: LeadLaunch): Draft => Object.fromEntries(FIELDS.map((k) => [k, r[k]])) as Draft;
 
 /** Ficha del lead del evergreen: etapa, de dónde vino, las 4 preguntas de calificación, llamada y reporte. */
-function LeadFicha({ row, funnel, reps, pieces, canEdit, canClaim, fullLink, onClose, onChanged }: {
+function LeadFicha({ row, chat, funnel, reps, pieces, canEdit, canClaim, fullLink, onClose, onChanged }: {
   row: LeadRow;
+  chat: LeadChat | null;
   funnel: Funnel;
   reps: SalesRep[];
   pieces: Awaited<ReturnType<typeof fetchPieceOptions>>;
@@ -203,6 +246,7 @@ function LeadFicha({ row, funnel, reps, pieces, canEdit, canClaim, fullLink, onC
   const [draft, setDraft] = useState<Draft>(() => pick(row));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { isAdmin } = useAuth();
   const [tab, setTab] = useState<'ficha' | 'llamada' | 'reporte' | 'historial'>('ficha');
   const extra = useAsync(() => Promise.all([fetchLeadEvents(row.lead_id), fetchCallsOf(row.id), fetchReportOf(row.id, null)]), [row.id, row.updated_at]);
   const [events = [], calls = [], report = null] = extra.data ?? [];
@@ -248,7 +292,10 @@ function LeadFicha({ row, funnel, reps, pieces, canEdit, canClaim, fullLink, onC
         {row.lead.email && <span>{row.lead.email}</span>}
         <span>Entró el {fmtDateTime(row.created_at)}</span>
         {reps.find((r) => r.id === row.lead.sdr_id) && <span>Setter: {reps.find((r) => r.id === row.lead.sdr_id)!.name}</span>}
+        {row.source && <span>{row.source}</span>}
+        {row.lead.possible_duplicate && <Pill tone="warn">Posible duplicado</Pill>}
         {fullLink && <Link className="link" to={fullLink}>Ficha completa</Link>}
+        {chat && <Link className={`lead-chat${chat.sin_leer ? ' sin-leer' : ''}`} to={urlDelChat(chat, isAdmin)}><IconoChat width={16} height={16} />Ver el chat</Link>}
       </div>
 
       <nav className="tabs" style={{ marginBottom: 16 }}>
@@ -315,7 +362,7 @@ function LeadFicha({ row, funnel, reps, pieces, canEdit, canClaim, fullLink, onC
             </Selector>
           </Field>
           <p className="muted afield--full" style={{ margin: 0 }}>
-            Calificado = vende hoy + capital para Genesis OS (carril «Llamada de OS»). {qualified ? 'Con lo cargado, califica.' : draft.sells_today === false || (draft.lane && draft.lane !== 'os') ? 'Con lo cargado, no califica para OS.' : 'Falta completar para saberlo.'}
+            Calificado = vende hoy + capital para Genesis OS (carril "Llamada de OS"). {qualified ? 'Con lo cargado, califica.' : draft.sells_today === false || (draft.lane && draft.lane !== 'os') ? 'Con lo cargado, no califica para OS.' : 'Falta completar para saberlo.'}
           </p>
           <Field label="Notas del setter" full>{text('sdr_notes', undefined, 3)}</Field>
 

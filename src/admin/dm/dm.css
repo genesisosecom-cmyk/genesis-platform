@@ -329,3 +329,12 @@ html:has(.dm--grande) { scrollbar-gutter: auto; overflow: hidden; }
   .dm--ficha:not(.dm--grande) .dm-ficha ~ .dm-divisor, .dm--ficha:not(.dm--grande) .dm-chat + .dm-divisor { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .dm-divisor::after { transition: none; } }
+
+/* ---------- El lead en la ficha del chat ---------- */
+.dm-lead :is(form, .dm-lead__pie) { display: flex; flex-wrap: wrap; gap: 10px; }
+.dm-lead form { flex-direction: column; gap: 12px; }
+.dm-lead p { margin: 0; font-size: 13px; line-height: 19px; }
+.dm-lead > p:empty { display: none; }
+.dm-lead > .btn { margin-top: 12px; }
+.dm-lead > p[role='status'] { margin-top: 10px; }
+.dm-lead h3 a { color: var(--p-link); }

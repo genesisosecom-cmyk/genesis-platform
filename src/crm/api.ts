@@ -40,6 +40,11 @@ export const fetchLeadRows = (launchId: string, sdrId?: string) =>
     return q.order('optin_at', { ascending: false, nullsFirst: false }).order('created_at', { ascending: false }).range(from, to) as unknown as Page<LeadRow>;
   });
 
+/** El chat de Instagram de cada lead. Solo lo recibe quien puede ver Dm Instagram; para el resto viene vacío. */
+export interface LeadChat { id: string; lead_id: string; usuario: string | null; nombre: string; foto: string | null; origen: 'comentario' | 'historia' | 'seguidor' | 'directo' | null; ultimo_en: string | null; ultimo_de: string | null; sin_leer: number }
+export const fetchLeadChats = () =>
+  fetchAll<LeadChat>((from, to) => supabase.from('dm_conversaciones').select('id, lead_id, usuario, nombre, foto, origen, ultimo_en, ultimo_de, sin_leer').not('lead_id', 'is', null).order('ultimo_en', { ascending: false }).order('id').range(from, to) as unknown as Page<LeadChat>);
+
 export const fetchLeadRow = async (id: string) =>
   unwrap(await supabase.from('lead_launches').select('*, lead:leads(*)').eq('id', id).single()) as LeadRow;
 

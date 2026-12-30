@@ -88,7 +88,8 @@ export default function NewLeadSound() {
     };
   }, [enabled]);
 
-  useRealtime([{ table: 'lead_launches', event: 'INSERT' }], playKaching, { delayMs: 300, enabled });
+  // Los de Instagram entran solos y son muchos por día: esos se ven en Dm Instagram, sin sonido.
+  useRealtime([{ table: 'lead_launches', event: 'INSERT' }], (cs) => { if (cs.some((c) => !(c.new as { tracking?: { dm?: string } } | null)?.tracking?.dm)) playKaching(); }, { delayMs: 300, enabled });
   return null;
 }
 

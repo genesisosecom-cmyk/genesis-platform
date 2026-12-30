@@ -10,6 +10,8 @@ export interface Chat {
   empezo_en: string | null; ultimo_en: string | null; ultimo_texto: string; ultimo_de: De | null; ultimo_lead_en: string | null; sin_leer: number; visto_en: string | null;
   etapa: Etapa; setter_id: string | null; notas: string; archivada: boolean; origen: 'comentario' | 'historia' | 'seguidor' | 'directo' | null; origen_palabra: string | null; origen_pieza: string | null;
   link_enviado_en: string | null; agendo_en: string | null; lead_id: string | null; otra_app: boolean;
+  /** null = según la regla; lo que decide una persona gana. */
+  es_lead: boolean | null;
 }
 export interface Adjunto { tipo: 'image' | 'video' | 'audio' | 'share' | 'file'; url: string | null; i: number }
 export interface Mensaje {
@@ -20,6 +22,7 @@ export interface Mensaje {
 export interface Config {
   cuenta_id: string | null; usuario: string | null; estado: 'sin_conectar' | 'importando' | 'conectada' | 'pausada'; importado: number; sincronizado_en: string | null; aviso: string | null; otra_app: boolean;
   hora_desde: string; hora_hasta: string; meta_minutos: number; agenda_links: string[]; analisis_auto: boolean; analisis_por_dia: number;
+  leads_auto: boolean; no_leads: string[];
 }
 export interface PasoScript { id: string; titulo: string; texto: string; objetivo: string; obligatorio: boolean }
 export interface Script { id: string; nombre: string; vigente_desde: string; pasos: PasoScript[]; reglas: string; que_cambio: string; creado_por: string | null; created_at: string }
@@ -68,6 +71,25 @@ export const marcarVisto = (chat: string, visto = true) => rpc('dm_visto', { p_c
 export const guardarFicha = (chat: string, p: Partial<Pick<Chat, 'etapa' | 'notas' | 'setter_id' | 'archivada'>>) => rpc('dm_ficha', { p_conv: chat, p });
 export const marcarAutomatico = (mensaje: string, automatico: boolean) => rpc<number>('dm_automatico', { p_msg: mensaje, p_automatico: automatico });
 export const fetchPieza = async (id: string) => unwrap(await supabase.from('content_pieces').select('id, title, url').eq('id', id).maybeSingle()) as { id: string; title: string; url: string | null } | null;
+
+// ---------- El lead de un chat ----------
+/** Lo que Leads sabe de esta persona. null = no está en Leads. */
+export interface LeadDelChat { id: string; etapa: string; email: string | null; telefono: string | null; duplicado: boolean; palabra: string | null; pieza: string | null; fuente: string | null }
+export const fetchLeadDelChat = (chat: string) => rpc<LeadDelChat | null>('dm_lead', { p_conv: chat });
+export const marcarLead = (chat: string, es: boolean) => rpc('dm_es_lead', { p_conv: chat, p_es: es });
+/** Guarda el mail y el WhatsApp. `unido`: ya estaba cargado con ese dato y quedó en un solo lead. */
+export const guardarContacto = (chat: string, email: string, telefono: string) => rpc<{ unido: boolean }>('dm_contacto', { p_conv: chat, p_email: email, p_telefono: telefono });
+export interface EstadoLeads { auto: boolean; no_leads: string[]; faltan: number; cargados: number; sin_escribir: number; ciclo: string | null }
+export const fetchEstadoLeads = () => rpc<EstadoLeads>('dm_leads_estado');
+export const configurarLeads = (auto: boolean, noLeads: string[]) => rpc('dm_leads_configurar', { p_auto: auto, p_no_leads: noLeads });
+/** Pasa a Leads los que faltan, de a tandas. */
+export async function cargarLeads(avance: (n: number) => void) {
+  for (let total = 0; ;) {
+    const n = await rpc<number>('dm_leads_cargar', { p_max: 60 });
+    if (!n) return total;
+    avance(total += n);
+  }
+}
 
 export const fetchConfig = async () => unwrap(await supabase.from('dm_config').select('*').single()) as Config;
 export const guardarConfig = (p: Partial<Config>) => rpc('dm_configurar', { p });

@@ -5,6 +5,7 @@ import { useRealtime } from '../../lib/realtime';
 import { ArrowLeft } from '../../components/Icons';
 import { ETAPAS, fechaCorta, fetchAnalisis, fetchPieza, fetchScripts, guardarFicha, llamar, momento, nombreDe, ORIGEN, type Chat, type Etapa } from './api';
 import { Avatar } from './partes';
+import EnLeads from './EnLeads';
 import { Lectura } from './Lectura';
 
 /** Lo que se sabe del lead: de dónde vino, en qué etapa está, las notas y, para el admin, qué leyó la IA. */
@@ -21,6 +22,12 @@ export default function Ficha({ chat, admin, onClose, onCambio }: { chat: Chat; 
   const ultimas = useRef(chat.notas);
   const pendiente = useRef(chat.notas);
   pendiente.current = notas;
+  // Si la cambiaron desde Leads y acá nadie está escribiendo, se muestra la nueva.
+  useEffect(() => {
+    if (chat.notas === ultimas.current || pendiente.current !== ultimas.current) return;
+    ultimas.current = chat.notas;
+    setNotas(chat.notas);
+  }, [chat.notas]);
   useEffect(() => {
     if (notas === ultimas.current) return;
     setGuardado(false);
@@ -53,6 +60,7 @@ export default function Ficha({ chat, admin, onClose, onCambio }: { chat: Chat; 
           <textarea id="dm-notas" className="field" rows={3} maxLength={4000} value={notas} onChange={(e) => setNotas(e.target.value)} placeholder="Qué vende, cuánto factura, qué lo frena" />
         </section>
         {error && <p className="state--error">{error}</p>}
+        <EnLeads chat={chat} admin={admin} onCambio={onCambio} />
         {admin && <Analizado chat={chat} />}
         <button type="button" className="btn dm-ficha__arch" onClick={() => void guardar({ archivada: !chat.archivada })}>{chat.archivada ? 'Volver a la bandeja' : 'Archivar'}</button>
       </div>

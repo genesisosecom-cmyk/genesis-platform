@@ -1,0 +1,22 @@
+/* Leads de Orgánico: la tarjeta y el acceso al chat de Instagram. */
+.lead-card { position: relative; cursor: pointer; }
+.lead-card__abrir { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+/* Toda la tarjeta abre la ficha; el link al chat queda por encima. */
+.lead-card__abrir::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+.lead-card__abrir:focus-visible { outline: 0; }
+.lead-card:has(.lead-card__abrir:focus-visible) { outline: 2px solid var(--p-brand); outline-offset: 2px; }
+.lead-card__abrir > span:last-child { display: grid; min-width: 0; }
+.lead-card :is(strong, small) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lead-card strong { font-weight: 500; }
+.lead-card small { font-size: 13px; line-height: 18px; color: var(--p-text-2); }
+.lead-card__de { display: grid; gap: 2px; margin: 0; font-size: 13px; line-height: 18px; color: var(--p-text-2); }
+.lead-card__de b { font-weight: 600; font-size: 12px; letter-spacing: 0.04em; color: var(--p-text); }
+.lead-card__marcas { display: flex; flex-wrap: wrap; gap: 6px; }
+.lead-card__pie time { white-space: nowrap; }
+.lead-card__pie { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 32px; font-size: 13px; color: var(--p-text-2); }
+.lead-chat { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 6px; flex: none; min-height: 32px; padding: 0 12px; border-radius: 999px; background: var(--p-fill-2); color: var(--p-text); font-size: 13px; font-weight: 500; text-decoration: none; }
+.lead-chat::before { content: ''; position: absolute; inset: -6px; }
+.lead-chat:hover { background: var(--p-hover); }
+.lead-chat:focus-visible { outline: 2px solid var(--p-brand); outline-offset: 2px; }
+.lead-chat.sin-leer::after { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--p-brand); }
+@media (hover: none) { .lead-chat { min-height: 38px; padding-inline: 14px; } }

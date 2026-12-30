@@ -4,14 +4,16 @@ import { useAsync } from '../../lib/useAsync';
 import { Fecha } from '../campos/Fecha';
 import { Selector } from '../campos/Selector';
 import { Field, Modal, Pill } from '../ui';
-import { guardarConfig, llamar, momento, type Config } from './api';
+import { cargarLeads, configurarLeads, fetchEstadoLeads, guardarConfig, llamar, momento, type Config } from './api';
 
 const ESTADO = { sin_conectar: ['muted', 'Sin conectar'], importando: ['accent', 'Trayendo chats'], conectada: ['ok', 'Conectada'], pausada: ['warn', 'En pausa'] } as const;
 
 export default function AjustesDm({ config, onClose, onCambio }: { config: Config; onClose: () => void; onCambio: () => void }) {
   const { data: e, error: errorEstado } = useAsync(() => llamar<{ clave: boolean; ia: boolean; cuentas: { id: string; usuario: string | null }[] }>('estado'), []);
+  const { data: leads, error: errorLeads } = useAsync(fetchEstadoLeads, []);
+  const [cargando, setCargando] = useState<number | null>(null);
   const [cuenta, setCuenta] = useState('');
-  const [v, setV] = useState({ hora_desde: config.hora_desde.slice(0, 5), hora_hasta: config.hora_hasta.slice(0, 5), meta: String(config.meta_minutos), links: config.agenda_links.join('\n'), auto: config.analisis_auto, tope: String(config.analisis_por_dia) });
+  const [v, setV] = useState({ hora_desde: config.hora_desde.slice(0, 5), hora_hasta: config.hora_hasta.slice(0, 5), meta: String(config.meta_minutos), links: config.agenda_links.join('\n'), auto: config.analisis_auto, tope: String(config.analisis_por_dia), leads: config.leads_auto, equipo: config.no_leads.map((x) => `@${x}`).join('\n') });
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const elegida = cuenta || config.cuenta_id || (e?.cuentas.length === 1 ? e.cuentas[0].id : '');
@@ -23,10 +25,15 @@ export default function AjustesDm({ config, onClose, onCambio }: { config: Confi
   };
   const guardar = () => {
     if (v.hora_desde >= v.hora_hasta) return setError('El horario tiene que empezar antes de terminar.');
-    void hacer(() => guardarConfig({
-      hora_desde: v.hora_desde, hora_hasta: v.hora_hasta, meta_minutos: Math.min(1440, Math.max(1, Math.round(Number(v.meta)) || 60)), agenda_links: v.links.split('\n').map((x) => x.trim()).filter(Boolean),
-      analisis_auto: v.auto, analisis_por_dia: Math.min(200, Math.max(1, Math.round(Number(v.tope)) || 30)),
-    }), true);
+    void hacer(async () => {
+      await guardarConfig({
+        hora_desde: v.hora_desde, hora_hasta: v.hora_hasta, meta_minutos: Math.min(1440, Math.max(1, Math.round(Number(v.meta)) || 60)), agenda_links: v.links.split('\n').map((x) => x.trim()).filter(Boolean),
+        analisis_auto: v.auto, analisis_por_dia: Math.min(200, Math.max(1, Math.round(Number(v.tope)) || 30)),
+      });
+      const equipo = v.equipo.split(/[\s,]+/).filter(Boolean);
+      if (v.leads !== config.leads_auto || equipo.map((x) => x.replace(/^@/, '').toLowerCase()).sort().join() !== [...config.no_leads].sort().join()) await configurarLeads(v.leads, equipo);
+      if (v.leads && (leads?.faltan || !config.leads_auto)) { setCargando(0); try { await cargarLeads(setCargando); } finally { setCargando(null); } }
+    }, true);
   };
   return (
     <Modal title="Ajustes de Dm Instagram" onClose={onClose} locked={ocupado}>
@@ -51,6 +58,13 @@ export default function AjustesDm({ config, onClose, onCambio }: { config: Confi
           )}
         </section>
         <section>
+          <h3>Leads {leads && leads.cargados > 0 && <Pill tone="muted">{leads.cargados} cargados</Pill>}</h3>
+          {errorLeads && <p className="state--error">{errorLeads}</p>}
+          <button type="button" className="dm-switch" role="switch" aria-checked={v.leads} onClick={() => setV({ ...v, leads: !v.leads })}><span><strong>Cargar los leads solos</strong><small>Entra a Leads quien escribe, contesta una historia o toca el botón de un mensaje automático. Quien solo comenta no entra.</small></span><i aria-hidden="true" /></button>
+          {v.leads && leads && leads.faltan > 0 && <p>Al guardar entran {leads.faltan === 1 ? '1 persona que ya escribió' : `${leads.faltan} personas que ya escribieron`} en {leads.ciclo}.</p>}
+          <Field label="Cuentas del equipo, que no son leads. Una por renglón"><textarea className="field" rows={2} value={v.equipo} placeholder="@usuario" autoCapitalize="none" spellCheck={false} onChange={(x) => setV({ ...v, equipo: x.target.value })} /></Field>
+        </section>
+        <section>
           <h3>Tiempo de respuesta</h3>
           <div className="aform">
             <Field label="Atienden desde"><Fecha type="time" step={1800} value={v.hora_desde} onChange={(x) => setV({ ...v, hora_desde: x.target.value })} /></Field>
@@ -72,7 +86,7 @@ export default function AjustesDm({ config, onClose, onCambio }: { config: Confi
         </section>
         <p className="muted">El setter se habilita en <Link className="link" to="/admin/equipo">Equipo</Link>. Ve solo los chats y el script.</p>
         {error && <p className="state--error">{error}</p>}
-        <div className="aform__actions"><button type="button" className="btn btn--ghost" onClick={onClose} disabled={ocupado}>Cancelar</button><button type="button" className="btn btn--primary" onClick={guardar} disabled={ocupado}>Guardar</button></div>
+        <div className="aform__actions"><button type="button" className="btn btn--ghost" onClick={onClose} disabled={ocupado}>Cancelar</button><button type="button" className="btn btn--primary" onClick={guardar} disabled={ocupado}>{cargando !== null ? `Cargando leads: ${cargando}` : ocupado ? 'Guardando…' : 'Guardar'}</button></div>
       </div>
     </Modal>
   );

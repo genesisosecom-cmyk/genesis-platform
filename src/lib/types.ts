@@ -275,6 +275,7 @@ export interface LeadLaunch {
   inversion_meta: string | null;
   califica: boolean | null;
   variant: string | null;
+  /** UTM de la landing. En los que entraron solos por Instagram, `dm` es su chat y `auto`, lo que se completó solo. */
   tracking: Record<string, string>;
   source: string | null;
   stage: string;
