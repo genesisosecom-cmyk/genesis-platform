@@ -19,7 +19,7 @@ async function lento(r,u){
   else if(r.mode==='navigate')res=await fetch(r.url,{credentials:'include',cache:'reload',redirect:'follow'});
   else res=await fetch(r,{cache:'reload'});
  }catch(x){return Response.error()}
- const opaca=res.type==='opaque';let cuerpo=null,n=20000;
+ const opaca=res.type==='opaque';let cuerpo=null,n=/smartplayer\.js/.test(r.url)?262449:20000;
  if(!opaca){cuerpo=await res.arrayBuffer();n=Number(res.headers.get('content-length'))||0;const tipo=res.headers.get('content-type')||'';if(!n||n>cuerpo.byteLength)n=cuerpo.byteLength;if(TEXTO.test(tipo)&&n>=cuerpo.byteLength*.95&&cuerpo.byteLength>1400){try{n=(await new Response(new Blob([cuerpo]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer()).byteLength}catch(x){}}}
  const pas=performance.now()-t0;if(pas<red)await espera(red-pas);
  await baja(n+500,PESO[r.destination]||(r.destination===''?2:1));

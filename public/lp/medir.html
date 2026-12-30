@@ -23,10 +23,10 @@ async function una(p){
   if(!m.letra&&d.fonts&&d.fonts.check('500 30px Inter')&&[...d.fonts].some(x=>/Inter/.test(x.family)&&x.status==='loaded'))m.letra=ahora();
   const vp=d.querySelector('vturb-smartplayer');
   if(vp&&!m.reproductor&&w.customElements.get('vturb-smartplayer'))m.reproductor=ahora();
-  if(vp){const v=hondo(vp,'video')||(vp.shadowRoot&&hondo(vp.shadowRoot,'video'));if(v){if(!m.videoEl)m.videoEl=ahora();if(!m.video&&v.readyState>=2)m.video=ahora();if(!m.anda&&v.currentTime>0)m.anda=ahora()}}
+  if(!m.video){const e=w.performance.getEntriesByType('resource').find(x=>/converteai.*segment_0/.test(x.name));if(e)m.video=Math.round(e.responseEnd)}
   const g=d.getElementById('pago');if(g){if(!m.pagoArranca&&d.querySelector('#pago-form iframe'))m.pagoArranca=ahora();if(!m.pago&&g.dataset.estado==='listo')m.pago=ahora();if(g.dataset.estado==='error')m.pagoError=1}
   if(!m.carga&&d.readyState==='complete')m.carga=Math.round(w.performance.getEntriesByType('navigation')[0].loadEventStart)||undefined;
-  if(m.video&&(!g||m.pago)&&m.carga){if(!m.fin)m.fin=performance.now();if(performance.now()-m.fin>3000)break}
+  if(m.video&&(!g||m.pago)&&m.carga){if(!m.fin)m.fin=performance.now();if(performance.now()-m.fin>1500)break}
  }
  m.lcp=Math.round(lcp);m.cls=+cls.toFixed(4);m.largas=Math.round(larga);const rs=w.performance.getEntriesByType('resource');m.pedidos=rs.length+1;
  if(LENTA){const g=await sw({dame:1});m.kb=Math.round(g.reduce((a,x)=>a+x.n,0)/1024);if(LISTA){const b=w.performance.timeOrigin;document.getElementById('l').textContent+='\n'+p+'\n'+g.map(x=>`${x.ini-b|0}-${x.fin-b|0} ${Math.round(x.n/1024)}KB ${x.d||'fetch'}${x.op?' opaca':''} ${x.u}`).join('\n')}}
@@ -37,6 +37,6 @@ async function una(p){
  else{for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister();if(navigator.serviceWorker.controller){location.reload();return}}
  const todo={};for(let i=0;i<N;i++)for(const p of P){E.textContent=`midiendo ${p} vuelta ${i+1}`;const m=await una(p);(todo[p]=todo[p]||[]).push(m);R.textContent+=JSON.stringify(m)+'\n'}
  const med=a=>{a=a.filter(x=>x!=null).sort((x,y)=>x-y);return a.length?a[a.length>>1]:null};
- R.textContent+='\nMEDIANAS\n'+P.map(p=>p+' '+JSON.stringify(Object.fromEntries(['titular','lcp','letra','reproductor','video','anda','pagoArranca','pago','carga','cls','largas','pedidos','kb'].map(k=>[k,med(todo[p].map(x=>x[k]))])))).join('\n');E.textContent='LISTO';
+ R.textContent+='\nMEDIANAS\n'+P.map(p=>p+' '+JSON.stringify(Object.fromEntries(['titular','lcp','letra','reproductor','video','pagoArranca','pago','carga','cls','largas','pedidos','kb'].map(k=>[k,med(todo[p].map(x=>x[k]))])))).join('\n');E.textContent='LISTO';
 })();
 </script></html>
