@@ -51,7 +51,9 @@ const anotarConfig = async (x: Fila) => { const { error } = await db.from('dm_co
 // ---------- Entrar mensajes ----------
 /** Trae un chat entero desde Zernio. `importando`: lo viejo entra como ya visto. */
 async function traer(cuenta: string, c: Fila, importando: boolean) {
-  const chat = chatDe(c, cuenta);
+  // La lista no trae si sigue la cuenta ni cuántos seguidores tiene: eso está en la ficha del chat.
+  const ficha = importando && !c.instagramProfile && c.id ? await z.chat(cuenta, String(c.id)).catch(() => null) : null;
+  const chat = chatDe({ ...c, instagramProfile: c.instagramProfile ?? ficha?.instagramProfile }, cuenta);
   if (!chat) return;
   const ms: Fila[] = [];
   let cursor: string | null = null;
@@ -63,6 +65,19 @@ async function traer(cuenta: string, c: Fila, importando: boolean) {
     cursor = sigue;
   }
   await rpc('dm_anotar', { p_conv: { ...chat, ...(importando ? { visto_en: new Date().toISOString() } : {}) }, p_msgs: ms });
+}
+
+/** De a cinco a la vez: rápido, y sin pasarse del límite de pedidos. Un chat que falla no frena a los demás; si falla todo, o es la clave o el límite, se corta y se ve. */
+async function traerTodos(cuenta: string, filas: Fila[], importando: boolean) {
+  let fallas = 0;
+  for (let i = 0; i < filas.length; i += 5) {
+    for (const r of await Promise.allSettled(filas.slice(i, i + 5).map((c) => traer(cuenta, c, importando)))) {
+      if (r.status === 'fulfilled') continue;
+      const e = r.reason;
+      if (!(e instanceof ZernioError) || [0, 401, 402, 403, 429].includes(e.status) || e.codigo === 'unknown_field' || ++fallas === filas.length) throw e;
+      console.error('dm-instagram: un chat no entró', limpio(e));
+    }
+  }
 }
 
 async function aviso(req: Request) {
@@ -99,26 +114,27 @@ async function importar(cfg: Config, hasta: number) {
   let cursor = cfg.cursor_importacion, hechos = cfg.importado;
   while (Date.now() < hasta) {
     const { filas, sigue } = await z.chats(cfg.cuenta_id!, cursor, null);
-    // De a cinco a la vez: rápido, y sin pasarse del límite de pedidos.
-    for (let i = 0; i < filas.length; i += 5) await Promise.all(filas.slice(i, i + 5).map((c) => traer(cfg.cuenta_id!, c, true)));
+    await traerTodos(cfg.cuenta_id!, filas, true);
     hechos += filas.length;
     cursor = sigue;
     const listo = !sigue || !filas.length;
-    await anotarConfig({ importado: hechos, cursor_importacion: listo ? null : cursor, ...(listo ? { estado: 'conectada', sincronizado_en: new Date().toISOString() } : {}) });
+    await anotarConfig({ aviso: null, importado: hechos, cursor_importacion: listo ? null : cursor, ...(listo ? { estado: 'conectada', sincronizado_en: new Date().toISOString() } : {}) });
     if (listo) return;
   }
 }
 async function repasar(cfg: Config) {
   const desde = new Date(Date.parse(cfg.sincronizado_en ?? new Date().toISOString()) - 10 * 60_000).toISOString();
-  const empezo = new Date().toISOString();
-  let cursor: string | null = null;
+  let hasta = new Date().toISOString(), cursor: string | null = null;
   for (let i = 0; i < 4; i++) {
     const { filas, sigue } = await z.chats(cfg.cuenta_id!, cursor, desde);
-    for (let j = 0; j < filas.length; j += 5) await Promise.all(filas.slice(j, j + 5).map((c) => traer(cfg.cuenta_id!, c, false)));
+    await traerTodos(cfg.cuenta_id!, filas, false);
     if (!sigue) break;
     cursor = sigue;
+    // Vienen del cambio más viejo al más nuevo: si quedan páginas, la próxima vuelta sigue desde donde llegó.
+    const ultimo = filas.at(-1)?.updatedAt;
+    if (i === 3 && typeof ultimo === 'string') hasta = ultimo;
   }
-  await anotarConfig({ sincronizado_en: empezo, aviso: null });
+  await anotarConfig({ sincronizado_en: hasta, aviso: null });
 }
 
 // ---------- IA ----------

@@ -1,6 +1,8 @@
 // Lo que Dm Instagram usa de Zernio (API v2). Aparte de index.ts para poder probarlo sin Supabase ni red.
 const BASE = 'https://api.zernio.com/v2';
+// La v2 rechaza con 400 cualquier campo que no conoce: cada nombre de acá sale de los tipos oficiales (@zernio/node).
 export type Fila = Record<string, unknown>;
+export interface Pagina { filas: Fila[]; sigue: string | null }
 
 export class ZernioError extends Error {
   /** `seguro`: contestó que NO. Si es falso, no sabemos si el mensaje salió. */
@@ -49,7 +51,7 @@ export function cliente(clave: string, pedir: typeof fetch = fetch) {
     if (!data) throw new ZernioError('Zernio contestó algo que no se pudo leer.', 'ilegible', res.status, false);
     return data as Fila;
   }
-  const lista = (d: Fila): { filas: Fila[]; sigue: string | null } => {
+  const lista = (d: Fila): Pagina => {
     const filas = [d.data, d.conversations, d.messages, d.accounts].find(Array.isArray) as Fila[] | undefined;
     const p = (d.pagination ?? {}) as Fila;
     return { filas: filas ?? [], sigue: typeof p.nextCursor === 'string' && p.nextCursor && p.hasMore !== false ? p.nextCursor : null };
@@ -60,18 +62,18 @@ export function cliente(clave: string, pedir: typeof fetch = fetch) {
     cuentas: async () => lista(await api('GET', '/accounts?platform=instagram&limit=100')).filas,
     chats: async (cuenta: string, cursor: string | null, desde: string | null) => lista(await api('GET', `/conversations?${q({ accountId: cuenta, limit: '50', cursor, updatedSince: desde })}`)),
     chat: async (cuenta: string, id: string) => { const d = await api('GET', `/conversations/${enc(id)}?${q({ accountId: cuenta })}`); return ((d.data && !Array.isArray(d.data) ? d.data : d.conversation) ?? d) as Fila; },
-    mensajes: async (cuenta: string, id: string, cursor: string | null = null) => lista(await api('GET', `/conversations/${enc(id)}/messages?${q({ accountId: cuenta, limit: '100', sortOrder: 'desc', cursor })}`)),
+    mensajes: async (cuenta: string, id: string, cursor: string | null = null) => lista(await api('GET', `/conversations/${enc(id)}/messages?${q({ accountId: cuenta, limit: '100', sort: 'sent-desc', include: 'metadata', cursor })}`)),
     async enviar(e: Envio, idem: string): Promise<string | null> {
       const d = await api('POST', '/messages', cuerpo(e), idem);
       return typeof d.messageId === 'string' && d.messageId ? d.messageId : null;
     },
-    visto: (cuenta: string, id: string) => api('POST', `/conversations/${enc(id)}/reads`, { accountId: cuenta }, crypto.randomUUID()),
+    visto: (cuenta: string, id: string) => api('POST', `/conversations/${enc(id)}/reads?${q({ accountId: cuenta })}`, undefined, crypto.randomUUID()),
     reaccion: (cuenta: string, id: string, msg: string, emoji: string | null) =>
-      emoji ? api('POST', `/conversations/${enc(id)}/messages/${enc(msg)}/reactions`, { accountId: cuenta, emoji }, crypto.randomUUID())
+      emoji ? api('POST', `/conversations/${enc(id)}/messages/${enc(msg)}/reactions?${q({ accountId: cuenta })}`, { emoji }, crypto.randomUUID())
         : api('DELETE', `/conversations/${enc(id)}/messages/${enc(msg)}/reactions?${q({ accountId: cuenta })}`),
     /** Los links de fotos y audios de Instagram vencen: este devuelve uno que anda ahora. */
     async media(cuenta: string, id: string, msg: string, i: number): Promise<string | null> {
-      const d = await api('GET', `/conversations/${enc(id)}/messages/${enc(msg)}/attachments/${i}?${q({ accountId: cuenta, format: 'json' })}`);
+      const d = await api('GET', `/conversations/${enc(id)}/messages/${enc(msg)}/attachments/${i}?${q({ accountId: cuenta })}`);
       const u = d.url ?? (d.data as Fila | undefined)?.url;
       return typeof u === 'string' && u.startsWith('https://') ? u : null;
     },

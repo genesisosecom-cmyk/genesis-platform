@@ -63,8 +63,8 @@ export function mensajeDe(m: Fila): Fila | null {
   const texto = primero(m.message, m.text, meta.postbackTitle) ?? textoTarjeta;
   return {
     id, de, en: new Date(en).toISOString(), texto, adjuntos, botones, historia,
-    responde_a: primero(m.replyTo, o(m.replyTo).id, m.replyToMessageId, o(m.quotedMessage).id),
-    reacciones: l(m.reactions).map((r) => ({ emoji: t(r.emoji) ?? '❤️', de: /out|self|account/i.test(String(r.direction ?? r.by ?? '')) ? 'equipo' : 'lead' })),
+    responde_a: primero(meta.quotedMessageId, m.replyTo),
+    reacciones: l(m.reactions).map((r) => ({ emoji: t(r.emoji) ?? '❤️', de: r.fromMe === true ? 'equipo' : 'lead' })),
     leido_en: de !== 'lead' ? primero(m.readAt) : null, editado: m.isEdited === true, borrado: m.isDeleted === true,
     sin_contenido: !texto && !adjuntos.length && !historia,
   };
@@ -81,7 +81,7 @@ export function chatDe(c: Fila, cuenta: string): Fila | null {
     usuario: primero(c.participantUsername, quien.username)?.replace(/^@/, '') ?? null, nombre: primero(c.participantName, quien.name, quien.displayName) ?? '',
     foto: url(c.participantPicture) ?? url(quien.picture) ?? url(quien.avatarUrl),
     sigue: typeof ig.isFollower === 'boolean' ? ig.isFollower : null, seguidores: num(ig.followerCount), verificado: ig.isVerified === true, link: url(c.url),
-    ...(c.status === 'archived' ? { archivada: true } : {}),
+    ...(c.status === 'archived' ? { archivada: true } : {}), ...(t(c.threadControl) ? { otra_app: c.threadControl !== 'app' } : {}),
   };
 }
 
@@ -95,7 +95,7 @@ export type Paso =
 /** Un aviso de Zernio → qué hay que hacer. Lo de otra cuenta, u otra red, no se toca. */
 export function interpretar(e: Fila, cuenta: string): Paso {
   const d = o(e.data), x = o(d.object), tipo = String(e.type ?? '');
-  const de = primero(x.accountId, d.accountId);
+  const de = primero(x.accountId, o(d.account).id);
   if (de !== cuenta || (t(x.platform) && x.platform !== 'instagram')) return { tipo: 'nada' };
   const meta = { ...o(x.metadata), ...o(d.metadata) };
   if (tipo === 'message.received' || tipo === 'message.sent') {
@@ -115,13 +115,14 @@ export function interpretar(e: Fila, cuenta: string): Paso {
     return msg ? { tipo: 'cambio', id: msg, cambio: { reaccion_de: 'lead', emoji: r.action === 'removed' || r.action === 'unreact' ? '' : primero(r.emoji) ?? '❤️' } } : { tipo: 'nada' };
   }
   if (tipo === 'comment.received') {
-    const a = o(x.author ?? d.author ?? x.commenter), cid = primero(x.platformCommentId, x.id), en = primero(x.createdAt, e.createdAt);
-    return cid && en ? { tipo: 'comentario', comentario: { id: cid, persona_id: primero(a.id, a.platformId, x.authorId), usuario: primero(a.username, x.authorUsername)?.replace(/^@/, '') ?? null, texto: primero(x.text, x.message, x.content) ?? '', post_id: primero(x.platformPostId), en } } : { tipo: 'nada' };
+    const a = o(x.from), cid = primero(x.platformCommentId, x.id), en = primero(x.createdTime, e.createdAt);
+    // Lo que comenta la propia cuenta no es de un lead.
+    return cid && en && a.isOwner !== true ? { tipo: 'comentario', comentario: { id: cid, persona_id: primero(a.id), usuario: primero(a.username)?.replace(/^@/, '') ?? null, texto: primero(x.message) ?? '', post_id: primero(o(d.post).platformPostId), en } } : { tipo: 'nada' };
   }
   if (tipo === 'conversation.control_changed') {
     const c = o(d.control), conv = primero(x.id, x.conversationId);
-    const mia = c.isOwner ?? c.owned ?? (t(c.owner) ? /self|zernio/i.test(String(c.owner)) : null);
-    return conv && typeof mia === 'boolean' ? { tipo: 'control', chat: conv, otra: !mia } : { tipo: 'nada' };
+    // 'app' somos nosotros; 'other' es ManyChat, la app de Instagram u otra.
+    return conv && t(c.owner) ? { tipo: 'control', chat: conv, otra: c.owner !== 'app' } : { tipo: 'nada' };
   }
   return { tipo: 'nada' };
 }
