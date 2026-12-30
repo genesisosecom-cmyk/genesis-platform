@@ -5,15 +5,17 @@ import { Field, Modal, Pill } from '../ui';
 import { savePiece, type ContentPiece, type PieceInput } from '../../funnels/api';
 import { movePiece } from '../../funnels/pipeline';
 import type { SocialPost } from '../../funnels/social';
-import { FOLLOW, blocked, emptyTrial, resolveTrial, retryReply, saveTrial, scheduleTrial, trialState, trialUrls, uploadNow, uploadTrialVideo, when, type Trial, type TrialData, type TrialTexts } from '../../funnels/trials';
+import { FOLLOW, blocked, emptyTrial, isReplica, replicasOf, resolveTrial, retryReply, saveTrial, scheduleTrial, trialState, trialUrls, uploadNow, uploadTrialVideo, when, type Trial, type TrialData, type TrialTexts } from '../../funnels/trials';
 import { Auto, httpsOrNull, toLocal } from './PipelineSheet';
 import { Seg } from './PipelineView';
 import { PostNumbers } from './SocialPost';
 import { Fecha } from '@/admin/campos/Fecha';
 
 /** La ficha de un trial reel: el video como se va a ver, todo lo que lleva y la subida a Instagram. */
-export default function TrialSheet({ piece, data, post, onClose, onChanged, onFull, onDelete }: {
+export default function TrialSheet({ piece, pieces, data, post, onOpen, onClose, onChanged, onFull, onDelete }: {
   piece: ContentPiece;
+  pieces: ContentPiece[];
+  onOpen: (id: string) => void;
   data: TrialData;
   post: SocialPost | null;
   onClose: () => void;
@@ -57,8 +59,10 @@ export default function TrialSheet({ piece, data, post, onClose, onChanged, onFu
         </div>
 
         <div className="tsheet__main">
-          <Salida piece={piece} t={t} s={s} busy={busy} act={act} hours={data.config.horas} />
+          <Salida piece={piece} t={t} s={s} busy={busy} act={act} hours={isReplica(t) ? data.config.horas_replicas : data.config.horas} />
           {error && <p className="state--error" role="alert">{error}</p>}
+
+          <Family t={t} pieces={pieces} data={data} onOpen={onOpen} />
 
           {post && <Block title="Métricas"><PostNumbers post={post} /></Block>}
 
@@ -99,6 +103,27 @@ export default function TrialSheet({ piece, data, post, onClose, onChanged, onFu
 const Block = ({ title, pill, children }: { title: string; pill?: ReactNode; children: ReactNode }) => (
   <section className="tblock"><header><h3>{title}</h3>{pill}</header>{children}</section>
 );
+
+/** De qué ganador es réplica, o qué réplicas se hicieron de este. */
+function Family({ t, pieces, data, onOpen }: { t: Trial; pieces: ContentPiece[]; data: TrialData; onOpen: (id: string) => void }) {
+  const title = (id: string | null) => pieces.find((p) => p.id === id)?.title;
+  const kids = replicasOf(t.piece_id, data).filter((k) => title(k.piece_id));
+  if (isReplica(t)) {
+    const from = title(t.replica_de);
+    return (
+      <Block title="Réplica de un ganador" pill={t.angulo ? <Pill tone="accent">{t.angulo}</Pill> : undefined}>
+        {from ? <button type="button" className="tfam" onClick={() => onOpen(t.replica_de!)}><span><small>El original</small>{from}</span><i aria-hidden="true">→</i></button>
+          : <p className="muted psheet__note">El original ya no está en el pipeline.</p>}
+      </Block>
+    );
+  }
+  if (!kids.length) return null;
+  return (
+    <Block title="Ganó y se replicó" pill={<Pill tone="ok">{kids.length === 1 ? '1 réplica' : `${kids.length} réplicas`}</Pill>}>
+      <div className="tfam__list">{kids.map((k) => <button key={k.piece_id} type="button" className="tfam" onClick={() => onOpen(k.piece_id)}><span>{k.angulo && <small>{k.angulo}</small>}{title(k.piece_id)}</span><i aria-hidden="true">→</i></button>)}</div>
+    </Block>
+  );
+}
 
 /** El video, con la descripción encima como la muestra Instagram. */
 function Player({ trial, src, poster }: { trial: Trial; src?: string; poster?: string }) {
@@ -188,7 +213,7 @@ function ReplyPill({ t }: { t: Trial }) {
 
 const HINT = {
   zernio: 'La arma Zernio sola, atada a este reel, apenas sale.',
-  manychat: 'Se arma en ManyChat y escucha solo este reel. Zernio no contesta acá.',
+  manychat: 'Se arma antes en ManyChat y se prende apenas sale, para que escuche solo este reel. Sin marcarla como armada, el reel no sale solo.',
   ninguna: 'Nadie contesta los comentarios de este reel.',
 };
 
@@ -210,7 +235,7 @@ function Reply({ piece, t, set, setPiece, act, busy }: { piece: ContentPiece; t:
       <p className="muted psheet__note afield--full">{HINT[t.respuesta]}</p>
       {t.respuesta_error && <p className="state--error afield--full" role="alert">{t.respuesta_error} {t.respuesta === 'zernio' && t.subida === 'subida' && <button type="button" className="link link--btn" disabled={busy !== null} onClick={() => void act('respuesta', () => retryReply(piece.id))}>Probar de nuevo</button>}</p>}
       {t.respuesta === 'manychat' && t.respuesta_estado !== 'activa' && (
-        <label className="check afield--full"><input type="checkbox" checked={t.respuesta_estado === 'lista'} disabled={busy !== null} onChange={(e) => void act('respuesta', () => saveTrial(piece.id, { respuesta_estado: e.target.checked ? 'lista' : 'falta' }))} /> Ya está armada y prendida en ManyChat</label>
+        <label className="check afield--full"><input type="checkbox" checked={t.respuesta_estado === 'lista'} disabled={busy !== null} onChange={(e) => void act('respuesta', () => saveTrial(piece.id, { respuesta_estado: e.target.checked ? 'lista' : 'falta' }))} /> Ya está armada en ManyChat</label>
       )}
 
       {t.respuesta !== 'ninguna' && (

@@ -4,7 +4,7 @@ import { Field, Modal, Pill } from '../ui';
 import { FORMATS, isoDay, labelOf, type ContentPiece } from '../../funnels/api';
 import { createPiece, isLong, movePiece, nextStep, STEPS, stepLabel, stepOf, stepsFor, type Pipeline, type PipelineData, type Step } from '../../funnels/pipeline';
 import type { SocialPost } from '../../funnels/social';
-import { trialState, when, type TrialData } from '../../funnels/trials';
+import { isReplica, trialState, when, type TrialData } from '../../funnels/trials';
 import TrialBar from './TrialBar';
 import { Selector } from '@/admin/campos/Selector';
 import { Fecha } from '@/admin/campos/Fecha';
@@ -164,7 +164,7 @@ function Card({ row, data, trials, post, busy, onOpen, onNext, onDelete }: { row
     <article className="pcard" draggable onDragStart={(e) => { e.dataTransfer.setData('text/plain', piece.id); e.dataTransfer.effectAllowed = 'move'; }}>
       <button type="button" className="pcard__open" onClick={onOpen}>
         <span className="pcard__meta">
-          {labelOf(FORMATS, piece.format)}
+          {trial && isReplica(trial) ? 'Réplica' : labelOf(FORMATS, piece.format)}
           {trial && piece.publish_at ? <span>{when(piece.publish_at)}</span> : piece.publish_at && <span className={late ? 'pcard__late' : undefined}>{step === 'subido' ? 'Salió' : late ? 'Era para' : 'Sale'} el {shortDate(piece.publish_at)}</span>}
         </span>
         <span className="pcard__title">{piece.title}</span>

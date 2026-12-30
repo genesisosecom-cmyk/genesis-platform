@@ -26,6 +26,11 @@
 .tslot .pill { max-width: 100%; white-space: normal; text-align: left; font-size: 12px; line-height: 16px; padding: 2px 8px; }
 .tslot:focus-visible { outline: 2px solid var(--p-brand); outline-offset: 3px; border-radius: 12px; }
 @media (hover: hover) { .tslot:hover .tslot__cover { box-shadow: 0 0 0 2px var(--p-border-input); } }
+/* Día con réplicas: dos grupos. */
+.trials__slots { display: grid; gap: 16px; min-width: 0; }
+.trials__group { min-width: 0; }
+.trials__group h3 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; margin: 0 0 8px; font-size: 14px; line-height: 20px; font-weight: 500; }
+.trials__group h3 span { color: var(--p-text-2); font-weight: 400; overflow-wrap: anywhere; }
 .trials__foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .trials__foot p { margin: 0; font-size: 13px; line-height: 18px; font-variant-numeric: tabular-nums; }
 .trials__foot .btn { flex: none; min-height: 40px; }
@@ -35,7 +40,9 @@
   .trials { grid-template-columns: minmax(280px, 1fr) minmax(0, 440px); gap: 12px 32px; padding: var(--p-pad); align-items: start; }
   .trials__head { align-content: start; gap: 18px; }
   .trials__day h2 { font-size: 24px; line-height: 30px; }
-  .trials__row { grid-column: 2; grid-row: 1 / span 2; }
+  .trials__slots { grid-column: 2; grid-row: 1 / span 2; }
+  .trials--six { grid-template-columns: minmax(240px, 1fr) minmax(0, 700px); }
+  .trials--six .trials__slots { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: end; }
   .trials__foot { align-self: end; }
   .trials__foot .btn { min-height: 32px; }
 }
@@ -60,6 +67,15 @@
   .tsheet { grid-template-columns: 236px minmax(0, 1fr); gap: 28px; }
   .tsheet__side { position: sticky; top: 0; }
 }
+
+/* De qué ganador sale, o qué réplicas tiene. */
+.tfam { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 44px; padding: 10px 14px; border: 1px solid var(--p-border-2); border-radius: var(--p-r-box); background: var(--p-surface-2); color: inherit; font: inherit; font-size: 14px; line-height: 20px; text-align: left; cursor: pointer; }
+.tfam span { min-width: 0; overflow-wrap: anywhere; }
+.tfam small { display: block; color: var(--p-text-2); font-size: 13px; line-height: 18px; }
+.tfam i { flex: none; color: var(--p-text-2); font-style: normal; }
+.tfam:focus-visible { outline: 2px solid var(--p-brand); outline-offset: 2px; }
+@media (hover: hover) { .tfam:hover { border-color: var(--p-border-input); } }
+.tfam__list { display: grid; gap: 8px; }
 
 .tblock { min-width: 0; padding-top: 16px; border-top: 1px solid var(--p-border-2); }
 .tblock > header { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }

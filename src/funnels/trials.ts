@@ -1,5 +1,5 @@
 // Trial reels: lo que lleva cada uno y cómo viene su subida a Instagram. La base decide qué sale y cuándo
-// (supabase/migrations/20261230000000_trial_reels.sql); la función trial-reels habla con Zernio.
+// (supabase/migrations/20261230000000_trial_reels.sql y 20261231000000_trial_replicas.sql); la función trial-reels habla con Zernio.
 import { supabase, unwrap } from '../lib/supabase';
 import type { ContentPiece } from './api';
 
@@ -14,7 +14,10 @@ export const FOLLOW: TrialTexts = {
 export interface Trial {
   piece_id: string;
   dia: string | null;
+  /** 1 a 3: los nuevos del día. 4 a 6: réplicas de un ganador. */
   orden: number | null;
+  replica_de: string | null;
+  angulo: string;
   video_path: string | null;
   video_info: { duracion_s?: number; ancho?: number; alto?: number; bytes?: number };
   portada_path: string | null;
@@ -33,23 +36,27 @@ export interface Trial {
   subida_en: string | null;
   subida_error: string | null;
 }
-export interface TrialConfig { auto: boolean; horas: string[]; graduacion: 'MANUAL' | 'SS_PERFORMANCE' }
+export interface TrialConfig { auto: boolean; horas: string[]; horas_replicas: string[]; graduacion: 'MANUAL' | 'SS_PERFORMANCE' }
 export interface TrialDay { dia: string; tema: string; completo_en: string | null }
 export interface TrialData { config: TrialConfig; days: TrialDay[]; trials: Map<string, Trial> }
 
+export const isReplica = (t: Trial) => (t.orden ?? 0) > 3;
+/** Las réplicas que se hicieron de un reel, si ganó. */
+export const replicasOf = (id: string, d: TrialData) => [...d.trials.values()].filter((t) => t.replica_de === id).sort((a, b) => (a.orden ?? 0) - (b.orden ?? 0));
+
 export const emptyTrial = (piece_id: string): Trial => ({
-  piece_id, dia: null, orden: null, video_path: null, video_info: {}, portada_path: null, portada_ms: 0, descripcion: '', guion: '', lead_nombre: '', lead_url: null,
+  piece_id, dia: null, orden: null, replica_de: null, angulo: '', video_path: null, video_info: {}, portada_path: null, portada_ms: 0, descripcion: '', guion: '', lead_nombre: '', lead_url: null,
   respuesta: 'ninguna', respuesta_estado: 'falta', respuesta_error: null, textos: {}, criterio: null, aprobado_en: null, subida: 'pendiente', subida_en: null, subida_error: null,
 });
 
 export async function fetchTrials(): Promise<TrialData> {
   const [c, d, t] = await Promise.all([
-    supabase.from('trial_config').select('auto, horas, graduacion').maybeSingle(),
+    supabase.from('trial_config').select('auto, horas, horas_replicas, graduacion').maybeSingle(),
     supabase.from('trial_dias').select('dia, tema, completo_en').order('dia', { ascending: false }).limit(60),
-    supabase.from('content_trials').select('piece_id, dia, orden, video_path, video_info, portada_path, portada_ms, descripcion, guion, lead_nombre, lead_url, respuesta, respuesta_estado, respuesta_error, textos, criterio, aprobado_en, subida, subida_en, subida_error').order('created_at', { ascending: false }).limit(1000),
+    supabase.from('content_trials').select('piece_id, dia, orden, replica_de, angulo, video_path, video_info, portada_path, portada_ms, descripcion, guion, lead_nombre, lead_url, respuesta, respuesta_estado, respuesta_error, textos, criterio, aprobado_en, subida, subida_en, subida_error').order('created_at', { ascending: false }).limit(1000),
   ]);
-  const config = (unwrap(c) as TrialConfig | null) ?? { auto: false, horas: ['12:00', '16:00', '20:00'], graduacion: 'MANUAL' };
-  return { config: { ...config, horas: config.horas.map((h) => h.slice(0, 5)) }, days: unwrap(d) as TrialDay[], trials: new Map((unwrap(t) as Trial[]).map((x) => [x.piece_id, x])) };
+  const config = (unwrap(c) as TrialConfig | null) ?? { auto: false, horas: ['12:00', '16:00', '20:00'], horas_replicas: ['14:00', '18:00', '22:00'], graduacion: 'MANUAL' };
+  return { config: { ...config, horas: config.horas.map((h) => h.slice(0, 5)), horas_replicas: config.horas_replicas.map((h) => h.slice(0, 5)) }, days: unwrap(d) as TrialDay[], trials: new Map((unwrap(t) as Trial[]).map((x) => [x.piece_id, x])) };
 }
 
 export const saveTrial = async (id: string, v: Partial<Omit<Trial, 'piece_id' | 'criterio' | 'subida'>>) => unwrap(await supabase.rpc('trial_guardar', { p_piece: id, p: v }));

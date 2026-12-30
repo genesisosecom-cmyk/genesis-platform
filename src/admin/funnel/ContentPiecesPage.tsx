@@ -134,7 +134,7 @@ export default function ContentPiecesPage() {
 
       {newIdea && target && <NewVideo funnelId={target} onClose={() => setNewIdea(false)} onCreated={(id) => { setNewIdea(false); reloadFlow(); setSheet(id); }} />}
       {inSheet && inSheet.format === 'trial_reel' && trials.data && !current && (
-        <TrialSheet key={inSheet.id} piece={inSheet} data={trials.data} post={(social.data?.posts ?? []).find((p) => p.piece_id === inSheet.id) ?? null} onClose={() => setSheet(null)} onChanged={reloadFlow} onFull={() => setOpen(inSheet.id)} onDelete={() => setDeleting(inSheet.id)} />
+        <TrialSheet key={inSheet.id} piece={inSheet} pieces={pieces} onOpen={setSheet} data={trials.data} post={(social.data?.posts ?? []).find((p) => p.piece_id === inSheet.id) ?? null} onClose={() => setSheet(null)} onChanged={reloadFlow} onFull={() => setOpen(inSheet.id)} onDelete={() => setDeleting(inSheet.id)} />
       )}
       {inSheet && inSheet.format !== 'trial_reel' && flow.data && !current && (
         <PipelineSheet key={inSheet.id} piece={inSheet} data={flow.data} posts={social.data?.posts ?? []} onClose={() => setSheet(null)} onChanged={reloadFlow} onFull={() => setOpen(inSheet.id)} onDelete={() => setDeleting(inSheet.id)} />
