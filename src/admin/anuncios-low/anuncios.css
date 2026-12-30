@@ -55,7 +55,7 @@ body.admin-ui .ltk .neg__bar { justify-content: space-between; margin-bottom: 14
 .ltk__tabla thead th { font-size: 13px; line-height: 18px; color: var(--p-text-2); }
 .ltk__tabla tr > :first-child { position: sticky; left: 0; z-index: 1; min-width: 148px; max-width: 168px; padding-left: 14px; text-align: left; white-space: normal; background: var(--p-surface); box-shadow: 1px 0 0 var(--p-border-2); }
 .ltk__arbol thead th { white-space: normal; vertical-align: bottom; }
-.ltk__arbol thead button { min-width: 62px; }
+.ltk__arbol thead button { display: inline-flex; align-items: flex-end; justify-content: flex-end; min-width: 62px; }
 .ltk__tabla thead button { min-height: 36px; text-align: right; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
 .ltk__tabla thead button:hover, .ltk__tabla [aria-sort] { color: var(--p-text); }
 .ltk__tabla button:focus-visible { outline: 2px solid var(--p-brand); outline-offset: 2px; border-radius: 6px; }
