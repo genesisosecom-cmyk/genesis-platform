@@ -6,7 +6,7 @@
    - Si el formulario no carga, queda el botón que va a pagar a whop.com (/api/lp/checkout). */
 {
  const PLANES={base:'plan_oINlWxumbOraC',pro:'plan_4zEq2DVBDkFhs'}; /* los mismos ids que se ven en el link de pago de Whop */
- const ESPERA=20000,SITIO='https://app.genesisecom.com';
+ const GUION='https://cdn.whop.com/elements/amber/elements.js',ESPERA=20000,SITIO='https://app.genesisecom.com';
  const LP=self.LP,caja=document.getElementById('pago'),marco=document.getElementById('pago-form'),oferta=document.getElementById('oferta');
  const plan=()=>document.getElementById('plan-pro')?.checked?'pro':'base';
  /* en una vista previa y en la dirección del admin, /activar no existe */
@@ -15,7 +15,7 @@
  const estado=e=>{caja.dataset.estado=e};
  let whop=null,actual=null;
 
- const cargar=()=>whop||(whop=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.whop.com/elements/amber/elements.js';s.async=true;s.setAttribute('data-whop-elements','');
+ const cargar=()=>whop||(whop=new Promise((ok,no)=>{const s=document.createElement('script');s.src=GUION;s.async=true;s.setAttribute('data-whop-elements','');
   s.onload=()=>self.WhopElements?ok(self.WhopElements({locale:'es'})):no(new Error('sin WhopElements'));s.onerror=()=>no(new Error('no cargó'));document.head.appendChild(s)}));
 
  /* Empezó a pagar: tocó el formulario. Vale una vez por formulario. Guarda la cookie de la compra (con ella /activar la
@@ -50,7 +50,15 @@
  /* el formulario está en otro marco: que lo tocó se nota porque el foco pasa a ese marco */
  setInterval(()=>{const a=document.activeElement;if(actual&&a&&a.tagName==='IFRAME'&&marco.contains(a))empezo(actual)},400);
  document.querySelectorAll('input[name=plan]').forEach(r=>r.addEventListener('change',()=>{if(actual)montar()}));
- /* se carga cuando la página ya está y el pago está cerca, así no le compite al video */
- const cerca=()=>{if(!('IntersectionObserver' in self))return montar();const io=new IntersectionObserver(es=>{if(es.some(x=>x.isIntersecting)){io.disconnect();montar()}},{rootMargin:'500px 0px'});io.observe(oferta)};
- if(document.readyState==='complete')cerca();else addEventListener('load',cerca,{once:true});
+ /* Cuándo se carga: primero el video. El formulario (pesa casi 2 MB de Whop) arranca apenas la persona baja o toca la página,
+    si ya se ve en la pantalla, o solo, un momento después de que el video está listo. Nunca espera más de TOPE. */
+ const TOPE=5000,TRAS_VIDEO=1200,GESTOS=['scroll','pointerdown','touchstart','keydown'];let ya=false;
+ const arranca=()=>{if(ya)return;ya=true;GESTOS.forEach(g=>removeEventListener(g,arranca));montar()};
+ GESTOS.forEach(g=>addEventListener(g,arranca,{passive:true}));
+ const adelanta=()=>{const l=document.createElement('link');l.rel='preload';l.as='script';l.fetchPriority='low';l.href=GUION;document.head.appendChild(l)};
+ const video=document.querySelector('vturb-smartplayer');let visto=false;
+ const listo=()=>{if(visto)return;visto=true;if(!ya)adelanta();setTimeout(()=>(self.requestIdleCallback||(f=>f()))(arranca,{timeout:1000}),TRAS_VIDEO)};
+ if(video)video.addEventListener('player:ready',listo,{once:true});
+ setTimeout(arranca,TOPE);
+ if('IntersectionObserver' in self){const io=new IntersectionObserver(es=>{if(es.some(x=>x.isIntersecting)){io.disconnect();arranca()}});io.observe(caja)}else arranca();
 }

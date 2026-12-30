@@ -110,7 +110,7 @@ function corta() {
   h = cambiar(h, pedazo(h, '<!-- 3. Cómo funciona:', '</main>'), PAGO);
   h = cambiar(h, pedazo(h, '<!-- Botón fijo abajo:', '<footer class="pie">'), '');
   // Sin las pantallas de la app no hacen falta sus estilos ni sus dibujos.
-  h = cambiar(h, pedazo(h, '<link rel="preload" as="style" href="/lp/galaxia/genesis-ai.css"', '<noscript>'), '');
+  h = cambiar(h, pedazo(h, '<!-- estilos de las pantallas de la app:', '<noscript>'), '');
   h = h.replace(/<link rel="stylesheet" href="\/lp\/galaxia\/[\w-]+\.css">/g, '');
   h = cambiar(h, pedazo(h, ' /* las líneas que unen las tarjetas con Genesis', '}\n</script>\n<script type="module">'), '');
   h = cambiar(h, pedazo(h, '<script type="module">', '</body>'), '');

@@ -17,10 +17,15 @@
 <meta property="og:image:height" content="630">
 <meta property="og:locale" content="es_AR">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..600&family=Geist+Mono:wght@400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<!-- Velocidad: la letra sale de esta misma dirección (antes frenaba el titular) y el reproductor del VSL se pide desde el arranque -->
+<link rel="preload" as="font" type="font/woff2" href="/lp/fuentes/inter-lp.woff2" crossorigin>
+<link rel="preload" as="script" href="https://scripts.converteai.net/f742aa68-fd02-43e3-862f-368d962ade9f/players/6b3342192807ecf33bd3a5cd/v4/player.js">
+<link rel="preload" as="script" href="https://scripts.converteai.net/lib/js/smartplayer-wc/v4/smartplayer.js">
 <style>
+/* Inter, Geist y Geist Mono (licencia OFL): los mismos archivos de Google Fonts, con los pesos que se usan. Geist se baja recién con las pantallas de la app. */
+@font-face{font-family:Inter;font-style:normal;font-weight:400 600;font-display:swap;src:url(/lp/fuentes/inter-lp.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:Geist;font-style:normal;font-weight:300 600;font-display:swap;src:url(/lp/fuentes/geist-lp.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Geist Mono';font-style:normal;font-weight:400;font-display:swap;src:url(/lp/fuentes/geistmono-lp.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 /* ===== Landing limpia (29/12): una idea por sección, poco texto y mucho aire. Primero celular. =====
    Oscuro y crema se alternan. Los estilos propios van por clase, nunca por etiqueta suelta: así no se meten
    en las pantallas reales de la app (.lp-app), que traen su propio diseño. */
@@ -278,11 +283,12 @@ html.rv-on [data-rv].in{opacity:1;transform:none}
  document.documentElement.dataset.v=q.get('v')==='2'?'v2':'v1';
 }
 </script>
-<link rel="preload" as="style" href="/lp/galaxia/genesis-ai.css" onload="this.onload=null;this.rel='stylesheet'">
-<link rel="preload" as="style" href="/lp/galaxia/test-builder.css" onload="this.onload=null;this.rel='stylesheet'">
-<link rel="preload" as="style" href="/lp/galaxia/anuncios.css" onload="this.onload=null;this.rel='stylesheet'">
-<link rel="preload" as="style" href="/lp/galaxia/contactos.css" onload="this.onload=null;this.rel='stylesheet'">
-<link rel="preload" as="style" href="/lp/galaxia/fast-roadmap.css" onload="this.onload=null;this.rel='stylesheet'">
+<!-- estilos de las pantallas de la app: los carga el guion del final cuando la persona empieza a bajar. El orden importa. -->
+<link data-lp-css="/lp/galaxia/genesis-ai.css">
+<link data-lp-css="/lp/galaxia/test-builder.css">
+<link data-lp-css="/lp/galaxia/anuncios.css">
+<link data-lp-css="/lp/galaxia/contactos.css">
+<link data-lp-css="/lp/galaxia/fast-roadmap.css">
 <noscript><link rel="stylesheet" href="/lp/galaxia/genesis-ai.css"><link rel="stylesheet" href="/lp/galaxia/test-builder.css"><link rel="stylesheet" href="/lp/galaxia/anuncios.css"><link rel="stylesheet" href="/lp/galaxia/contactos.css"><link rel="stylesheet" href="/lp/galaxia/fast-roadmap.css"><style>.hero .t1[data-t="t1"]{display:block!important}</style></noscript>
 </head>
 <body>
@@ -513,21 +519,21 @@ html.rv-on [data-rv].in{opacity:1;transform:none}
 }
 </script>
 <script type="module">
-/* La galaxia y el cerebro son los mismos dibujos de la app (landing/galaxia). Se cargan después de la
-   página. Sin WebGL o con ahorro de datos, queda el brillo de siempre. */
+/* Las pantallas de la app (landing/galaxia) no se bajan al entrar: los estilos se piden cuando la persona empieza a bajar
+   y cada pantalla cuando se acerca. */
 const idle=f=>(self.requestIdleCallback||(g=>setTimeout(g,200)))(f,{timeout:2500});
 const after=f=>document.readyState==='complete'?idle(f):addEventListener('load',()=>idle(f),{once:true});
-const near=(el,f)=>{if(!('IntersectionObserver' in self))return f();const io=new IntersectionObserver(es=>{if(es.some(x=>x.isIntersecting)){io.disconnect();f()}},{rootMargin:'600px 0px'});io.observe(el)};
-const gl=(()=>{try{const c=document.createElement('canvas');return!!(c.getContext('webgl2')||c.getContext('webgl'))}catch(e){return false}})();
-const save=navigator.connection&&navigator.connection.saveData;
+const near=(el,f)=>{if(!('IntersectionObserver' in self))return f();const io=new IntersectionObserver(es=>{if(es.some(x=>x.isIntersecting)){io.disconnect();f()}},{rootMargin:'900px 0px'});io.observe(el)};
+let css=null;
+const estilos=()=>css||(css=Promise.all([...document.querySelectorAll('link[data-lp-css]')].map(l=>new Promise(ok=>{l.onload=l.onerror=ok;l.rel='stylesheet';l.href=l.dataset.lpCss}))));
+const pantalla=(sel,js)=>document.querySelectorAll(sel).forEach(el=>near(el,()=>{const m='/lp/galaxia/'+js;const ml=document.createElement('link');ml.rel='modulepreload';ml.href=m;document.head.append(ml);estilos().then(()=>import(m))}));
 after(()=>{
- const g=document.querySelector('[data-galaxia]');if(g)near(g,()=>import('/lp/galaxia/galaxia.js'));
- const fr=document.querySelector('[data-fr-app]');if(fr)near(fr,()=>import('/lp/galaxia/fast-roadmap.js'));
- const ct=document.querySelector('[data-ct-app]');if(ct)near(ct,()=>import('/lp/galaxia/contactos.js'));
- document.querySelectorAll('[data-ar-app],[data-fh-app]').forEach(an=>near(an,()=>import('/lp/galaxia/anuncios.js')));
- const gt=document.querySelector('[data-tb-app]');if(gt)near(gt,()=>import('/lp/galaxia/test-builder.js'));
- const ga=document.querySelector('[data-gai-app]');if(ga)near(ga,()=>import('/lp/galaxia/genesis-ai.js'));
- if(gl&&!save)import('/lp/galaxia/cerebro.js');
+ addEventListener('scroll',estilos,{once:true,passive:true});
+ pantalla('[data-gai-app]','genesis-ai.js');
+ pantalla('[data-tb-app]','test-builder.js');
+ pantalla('[data-ar-app],[data-fh-app]','anuncios.js');
+ pantalla('[data-fr-app]','fast-roadmap.js');
+ pantalla('[data-ct-app]','contactos.js');
 });
 </script>
 </body>
