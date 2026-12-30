@@ -26,7 +26,7 @@ interface AuthContextValue {
   sendPasswordReset: (email: string) => Promise<void>;
 }
 
-const AuthContext = createContext<AuthContextValue | null>(null);
+export const AuthContext = createContext<AuthContextValue | null>(null);
 
 /** Lo que decide qué puede ver la cuenta. */
 const ACCESO = ['active', 'plan', 'role', 'must_change_password', 'modules_restricted'] as const satisfies readonly (keyof Profile)[];
