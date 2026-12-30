@@ -131,7 +131,7 @@ export function cliente(clave: string, pedir: typeof fetch = fetch) {
     } catch {
       throw new ZernioError('No hubo respuesta de Zernio.', 'sin_respuesta', 0, false);
     }
-    const data = await res.json().catch(() => null);
+    const data = res.status === 204 ? {} : await res.json().catch(() => null);
     if (!res.ok) {
       const e = (data?.error ?? {}) as Fila;
       const codigo = String(e.code ?? '');
@@ -166,6 +166,20 @@ export function cliente(clave: string, pedir: typeof fetch = fetch) {
     async responder(c: unknown, idem: string): Promise<string> {
       const { data } = await api('POST', '/automations', c, idem);
       return texto(data.id) ?? '';
+    },
+    /** Zernio revisa el pedido y no publica nada. */
+    async validar(c: unknown): Promise<Fila> {
+      const { valid, issues, destinations } = (await api('POST', '/posts/validations', c)).data;
+      return { valid, issues, destinations };
+    },
+    /** Arma la respuesta atada a una publicación que no existe y con una palabra que nadie escribe, la prende y la borra. */
+    async probarRespuesta(c: Fila): Promise<Fila> {
+      const { data } = await api('POST', '/automations', { ...c, status: 'draft' }, crypto.randomUUID());
+      const ruta = `/automations/${encodeURIComponent(String(data.id))}`;
+      const r: Fila = { creada: data.status, avisos: data.warnings ?? null };
+      try { r.prendida = (await api('POST', `${ruta}/activate`, {}, crypto.randomUUID())).data.status ?? true; } catch (e) { r.prendida = (e as Error).message; }
+      try { await api('DELETE', ruta, undefined, crypto.randomUUID()); r.borrada = true; } catch (e) { r.borrada = (e as ZernioError).codigo === 'ilegible' ? true : (e as Error).message; r.id = data.id; }
+      return r;
     },
   };
 }

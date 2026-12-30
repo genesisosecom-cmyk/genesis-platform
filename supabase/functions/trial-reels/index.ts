@@ -6,6 +6,7 @@
 //   POST { action: 'reintentar_respuesta', id }
 //   Con x-sync-key (pg_cron, cada 5 minutos si hay algo para hacer):
 //   POST { action: 'reloj' }       sigue lo que se está subiendo, arma las respuestas y sube UNA de la cola
+//   POST { action: 'comprobar', id }  le pregunta a Zernio si aceptaría la pieza y su respuesta. No publica nada
 //   Con x-permiso (el proceso diario; sale de private.trial_permiso_nuevo y vence en 2 horas):
 //   POST { action: 'archivos', archivos: [{ clave, tipo: 'video'|'portada'|'lead', nombre }] }  links para subirlos
 //   POST { action: 'cargar', ... } deja las piezas del día en el pipeline (trial_cargar)
@@ -14,7 +15,7 @@
 // Secret: ZERNIO_API_KEY, con permiso de escritura. No sale de acá: ni en respuestas, ni en errores, ni en logs.
 // Deploy: supabase functions deploy trial-reels --no-verify-jwt (el permiso se valida acá adentro).
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
-import { cliente } from './zernio.ts';
+import { cliente, cuerpo, respuesta } from './zernio.ts';
 import { contestar, seguir, subir, type Ajustes, type Base, type Fila } from './motor.ts';
 
 const CLAVE = (Deno.env.get('ZERNIO_API_KEY') ?? '').trim();
@@ -59,7 +60,7 @@ Deno.serve(async (req) => {
     if (!yo || yo.role !== 'superadmin' || !yo.active || yo.must_change_password) return json({ error: 'Sin permisos' }, 403);
     quien = 'admin';
   }
-  const puede: Record<string, string[]> = { reloj: ['reloj'], carga: ['archivos', 'cargar'], admin: ['estado', 'subir', 'reintentar_respuesta'] };
+  const puede: Record<string, string[]> = { reloj: ['reloj', 'comprobar'], carga: ['archivos', 'cargar'], admin: ['estado', 'subir', 'reintentar_respuesta'] };
   if (!puede[quien].includes(action ?? '')) return json({ error: 'Acción desconocida' }, 400);
 
   try {
@@ -130,6 +131,18 @@ Deno.serve(async (req) => {
       const f = id ? await una(id) : null;
       if (!f || f.subida !== 'subida' || f.respuesta !== 'zernio' || f.respuesta_estado === 'activa') return json({ error: 'Esa respuesta no se puede reintentar.' }, 409);
       return json({ respuesta: await contestar(f, a, z, base) });
+    }
+
+    if (action === 'comprobar') {
+      const f = id ? await una(id) : null;
+      if (!f?.video_path) return json({ error: 'Esa pieza no tiene video.' }, 404);
+      const video = await z.archivo(await base.link(f.video_path), `prueba-${f.piece_id}.mp4`, 'video/mp4');
+      const portada = f.portada_path ? await z.archivo(await base.link(f.portada_path), `prueba-${f.piece_id}.jpg`, f.portada_path.endsWith('.png') ? 'image/png' : 'image/jpeg') : null;
+      const publicacion = await z.validar(cuerpo({ descripcion: f.descripcion, video, portada, portada_ms: f.portada_ms, graduacion: a.graduacion, cuenta: a.cuenta })).catch((e) => limpio(e));
+      const contesta = f.respuesta !== 'zernio' ? null : await z.probarRespuesta(respuesta({
+        nombre: 'Prueba, se borra sola', cuenta: a.cuenta, usuario: a.usuario, red_id: '17999999999999999', palabra: `zz${crypto.randomUUID()}`, link: f.lead_url ?? '', textos: f.textos,
+      })).catch((e) => limpio(e));
+      return json({ publicacion, respuesta: contesta });
     }
 
     // reloj: primero lo que quedó a medias, después una nueva.
