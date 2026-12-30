@@ -10,7 +10,7 @@ function tic(){const t=performance.now(),dt=t-ult;ult=t;let p=0;for(const a of a
 const baja=(bytes,peso)=>new Promise(ok=>{activos.add({falta:bytes,peso,ok});if(!corre){corre=true;ult=performance.now();setTimeout(tic,8)}});
 const PESO={document:8,style:6,font:6,script:3,image:1};
 const TEXTO=/javascript|css|html|json|svg|mpegurl/;
-self.addEventListener('fetch',e=>{const r=e.request,u=new URL(r.url);if(!RED.bps||u.pathname.includes('medir'))return;if(r.method!=='GET')return;e.respondWith(lento(r,u))});
+self.addEventListener('fetch',e=>{const r=e.request,u=new URL(r.url);if(!RED.bps||/\/medir(-sw)?\.(js|html)$/.test(u.pathname))return;if(r.method!=='GET')return;if(/converteai.*(smartplayer|player)\.js$/.test(r.url)){e.respondWith(Response.redirect(r.url+'?medir_x='+Math.random(),302));return}e.respondWith(lento(r,u))});
 async function lento(r,u){
  const t0=performance.now();let red=RED.rtt;if(!visto.has(u.origin)){visto.add(u.origin);red+=u.origin===location.origin?RED.rtt*2:RED.rtt*3}
  let res;
