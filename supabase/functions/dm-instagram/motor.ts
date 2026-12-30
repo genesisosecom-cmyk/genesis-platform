@@ -102,8 +102,10 @@ export function interpretar(e: Fila, cuenta: string): Paso {
     const m = mensajeDe({ ...x, metadata: meta, direction: x.direction ?? (tipo === 'message.received' ? 'incoming' : 'outgoing') });
     const conv = primero(x.conversationId, o(d.conversation).id);
     if (!m || !conv) return { tipo: 'nada' };
-    const lado = o(d.conversation), quien = tipo === 'message.received' ? o(x.sender ?? d.sender) : {};
-    const chat = chatDe({ ...lado, id: conv, participantName: lado.participantName ?? quien.name ?? x.senderName, participantUsername: lado.participantUsername ?? quien.username, participantId: lado.participantId ?? quien.id ?? (tipo === 'message.received' ? x.senderId : null), participantPicture: lado.participantPicture ?? quien.picture, instagramProfile: lado.instagramProfile ?? quien.instagramProfile }, cuenta)!;
+    // El aviso dice quién MANDÓ el mensaje. En los que salen es la propia cuenta: de ahí no se toma nada de la otra persona.
+    const entra = tipo === 'message.received', lado = o(d.conversation), manda = o(x.sender ?? d.sender);
+    const quien: Fila = entra ? { ...manda, name: manda.name ?? x.senderName, id: manda.id ?? x.senderId } : {};
+    const chat = chatDe({ ...lado, id: conv, participantName: lado.participantName ?? quien.name, participantUsername: lado.participantUsername ?? quien.username, participantId: lado.participantId ?? quien.id, participantPicture: lado.participantPicture ?? quien.picture, instagramProfile: lado.instagramProfile ?? quien.instagramProfile }, cuenta)!;
     return { tipo: 'mensaje', chat, mensaje: m, standby: typeof meta.standby === 'boolean' ? meta.standby : null };
   }
   const id = primero(x.platformMessageId, x.messageId, x.id);
