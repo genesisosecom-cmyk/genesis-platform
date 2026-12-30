@@ -110,7 +110,7 @@ function Recorrido({ d, suma: s, m }: { d: Datos; suma: ReturnType<typeof sumar>
       {!s.meta.impresiones ? <p className="muted">Sin anuncios con impresiones en este período.</p> : (
         <>
           {primero && (
-            <p className="ltk__primero"><strong>{primero.tramo} es lo primero para arreglar.</strong> {pct(m[primero.clave].valor)} {primero.que}, y la referencia es {pct(REF[primero.clave as 'hook'], 0)}.</p>
+            <p className="ltk__primero"><strong>El primer tramo flojo es {primero.tramo}.</strong> {pct(m[primero.clave].valor)} {primero.que}, y la referencia es {pct(REF[primero.clave as 'hook'], 0)}.</p>
           )}
           <ol className="ltk__pasos">
             {pasos.map((p) => (

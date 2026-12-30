@@ -76,13 +76,13 @@ export function metricas(s: { meta: Meta; ventas: Ventas }, equilibrio: number |
   };
 }
 
-/** Del anuncio a la compra, en orden: el primero que falla es el que se arregla primero. */
+/** Del anuncio a la compra, en orden: se empieza por el primero que está por debajo de la referencia. */
 export const TRAMOS: { clave: Clave; tramo: string; que: string }[] = [
-  { clave: 'hook', tramo: 'El gancho', que: 'de los que ven el anuncio se quedan 3 segundos' },
-  { clave: 'ctr', tramo: 'El click', que: 'de las impresiones termina en click' },
-  { clave: 'llegan', tramo: 'La llegada a la página', que: 'de los clicks llega a cargar la página' },
-  { clave: 'inician', tramo: 'La página', que: 'de las visitas inicia el pago' },
-  { clave: 'compran', tramo: 'El pago', que: 'de los pagos iniciados termina en compra' },
+  { clave: 'hook', tramo: 'el gancho', que: 'de los que ven el anuncio se quedan 3 segundos' },
+  { clave: 'ctr', tramo: 'el click', que: 'de las impresiones termina en click' },
+  { clave: 'llegan', tramo: 'la llegada a la página', que: 'de los clicks llega a cargar la página' },
+  { clave: 'inician', tramo: 'la página', que: 'de las visitas inicia el pago' },
+  { clave: 'compran', tramo: 'el pago', que: 'de los pagos iniciados termina en compra' },
 ];
 
 export interface Conjunto { id: string; nombre: string; campana: string; estado: string; activo: boolean; presupuesto: number | null; ads: Fila[]; suma: Suma }
