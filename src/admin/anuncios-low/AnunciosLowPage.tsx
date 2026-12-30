@@ -54,7 +54,7 @@ export default function AnunciosLowPage() {
           ))}
         </div>
         <div className="ltk__estado">
-          <p className="muted">{leido ? `Meta: ${relativeTime(leido).toLowerCase()}. Se actualiza cada 20 minutos.` : data ? 'Todavía no se leyó Meta.' : 'Leyendo…'}</p>
+          <p className="muted">{leido ? `Meta: ${relativeTime(leido).toLowerCase()}. Se actualiza solo.` : data ? 'Todavía no se leyó Meta.' : 'Leyendo…'}</p>
           <button type="button" className="btn btn--ghost btn--sm" disabled={pidiendo} onClick={() => void pedir()}>{pidiendo ? 'Actualizando…' : 'Actualizar'}</button>
         </div>
       </div>
