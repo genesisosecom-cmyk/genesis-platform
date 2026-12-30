@@ -3,7 +3,7 @@
 <p id="e">esperando</p><pre id="r"></pre><div id="c"></div><pre id="l"></pre>
 <script>
 const q=new URLSearchParams(location.search),P=(q.get('p')||'antes-checkout-corta,checkout-corta').split(','),N=+(q.get('n')||3),W=+(q.get('w')||412),H=+(q.get('h')||823),LENTA=q.get('red')!=='no',TOPE=+(q.get('tope')||30000),LISTA=q.get('lista')==='1';
-const RED=LENTA?{rtt:150,bps:1.6e6}:{rtt:0,bps:0},E=document.getElementById('e'),R=document.getElementById('r'),espera=ms=>new Promise(r=>setTimeout(r,ms));
+const BAJA=+q.get('baja')||0,RED=q.get('red')==='compu'?{rtt:40,bps:10e6}:LENTA?{rtt:150,bps:1.6e6}:{rtt:0,bps:0},E=document.getElementById('e'),R=document.getElementById('r'),espera=ms=>new Promise(r=>setTimeout(r,ms));
 const sw=(m)=>new Promise(ok=>{const c=new MessageChannel();c.port1.onmessage=e=>ok(e.data);navigator.serviceWorker.controller.postMessage(m,[c.port2])});
 const hondo=(n,sel)=>{const x=n.querySelector&&n.querySelector(sel);if(x)return x;for(const k of n.querySelectorAll?n.querySelectorAll('*'):[])if(k.shadowRoot){const y=hondo(k.shadowRoot,sel);if(y)return y}return null};
 async function una(p){
@@ -20,6 +20,7 @@ async function una(p){
   await espera(25);if(!ini())continue;let d;try{d=w.document}catch(e){continue}
   const ahora=()=>Math.round(w.performance.now());
   if(!m.titular){const h=d.querySelector('.hero .t1[data-t="t1"]');const fp=w.performance.getEntriesByName('first-contentful-paint')[0];if(h&&fp)m.titular=Math.round(fp.startTime)}
+  if(BAJA&&!m.bajo&&ahora()>BAJA){m.bajo=ahora();d.getElementById('oferta')?.scrollIntoView({behavior:'instant'})}
   if(!m.letra&&d.fonts&&d.fonts.check('500 30px Inter')&&[...d.fonts].some(x=>/Inter/.test(x.family)&&x.status==='loaded'))m.letra=ahora();
   const vp=d.querySelector('vturb-smartplayer');
   if(vp&&!m.reproductor&&w.customElements.get('vturb-smartplayer'))m.reproductor=ahora();
