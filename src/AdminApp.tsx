@@ -51,6 +51,7 @@ import TasksPage from './admin/tasks/TasksPage';
 import ContentPiecesPage from './admin/funnel/ContentPiecesPage';
 import SalesReportsPage from './admin/funnel/SalesReportsPage';
 import TestimoniosPage from './admin/wins/TestimoniosPage';
+import AnunciosLowPage from './admin/anuncios-low/AnunciosLowPage';
 import LandingsPage from './admin/landings/LandingsPage';
 import DmPage from './admin/dm/DmPage';
 import MetricasDm from './admin/dm/MetricasDm';
@@ -157,6 +158,7 @@ function Pantallas() {
           <Route path="organico/dm/analisis" element={<AnalisisDm />} />
           <Route path="organico/dm/script" element={<ScriptDm />} />
           <Route path="low-ticket" element={<LowTicketPage />} />
+          <Route path="low-ticket/anuncios" element={<AnunciosLowPage />} />
           <Route path="low-ticket/compradores" element={<PersonasPage soloLow />} />
           <Route path="low-ticket/uso" element={<UsoAppPage />} />
           <Route path="alumnos" element={<Navigate to="/admin/resumen-mentoria" replace />} />
