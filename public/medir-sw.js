@@ -25,6 +25,6 @@ async function lento(r,u){
  await baja(n+500,PESO[r.destination]||(r.destination===''?2:1));
  registro.push({u:r.url.slice(0,220),n,d:r.destination,op:opaca,ini:Math.round(performance.timeOrigin+t0),fin:Math.round(performance.timeOrigin+performance.now())});
  if(opaca)return res;
- const h=new Headers(res.headers);h.delete('content-encoding');h.delete('content-length');
+ const h=new Headers(res.headers);h.delete('content-encoding');h.delete('content-length');h.set('cache-control','no-store');
  return new Response([204,304].includes(res.status)?null:cuerpo,{status:res.status,statusText:res.statusText,headers:h});
 }

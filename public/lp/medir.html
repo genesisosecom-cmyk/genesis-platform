@@ -35,8 +35,12 @@ async function una(p){
 (async()=>{
  if(LENTA){await navigator.serviceWorker.register('/medir-sw.js',{scope:'/'});await navigator.serviceWorker.ready;if(!navigator.serviceWorker.controller){location.reload();return}}
  else{for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister();if(navigator.serviceWorker.controller){location.reload();return}}
- const todo={};for(let i=0;i<N;i++)for(const p of P){E.textContent=`midiendo ${p} vuelta ${i+1}`;const m=await una(p);(todo[p]=todo[p]||[]).push(m);R.textContent+=JSON.stringify(m)+'\n'}
+ /* cada carga va en una página recién abierta, para que nada quede guardado de la anterior */
+ let S;try{S=JSON.parse(self.name)}catch(e){}if(!S||S.q!==location.search)S={q:location.search,i:0,todo:{},txt:'',lista:''};
+ R.textContent=S.txt;document.getElementById('l').textContent=S.lista;
+ if(S.i<N*P.length){const v=Math.floor(S.i/P.length),k=(S.i%P.length+v)%P.length,p=P[k];E.textContent=`midiendo ${p} vuelta ${v+1} de ${N}`;await espera(300);const m=await una(p);
+  (S.todo[p]=S.todo[p]||[]).push(m);S.txt+=JSON.stringify(m)+'\n';S.lista=document.getElementById('l').textContent;S.i++;self.name=JSON.stringify(S);location.reload();return}
  const med=a=>{a=a.filter(x=>x!=null).sort((x,y)=>x-y);return a.length?a[a.length>>1]:null};
- R.textContent+='\nMEDIANAS\n'+P.map(p=>p+' '+JSON.stringify(Object.fromEntries(['titular','lcp','letra','reproductor','video','pagoArranca','pago','carga','cls','largas','pedidos','kb'].map(k=>[k,med(todo[p].map(x=>x[k]))])))).join('\n');E.textContent='LISTO';
+ R.textContent=(q.get('todo')?S.txt:'')+'MEDIANAS de '+N+'\n'+P.map(p=>p+' '+JSON.stringify(Object.fromEntries(['titular','lcp','letra','reproductor','video','pagoArranca','pago','carga','cls','largas','pedidos','kb'].map(k=>[k,med(S.todo[p].map(x=>x[k]))])))).join('\n');E.textContent='LISTO';self.name='';
 })();
 </script></html>
