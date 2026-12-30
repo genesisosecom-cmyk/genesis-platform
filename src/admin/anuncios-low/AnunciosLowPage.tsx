@@ -201,13 +201,13 @@ function TarjetaConjunto({ c, d, hoy, orden, setOrden, abierto }: { c: Conjunto;
         <Pill tone={que.tono}>{que.titulo}</Pill>
         <p>{que.texto}</p>
       </header>
-      <dl className="ltk__resumen">
+      {(c.activo || c.suma.ventas.n > 0) && <dl className="ltk__resumen">
         <div><dt>Gasto</dt><dd>{usd(c.suma.meta.gasto)}</dd></div>
         <div><dt>Ventas</dt><dd>{num(c.suma.ventas.n)}</dd></div>
         <div><dt>Costo por venta</dt><dd className={m.cpa.tono ? `is-${m.cpa.tono}` : undefined}>{usd(m.cpa.valor)}</dd></div>
         <div><dt>ROAS</dt><dd>{veces(m.roas.valor)}</dd></div>
         <div className="ltk__presu"><dt>Presupuesto</dt><dd>{c.presupuesto === null ? '—' : `${usd(c.presupuesto, 0)} por día`}</dd></div>
-      </dl>
+      </dl>}
       {conGasto.length > 0 && (
         <details className="ltk__ads" open={abierto && !angosto}>
           <summary>{plural(conGasto.length, 'anuncio con gasto', 'anuncios con gasto')}</summary>
