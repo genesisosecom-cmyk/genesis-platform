@@ -16,7 +16,7 @@
 // Deploy: supabase functions deploy dm-instagram --no-verify-jwt (el permiso se valida acá adentro).
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 import Anthropic from 'npm:@anthropic-ai/sdk@1.22.0';
-import { cliente, ZernioError, type Fila } from './zernio.ts';
+import { cliente, ZernioError, type Fila, type Zernio } from './zernio.ts';
 import { chatDe, firmaOk, interpretar, mensajeDe, secretoNuevo } from './motor.ts';
 import { CHAT_SCHEMA, INSTRUCCIONES, pedido, revisar, revisarSemana, SEMANA, SEMANA_SCHEMA, type Mensaje, type Resultado, type Script, type Semana } from './ia.ts';
 
@@ -40,6 +40,9 @@ const rpc = async <T = unknown>(fn: string, args: Fila = {}): Promise<T> => {
   return data as T;
 };
 const z = cliente(CLAVE);
+/** Para lo que corre solo: no le saca lugar al setter ni a los reels. */
+const deFondo = (hasta: number) => cliente(CLAVE, fetch, { reserva: 20, hasta });
+const sinCupo = (e: unknown) => e instanceof ZernioError && e.status === 429;
 interface Config { cuenta_id: string | null; usuario: string | null; estado: string; importado: number; cursor_importacion: string | null; sincronizado_en: string | null }
 const config = async () => {
   const { data, error } = await db.from('dm_config').select('*').single();
@@ -50,10 +53,8 @@ const anotarConfig = async (x: Fila) => { const { error } = await db.from('dm_co
 
 // ---------- Entrar mensajes ----------
 /** Trae un chat entero desde Zernio. `importando`: lo viejo entra como ya visto. */
-async function traer(cuenta: string, c: Fila, importando: boolean) {
-  // La lista no trae si sigue la cuenta ni cuántos seguidores tiene: eso está en la ficha del chat.
-  const ficha = importando && !c.instagramProfile && c.id ? await z.chat(cuenta, String(c.id)).catch(() => null) : null;
-  const chat = chatDe({ ...c, instagramProfile: c.instagramProfile ?? ficha?.instagramProfile }, cuenta);
+async function traer(z: Zernio, cuenta: string, c: Fila, importando: boolean) {
+  const chat = chatDe(c, cuenta);
   if (!chat) return;
   const ms: Fila[] = [];
   let cursor: string | null = null;
@@ -68,10 +69,10 @@ async function traer(cuenta: string, c: Fila, importando: boolean) {
 }
 
 /** De a cinco a la vez: rápido, y sin pasarse del límite de pedidos. Un chat que falla no frena a los demás; si falla todo, o es la clave o el límite, se corta y se ve. */
-async function traerTodos(cuenta: string, filas: Fila[], importando: boolean) {
+async function traerTodos(z: Zernio, cuenta: string, filas: Fila[], importando: boolean) {
   let fallas = 0;
   for (let i = 0; i < filas.length; i += 5) {
-    for (const r of await Promise.allSettled(filas.slice(i, i + 5).map((c) => traer(cuenta, c, importando)))) {
+    for (const r of await Promise.allSettled(filas.slice(i, i + 5).map((c) => traer(z, cuenta, c, importando)))) {
       if (r.status === 'fulfilled') continue;
       const e = r.reason;
       if (!(e instanceof ZernioError) || [0, 401, 402, 403, 429].includes(e.status) || e.codigo === 'unknown_field' || ++fallas === filas.length) throw e;
@@ -97,7 +98,7 @@ async function aviso(req: Request) {
       await rpc('dm_anotar', { p_conv: { ...p.chat, ...(p.standby === null ? {} : { otra_app: p.standby }) }, p_msgs: [p.mensaje] });
       if (p.standby !== null) await db.from('dm_config').update({ otra_app: p.standby }).eq('id', true).neq('otra_app', p.standby);
       // De alguien nuevo faltan la foto, el usuario y si sigue la cuenta: se piden después de contestar el aviso.
-      if (!ya?.usuario) EdgeRuntime.waitUntil(z.chat(cfg.cuenta_id, conv).then((c) => { const d = chatDe({ ...c, id: conv }, cfg.cuenta_id!); return d ? rpc('dm_anotar', { p_conv: d }) : null; }).catch((x) => console.error('dm-instagram: perfil', limpio(x))));
+      if (!ya?.usuario) EdgeRuntime.waitUntil(deFondo(0).chat(cfg.cuenta_id, conv).then((c) => { const d = chatDe({ ...c, id: conv }, cfg.cuenta_id!); return d ? rpc('dm_anotar', { p_conv: d }) : null; }).catch((x) => console.error('dm-instagram: perfil', limpio(x))));
     } else if (p.tipo === 'cambio') await rpc('dm_cambio', { p_msg: p.id, p: p.cambio });
     else if (p.tipo === 'comentario') await rpc('dm_comentario', { p: p.comentario });
     else if (p.tipo === 'control') await db.from('dm_conversaciones').update({ otra_app: p.otra }).eq('id', p.chat);
@@ -111,10 +112,11 @@ async function aviso(req: Request) {
 }
 
 async function importar(cfg: Config, hasta: number) {
+  const z = deFondo(hasta);
   let cursor = cfg.cursor_importacion, hechos = cfg.importado;
   while (Date.now() < hasta) {
-    const { filas, sigue } = await z.chats(cfg.cuenta_id!, cursor, null);
-    await traerTodos(cfg.cuenta_id!, filas, true);
+    const { filas, sigue } = await z.chats(cfg.cuenta_id!, cursor, null, 10);
+    await traerTodos(z, cfg.cuenta_id!, filas, true);
     hechos += filas.length;
     cursor = sigue;
     const listo = !sigue || !filas.length;
@@ -122,12 +124,18 @@ async function importar(cfg: Config, hasta: number) {
     if (listo) return;
   }
 }
-async function repasar(cfg: Config) {
+async function repasar(cfg: Config, tope: number) {
+  const z = deFondo(tope);
   const desde = new Date(Date.parse(cfg.sincronizado_en ?? new Date().toISOString()) - 10 * 60_000).toISOString();
   let hasta = new Date().toISOString(), cursor: string | null = null;
   for (let i = 0; i < 4; i++) {
     const { filas, sigue } = await z.chats(cfg.cuenta_id!, cursor, desde);
-    await traerTodos(cfg.cuenta_id!, filas, false);
+    // Casi todo entró por el aviso: solo se piden los mensajes de los chats que tienen algo más nuevo que lo guardado.
+    const { data: guardados } = await db.from('dm_conversaciones').select('id, ultimo_en').in('id', filas.map((c) => String(c.id)));
+    const ultimos = new Map<string, number>((guardados ?? []).map((g) => [g.id as string, Date.parse((g.ultimo_en as string | null) ?? '')]));
+    const alDia = (c: Fila) => Date.parse(String(c.updatedTime ?? '')) - (ultimos.get(String(c.id)) ?? NaN) < 2000;
+    for (const c of filas.filter(alDia)) { const d = chatDe(c, cfg.cuenta_id!); if (d) await rpc('dm_anotar', { p_conv: d }); }
+    await traerTodos(z, cfg.cuenta_id!, filas.filter((c) => !alDia(c)), false);
     if (!sigue) break;
     cursor = sigue;
     // Vienen del cambio más viejo al más nuevo: si quedan páginas, la próxima vuelta sigue desde donde llegó.
@@ -226,8 +234,11 @@ Deno.serve(async (req) => {
       if (!CLAVE || !cfg.cuenta_id) return json({ ok: true });
       const hasta = Date.now() + 90_000;
       try {
-        if (cfg.estado === 'importando') await importar(cfg, hasta); else if (cfg.estado === 'conectada') await repasar(cfg);
-      } catch (e) { await anotarConfig({ aviso: limpio(e) }); throw e; }
+        if (cfg.estado === 'importando') await importar(cfg, hasta); else if (cfg.estado === 'conectada') await repasar(cfg, hasta);
+      } catch (e) {
+        // Sin cupo por este minuto: sigue en la próxima vuelta, desde donde quedó.
+        if (!sinCupo(e)) { await anotarConfig({ aviso: limpio(e) }); throw e; }
+      }
       let analizados = 0;
       while (Date.now() < hasta) {
         const [id] = await rpc<string[]>('dm_analisis_tomar', { p_max: 1 });
@@ -261,7 +272,7 @@ Deno.serve(async (req) => {
       }
       const nueva = { cuenta_id: String(cuenta.id), usuario: (cuenta.username as string) ?? null, estado: 'importando', importado: 0, cursor_importacion: null, aviso: null };
       await anotarConfig(nueva);
-      EdgeRuntime.waitUntil(importar({ ...cfg, ...nueva }, Date.now() + 100_000).catch((e) => anotarConfig({ aviso: limpio(e) })));
+      EdgeRuntime.waitUntil(importar({ ...cfg, ...nueva }, Date.now() + 100_000).catch((e) => (sinCupo(e) ? undefined : anotarConfig({ aviso: limpio(e) }))));
       return json({ ok: true });
     }
     if (accion === 'pausar') {

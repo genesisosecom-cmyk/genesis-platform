@@ -31,8 +31,20 @@ export const cuerpo = (e: Envio): Fila => ({
   ...(e.ventana === 'humana' ? { messagingType: 'MESSAGE_TAG', messageTag: 'HUMAN_AGENT' } : {}),
 });
 
-export function cliente(clave: string, pedir: typeof fetch = fetch) {
-  async function api(metodo: string, ruta: string, body?: unknown, idem?: string): Promise<Fila> {
+/** Lo que queda del cupo de pedidos por minuto (60 con hasta 2 cuentas). Lo comparten los chats y los reels, que usan la misma clave. */
+const cupo = { libre: Infinity, vuelve: 0 };
+/** Lo que corre de fondo deja `reserva` pedidos libres para el setter y los reels. Si hay que esperar más allá de `hasta`, se corta con un 429 y sigue en la próxima vuelta. */
+export interface Fondo { reserva: number; hasta: number }
+
+export function cliente(clave: string, pedir: typeof fetch = fetch, fondo: Fondo | null = null) {
+  const esperar = (ms: number) => {
+    if (!fondo || Date.now() + ms > fondo.hasta) throw new ZernioError(mensaje(429, '', ''), 'sin_cupo', 429, false);
+    return new Promise((r) => setTimeout(r, ms));
+  };
+  async function api(metodo: string, ruta: string, body?: unknown, idem?: string, intento = 0): Promise<Fila> {
+    if (cupo.vuelve <= Date.now()) cupo.libre = Infinity;
+    if (fondo && cupo.libre <= fondo.reserva) { await esperar(cupo.vuelve - Date.now() + 500); return api(metodo, ruta, body, idem, intento); }
+    cupo.libre--;
     let res: Response;
     try {
       res = await pedir(`${BASE}${ruta}`, {
@@ -41,6 +53,14 @@ export function cliente(clave: string, pedir: typeof fetch = fetch) {
       });
     } catch {
       throw new ZernioError('No hubo respuesta de Zernio.', 'sin_respuesta', 0, false);
+    }
+    const quedan = Number(res.headers.get('RateLimit-Remaining') ?? NaN), vuelve = Number(res.headers.get('RateLimit-Reset') ?? NaN) * 1000;
+    // Con menos de 60 no es el cupo por minuto, sino el de pedidos a la vez.
+    if (Number(res.headers.get('RateLimit-Limit')) >= 60 && Number.isFinite(quedan) && vuelve > Date.now()) { cupo.libre = Math.min(quedan, vuelve === cupo.vuelve ? cupo.libre : Infinity); cupo.vuelve = vuelve; }
+    if (res.status === 429 && fondo && intento < 3) {
+      await res.body?.cancel();
+      await esperar((Number(res.headers.get('Retry-After')) || 10) * 1000 + 500);
+      return api(metodo, ruta, body, idem, intento + 1);
     }
     const data = res.status === 204 ? {} : await res.json().catch(() => null);
     if (!res.ok) {
@@ -60,7 +80,7 @@ export function cliente(clave: string, pedir: typeof fetch = fetch) {
   const enc = encodeURIComponent;
   return {
     cuentas: async () => lista(await api('GET', '/accounts?platform=instagram&limit=100')).filas,
-    chats: async (cuenta: string, cursor: string | null, desde: string | null) => lista(await api('GET', `/conversations?${q({ accountId: cuenta, limit: '50', cursor, updatedSince: desde })}`)),
+    chats: async (cuenta: string, cursor: string | null, desde: string | null, cuantos = 50) => lista(await api('GET', `/conversations?${q({ accountId: cuenta, limit: String(cuantos), cursor, updatedSince: desde })}`)),
     chat: async (cuenta: string, id: string) => { const d = await api('GET', `/conversations/${enc(id)}?${q({ accountId: cuenta })}`); return ((d.data && !Array.isArray(d.data) ? d.data : d.conversation) ?? d) as Fila; },
     mensajes: async (cuenta: string, id: string, cursor: string | null = null) => lista(await api('GET', `/conversations/${enc(id)}/messages?${q({ accountId: cuenta, limit: '100', sort: 'sent-desc', include: 'metadata', cursor })}`)),
     async enviar(e: Envio, idem: string): Promise<string | null> {
