@@ -40,7 +40,7 @@
    const metadata={landing:LP.L,plan:p,session:LP.s,claim:c.claim,...(LP.T?{titular:LP.T}:{}),...LP.utm};
    for(const k in metadata)metadata[k]=String(metadata[k]).slice(0,200);
    const volver=vuelta+'/activar?c='+c.claim;
-   c.co=w.checkout.create({plan:PLANES[p],metadata,returnUrl:volver,appearance:{theme:{appearance:'dark',accentColor:'orange',grayColor:'sand'},variables:{'--radius':'14px'},classes:{'whop-CheckoutPayButton':{backgroundColor:'#e2560f',color:'#ffffff',fontWeight:'600'}}},
+   c.co=w.checkout.create({plan:PLANES[p],metadata,returnUrl:volver,appearance:{theme:{appearance:'dark',accentColor:'orange',grayColor:'sand'},variables:{'--radius':'14px'},classes:{'whop-Checkout':{backgroundColor:'transparent'},'whop-CheckoutLayout':{backgroundColor:'transparent'},'whop-CheckoutCollection':{backgroundColor:'transparent'},'whop-CheckoutPayButton':{backgroundColor:'#e2560f',color:'#ffffff',fontWeight:'600'}}},
     onComplete:r=>{empezo(c);location.assign(volver+(r&&r.paymentId?'&payment_id='+encodeURIComponent(r.paymentId):''))}});
    c.co.create('checkout',{onReady:()=>{c.listo=true;clearTimeout(c.reloj);if(c===actual)estado('listo')},
     onError:e=>{console.warn('pago',e&&e.code,e&&e.message);if(c===actual&&!c.listo)estado('error')}}).mount(marco);
