@@ -19,6 +19,8 @@ export type Unidad = 'n' | 'usd' | 'pct' | 'x';
 export type Fuente = 'Meta' | 'Whop' | 'Página' | 'Whop y Meta';
 export interface Metrica {
   label: string;
+  /** El nombre en la tabla de campañas, donde el lugar es poco. */
+  corto?: string;
   fuente: Fuente;
   unidad: Unidad;
   f: (t: Total, d: Datos) => number | null;
@@ -48,13 +50,13 @@ export function campanaLider(d: Datos) {
 export const METRICAS = {
   // Todo el low ticket
   cobrado: { label: 'Cobrado', fuente: 'Whop', unidad: 'usd', f: (t) => t.todas_cobrado, mejor: 'sube', suma: true, tip: 'Todo lo que se cobró del low ticket, vengan o no de un anuncio, menos lo devuelto. Primera compra de cada persona, sin las del equipo.' },
-  gasto: { label: 'Gasto en anuncios', fuente: 'Meta', unidad: 'usd', f: (t) => t.gasto, suma: true, tip: 'Lo que gastaron en Meta las campañas que tienen "low ticket" en el nombre. Las cuentas en pesos se pasan a dólares con el USDC.' },
+  gasto: { label: 'Gasto en anuncios', corto: 'Gasto', fuente: 'Meta', unidad: 'usd', f: (t) => t.gasto, suma: true, tip: 'Lo que gastaron en Meta las campañas que tienen "low ticket" en el nombre. Las cuentas en pesos se pasan a dólares con el USDC.' },
   ganancia: { label: 'Ganancia', fuente: 'Whop y Meta', unidad: 'usd', f: (t) => t.todas_neto - t.gasto, mejor: 'sube', suma: true, bien: (v) => v >= 0, tip: 'Lo cobrado, menos la comisión de Whop y menos el gasto en anuncios.' },
   roasReal: { label: 'ROAS real', fuente: 'Whop y Meta', unidad: 'x', f: (t) => div(t.ads_neto, t.gasto), mejor: 'sube', bien: (v) => v >= 1, ref: 'desde 1,00x ganás', tip: 'Lo que dejaron las ventas que vinieron de anuncios, ya sin la comisión de Whop, dividido el gasto. Con 1,00x salís hecho.' },
   // Rentabilidad
-  adsVentas: { label: 'Ventas de anuncios', fuente: 'Whop', unidad: 'n', f: (t) => t.ads_ventas, mejor: 'sube', suma: true, tip: 'Ventas cobradas en Whop que vinieron de un anuncio de Meta.' },
+  adsVentas: { label: 'Ventas de anuncios', corto: 'Ventas', fuente: 'Whop', unidad: 'n', f: (t) => t.ads_ventas, mejor: 'sube', suma: true, tip: 'Ventas cobradas en Whop que vinieron de un anuncio de Meta.' },
   cpa: { label: 'Costo por venta', fuente: 'Whop y Meta', unidad: 'usd', f: (t) => div(t.gasto, t.ads_ventas), mejor: 'baja', bien: (v, d) => eq(d) === null || v <= (eq(d) as number), ref: (d) => (eq(d) === null ? null : `hasta ${usd(eq(d) as number)}`), tip: 'Gasto dividido las ventas de anuncios. El máximo es lo que deja una venta después de la comisión de Whop, en promedio de los últimos 30 días.' },
-  adsGanancia: { label: 'Ganancia de los anuncios', fuente: 'Whop y Meta', unidad: 'usd', f: (t) => t.ads_neto - t.gasto, mejor: 'sube', suma: true, bien: (v) => v >= 0, tip: 'Lo que dejaron las ventas de anuncios, menos el gasto. No suma las ventas que llegaron por otro lado.' },
+  adsGanancia: { label: 'Ganancia de los anuncios', corto: 'Ganancia', fuente: 'Whop y Meta', unidad: 'usd', f: (t) => t.ads_neto - t.gasto, mejor: 'sube', suma: true, bien: (v) => v >= 0, tip: 'Lo que dejaron las ventas de anuncios, menos el gasto. No suma las ventas que llegaron por otro lado.' },
   porVenta: { label: 'Ganancia por venta', fuente: 'Whop y Meta', unidad: 'usd', f: (t) => div(t.ads_neto - t.gasto, t.ads_ventas), mejor: 'sube', bien: (v) => v >= 0, tip: 'Cuánto queda de cada venta de anuncios después de la comisión y del gasto.' },
   margen: { label: 'Margen', fuente: 'Whop y Meta', unidad: 'pct', f: (t) => div(t.todas_neto - t.gasto, t.todas_cobrado), mejor: 'sube', bien: (v) => v >= 0, tip: 'De cada 100 dólares cobrados en todo el low ticket, cuántos quedan como ganancia.' },
   roasMeta: { label: 'ROAS de Meta', fuente: 'Meta', unidad: 'x', f: (t) => div(t.valor, t.gasto), mejor: 'sube', tip: 'El que muestra Meta: las ventas que se asigna, sin descontar la comisión de Whop.' },
@@ -67,12 +69,12 @@ export const METRICAS = {
   cpc: { label: 'Costo por click', fuente: 'Meta', unidad: 'usd', f: (t) => div(t.gasto, t.clicks), mejor: 'baja', ref: 'hasta USD 0,50', bien: (v) => v <= REF.cpc, tip: 'Gasto dividido los clicks en el link.' },
   cpm: { label: 'CPM', fuente: 'Meta', unidad: 'usd', f: (t) => (t.impresiones ? (t.gasto / t.impresiones) * 1000 : null), mejor: 'baja', ref: 'USD 5 a 12', bien: (v) => v <= REF.cpm[1], tip: 'Cuánto cuesta mostrar el anuncio mil veces.' },
   impresiones: { label: 'Impresiones', fuente: 'Meta', unidad: 'n', f: (t) => t.impresiones, suma: true, tip: 'Cuántas veces se mostraron los anuncios.' },
-  clicks: { label: 'Clicks en el link', fuente: 'Meta', unidad: 'n', f: (t) => t.clicks, mejor: 'sube', suma: true, tip: 'Clicks que llevan a la página.' },
+  clicks: { label: 'Clicks en el link', corto: 'Clicks', fuente: 'Meta', unidad: 'n', f: (t) => t.clicks, mejor: 'sube', suma: true, tip: 'Clicks que llevan a la página.' },
   llegan: { label: 'Clicks que llegan a la página', fuente: 'Meta', unidad: 'pct', f: (t) => div(t.visitas, t.clicks), mejor: 'sube', ref: 'más de 80%', bien: (v) => v >= REF.llegan, tip: 'De cada 100 clicks en el link, cuántos esperan a que cargue la página.' },
   frecuencia: { label: 'Frecuencia', fuente: 'Meta', unidad: 'n', decimales: 2, fija: true, f: (_, d) => { const id = campanaLider(d); return id ? d.alcance[id]?.frecuencia ?? null : null; }, tip: 'Cuántas veces vio los anuncios cada persona, en promedio, en la campaña que más gastó. Mientras se testea no se usa para decidir.' },
   compras: { label: 'Compras según Meta', fuente: 'Meta', unidad: 'n', f: (t) => t.compras, mejor: 'sube', suma: true, tip: 'Las que Meta se asigna, hasta 7 días después del click o 1 después de ver el anuncio. Para decidir, mirá las de Whop.' },
   // La página
-  visitas: { label: 'Visitas de anuncios', fuente: 'Meta', unidad: 'n', f: (t) => t.visitas, mejor: 'sube', suma: true, tip: 'Las que terminaron de cargar la página después del click, según Meta. La página registra más, porque cuenta cada navegador que la abre.' },
+  visitas: { label: 'Visitas de anuncios', corto: 'Visitas', fuente: 'Meta', unidad: 'n', f: (t) => t.visitas, mejor: 'sube', suma: true, tip: 'Las que terminaron de cargar la página después del click, según Meta. La página registra más, porque cuenta cada navegador que la abre.' },
   porVisita: { label: 'Costo por visita', fuente: 'Meta', unidad: 'usd', f: (t) => div(t.gasto, t.visitas), mejor: 'baja', ref: 'hasta USD 0,70', bien: (v) => v <= REF.porVisita, tip: 'Gasto dividido las visitas que cargaron la página.' },
   planes: { label: 'Vieron los planes', fuente: 'Página', unidad: 'pct', f: (t) => div(t.web_planes, t.web_visitas), mejor: 'sube', tip: 'De cada 100 visitas de anuncios que registró la página, cuántas bajaron hasta los planes.' },
   pagos: { label: 'Pagos iniciados', fuente: 'Meta', unidad: 'n', f: (t) => t.pagos_iniciados, mejor: 'sube', suma: true, tip: 'Cuántas personas abrieron el pago, según Meta.' },

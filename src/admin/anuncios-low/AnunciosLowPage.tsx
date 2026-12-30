@@ -2,7 +2,7 @@
  * Low ticket → Anuncios. Tres vistas con el mismo período: Resumen (métricas por grupo), Campañas (tabla abierta hasta el anuncio)
  * y Recorrido (del anuncio a la compra). Las métricas están en metricas.ts y las reglas para apagar o escalar en lectura.ts.
  */
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useAsync } from '../../lib/useAsync';
 import { useLiveReload } from '../../lib/realtime';
@@ -15,6 +15,7 @@ import { Campanas } from './Campanas';
 import { Recorrido } from './Recorrido';
 import { Resumen } from './Resumen';
 import { plural } from './piezas';
+import '../metrics/viz.css';
 import '../negocio/negocio.css';
 import './anuncios.css';
 
@@ -39,6 +40,7 @@ export default function AnunciosLowPage() {
     try { await actualizar(); } catch (e) { setFalla((e as Error).message); }
     setPidiendo(false); reload();
   };
+  const leido = data?.d.cuentas.map((c) => c.ok_at).filter((x): x is string => !!x).sort().at(-1) ?? null;
   const ir = (v: Pestana) => { setParams(v === 'resumen' ? {} : { vista: v }, { replace: true }); window.scrollTo({ top: 0 }); };
   return (
     <div className="neg ltk">
@@ -51,26 +53,23 @@ export default function AnunciosLowPage() {
             <button key={k} type="button" aria-pressed={periodo === k} className={`seg__opt${periodo === k ? ' is-on' : ''}`} onClick={() => setPeriodo(k)}>{t}</button>
           ))}
         </div>
+        <div className="ltk__estado">
+          <p className="muted">{leido ? `Meta: ${relativeTime(leido).toLowerCase()}. Se actualiza cada 20 minutos.` : data ? 'Todavía no se leyó Meta.' : 'Leyendo…'}</p>
+          <button type="button" className="btn btn--ghost btn--sm" disabled={pidiendo} onClick={() => void pedir()}>{pidiendo ? 'Actualizando…' : 'Actualizar'}</button>
+        </div>
       </div>
       <State loading={loading} error={error}>
-        {data && <Vista d={data.d} periodo={data.periodo} vista={vista} ir={ir} hoy={diaAr()} falla={falla} acciones={(
-          <button type="button" className="btn btn--ghost btn--sm" disabled={pidiendo} onClick={() => void pedir()}>{pidiendo ? 'Actualizando…' : 'Actualizar'}</button>
-        )} />}
+        {data && <Vista d={data.d} periodo={data.periodo} vista={vista} ir={ir} hoy={diaAr()} falla={falla} />}
       </State>
     </div>
   );
 }
 
 /** La pantalla con los datos ya cargados. */
-function Vista({ d, periodo, vista, ir, hoy, acciones, falla }: { d: Datos; periodo: Periodo; vista: Pestana; ir: (v: Pestana) => void; hoy: string; acciones?: ReactNode; falla?: string | null }) {
+function Vista({ d, periodo, vista, ir, hoy, falla }: { d: Datos; periodo: Periodo; vista: Pestana; ir: (v: Pestana) => void; hoy: string; falla: string | null }) {
   const l = useMemo(() => filas(d), [d]);
-  const leido = d.cuentas.map((c) => c.ok_at).filter((x): x is string => !!x).sort().at(-1) ?? null;
   return (
     <>
-      <div className="ltk__estado">
-        <p className="muted">{leido ? `Meta: ${relativeTime(leido).toLowerCase()}. Se actualiza cada 20 minutos.` : 'Todavía no se leyó Meta.'}</p>
-        {acciones}
-      </div>
       {falla && <p className="ltk__error" role="alert">{falla}</p>}
       {d.cuentas.filter((c) => c.error).map((c) => <p key={c.id} className="ltk__error" role="alert">No se pudo leer la cuenta {c.nombre}. {c.ok_at ? 'Se ven los últimos números que llegaron.' : 'Sus campañas no están en estos números.'}</p>)}
       {vista === 'resumen' && <Resumen d={d} l={l} periodo={periodo} hoy={hoy} verCampanas={() => ir('campanas')} />}

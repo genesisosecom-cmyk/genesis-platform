@@ -1,14 +1,16 @@
 /* Anuncios del low ticket: primero el celular. Período, barras y definiciones salen de negocio.css. */
 .ltk .is-ok, .ltk__detalle .is-ok { color: var(--p-success-text); }
 .ltk .is-bad, .ltk__detalle .is-bad { color: var(--p-critical-text); }
-.ltk__estado { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.ltk > .tabs { margin-bottom: 14px; }
+body.admin-ui .ltk .neg__bar { justify-content: space-between; margin-bottom: 14px; gap: 10px 20px; }
+.ltk__estado { display: flex; flex: 1 1 100%; align-items: center; justify-content: space-between; gap: 14px; }
 .ltk__estado p { margin: 0; font-size: 13px; line-height: 18px; }
 .ltk__estado .btn { flex: none; min-height: 40px; }
 .ltk__error { margin: 0 0 12px; padding: 12px 14px; border-radius: var(--p-r-field); background: var(--p-critical-surface); color: var(--p-critical-text); font-size: 14px; line-height: 20px; }
 
 /* Métricas por grupo: celdas pegadas, separadas por una línea fina */
 .ltk__grupo { margin-top: 28px; }
-.ltk__estado + .ltk__grupo { margin-top: 0; }
+.ltk > .ltk__grupo:first-of-type { margin-top: 0; }
 .ltk__grupo > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
 .ltk__grupo > header h2 { margin: 0; font-size: 16px; line-height: 24px; font-weight: 500; letter-spacing: -0.01em; }
 .ltk__grupo .icon-btn { width: 40px; height: 40px; color: var(--p-text-2); }
@@ -23,7 +25,10 @@
 .ltk__bajo { font-size: 12px; line-height: 16px; color: var(--p-text-2); text-wrap: pretty; }
 .ltk__tend { margin-top: auto; padding-top: 6px; }
 .ltk__tend:empty { display: none; }
-.ltk__celda .btn { margin-top: 8px; min-height: 40px; width: 100%; justify-content: center; }
+.ltk__bajo button { position: relative; display: inline-block; margin-left: 6px; padding: 0; border: 0; background: none; color: var(--p-text); font: inherit; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.ltk__bajo button::after { content: ''; position: absolute; inset: -12px -8px; }
+.ltk__bajo button:first-child { margin-left: 0; }
+.ltk__bajo button:focus-visible { outline: 2px solid var(--p-brand); outline-offset: 2px; border-radius: 4px; }
 .ltk__celdas--principal .ltk__valor strong { font-size: clamp(19px, 5.6vw, 24px); line-height: 32px; }
 .ltk__vermas { width: 100%; min-height: 44px; margin-top: 8px; justify-content: center; }
 .ltk__barra { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin-top: 28px; }
@@ -49,7 +54,8 @@
 .ltk__tabla th, .ltk__tabla td { padding: 11px 12px; text-align: right; font-size: 14px; line-height: 20px; font-weight: 400; white-space: nowrap; border-bottom: 1px solid var(--p-border-2); }
 .ltk__tabla thead th { font-size: 13px; line-height: 18px; color: var(--p-text-2); }
 .ltk__tabla tr > :first-child { position: sticky; left: 0; z-index: 1; min-width: 148px; max-width: 168px; padding-left: 14px; text-align: left; white-space: normal; background: var(--p-surface); box-shadow: 1px 0 0 var(--p-border-2); }
-.ltk__tabla thead button { min-height: 32px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.ltk__arbol thead th { white-space: normal; vertical-align: bottom; }
+.ltk__tabla thead button { min-height: 32px; text-align: right; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
 .ltk__tabla thead button:hover, .ltk__tabla [aria-sort] { color: var(--p-text); }
 .ltk__tabla button:focus-visible { outline: 2px solid var(--p-brand); outline-offset: 2px; border-radius: 6px; }
 .ltk__tabla tbody tr:last-child > *, .ltk__tabla tfoot tr > * { border-bottom: 0; }
@@ -157,13 +163,15 @@
   .ltk__filtros .seg { grid-column: auto; }
   .ltk__filtros .field { max-width: 320px; justify-self: end; min-height: 40px; }
   .ltk__filtros .btn { min-height: 40px; }
-  .ltk__tabla th, .ltk__tabla td { padding: 12px 14px; }
-  .ltk__tabla tr > :first-child { min-width: 260px; max-width: 320px; padding-left: 20px; }
+  .ltk__tabla tr > :first-child { min-width: 236px; max-width: 320px; padding-left: 20px; }
   .ltk__arbol [data-nivel="1"] > th { padding-left: 38px; }
   .ltk__arbol [data-nivel="2"] > th { padding-left: 58px; }
   .ltk__tabla tbody tr:hover > * { background: color-mix(in srgb, var(--p-surface) 96%, var(--p-text)); }
   .ltk__fila { gap: 12px; }
   .ltk__cab .field { flex: 0 1 auto; }
+  .ltk .neg__seg { flex: 0 0 auto; }
+  .ltk .neg__seg .seg__opt { padding-inline: 16px; }
+  .ltk__estado { flex: 0 1 auto; }
   .ltk__pasos { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 20px; }
   .ltk__pasos li, .ltk__pasos li:first-child, .ltk__pasos li:last-child { grid-template-columns: minmax(0, 1fr); align-content: start; gap: 4px; padding: 14px 0 0; border-top: 2px solid var(--p-border); }
   .ltk__pasos strong { font-size: 24px; line-height: 30px; letter-spacing: -0.02em; text-align: left; }

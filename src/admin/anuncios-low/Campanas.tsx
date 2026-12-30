@@ -84,7 +84,7 @@ export function Campanas({ d, l, hoy }: { d: Datos; l: Fila[]; hoy: string }) {
                 <th scope="col">Nombre</th>
                 {[...cols.meta, ...cols.real].map((k) => (
                   <th key={k} scope="col" className={k === cols.real[0] ? 'ltk__corte' : undefined} aria-sort={orden.k === k ? (orden.baja ? 'descending' : 'ascending') : undefined}>
-                    <button type="button" onClick={() => setOrden({ k, baja: orden.k === k ? !orden.baja : true })}>{metrica(k).label}<span aria-hidden="true">{orden.k === k ? (orden.baja ? ' ↓' : ' ↑') : ''}</span></button>
+                    <button type="button" onClick={() => setOrden({ k, baja: orden.k === k ? !orden.baja : true })}>{metrica(k).corto ?? metrica(k).label}<span aria-hidden="true">{orden.k === k ? (orden.baja ? ' ↓' : ' ↑') : ''}</span></button>
                   </th>
                 ))}
               </tr>
@@ -130,7 +130,7 @@ function Anuncio({ a, d, total, onClose }: { a: Fila; d: Datos; total: number; o
     <Detalle titulo={a.nombre} onClose={onClose}>
       <div className="ltk__quien"><Miniatura src={a.miniatura} /><div><Estado estado={a.estado} /><p className="muted">{a.campana} · {a.adset}</p></div></div>
       <dl className="ltk__cuatro">
-        {(['gasto', 'adsVentas', 'roasReal', 'adsGanancia'] as Clave[]).map((k) => <div key={k}><dt>{k === 'adsVentas' ? 'Ventas' : k === 'adsGanancia' ? 'Ganancia' : k === 'gasto' ? 'Gasto' : metrica(k).label}</dt><dd>{pinta(k)}</dd></div>)}
+        {(['gasto', 'adsVentas', 'roasReal', 'adsGanancia'] as Clave[]).map((k) => <div key={k}><dt>{metrica(k).corto ?? metrica(k).label}</dt><dd>{pinta(k)}</dd></div>)}
       </dl>
       {total > 0 && <p className="muted neg__nota">Se lleva el {fmt.pct(t.gasto / total, 0)} del gasto.{a.asignadas ? ` ${plural(a.asignadas, 'venta llegó', 'ventas llegaron')} sin el anuncio en el link y Meta se la asigna a este.` : ''}</p>}
       {t.v3s !== null && (
