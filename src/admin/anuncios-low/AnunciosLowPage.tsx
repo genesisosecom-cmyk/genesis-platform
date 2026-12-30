@@ -6,6 +6,7 @@ import { relativeTime } from '../../lib/format';
 import InfoTip from '../../components/InfoTip';
 import { Selector } from '../campos/Selector';
 import { TimeChart } from '../charts';
+import { useAngosto } from '../charts/aura';
 import { Kpi, Pill, State } from '../ui';
 import { PERIODOS, actualizar, cargar, diaAr, type Datos, type Dia, type Origen, type Periodo } from './api';
 import { REF, TRAMOS, conjuntos, filas, lectura, metricas, retencion, sumar, type Clave, type Conjunto, type Fila, type Metrica, type Tono } from './lectura';
@@ -177,6 +178,7 @@ function Conjuntos({ lista, d, hoy }: { lista: Conjunto[]; d: Datos; hoy: string
 }
 
 function TarjetaConjunto({ c, d, hoy, orden, setOrden, abierto }: { c: Conjunto; d: Datos; hoy: string; orden: keyof typeof ORDEN; setOrden: (o: keyof typeof ORDEN) => void; abierto: boolean }) {
+  const angosto = useAngosto();
   const eq = d.equilibrio.cpa;
   const que = lectura(c, eq, hoy);
   const m = metricas(c.suma, eq);
@@ -187,7 +189,7 @@ function TarjetaConjunto({ c, d, hoy, orden, setOrden, abierto }: { c: Conjunto;
     return v === null ? -Infinity : orden === 'hook' ? v : -v;
   };
   const conGasto = c.ads.filter((a) => a.meta.gasto > 0).sort((a, b) => valor(b) - valor(a));
-  const rechazados = c.ads.filter((a) => a.estado === 'DISAPPROVED');
+  const rechazados = c.ads.filter((a) => a.estado === 'DISAPPROVED').sort((a, b) => a.nombre.localeCompare(b.nombre, 'es', { numeric: true }));
   const quietos = c.ads.length - conGasto.length - rechazados.filter((a) => !a.meta.gasto).length;
   return (
     <article className="glass panel ltk__conj">
@@ -207,7 +209,7 @@ function TarjetaConjunto({ c, d, hoy, orden, setOrden, abierto }: { c: Conjunto;
         <div className="ltk__presu"><dt>Presupuesto</dt><dd>{c.presupuesto === null ? '—' : `${usd(c.presupuesto, 0)} por día`}</dd></div>
       </dl>
       {conGasto.length > 0 && (
-        <details className="ltk__ads" open={abierto}>
+        <details className="ltk__ads" open={abierto && !angosto}>
           <summary>{plural(conGasto.length, 'anuncio con gasto', 'anuncios con gasto')}</summary>
           {conGasto.length > 1 && (
             <div className="ltk__orden"><span className="muted">Ordenar por</span>
