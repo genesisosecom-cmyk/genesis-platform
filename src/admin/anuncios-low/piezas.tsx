@@ -21,7 +21,7 @@ export function Celda({ k, d, periodo, bajada, accion }: { k: Clave; d: Datos; p
         <strong className={t ? `is-${t}` : undefined}><AnimatedValue value={escribir(k, v)} /></strong>
         {c && <span className={`ltk__cambio${c.tono ? ` is-${c.tono}` : ''}`}>{c.texto}</span>}
       </span>
-      {(bajada || ref || accion) && <span className="ltk__bajo">{bajada ?? (ref && `Referencia: ${ref}`)}{accion && <button type="button" onClick={accion.onClick}>{accion.label}</button>}</span>}
+      {(bajada || ref || accion) && <span className="ltk__bajo">{bajada ?? (ref && `Referencia: ${ref}`)}{' '}{accion && <button type="button" onClick={accion.onClick}>{accion.label}</button>}</span>}
       <span className="ltk__tend"><Spark values={serie} height={36} /></span>
     </div>
   );
