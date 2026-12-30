@@ -19,6 +19,7 @@
     }
   ],
   "redirects": [
+    {"source": "/", "has": [{"type": "query", "key": "orden", "value": "1"}], "missing": [{"type":"cookie","key":"gz_adentro"}], "destination": "/privacidad", "permanent": false},
     {"source": "/lp/:vieja(vsl3|vsl2|vsl|producto|digital)", "has": [{"type": "host", "value": "app\\.genesisecom\\.com"}], "destination": "/", "permanent": false},
     {"source": "/lp/:vieja(vsl3|vsl2|vsl|producto|digital)", "destination": "https://app.genesisecom.com/", "permanent": false},
     {"source": "/lp/:vieja(vsl3|vsl2|vsl|producto|digital)\\.html", "has": [{"type": "host", "value": "app\\.genesisecom\\.com"}], "destination": "/", "permanent": false},
@@ -54,6 +55,10 @@
     {
       "source": "/lp/:name",
       "destination": "/lp/:name.html"
+    },
+    {
+      "source": "/admin/(.*)",
+      "destination": "/admin.html"
     },
     {
       "source": "/(.*)",

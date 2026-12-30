@@ -40,6 +40,6 @@ export default defineConfig(({ mode }) => {
     server: isAdmin ? { port: 5174 } : undefined,
     build: isAdmin
       ? { outDir: 'dist-admin', rollupOptions: { input: fileURLToPath(new URL('./admin.html', import.meta.url)) } }
-      : { outDir: 'dist' },
+      : { outDir: 'dist', rollupOptions: { input: { index: fileURLToPath(new URL('./index.html', import.meta.url)), admin: fileURLToPath(new URL('./admin.html', import.meta.url)) } } },
   };
 });

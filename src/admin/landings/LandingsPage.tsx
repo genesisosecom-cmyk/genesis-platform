@@ -42,7 +42,19 @@ function desdeHace(dias: number) {
   return new Date(hoy - (dias - 1) * DIA);
 }
 
+// SOLO DEMO: datos inventados.
 async function cargar(desde: Date): Promise<Datos> {
+  const vieja = desde === INICIO, hoy = new URLSearchParams(location.search).get('caso') === 'cero';
+  const c = (landing: string, titular: string | null, visitas: number, oferta: number, clics: number) => ({ landing, titular, visitas, oferta, clics });
+  const celdas = vieja
+    ? [c('vsl3', 't1', 412, 96, 38), c('vsl', 't1', 14, 3, 1), c('vsl2', 't2', 3, 1, 0), c('producto', null, 4, 2, 1), c('digital', null, 7, 2, 1)]
+    : [c('vsl3', 't1', 412, 96, 38), c('vsl3', 't2', 398, 88, 41), c('vsl3', 't3', 405, 101, 45), ...(hoy ? [] : [c('checkout-completa', 't1', 201, 162, 31), c('checkout-completa', 't2', 188, 150, 27), c('checkout-completa', 't3', 195, 158, 36), c('checkout-corta', 't1', 30, 26, 5), c('checkout-corta', 't2', 27, 21, 3), c('checkout-corta', 't3', 29, 24, 6)])];
+  const v = (id: number, landing: string | null, titular: string | null, plan: string) => ({ id, whop_id: `p${id}`, at: new Date(Date.now() - id * 5.3 * 3600e3).toISOString(), landing, titular, plan, amount: plan === 'pro' ? 78 : 49, currency: 'USD', email: `persona${id}@ejemplo.com`, utm: { utm_content: `Ad${(id % 5) + 1} - Nuevo` }, billing_reason: 'subscription_create', refunded_amount: 0 });
+  const V: [string | null, string | null, string][] = [['checkout-completa', 't3', 'base'], ['vsl3', 't1', 'base'], ['checkout-completa', 't1', 'pro'], ['checkout-corta', 't3', 'base'], ['vsl3', 't3', 'pro'], ['checkout-completa', 't3', 'base'], ['vsl3', 't2', 'base'], [null, null, 'base'], ['checkout-completa', 't2', 'base'], ['vsl3', 't3', 'base'], ['checkout-completa', 't3', 'pro'], ['vsl3', 't1', 'base'], ['checkout-completa', 't1', 'base'], ['vsl3', 't3', 'pro'], ['checkout-corta', 't1', 'base'], ['vsl3', 't3', 'base'], ['checkout-completa', 't3', 'base'], ['checkout-completa', 't2', 'base']];
+  const ventas = (vieja ? [v(1, 'digital', null, 'base')] : V.map((x, i) => v(i + 1, ...x)).filter((x) => !hoy || x.landing === 'vsl3')) as Venta[];
+  return { celdas, ventas, acceso: Object.fromEntries(ventas.map((x, i) => [x.whop_id, i % 4 === 1 ? 'pagado' : 'activado'])) };
+}
+async function cargarReal(desde: Date): Promise<Datos> {
   const hasta = new Date(Date.now() + 60e3).toISOString();
   const [m, v] = await Promise.all([
     supabase.rpc('lp_matriz', { desde: desde.toISOString(), hasta }),
@@ -63,6 +75,7 @@ async function cargar(desde: Date): Promise<Datos> {
   };
 }
 const ULTIMAS = 8;
+void cargarReal;
 
 interface Suma { visitas: number; oferta: number; clics: number; ventas: Venta[] }
 function sumar(d: Datos, f: (x: { landing: string | null; titular: string | null }) => boolean): Suma {
@@ -102,6 +115,7 @@ export default function LandingsPage() {
         </div>
         <button type="button" className="btn btn--ghost neg__act" onClick={reload}>Actualizar</button>
       </div>
+      <p className="muted" style={{ margin: '0 0 12px' }}>Datos de ejemplo</p>
       <State loading={loading} error={error}>{data && <Vista d={data} />}</State>
       <Archivadas />
     </div>
