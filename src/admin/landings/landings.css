@@ -1,5 +1,5 @@
 /* Landings: primero el celular. Lo común (barra de período, tablas, barras) sale de negocio.css. */
-.lnd__link { display: flex; flex-wrap: wrap; gap: 14px 24px; align-items: center; justify-content: space-between; margin-top: var(--p-gap); }
+.lnd__link { display: flex; flex-direction: row; flex-wrap: wrap; gap: 14px 24px; align-items: center; justify-content: space-between; margin-top: var(--p-gap); }
 .lnd__link > div { flex: 1 1 260px; min-width: 0; }
 .lnd__link p { margin: 4px 0 0; font-size: 13px; line-height: 19px; }
 .lnd__link p strong { font-weight: 500; color: var(--p-text); }
