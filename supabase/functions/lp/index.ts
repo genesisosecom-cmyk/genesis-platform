@@ -5,6 +5,9 @@
 //                                                                     código de acceso (claim) en la metadata, lo deja
 //                                                                     en una cookie y redirige al pago. Whop devuelve
 //                                                                     al comprador a /activar?c=<claim>&payment_id=…
+//   POST /lp/pago       { claim, landing, titular, plan, session, ic, utm }  → en las landings con el pago adentro, alguien
+//                                                                     empezó a pagar: guarda de qué anuncio vino y
+//                                                                     avisa a Meta. El acceso no pasa por acá
 //   GET  /lp/activar?c=&p=                                          → estado de la compra: pendiente, listo, usado, baja.
 //                                                                     c: uno o varios códigos; p: id del pago de Whop
 //   POST /lp/activar    { c, full_name, password, email? }          → crea la cuenta del campus con acceso al low ticket
@@ -43,7 +46,8 @@ import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 import { configurar, correosPrendidos, enviar, remitente, type TipoCorreo } from './correos.ts';
 import { avisarCheckout, avisarCompra, hayToken, navegadorDe, pixel, type Navegador } from './meta.ts';
 
-const LANDINGS = new Set(['digital', 'producto', 'vsl', 'vsl2', 'vsl3']);
+// checkout-completa y checkout-corta llevan el pago adentro (public/lp/pago.js).
+const LANDINGS = new Set(['digital', 'producto', 'vsl', 'vsl2', 'vsl3', 'checkout-completa', 'checkout-corta']);
 const EVENTS = new Set(['visita', 'oferta', 'click', 'fijo']);
 const PLANS = new Set(['base', 'pro']);
 const TITULARES = new Set(['t1', 't2', 't3']);
@@ -237,6 +241,40 @@ async function checkout(req: Request, url: URL) {
     }
   }
   return ir(direct);
+}
+
+/**
+ * Las landings con el pago adentro crean la sesión de Whop desde el navegador, con la misma metadata que arma checkout().
+ * Cuando la persona toca el formulario avisan acá: se guarda el pago empezado y el navegador, para que la compra le
+ * llegue a Meta con el anuncio del que vino. Un claim ya guardado no se pisa.
+ */
+async function pagoEmpezado(req: Request) {
+  let b: Obj;
+  try {
+    b = JSON.parse(await req.text());
+  } catch {
+    return json({ error: 'json inválido' }, 400);
+  }
+  const claim = claimsDe(b.claim)[0] ?? '', landing = String(b.landing ?? ''), plan = String(b.plan ?? ''), session = clean(b.session, 64);
+  if (claim.length < 20 || !LANDINGS.has(landing) || !PLANS.has(plan) || session.length < 8) return json({ error: 'datos inválidos' }, 400);
+  const utm = utmOf((b.utm as Record<string, unknown>) ?? {});
+  const navegador = hayToken() ? navegadorDe(req, new URLSearchParams(utm), `${sitioDe(req)}/lp/${landing}`) : null;
+  const { error } = await db.from('lp_checkouts').insert({
+    claim, landing, titular: TITULARES.has(String(b.titular)) ? String(b.titular) : null, plan, session, utm, navegador,
+  });
+  if (error?.code === '23505') return json({ ok: true });
+  if (error) throw new Error(`lp_checkouts: ${error.message}`);
+  // Si el aviso del pago llegó antes que este, la compra quedó sin navegador: vuelve a la cola del repaso.
+  await db.from('lp_meta_compras').update({ estado: 'error' }).eq('claim', claim).eq('estado', 'vencido').eq('detalle', 'sin datos del navegador');
+  const ic = clean(b.ic, 100);
+  if (ic.length >= 8 && navegador?.ua) {
+    despues((async () => {
+      const id = await pixel(SITE_MAIL);
+      const r = id ? await avisarCheckout(id, { evento: ic, plan, nav: navegador }) : { ok: true, detalle: '' };
+      if (!r.ok) console.error('meta checkout', r.detalle);
+    })());
+  }
+  return json({ ok: true });
 }
 
 // ---------- Acceso al campus ----------
@@ -1160,6 +1198,7 @@ Deno.serve(async (req) => {
     if (route !== 'evento') await cargarAjustes();
     if (route === 'evento' && req.method === 'POST') return await evento(req);
     if (route === 'checkout' && req.method === 'GET') return await checkout(req, url);
+    if (route === 'pago' && req.method === 'POST') return await pagoEmpezado(req);
     if (route === 'activar' && req.method === 'GET') return await activarEstado(url);
     if (route === 'activar' && req.method === 'POST') return await activar(req);
     if (route === 'ayuda' && req.method === 'GET') return json({ mails: correosPrendidos() });

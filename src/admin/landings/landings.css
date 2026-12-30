@@ -1,0 +1,48 @@
+/* Landings: primero el celular. Lo común (barra de período, tablas, barras) sale de negocio.css. */
+.lnd__cards { display: grid; gap: var(--p-gap); margin-top: var(--p-gap); }
+.lnd__card { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+body.admin-ui .lnd__card.is-mejor { border-color: var(--p-accent-line); }
+.lnd__card header { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: center; }
+.lnd__card header p { grid-column: 1 / -1; margin: 0; font-size: 13px; line-height: 18px; }
+.lnd__conv { display: flex; align-items: baseline; gap: 10px; }
+.lnd__conv strong { font-size: 40px; line-height: 44px; font-weight: 500; letter-spacing: -0.035em; font-variant-numeric: tabular-nums; }
+.lnd__conv span { font-size: 13px; }
+.lnd__pasos { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.lnd__pasos li { display: grid; grid-template-columns: 1fr auto 52px; gap: 6px 8px; align-items: baseline; font-variant-numeric: tabular-nums; }
+.lnd__pasos li > .muted { text-align: right; font-size: 12px; }
+.lnd__pasos strong { font-weight: 500; }
+.lnd .lnd__pasos .neg__barra, .lnd .lnd__titn .neg__barra { grid-column: 1 / -1; grid-row: auto; height: 6px; }
+.lnd__plata { margin: auto 0 0; padding-top: 16px; border-top: 1px solid var(--p-border-2); display: flex; flex-wrap: wrap; gap: 2px 10px; align-items: baseline; }
+.lnd__plata strong { font-weight: 500; }
+.lnd__plata .muted { font-size: 13px; }
+.lnd__card footer { display: flex; gap: 8px; }
+.lnd__card footer .btn { flex: 1; min-height: 40px; }
+
+.lnd__head { flex-wrap: wrap; }
+.lnd__tits { list-style: none; margin: 0; padding: 0; }
+.lnd__tits li { display: grid; gap: 12px; padding: 18px 0; border-bottom: 1px solid var(--p-border-2); }
+.lnd__tits li:first-child { padding-top: 4px; }
+.lnd__tits li:last-child { border-bottom: 0; }
+.lnd__tit p { margin: 4px 0 0; font-size: 15px; line-height: 21px; text-wrap: pretty; }
+.lnd__tit > .muted { font-size: 13px; }
+.lnd__titn { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; align-items: baseline; font-variant-numeric: tabular-nums; }
+.lnd__titn strong { font-size: 22px; line-height: 26px; font-weight: 500; letter-spacing: -0.02em; }
+.lnd__titn .muted { font-size: 13px; line-height: 18px; }
+.lnd__tits .btn { justify-self: start; min-height: 40px; }
+.lnd__ad { overflow-wrap: anywhere; }
+
+.lnd__arch { margin-top: var(--p-gap); }
+.lnd__arch summary { display: flex; align-items: center; gap: 8px; min-height: 48px; cursor: pointer; font-weight: 500; color: var(--p-text-2); list-style: none; }
+.lnd__arch summary::-webkit-details-marker { display: none; }
+.lnd__arch summary::before { content: ''; width: 7px; height: 7px; margin: 0 4px 0 2px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); transition: transform 0.15s var(--p-ease); }
+.lnd__arch[open] summary::before { transform: rotate(45deg); }
+.lnd__arch summary:hover { color: var(--p-text); }
+.lnd__arch summary:focus-visible { outline: 2px solid var(--p-brand); outline-offset: 2px; border-radius: 8px; }
+
+@media (min-width: 761px) {
+  .lnd__tits li { grid-template-columns: minmax(0, 1fr) minmax(260px, 360px); gap: 16px 40px; align-items: center; }
+  .lnd__tits li > .btn { grid-column: 1 / -1; }
+  .lnd__card footer .btn { flex: none; }
+}
+@media (min-width: 1100px) { .lnd__cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (prefers-reduced-motion: reduce) { .lnd__arch summary::before { transition: none; } }

@@ -1,284 +1,276 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import { supabase } from '../../lib/supabase';
 import { useAsync } from '../../lib/useAsync';
 import { useLiveReload } from '../../lib/realtime';
 import { fmtDateTime } from '../../lib/format';
+import { Copy, External } from '../../components/Icons';
+import { plataTotal, porMoneda } from '../negocio/api';
 import { Kpi, Pill, State } from '../ui';
+import { ACTIVAS, ARCHIVADAS, NOMBRE_LANDING, TITULARES, conTitular, type Landing } from './catalogo';
+import '../negocio/negocio.css';
+import './landings.css';
 
-/** Landings del low ticket (Fast Roadmap + Test Builder): cuál convierte mejor. */
-type Row = { landing: string; visitas: number; oferta: number; clics: number; ventas: number; ingresos: number };
-type Cell = { landing: string; titular: string | null; visitas: number; oferta: number; clics: number; ventas: number; ingresos: number };
-type Sale = { id: number; whop_id: string; at: string; landing: string | null; titular: string | null; plan: string | null; amount: number | null; currency: string | null; email: string | null; utm: Record<string, string> };
+/** Landings del low ticket: cuál vende más, con qué titular y quién compró. Qué landing es cuál: catalogo.ts */
+interface Celda { landing: string; titular: string | null; visitas: number; oferta: number; clics: number }
+interface Venta {
+  id: number; whop_id: string; at: string; landing: string | null; titular: string | null; plan: string | null; amount: number | null;
+  currency: string | null; email: string | null; utm: Record<string, string> | null; billing_reason: string | null; refunded_amount: number | null;
+}
+export interface Datos { celdas: Celda[]; ventas: Venta[]; acceso: Record<string, string> }
 
-const NAMES: Record<string, string> = { digital: 'Producto digital', producto: 'Página de producto', vsl: 'VSL', vsl2: 'VSL con galaxia', vsl3: 'VSL nueva (3 versiones)' };
-// Los 3 titulares que se reparten en las landings. Mismo texto que TITULARES en el build de las landings (cerebro).
-const TITULARES: [string, string][] = [
-  ['t1', 'Tu marca lista para testear en menos de un día'],
-  ['t2', 'Validá tu producto en 4 días y sabé por qué vendés o por qué no'],
-  ['t3', 'Cómo validamos un producto en 4 días sin adivinar si va a ser ganador'],
-];
-// Las que reparten los 3 titulares viejos. Las anteriores (digital, producto) siguen en la tabla de arriba mientras tengan datos.
-const LANDS = ['vsl', 'vsl2'];
-// /lp/vsl3: cada versión es un titular propio con su link fijo (?t=1, ?t=2, ?t=3). Mismo texto que la portada.
-const VERSIONES: [string, string][] = [
-  ['t1', 'Armá tu testeo completo de ecommerce en menos de 24 horas con IA'],
-  ['t2', '13 agentes de IA arman tu ecommerce con el método con el que facturé más de 5 millones de dólares'],
-  ['t3', 'Arrancá tu ecommerce desde cero en menos de 14 días, sin pagar miles de dólares por una mentoría'],
-];
-const RANGES = [
-  ['7', 'Últimos 7 días'],
-  ['30', 'Últimos 30 días'],
-  ['90', 'Últimos 90 días'],
-] as const;
+const PERIODOS = [['1', 'Hoy'], ['7', '7 días'], ['30', '30 días'], ['90', '90 días']] as const;
+/** Antes de estas visitas, un porcentaje dice poco: todavía no se marca una ganadora. */
+const MINIMO = 100;
+const DIA = 86400000;
+/** El primer testeo: desde acá se cuentan las archivadas. */
+const INICIO = new Date('2026-12-01T03:00:00Z');
 
-const ACCESS: Record<string, JSX.Element> = {
+const ACCESO: Record<string, ReactNode> = {
   activado: <Pill tone="ok">Activado</Pill>,
   pagado: <Pill tone="warn">Todavía no entró</Pill>,
   baja: <Pill tone="bad">Baja</Pill>,
 };
+const num = (n: number) => n.toLocaleString('es-AR');
+const pct = (a: number, b: number) => (b ? `${((a / b) * 100).toLocaleString('es-AR', { maximumFractionDigits: 1 })}%` : '—');
+/** Una renovación no es una venta de la landing: la persona ya había comprado. */
+const esNueva = (v: Venta) => !v.billing_reason || v.billing_reason === 'subscription_create' || v.billing_reason === 'one_time';
 
-const pct = (a: number, b: number) => (b ? `${((a / b) * 100).toFixed(1).replace('.', ',')} %` : '—');
-const usd = (n: number) => `USD ${n.toLocaleString('es-AR', { maximumFractionDigits: 2 })}`;
+/** Días enteros de Argentina (UTC-3): «7 días» es hoy y los 6 anteriores, igual que en Inicio. */
+function desdeHace(dias: number) {
+  const hoy = Math.floor((Date.now() - 3 * 3600e3) / DIA) * DIA + 3 * 3600e3;
+  return new Date(hoy - (dias - 1) * DIA);
+}
 
-async function load(days: number) {
-  const hasta = new Date();
-  const desde = new Date(hasta.getTime() - days * 86400e3);
-  const range = { desde: desde.toISOString(), hasta: new Date(hasta.getTime() + 60e3).toISOString() };
-  const [r, s, m, v] = await Promise.all([
-    supabase.rpc('lp_resumen', range),
-    supabase.from('lp_sales').select('id, whop_id, at, landing, titular, plan, amount, currency, email, utm').gte('at', desde.toISOString()).order('at', { ascending: false }).limit(50),
-    supabase.rpc('lp_matriz', range),
-    // Ventas de /lp/vsl3 en el período, para separar por plan (49 y 78) en cada versión.
-    supabase.from('lp_sales').select('titular, plan').eq('landing', 'vsl3').gte('at', desde.toISOString()).lt('at', range.hasta),
+async function cargar(desde: Date): Promise<Datos> {
+  const hasta = new Date(Date.now() + 60e3).toISOString();
+  const [m, v] = await Promise.all([
+    supabase.rpc('lp_matriz', { desde: desde.toISOString(), hasta }),
+    supabase.from('lp_sales').select('id, whop_id, at, landing, titular, plan, amount, currency, email, utm, billing_reason, refunded_amount')
+      .gte('at', desde.toISOString()).order('at', { ascending: false }).limit(1000),
   ]);
-  if (r.error) throw new Error(r.error.message);
-  if (v.error) throw new Error(v.error.message);
   if (m.error) throw new Error(m.error.message);
-  if (s.error) throw new Error(s.error.message);
-  const sales = (s.data ?? []) as Sale[];
-  // Acceso al campus de cada venta: lo activa el comprador en /activar con el código que viaja en el pago.
-  const a = sales.length
-    ? await supabase.from('whop_access').select('payment_id, status').in('payment_id', sales.map((x) => x.whop_id))
-    : { data: [], error: null };
+  if (v.error) throw new Error(v.error.message);
+  const ventas = ((v.data ?? []) as Venta[]).filter(esNueva);
+  // El acceso lo activa el comprador en /activar. Hace falta solo para las que se listan.
+  const ultimas = ventas.slice(0, ULTIMAS).map((x) => x.whop_id);
+  const a = ultimas.length ? await supabase.from('whop_access').select('payment_id, status').in('payment_id', ultimas) : { data: [], error: null };
   if (a.error) throw new Error(a.error.message);
-  const access = Object.fromEntries(((a.data ?? []) as { payment_id: string; status: string }[]).map((x) => [x.payment_id, x.status]));
-  const rows = ((r.data ?? []) as Row[]).map((x) => ({ ...x, visitas: Number(x.visitas), oferta: Number(x.oferta), clics: Number(x.clics), ventas: Number(x.ventas), ingresos: Number(x.ingresos) }));
-  const cells = ((m.data ?? []) as Cell[]).map((x) => ({ ...x, visitas: Number(x.visitas), oferta: Number(x.oferta), clics: Number(x.clics), ventas: Number(x.ventas), ingresos: Number(x.ingresos) }));
-  return { rows, sales, access, cells, ventas3: (v.data ?? []) as { titular: string | null; plan: string | null }[] };
+  return {
+    celdas: ((m.data ?? []) as Celda[]).map((c) => ({ landing: c.landing, titular: c.titular, visitas: Number(c.visitas), oferta: Number(c.oferta), clics: Number(c.clics) })),
+    ventas,
+    acceso: Object.fromEntries(((a.data ?? []) as { payment_id: string; status: string }[]).map((x) => [x.payment_id, x.status])),
+  };
+}
+const ULTIMAS = 8;
+
+interface Suma { visitas: number; oferta: number; clics: number; ventas: Venta[] }
+function sumar(d: Datos, f: (x: { landing: string | null; titular: string | null }) => boolean): Suma {
+  const c = d.celdas.filter(f);
+  const t = (k: 'visitas' | 'oferta' | 'clics') => c.reduce((s, x) => s + x[k], 0);
+  return { visitas: t('visitas'), oferta: t('oferta'), clics: t('clics'), ventas: d.ventas.filter(f) };
+}
+const cobrado = (v: Venta[]) => plataTotal(porMoneda(v.map((x) => ({ moneda: x.currency ?? 'USD', n: Number(x.amount ?? 0) - Number(x.refunded_amount ?? 0) })), (x) => x.n));
+/** La que más vende por visita, solo entre las que ya tienen visitas para comparar. Con una sola no hay comparación. */
+function ganadora(filas: { id: string; s: Suma }[]) {
+  const listas = filas.filter((f) => f.s.visitas >= MINIMO);
+  if (listas.length < 2) return null;
+  const [a, b] = [...listas].sort((x, y) => y.s.ventas.length / y.s.visitas - x.s.ventas.length / x.s.visitas);
+  return a.s.ventas.length / a.s.visitas > b.s.ventas.length / b.s.visitas ? a.id : null;
+}
+
+function BotonCopiar({ texto, label = 'Copiar link' }: { texto: string; label?: string }) {
+  const [ok, setOk] = useState(false);
+  return (
+    <button type="button" className="btn btn--ghost btn--sm" onClick={() => void navigator.clipboard.writeText(texto).then(() => { setOk(true); window.setTimeout(() => setOk(false), 1800); }).catch(() => undefined)}>
+      <Copy width={14} height={14} />{ok ? 'Copiado' : label}
+    </button>
+  );
 }
 
 export default function LandingsPage() {
-  const [days, setDays] = useState<string>('30');
-  const { data, loading, error, reload } = useAsync(() => load(Number(days)), [days]);
+  const [dias, setDias] = useState('30');
+  const { data, loading, error, reload } = useAsync(() => cargar(desdeHace(Number(dias))), [dias]);
   useLiveReload(['lp_sales', 'whop_access'], reload, { delayMs: 2000 });
-
-  const rows = data?.rows ?? [];
-  const sales = data?.sales ?? [];
-  const access = data?.access ?? {};
-  const tot = rows.reduce((a, r) => ({ visitas: a.visitas + r.visitas, clics: a.clics + r.clics, ventas: a.ventas + r.ventas, ingresos: a.ingresos + r.ingresos }), { visitas: 0, clics: 0, ventas: 0, ingresos: 0 });
-  const direct = sales.filter((s) => !s.landing).length;
-  // La que mejor convierte: más ventas por visita, con al menos una venta.
-  const best = [...rows].filter((r) => r.ventas > 0).sort((a, b) => b.ventas / b.visitas - a.ventas / a.visitas)[0]?.landing;
-
-  // Titulares × landings: solo las visitas que ya traen titular (las de antes de los titulares no cuentan acá).
-  const cells = (data?.cells ?? []).filter((c) => c.titular && LANDS.includes(c.landing));
-  const sum = (f: (c: Cell) => boolean) => cells.filter(f).reduce((a, c) => ({ visitas: a.visitas + c.visitas, clics: a.clics + c.clics, ventas: a.ventas + c.ventas }), { visitas: 0, clics: 0, ventas: 0 });
-  const byT = Object.fromEntries(TITULARES.map(([t]) => [t, sum((c) => c.titular === t)]));
-  const byL = Object.fromEntries(LANDS.map((l) => [l, sum((c) => c.landing === l)]));
-  const all = sum(() => true);
-  // El mejor de cada eje: más ventas por visita; mientras no haya ventas, más clics en comprar por visita.
-  const top = (o: Record<string, { visitas: number; clics: number; ventas: number }>) => {
-    const k = Object.keys(o).filter((x) => o[x].visitas > 0);
-    const by = k.some((x) => o[x].ventas > 0) ? 'ventas' : 'clics';
-    return { key: [...k].sort((a, b) => o[b][by] / o[b].visitas - o[a][by] / o[a].visitas)[0], by };
-  };
-  const bestT = top(byT);
-  const bestL = top(byL);
-  const cellOf = (t: string, l: string) => cells.find((c) => c.titular === t && c.landing === l) ?? { visitas: 0, clics: 0, ventas: 0 };
-  // /lp/vsl3: una fila por versión, con sus propios números.
-  const v3 = (data?.cells ?? []).filter((c) => c.landing === 'vsl3');
-  const ventas3 = data?.ventas3 ?? [];
-  const vRow = (t: string) => {
-    const c = v3.find((x) => x.titular === t) ?? { visitas: 0, oferta: 0, clics: 0, ventas: 0, ingresos: 0 };
-    const p = (plan: string) => ventas3.filter((x) => x.titular === t && x.plan === plan).length;
-    return { ...c, base: p('base'), pro: p('pro') };
-  };
-  const sinVersion = v3.filter((c) => !c.titular).reduce((a, c) => a + c.visitas, 0);
-  const vRows = VERSIONES.map(([t]) => vRow(t));
-  const bestV = (() => {
-    const k = VERSIONES.map(([t]) => t).filter((_, i) => vRows[i].visitas > 0);
-    const by: 'ventas' | 'clics' = k.some((t) => vRows[VERSIONES.findIndex(([x]) => x === t)].ventas > 0) ? 'ventas' : 'clics';
-    const val = (t: string) => { const r = vRows[VERSIONES.findIndex(([x]) => x === t)]; return r[by] / r.visitas; };
-    return { key: [...k].sort((a, b) => val(b) - val(a))[0], by };
-  })();
-  const box = (x: { visitas: number; clics: number; ventas: number }) => (
-    <>
-      <strong>{pct(x.ventas, x.visitas)}</strong>
-      <div className="muted" style={{ fontSize: 13 }}>{x.visitas} visitas · {x.clics} clics ({pct(x.clics, x.visitas)}) · {x.ventas} ventas</div>
-    </>
+  return (
+    <div className="neg lnd">
+      <div className="toolbar neg__bar">
+        <div className="seg neg__seg" role="tablist" aria-label="Período">
+          {PERIODOS.map(([k, l]) => (
+            <button key={k} type="button" role="tab" aria-selected={dias === k} className={`seg__opt${dias === k ? ' is-on' : ''}`} onClick={() => setDias(k)}>{l}</button>
+          ))}
+        </div>
+        <button type="button" className="btn btn--ghost neg__act" onClick={reload}>Actualizar</button>
+      </div>
+      <State loading={loading} error={error}>{data && <Vista d={data} />}</State>
+      <Archivadas />
+    </div>
   );
+}
 
+/** La pantalla con los datos ya cargados. */
+export function Vista({ d }: { d: Datos }) {
+  const activa = (x: { landing: string | null }) => ACTIVAS.some((l) => l.id === x.landing);
+  const total = sumar(d, activa);
+  const filas = ACTIVAS.map((l) => ({ id: l.id, l, s: sumar(d, (x) => x.landing === l.id) }));
+  const mejor = ganadora(filas);
+  const directas = d.ventas.filter((v) => !v.landing).length;
   return (
     <>
-      <div className="toolbar">
-        <p className="muted">Las landings del Fast Roadmap + Test Builder. Cada visita, llegada a la oferta y clic se cuenta una vez por persona; las ventas llegan del webhook de Whop con la landing de donde vino el comprador.</p>
-        <div className="toolbar__right">
-          <div className="seg" role="tablist" aria-label="Período">
-            {RANGES.map(([k, l]) => (
-              <button key={k} type="button" role="tab" aria-selected={days === k} className={`seg__opt${days === k ? ' is-on' : ''}`} onClick={() => setDays(k)}>{l}</button>
-            ))}
-          </div>
-          <button className="btn btn--ghost" onClick={reload}>Actualizar</button>
-        </div>
+      <div className="kpis kpis--4 neg__kpis">
+        <Kpi label="Visitas" value={total.visitas} hint="En las landings activas" />
+        <Kpi label="Empezaron a pagar" value={total.clics} hint={`${pct(total.clics, total.visitas)} de las visitas`} />
+        <Kpi label="Ventas" value={total.ventas.length} tone={total.ventas.length ? 'ok' : undefined} hint={directas ? `Más ${num(directas)} por link directo de Whop` : `${pct(total.ventas.length, total.visitas)} de las visitas`} />
+        <Kpi label="Ingresos" value={cobrado(total.ventas)} hint="Primer pago, sin renovaciones" />
       </div>
 
-      <State loading={loading} error={error}>
-        <div className="kpis kpis--4">
-          <Kpi label="Visitas" value={tot.visitas} />
-          <Kpi label="Clics en comprar" value={tot.clics} hint={pct(tot.clics, tot.visitas)} />
-          <Kpi label="Ventas" value={tot.ventas} hint={direct ? `${direct} más sin landing (link directo de Whop)` : `Conversión ${pct(tot.ventas, tot.visitas)}`} tone={tot.ventas ? 'ok' : undefined} />
-          <Kpi label="Ingresos" value={usd(tot.ingresos)} />
-        </div>
+      <section className="lnd__cards" aria-label="Landings activas">
+        {filas.map((f) => <Tarjeta key={f.id} l={f.l} s={f.s} mejor={mejor === f.id} />)}
+      </section>
 
-        <div className="glass table-wrap" style={{ marginTop: 16 }}>
-          <table className="table">
-            <thead>
-              <tr>
-                <th>Landing</th>
-                <th>Visitas</th>
-                <th>Llegaron a la oferta</th>
-                <th>Clics en comprar</th>
-                <th>Ventas</th>
-                <th>Conversión</th>
-                <th>Ingresos</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => (
-                <tr key={r.landing}>
-                  <td>
-                    <a href={`/lp/${r.landing}`} target="_blank" rel="noreferrer">{NAMES[r.landing] ?? r.landing}</a>{' '}
-                    {best === r.landing && <Pill tone="ok">Convierte mejor</Pill>}
-                  </td>
-                  <td>{r.visitas}</td>
-                  <td>{r.oferta} <span className="muted">{pct(r.oferta, r.visitas)}</span></td>
-                  <td>{r.clics} <span className="muted">{pct(r.clics, r.visitas)}</span></td>
-                  <td>{r.ventas}</td>
-                  <td><strong>{pct(r.ventas, r.visitas)}</strong></td>
-                  <td>{usd(r.ingresos)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-
-        <h3 style={{ margin: '28px 0 6px' }}>VSL nueva: las 3 versiones</h3>
-        <p className="muted" style={{ marginBottom: 10 }}>
-          Cada versión tiene su link fijo: /lp/vsl3?t=1, ?t=2 y ?t=3. El link sin número reparte una versión al azar y la deja fija para esa persona. Estos números son solo de /lp/vsl3: no se mezclan con /lp/vsl ni con /lp/vsl2.
-        </p>
-        <div className="glass table-wrap">
-          <table className="table">
-            <thead>
-              <tr>
-                <th>Versión</th>
-                <th>Visitas</th>
-                <th>Llegaron a la oferta</th>
-                <th>Clics al pago</th>
-                <th>Ventas</th>
-                <th>Conversión</th>
-                <th>Ingresos</th>
-              </tr>
-            </thead>
-            <tbody>
-              {VERSIONES.map(([t, txt], i) => {
-                const r = vRows[i];
-                return (
-                  <tr key={t}>
-                    <td style={{ maxWidth: 320 }}>
-                      <a href={`/lp/vsl3?t=${i + 1}`} target="_blank" rel="noreferrer" className="muted">Versión {i + 1}</a>{' '}
-                      {bestV.key === t && <Pill tone="ok">{bestV.by === 'ventas' ? 'Convierte mejor' : 'Más clics'}</Pill>}
-                      <div>{txt}</div>
-                    </td>
-                    <td>{r.visitas}</td>
-                    <td>{r.oferta} <span className="muted">{pct(r.oferta, r.visitas)}</span></td>
-                    <td>{r.clics} <span className="muted">{pct(r.clics, r.visitas)}</span></td>
-                    <td>{r.ventas}{r.ventas > 0 && <div className="muted" style={{ fontSize: 13 }}>{r.base} de USD 49 · {r.pro} de USD 78</div>}</td>
-                    <td><strong>{pct(r.ventas, r.visitas)}</strong></td>
-                    <td>{usd(r.ingresos)}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-        {sinVersion > 0 && <p className="muted" style={{ marginTop: 8 }}>{sinVersion} visitas de /lp/vsl3 llegaron sin versión y no entran en esta tabla.</p>}
-
-        <h3 style={{ margin: '28px 0 6px' }}>Titulares × landings</h3>
-        <p className="muted" style={{ marginBottom: 10 }}>
-          Solo /lp/vsl y /lp/vsl2. Cada visitante recibe uno de los 3 titulares viejos al azar y lo mantiene en esas dos landings (con ?t=1, ?t=2 o ?t=3 en el link se fija uno). Cada celda es la conversión en ventas por visita; mientras no haya ventas, el mejor se marca por clics en comprar.
-        </p>
-        <div className="glass table-wrap">
-          <table className="table">
-            <thead>
-              <tr>
-                <th>Titular</th>
-                {LANDS.map((l) => <th key={l}>{NAMES[l]}</th>)}
-                <th>Total del titular</th>
-              </tr>
-            </thead>
-            <tbody>
-              {TITULARES.map(([t, txt], i) => (
-                <tr key={t}>
-                  <td style={{ maxWidth: 280 }}>
-                    <span className="muted">Titular {i + 1}</span>{' '}
-                    {bestT.key === t && <Pill tone="ok">{bestT.by === 'ventas' ? 'Convierte mejor' : 'Más clics'}</Pill>}
-                    <div>{txt}</div>
-                  </td>
-                  {LANDS.map((l) => <td key={l}>{box(cellOf(t, l))}</td>)}
-                  <td>{box(byT[t])}</td>
-                </tr>
-              ))}
-              <tr>
-                <td><strong>Total de la landing</strong></td>
-                {LANDS.map((l) => (
-                  <td key={l}>
-                    {box(byL[l])}
-                    {bestL.key === l && <div style={{ marginTop: 4 }}><Pill tone="ok">{bestL.by === 'ventas' ? 'Convierte mejor' : 'Más clics'}</Pill></div>}
-                  </td>
-                ))}
-                <td>{box(all)}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <h3 style={{ margin: '28px 0 10px' }}>Últimas ventas</h3>
-        {sales.length ? (
-          <div className="glass table-wrap">
-            <table className="table">
-              <thead>
-                <tr><th>Fecha</th><th>Landing</th><th>Titular</th><th>Plan</th><th>Monto</th><th>Email</th><th>Acceso al campus</th><th>Campaña</th></tr>
-              </thead>
-              <tbody>
-                {sales.map((s) => (
-                  <tr key={s.id}>
-                    <td>{fmtDateTime(s.at)}</td>
-                    <td>{s.landing ? NAMES[s.landing] ?? s.landing : <span className="muted">Sin landing</span>}</td>
-                    <td>{s.titular ? `${s.landing === 'vsl3' ? 'Versión' : 'Titular'} ${s.titular.slice(1)}` : <span className="muted">—</span>}</td>
-                    <td>{s.plan === 'pro' ? 'USD 78 (completo)' : s.plan === 'base' ? 'USD 49' : '—'}</td>
-                    <td>{s.amount != null ? `${s.currency ?? 'USD'} ${s.amount}` : '—'}</td>
-                    <td>{s.email ?? '—'}</td>
-                    <td>{ACCESS[access[s.whop_id] ?? ''] ?? <span className="muted">—</span>}</td>
-                    <td className="muted">{[s.utm?.utm_campaign, s.utm?.utm_content].filter(Boolean).join(' · ') || '—'}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <p className="muted">Todavía no hay ventas en este período.</p>
-        )}
-      </State>
+      <Titulares d={d} />
+      <Ultimas d={d} />
     </>
+  );
+}
+
+function Tarjeta({ l, s, mejor }: { l: Landing; s: Suma; mejor: boolean }) {
+  const pasos: [string, number][] = [['Visitas', s.visitas], ['Vieron los planes', s.oferta], ['Empezaron a pagar', s.clics], ['Compraron', s.ventas.length]];
+  const pro = s.ventas.filter((v) => v.plan === 'pro').length;
+  return (
+    <article className={`glass panel lnd__card${mejor ? ' is-mejor' : ''}`}>
+      <header>
+        <h2 className="panel__title">{l.nombre}</h2>
+        {mejor ? <Pill tone="ok">Vende más</Pill> : s.visitas > 0 && s.visitas < MINIMO ? <Pill tone="muted">Pocas visitas</Pill> : null}
+        <p className="muted">{l.que}</p>
+      </header>
+      <div className="lnd__conv">
+        <strong>{pct(s.ventas.length, s.visitas)}</strong>
+        <span className="muted">{s.visitas ? 'de las visitas compra' : 'Todavía sin visitas'}</span>
+      </div>
+      <ol className="lnd__pasos">
+        {pasos.map(([label, n], i) => (
+          <li key={label}>
+            <span>{label}</span>
+            <strong>{num(n)}</strong>
+            <span className="muted">{i ? pct(n, s.visitas) : ''}</span>
+            <span className="neg__barra" aria-hidden="true"><i style={{ width: `${s.visitas ? Math.min(100, (n / s.visitas) * 100) : 0}%`, minWidth: n ? undefined : 0 }} /></span>
+          </li>
+        ))}
+      </ol>
+      <p className="lnd__plata"><strong>{cobrado(s.ventas)}</strong> <span className="muted">{s.ventas.length ? `${num(s.ventas.length - pro)} de USD 49 · ${num(pro)} de USD 78` : 'Sin ventas en este período'}</span></p>
+      <footer>
+        <BotonCopiar texto={l.link} />
+        <a className="btn btn--ghost btn--sm" href={l.link} target="_blank" rel="noreferrer"><External width={14} height={14} />Ver</a>
+      </footer>
+    </article>
+  );
+}
+
+function Titulares({ d }: { d: Datos }) {
+  const [cual, setCual] = useState('todas');
+  const landing = ACTIVAS.find((l) => l.id === cual);
+  const filas = TITULARES.map((t) => ({ ...t, s: sumar(d, (x) => x.titular === t.id && (landing ? x.landing === landing.id : ACTIVAS.some((l) => l.id === x.landing))) }));
+  const mejor = ganadora(filas);
+  const max = Math.max(...filas.map((f) => (f.s.visitas ? f.s.ventas.length / f.s.visitas : 0)));
+  return (
+    <section className="glass panel neg__sec">
+      <div className="panel__head lnd__head">
+        <h2 className="panel__title">Qué titular vende más</h2>
+        <div className="seg" role="tablist" aria-label="Landing">
+          {[{ id: 'todas', nombre: 'Todas' }, ...ACTIVAS].map((l) => (
+            <button key={l.id} type="button" role="tab" aria-selected={cual === l.id} className={`seg__opt${cual === l.id ? ' is-on' : ''}`} onClick={() => setCual(l.id)}>{l.nombre}</button>
+          ))}
+        </div>
+      </div>
+      <ol className="lnd__tits">
+        {filas.map((f, i) => {
+          const conv = f.s.visitas ? f.s.ventas.length / f.s.visitas : 0;
+          return (
+            <li key={f.id}>
+              <div className="lnd__tit">
+                <span className="muted">Titular {i + 1}{mejor === f.id && <> <Pill tone="ok">Vende más</Pill></>}</span>
+                <p>{f.texto}</p>
+              </div>
+              <div className="lnd__titn">
+                <strong>{pct(f.s.ventas.length, f.s.visitas)}</strong>
+                <span className="muted">{num(f.s.visitas)} visitas · {num(f.s.clics)} empezaron a pagar · {num(f.s.ventas.length)} {f.s.ventas.length === 1 ? 'venta' : 'ventas'}</span>
+                <span className="neg__barra" aria-hidden="true"><i style={{ width: `${max ? (conv / max) * 100 : 0}%`, minWidth: conv ? undefined : 0 }} /></span>
+              </div>
+              {landing && <BotonCopiar texto={conTitular(landing.link, f.id)} label="Copiar con este titular" />}
+            </li>
+          );
+        })}
+      </ol>
+      <p className="muted neg__nota">A cada persona le toca uno al azar y le queda fijo.{landing ? '' : ' Elegí una landing para copiar el link con un titular fijo.'}</p>
+    </section>
+  );
+}
+
+function Ultimas({ d }: { d: Datos }) {
+  const filas = d.ventas.slice(0, ULTIMAS);
+  return (
+    <section className="glass panel neg__sec">
+      <div className="panel__head"><h2 className="panel__title">Últimas ventas</h2><Link to="/admin/low-ticket/compradores" className="link">Ver compradores</Link></div>
+      {!filas.length ? <p className="muted">Todavía no hay ventas en este período.</p> : (
+        <div className="neg__tabla"><table className="table">
+          <thead><tr><th>Quién</th><th>Landing</th><th>Plan</th><th>Anuncio</th><th>Acceso</th><th>Cuándo</th></tr></thead>
+          <tbody>
+            {filas.map((v) => (
+              <tr key={v.id}>
+                <td data-l="Quién" className="neg__mail">{v.email ?? '—'}</td>
+                <td data-l="Landing">{v.landing ? NOMBRE_LANDING[v.landing] ?? v.landing : 'Link directo de Whop'}{v.titular && <span className="muted"> · T{v.titular.slice(1)}</span>}</td>
+                <td data-l="Plan">{v.plan === 'pro' ? 'USD 78' : v.plan === 'base' ? 'USD 49' : '—'}</td>
+                <td data-l="Anuncio" className="lnd__ad">{v.utm?.utm_content || v.utm?.utm_campaign || '—'}</td>
+                <td data-l="Acceso">{d.acceso[v.whop_id] ? ACCESO[d.acceso[v.whop_id]] : '—'}</td>
+                <td data-l="Cuándo" className="muted">{fmtDateTime(v.at)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table></div>
+      )}
+    </section>
+  );
+}
+
+/** Testeos terminados. Cerrado de entrada; los números son los de toda su vida, no los del período. */
+function Archivadas() {
+  const [abierto, setAbierto] = useState(false);
+  return (
+    <details className="lnd__arch" onToggle={(e) => setAbierto(e.currentTarget.open)}>
+      <summary>Testeos archivados <span className="muted">{ARCHIVADAS.length}</span></summary>
+      {abierto && <ListaArchivadas />}
+    </details>
+  );
+}
+function ListaArchivadas() {
+  const { data, loading, error } = useAsync(() => cargar(INICIO), []);
+  return (
+    <State loading={loading} error={error}>{data && <TablaArchivadas d={data} />}</State>
+  );
+}
+export function TablaArchivadas({ d }: { d: Datos }) {
+  return (
+    <div className="glass panel">
+      <div className="neg__tabla"><table className="table">
+        <thead><tr><th>Landing</th><th>Visitas</th><th>Vieron los planes</th><th>Empezaron a pagar</th><th>Ventas</th><th>Ingresos</th></tr></thead>
+        <tbody>
+          {ARCHIVADAS.map((l) => {
+            const s = sumar(d, (x) => x.landing === l.id);
+            return (
+              <tr key={l.id}>
+                <td data-l="Landing"><strong>{l.nombre}</strong></td>
+                <td data-l="Visitas">{num(s.visitas)}</td>
+                <td data-l="Vieron los planes">{num(s.oferta)}</td>
+                <td data-l="Empezaron a pagar">{num(s.clics)}</td>
+                <td data-l="Ventas">{num(s.ventas.length)}</td>
+                <td data-l="Ingresos">{cobrado(s.ventas)}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table></div>
+      <p className="muted neg__nota">Desde el primer testeo, el 17 de diciembre de 2026. No se borró ningún dato.</p>
+    </div>
   );
 }

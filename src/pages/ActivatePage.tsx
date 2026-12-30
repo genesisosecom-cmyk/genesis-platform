@@ -10,7 +10,7 @@ import { ES_CELULAR } from '../lib/dispositivo';
 import { EN_LA_APP } from '../lib/enLaApp';
 import { WHOP_COMPRAS_URL } from '../config';
 
-// La vuelta del pago de Whop: /activar?c=<código>&payment_id=<pago>. El comprador elige su contraseña y sigue a la app.
+// La vuelta del pago de Whop: /activar?c=<código>&payment_id=<pago> (o &payment=<pago>). El comprador elige su contraseña y sigue a la app.
 // El código lo arma la función `lp` en cada checkout y viaja en la metadata del pago. También queda en una cookie, así
 // que /activar sin nada sirve para volver desde el mismo navegador si se cerró la pestaña.
 const API = `${import.meta.env.VITE_SUPABASE_URL as string}/functions/v1/lp`;
@@ -26,7 +26,8 @@ export default function ActivatePage() {
   const navigate = useNavigate();
   const { session, logout } = useAuth();
   const enUrl = params.get('c') ?? '';
-  const pago = params.get('payment_id') ?? '';
+  // Whop lo llama payment_id cuando se paga en su página y payment cuando el pago está adentro de la nuestra.
+  const pago = params.get('payment_id') ?? params.get('payment') ?? '';
   // Si vuelve de pagar se mira solo esa compra; los códigos guardados son para cuando entra sin link.
   const codigos = useMemo(() => enUrl || (pago ? '' : cookie()), [enUrl, pago]);
   const fallo = /fail|error|cancel|declin/i.test(params.get('status') ?? '');

@@ -48,6 +48,10 @@
       "destination": "https://zanwrwysbmvgytfzymaz.supabase.co/functions/v1/lp/:route"
     },
     {
+      "source": "/.well-known/apple-developer-merchantid-domain-association",
+      "destination": "https://whop.com/.well-known/apple-platform-integrator/apple-developer-merchantid-domain-association"
+    },
+    {
       "source": "/privacidad",
       "destination": "/lp/privacidad.html"
     },

@@ -84,7 +84,7 @@ export const fetchResumen = async (desde: Date, hasta: Date) =>
 export const fetchFicha = async (clave: string) => unwrap(await supabase.rpc('negocio_persona', { p_clave: clave })) as Ficha | null;
 
 // ---------- Nombres ----------
-export const LANDING: Record<string, string> = { digital: 'Producto digital', producto: 'Página de producto', vsl: 'VSL', vsl2: 'VSL con galaxia', vsl3: 'VSL nueva' };
+export { NOMBRE_LANDING as LANDING } from '../landings/catalogo';
 export const CONEXION: Record<ConexionId, string> = { claude: 'Claude', shopify: 'Shopify', meta: 'Meta', fabrica: 'Fábrica', marca: 'Marca', fiscal: 'Datos fiscales' };
 export const CONEXIONES = Object.keys(CONEXION) as ConexionId[];
 export const PASOS: Record<string, string> = {

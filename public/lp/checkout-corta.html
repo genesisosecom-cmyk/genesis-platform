@@ -275,16 +275,16 @@ html.rv-on [data-rv].in{opacity:1;transform:none}
 .pago-g{display:grid;gap:28px;max-width:540px;margin:0 auto}
 .pago-g .pc-list{margin-top:24px;gap:11px}.pago-g .pc-list li{font-size:15.5px}
 .pago-g .plan{padding:18px 18px}
-.pago-caja{position:relative;padding:20px 16px;border-radius:24px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line2)}
+.pago-caja{position:relative;padding:14px 0;overflow:hidden;border-radius:24px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line2)}
 .pago-carga{display:none;gap:12px}
 .pago-carga i{display:block;height:52px;border-radius:14px;background:linear-gradient(100deg,rgba(255,255,255,.05) 40%,rgba(255,255,255,.1) 50%,rgba(255,255,255,.05) 60%) 0 0/300% 100%;animation:pagocarga 1.6s linear infinite}
 .pago-carga i:first-child{height:88px}.pago-carga i:last-child{background:rgba(255,106,26,.28);animation:none}
 @keyframes pagocarga{from{background-position:120% 0}to{background-position:-30% 0}}
-[data-estado=cargando] .pago-carga{display:grid;position:absolute;inset:20px 16px auto}
+[data-estado=cargando] .pago-carga{display:grid;position:absolute;inset:24px 20px auto}
 [data-estado=cargando] .pago-form{min-height:430px;opacity:0}
 .pago-form{transition:opacity .3s}
 [data-estado=error] .pago-form{display:none}
-.pago-falla{display:none;text-align:center}[data-estado=error] .pago-falla{display:block}
+.pago-falla{display:none;text-align:center;padding:14px 20px}[data-estado=error] .pago-falla{display:block}
 .pago-falla p{margin:6px auto 20px;max-width:300px;font-size:16px;color:var(--mut);text-wrap:balance}
 .pago-falla .mbtn{width:100%}
 .pago-pie{margin-top:18px;text-align:center;font-size:14px;line-height:1.5;color:var(--mut);text-wrap:balance}
@@ -292,7 +292,7 @@ html.rv-on [data-rv].in{opacity:1;transform:none}
 .pago-pie span{display:block}
 [data-estado=error]~.pago-pie .otra{display:none}
 .garantia .guar{margin-top:0}
-@media(min-width:760px){#oferta{padding-top:72px}#oferta .t2{font-size:clamp(38px,3.8vw,52px)}#oferta .head{margin-bottom:44px}.pago-caja{padding:28px}[data-estado=cargando] .pago-carga{inset:28px 28px auto}.pago-g .plan{padding:24px}}
+@media(min-width:760px){#oferta{padding-top:72px}#oferta .t2{font-size:clamp(38px,3.8vw,52px)}#oferta .head{margin-bottom:44px}.pago-caja{padding:16px 0}[data-estado=cargando] .pago-carga{inset:32px 32px auto}.pago-g .plan{padding:24px}}
 @media(min-width:1000px){.pago-g{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:48px;max-width:1080px;align-items:start}}
 @media(prefers-reduced-motion:reduce){.pago-carga i{animation:none}}
 </style>
