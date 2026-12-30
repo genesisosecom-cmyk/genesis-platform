@@ -59,7 +59,8 @@
 .ltk__cab { flex-wrap: wrap; gap: 10px; }
 
 .ltk__dos { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--p-gap); margin-top: var(--p-gap); }
-.ltk__dos .panel { min-width: 0; align-content: start; justify-content: flex-start; }
+.ltk__dos { align-items: start; }
+.ltk__dos .panel { min-width: 0; }
 .ltk__bajada { margin: 0 0 16px; font-size: 15px; line-height: 22px; }
 .ltk__orig { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
 .ltk__orig li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; font-variant-numeric: tabular-nums; }
@@ -84,7 +85,6 @@
 @media (min-width: 761px) {
   .ltk__resumen { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .ltk__vsl { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .ltk__conj header p { flex-basis: 100%; max-width: 75ch; }
   .ltk__scroll { overflow-x: auto; }
   .ltk__tabla th, .ltk__tabla td { padding: 12px 14px; text-align: right; white-space: nowrap; border-top: 1px solid var(--p-border-2); }
   .ltk__tabla thead th { font-size: 13px; font-weight: 400; color: var(--p-text-2); border-top: 0; }
