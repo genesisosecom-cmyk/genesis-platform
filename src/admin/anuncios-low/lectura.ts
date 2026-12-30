@@ -17,7 +17,7 @@ const VENTAS_GANADOR = 5;
 const DOMINA = 0.8;
 
 /** `asignadas`: ventas que llegaron sin anuncio y Meta le asigna a este. */
-export type Fila = Anuncio & { asignadas: number; vidaVentas: number };
+export type Fila = Anuncio & { asignadas: number; vidaVentas: number; cuenta: string };
 
 /** Reparte las ventas de Meta que perdieron el anuncio en el link: van a donde Meta cuenta más compras que Whop. Nunca más que las que hay. */
 function repartir<T>(filas: T[], bolsa: number, falta: (f: T) => number) {
@@ -33,7 +33,7 @@ export function filas(d: Datos): Fila[] {
   const parte = (total: number, n: number) => (n ? (total / sueltas.n) * n : 0);
   const vida = repartir(orden, d.sin_anuncio.n, (a) => a.vida.compras_meta - a.vida.ventas);
   return orden.map((a, i) => ({
-    ...a, asignadas: ahora[i], vidaVentas: a.vida.ventas + vida[i],
+    ...a, cuenta: d.cuentas.find((c) => c.id === a.account_id)?.nombre ?? '', asignadas: ahora[i], vidaVentas: a.vida.ventas + vida[i],
     ventas: { n: a.ventas.n + ahora[i], cobrado: a.ventas.cobrado + parte(sueltas.cobrado, ahora[i]), neto: a.ventas.neto + parte(sueltas.neto, ahora[i]) },
   }));
 }
@@ -54,12 +54,12 @@ export function sumar(l: Fila[]): Total {
   };
 }
 
-export interface Conjunto { id: string; nombre: string; campana: string; campanaId: string; estado: string; activo: boolean; presupuesto: number | null; ads: Fila[]; suma: Total }
+export interface Conjunto { id: string; nombre: string; campana: string; cuenta: string; cuentaId: string; campanaId: string; estado: string; activo: boolean; presupuesto: number | null; ads: Fila[]; suma: Total }
 export function conjuntos(l: Fila[]): Conjunto[] {
   const m = new Map<string, Fila[]>();
   l.forEach((a) => m.set(a.adset_id, [...(m.get(a.adset_id) ?? []), a]));
   return [...m.entries()].map(([id, ads]) => ({
-    id, ads, campanaId: ads[0].campaign_id, nombre: ads[0].adset, campana: ads[0].campana, estado: ads[0].adset_estado, presupuesto: ads[0].adset_presupuesto,
+    id, ads, cuenta: ads[0].cuenta, cuentaId: ads[0].account_id, campanaId: ads[0].campaign_id, nombre: ads[0].adset, campana: ads[0].campana, estado: ads[0].adset_estado, presupuesto: ads[0].adset_presupuesto,
     activo: ads[0].adset_estado === 'ACTIVE' && ads[0].campana_estado === 'ACTIVE', suma: sumar(ads),
   })).sort((a, b) => Number(b.activo) - Number(a.activo) || b.suma.gasto - a.suma.gasto);
 }

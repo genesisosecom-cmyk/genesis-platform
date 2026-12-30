@@ -83,7 +83,7 @@ function QueHacer({ d, l, hoy, ver }: { d: Datos; l: Fila[]; hoy: string; ver: (
         <ul>
           {activos.map((c) => {
             const q = lectura(c, d.equilibrio.cpa, hoy);
-            return <li key={c.id}><div><strong>{c.nombre}</strong><Pill tone={q.tono}>{q.titulo}</Pill></div><p>{q.texto}</p></li>;
+            return <li key={c.id}><div><span><strong>{c.nombre}</strong><small>{c.campana}, {c.cuenta}</small></span><Pill tone={q.tono}>{q.titulo}</Pill></div><p>{q.texto}</p></li>;
           })}
         </ul>
       )}
@@ -171,7 +171,8 @@ function Grafico({ d }: { d: Datos }) {
 function Ventas({ d, l }: { d: Datos; l: Fila[] }) {
   const [cuantas, setCuantas] = useState(8);
   const [abierta, setAbierta] = useState<Venta | null>(null);
-  const de = (v: Venta) => (v.ad_id ? l.find((a) => a.ad_id === v.ad_id)?.nombre ?? 'Anuncio' : `${ORIGEN[v.origen]}${v.fuente ? ` (${v.fuente})` : ''}`);
+  const anuncio = (id: string) => { const a = l.find((x) => x.ad_id === id); return a ? `${a.nombre} (${a.cuenta})` : 'Anuncio'; };
+  const de = (v: Venta) => (v.ad_id ? anuncio(v.ad_id) : `${ORIGEN[v.origen]}${v.fuente ? ` (${v.fuente})` : ''}`);
   return (
     <section className="glass panel">
       <div className="panel__head"><h2 className="panel__title">Últimas ventas</h2></div>
