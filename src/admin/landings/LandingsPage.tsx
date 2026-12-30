@@ -114,13 +114,14 @@ export function Vista({ d }: { d: Datos }) {
   const total = sumar(d, activa);
   const filas = ACTIVAS.map((l) => ({ id: l.id, l, s: sumar(d, (x) => x.landing === l.id) }));
   const mejor = ganadora(filas);
+  const deVisitas = (n: number) => (total.visitas ? `${pct(n, total.visitas)} de las visitas` : 'Todavía sin visitas');
   const directas = d.ventas.filter((v) => !v.landing).length;
   return (
     <>
       <div className="kpis kpis--4 neg__kpis">
         <Kpi label="Visitas" value={total.visitas} hint="En las landings activas" />
-        <Kpi label="Empezaron a pagar" value={total.clics} hint={`${pct(total.clics, total.visitas)} de las visitas`} />
-        <Kpi label="Ventas" value={total.ventas.length} tone={total.ventas.length ? 'ok' : undefined} hint={directas ? `Más ${num(directas)} por link directo de Whop` : `${pct(total.ventas.length, total.visitas)} de las visitas`} />
+        <Kpi label="Empezaron a pagar" value={total.clics} hint={deVisitas(total.clics)} />
+        <Kpi label="Ventas" value={total.ventas.length} tone={total.ventas.length ? 'ok' : undefined} hint={directas ? `Más ${num(directas)} por link directo de Whop` : deVisitas(total.ventas.length)} />
         <Kpi label="Ingresos" value={cobrado(total.ventas)} hint="Primer pago, sin renovaciones" />
       </div>
 
@@ -145,15 +146,14 @@ function Tarjeta({ l, s, mejor }: { l: Landing; s: Suma; mejor: boolean }) {
         <p className="muted">{l.que}</p>
       </header>
       <div className="lnd__conv">
-        <strong>{pct(s.ventas.length, s.visitas)}</strong>
-        <span className="muted">{s.visitas ? 'de las visitas compra' : 'Todavía sin visitas'}</span>
+        {s.visitas ? <><strong>{pct(s.ventas.length, s.visitas)}</strong><span className="muted">de las visitas compra</span></> : <span className="muted">Todavía sin visitas</span>}
       </div>
       <ol className="lnd__pasos">
         {pasos.map(([label, n], i) => (
           <li key={label}>
             <span>{label}</span>
             <strong>{num(n)}</strong>
-            <span className="muted">{i ? pct(n, s.visitas) : ''}</span>
+            <span className="muted">{i && s.visitas ? pct(n, s.visitas) : ''}</span>
             <span className="neg__barra" aria-hidden="true"><i style={{ width: `${s.visitas ? Math.min(100, (n / s.visitas) * 100) : 0}%`, minWidth: n ? undefined : 0 }} /></span>
           </li>
         ))}
@@ -193,7 +193,7 @@ function Titulares({ d }: { d: Datos }) {
                 <p>{f.texto}</p>
               </div>
               <div className="lnd__titn">
-                <strong>{pct(f.s.ventas.length, f.s.visitas)}</strong>
+                <strong>{f.s.visitas ? pct(f.s.ventas.length, f.s.visitas) : '0%'}</strong>
                 <span className="muted">{num(f.s.visitas)} visitas · {num(f.s.clics)} empezaron a pagar · {num(f.s.ventas.length)} {f.s.ventas.length === 1 ? 'venta' : 'ventas'}</span>
                 <span className="neg__barra" aria-hidden="true"><i style={{ width: `${max ? (conv / max) * 100 : 0}%`, minWidth: conv ? undefined : 0 }} /></span>
               </div>
