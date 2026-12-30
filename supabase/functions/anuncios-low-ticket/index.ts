@@ -11,12 +11,14 @@
 //   POST { action: 'sync', todo: true }      → vuelve a traer todo desde la primera campaña
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
 import { cuenta, diaAr, lector, type Cuenta } from './meta.ts';
+import { pesosPorDolar } from './dolar.ts';
 import { videoDias } from './video.ts';
 
 const env = (k: string) => (Deno.env.get(k) ?? '').trim();
 const META = env('META_ACCESS_TOKEN');
 const VTURB = env('VTURB_API_TOKEN');
 const GRAPH = env('META_GRAPH_URL') || 'https://graph.facebook.com/v24.0';
+const DOLAR = env('USDC_URL') || 'https://criptoya.com/api/usdc/ars/1';
 const VTURB_API = env('VTURB_API_URL') || 'https://analytics.vturb.net';
 /** Meta corrige los números de los últimos días: la compra se le asigna al anuncio hasta 7 días después del click. */
 const ATRAS = 8;
@@ -48,7 +50,7 @@ async function permitido(req: Request) {
 
 async function traerMeta(todo: boolean) {
   const { leer, tapar } = lector(META, GRAPH);
-  const { data: cuentas, error } = await db.from('lt_cuentas').select('account_id, nombre, ok_at').eq('activa', true).order('sort');
+  const { data: cuentas, error } = await db.from('lt_cuentas').select('account_id, nombre, moneda, cotizacion, ok_at').eq('activa', true).order('sort');
   if (error) throw new Error(error.message);
   const res = [];
   for (const c of (cuentas ?? []) as (Cuenta & { ok_at: string | null })[]) {
@@ -56,7 +58,8 @@ async function traerMeta(todo: boolean) {
       if (!META) throw new Error('Falta el secreto META_ACCESS_TOKEN en Supabase.');
       // La primera vez, y cuando estuvo cortado más días que los que se repiten, se pide todo.
       const corto = !todo && c.ok_at && Date.now() - Date.parse(c.ok_at) < (ATRAS - 1) * 86_400_000;
-      const d = await cuenta(leer, c, corto ? diaAr(Date.now(), -(ATRAS - 1)) : null);
+      const cotizacion = c.moneda === 'ARS' ? await pesosPorDolar(db, DOLAR, Number(c.cotizacion)) : 1;
+      const d = await cuenta(leer, { ...c, cotizacion }, corto ? diaAr(Date.now(), -(ATRAS - 1)) : null);
       await rpc('lt_guardar', { p: d });
       await rpc('lt_anotar', { p_fuente: 'meta', p_ok: true, p_detalle: `${c.nombre}: ${d.anuncios.length} anuncios, ${d.dias.length} filas desde ${d.desde}` });
       res.push({ cuenta: c.nombre, ok: true });

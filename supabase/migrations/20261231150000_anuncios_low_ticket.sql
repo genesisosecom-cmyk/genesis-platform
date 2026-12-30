@@ -7,14 +7,18 @@
 create table public.lt_cuentas (
   account_id text primary key,
   nombre text not null,
+  moneda text not null default 'USD' check (moneda in ('USD', 'ARS')),
+  -- Pesos por dólar con el que se pasó la última lectura. En dólares, 1.
+  cotizacion numeric not null default 1,
   activa boolean not null default true,
   sort int not null default 0,
   ok_at timestamptz,
   error text
 );
-insert into public.lt_cuentas (account_id, nombre, sort) values
-  ('743212988264436', 'CP - 18', 0),
-  ('2459744311463946', 'CP - Genesis', 1);
+insert into public.lt_cuentas (account_id, nombre, moneda, sort) values
+  ('743212988264436', 'CP - 18', 'USD', 0),
+  ('2459744311463946', 'CP - Genesis', 'USD', 1),
+  ('1497308141619369', 'Arquitect', 'ARS', 2);
 
 create table public.lt_anuncios (
   ad_id text primary key,
@@ -34,6 +38,7 @@ create table public.lt_anuncios (
   visto_at timestamptz not null default now()
 );
 
+-- Todo en dólares: lo de una cuenta en pesos llega ya convertido.
 create table public.lt_diario (
   ad_id text not null references public.lt_anuncios (ad_id) on delete cascade,
   dia date not null,
@@ -144,7 +149,7 @@ begin
   select x.nivel, x.ref, x.ventana, x.alcance, x.frecuencia, x.hasta
   from jsonb_to_recordset(p -> 'alcance') as x (nivel text, ref text, ventana text, alcance int, frecuencia numeric, hasta date);
 
-  update public.lt_cuentas set ok_at = now(), error = null where account_id = v_cuenta;
+  update public.lt_cuentas set ok_at = now(), error = null, cotizacion = coalesce((p ->> 'cotizacion')::numeric, cotizacion) where account_id = v_cuenta;
 end;
 $$;
 
@@ -213,7 +218,7 @@ language sql stable security definer set search_path to '' as $$
 $$;
 
 -- Primera compra de cada persona, sin el equipo. Mismo criterio que negocio_resumen.
-create or replace function private.lt_ventas() returns table (id text, at timestamptz, monto numeric, neto numeric, sin_comision boolean, plan text, ad_id text, origen text, fuente text)
+create or replace function private.lt_ventas() returns table (id text, at timestamptz, bruto numeric, devuelto numeric, comision numeric, monto numeric, neto numeric, sin_comision boolean, plan text, ad_id text, origen text, fuente text)
 language sql stable security definer set search_path to '' as $$
   with p as (
     select x.*, coalesce(pr.role = 'superadmin', false) as equipo, row_number() over (partition by x.clave order by x.at) as nro
@@ -223,10 +228,18 @@ language sql stable security definer set search_path to '' as $$
     select distinct on (e.session) e.session, private.lt_ad(e.utm) as ad_id
     from public.lp_events e where private.lt_ad(e.utm) is not null order by e.session, e.at desc
   )
-  select p.id, p.at, p.amount - p.devuelto, p.amount - p.devuelto - coalesce(p.comision, 0), p.comision is null, p.plan,
+  select p.id, p.at, p.amount, p.devuelto, coalesce(p.comision, 0), p.amount - p.devuelto, p.amount - p.devuelto - coalesce(p.comision, 0), p.comision is null, p.plan,
     coalesce(private.lt_ad(p.utm), u.ad_id), private.lt_origen(coalesce(p.utm, '{}')), nullif(p.utm ->> 'utm_source', '')
   from p left join ultimo u on u.session = p.sesion
   where not p.equipo and p.nro = 1;
+$$;
+
+-- Lo que dejó cada persona hasta hoy, con renovaciones. Sin nombres ni mails: solo la suma.
+create or replace function private.lt_clientes() returns jsonb
+language sql stable security definer set search_path to '' as $$
+  select jsonb_build_object('personas', count(distinct x.clave), 'pagos', count(*), 'neto', coalesce(sum(x.amount - x.devuelto - coalesce(x.comision, 0)), 0))
+  from private.negocio_pagos() x left join public.profiles pr on x.clave = 'u_' || pr.id
+  where x.origen = 'low_ticket' and not x.duplicado and x.currency = 'USD' and coalesce(pr.role, '') <> 'superadmin';
 $$;
 
 -- ---------- Lo que lee la pantalla ----------
@@ -237,6 +250,7 @@ declare
   tz constant text := 'America/Argentina/Buenos_Aires';
   t0 timestamptz := desde::timestamp at time zone tz;
   t1 timestamptz := (hasta + 1)::timestamp at time zone tz;
+  primero date := (select min(d.dia) from public.lt_diario d);
   r jsonb;
 begin
   if not coalesce(private.is_superadmin(), false) then raise exception 'Solo el equipo puede ver estos datos' using errcode = '42501'; end if;
@@ -249,9 +263,42 @@ begin
     from ev e left join public.lt_anuncios a on a.ad_id = e.ad_id),
   v1 as materialized (select v.*, a.ad_id as ad, case when a.ad_id is not null then 'anuncio' when v.ad_id is not null then 'meta' else v.origen end as de
     from ve v left join public.lt_anuncios a on a.ad_id = v.ad_id),
-  en as (select * from e1 where clase = 'real' and e1.dia between desde and hasta)
+  en as (select * from e1 where clase = 'real' and e1.dia between desde and hasta),
+  -- El período, el anterior del mismo largo y cada día (como mínimo los últimos 7, para la línea de tendencia), con la misma cuenta.
+  rangos as (
+    select 'actual' as k, desde as d0, hasta as d1
+    union all select 'previo', desde - (hasta - desde + 1), desde - 1
+    union all select 'dia', s::date, s::date from generate_series(greatest(least(desde, hasta - 6), primero)::timestamp, hasta::timestamp, interval '1 day') s
+  ), totales as materialized (
+    select g.k, g.d0, to_jsonb(m) || to_jsonb(w) || to_jsonb(x) as t
+    from rangos g
+    cross join lateral (select coalesce(sum(d.gasto), 0) as gasto, coalesce(sum(d.impresiones), 0) as impresiones, coalesce(sum(d.clicks), 0) as clicks, coalesce(sum(d.visitas), 0) as visitas,
+        coalesce(sum(d.pagos_iniciados), 0) as pagos_iniciados, coalesce(sum(d.compras), 0) as compras, coalesce(sum(d.valor), 0) as valor,
+        sum(d.v3s) as v3s, sum(d.thruplays) as thruplays, sum(d.p25) as p25, sum(d.p50) as p50, sum(d.p75) as p75, sum(d.p100) as p100
+      from public.lt_diario d where d.dia between g.d0 and g.d1) m
+    -- web_*: la gente que vino de un anuncio. todas_*: cualquier origen.
+    cross join lateral (select count(distinct (e.ad_id, e.session)) filter (where e.event = 'visita' and e.ad_id is not null) as web_visitas,
+        count(distinct (e.ad_id, e.session)) filter (where e.event = 'oferta' and e.ad_id is not null) as web_planes,
+        count(distinct (e.ad_id, e.session)) filter (where e.event = 'click' and e.ad_id is not null) as web_pagos,
+        count(distinct e.session) filter (where e.event = 'visita') as todas_visitas, count(distinct e.session) filter (where e.event = 'click') as todas_pagos
+      from e1 e where e.clase = 'real' and e.dia between g.d0 and g.d1) w
+    -- ads_*: ventas que vinieron de Meta. todas_*: todas las del low ticket.
+    cross join lateral (select count(*) filter (where v.de in ('anuncio', 'meta')) as ads_ventas, coalesce(sum(v.monto) filter (where v.de in ('anuncio', 'meta')), 0) as ads_cobrado,
+        coalesce(sum(v.neto) filter (where v.de in ('anuncio', 'meta')), 0) as ads_neto, count(*) as todas_ventas, coalesce(sum(v.bruto), 0) as todas_bruto,
+        coalesce(sum(v.monto), 0) as todas_cobrado, coalesce(sum(v.neto), 0) as todas_neto, coalesce(sum(v.comision), 0) as todas_comision, coalesce(sum(v.devuelto), 0) as todas_devuelto
+      from v1 v where v.dia between g.d0 and g.d1) x
+  )
   select jsonb_build_object(
-    'cuentas', (select coalesce(jsonb_agg(jsonb_build_object('id', c.account_id, 'nombre', c.nombre, 'ok_at', c.ok_at, 'error', c.error) order by c.sort), '[]') from public.lt_cuentas c where c.activa),
+    'desde', desde, 'hasta', hasta, 'primer_dia', primero,
+    'actual', (select t from totales where k = 'actual'),
+    'previo', (select t from totales where k = 'previo'),
+    'dias', (select coalesce(jsonb_agg(t || jsonb_build_object('dia', d0) order by d0), '[]') from totales where k = 'dia'),
+    -- Las ventas del período, sin ningún dato de quién compró.
+    'ventas', (select coalesce(jsonb_agg(to_jsonb(x) order by x.at desc), '[]') from (
+        select v.at, v.plan, v.bruto, v.devuelto, v.comision, v.neto, v.sin_comision, v.de as origen, case when v.de = 'otro' then v.fuente end as fuente, v.ad as ad_id
+        from v1 v where v.dia between desde and hasta order by v.at desc limit 500) x),
+    'clientes', private.lt_clientes(),
+    'cuentas', (select coalesce(jsonb_agg(jsonb_build_object('id', c.account_id, 'nombre', c.nombre, 'moneda', c.moneda, 'cotizacion', c.cotizacion, 'ok_at', c.ok_at, 'error', c.error) order by c.sort), '[]') from public.lt_cuentas c where c.activa),
     'anuncios', (select coalesce(jsonb_agg(to_jsonb(a) - 'visto_at' || jsonb_build_object(
         'meta', (select jsonb_build_object('gasto', coalesce(sum(d.gasto), 0), 'impresiones', coalesce(sum(d.impresiones), 0), 'clicks', coalesce(sum(d.clicks), 0),
             'visitas', coalesce(sum(d.visitas), 0), 'pagos_iniciados', coalesce(sum(d.pagos_iniciados), 0), 'compras', coalesce(sum(d.compras), 0), 'valor', coalesce(sum(d.valor), 0),
@@ -259,26 +306,19 @@ begin
           from public.lt_diario d where d.ad_id = a.ad_id and d.dia between desde and hasta),
         'web', (select jsonb_build_object('visitas', count(distinct e.session) filter (where e.event = 'visita'), 'planes', count(distinct e.session) filter (where e.event = 'oferta'),
             'pagos_iniciados', count(distinct e.session) filter (where e.event = 'click')) from en e where e.ad_id = a.ad_id),
-        'ventas', (select jsonb_build_object('n', count(*), 'cobrado', coalesce(sum(v.monto), 0)) from v1 v where v.ad = a.ad_id and v.dia between desde and hasta),
+        'ventas', (select jsonb_build_object('n', count(*), 'cobrado', coalesce(sum(v.monto), 0), 'neto', coalesce(sum(v.neto), 0)) from v1 v where v.ad = a.ad_id and v.dia between desde and hasta),
         -- Desde que arrancó: la lectura (aprendiendo, apagar, subir) no cambia con el período que se elija.
         'vida', (select jsonb_build_object('gasto', coalesce(sum(d.gasto), 0), 'primer_dia', min(d.dia) filter (where d.gasto > 0), 'compras_meta', coalesce(sum(d.compras), 0),
             'ventas', (select count(*) from v1 v where v.ad = a.ad_id)) from public.lt_diario d where d.ad_id = a.ad_id)
       ) order by a.ad_id), '[]') from public.lt_anuncios a),
     'alcance', (select coalesce(jsonb_object_agg(x.ref, jsonb_build_object('alcance', x.alcance, 'frecuencia', x.frecuencia)), '{}') from public.lt_alcance x where x.ventana = lt_metricas.ventana),
-    'dias', (select jsonb_agg(jsonb_build_object('dia', g.dia,
-        'gasto', coalesce(m.gasto, 0), 'impresiones', coalesce(m.impresiones, 0), 'clicks', coalesce(m.clicks, 0), 'visitas', coalesce(m.visitas, 0),
-        'pagos_iniciados', coalesce(m.pagos_iniciados, 0), 'v3s', m.v3s,
-        'ventas', (select count(*) from v1 v where v.dia = g.dia and v.de in ('anuncio', 'meta'))) order by g.dia)
-      from (select s::date as dia from generate_series(greatest(desde, (select min(d.dia) from public.lt_diario d))::timestamp, hasta::timestamp, interval '1 day') s) g
-      left join (select d.dia, sum(d.gasto) as gasto, sum(d.impresiones) as impresiones, sum(d.clicks) as clicks, sum(d.visitas) as visitas, sum(d.pagos_iniciados) as pagos_iniciados, sum(d.v3s) as v3s
-        from public.lt_diario d group by d.dia) m on m.dia = g.dia),
     -- Todo el tráfico y todas las ventas del período, por origen. Acá se ve cuánto queda sin anuncio.
     'origenes', (select coalesce(jsonb_agg(to_jsonb(o) order by o.visitas desc), '[]') from (
         select coalesce(e.origen, v.de) as origen, coalesce(e.fuente, v.fuente) as fuente, coalesce(e.visitas, 0) as visitas, coalesce(e.planes, 0) as planes,
-          coalesce(e.pagos, 0) as pagos_iniciados, coalesce(v.n, 0) as ventas, coalesce(v.cobrado, 0) as cobrado
+          coalesce(e.pagos, 0) as pagos_iniciados, coalesce(v.n, 0) as ventas, coalesce(v.cobrado, 0) as cobrado, coalesce(v.neto, 0) as neto
         from (select x.origen, case when x.origen = 'otro' then x.fuente end as fuente, count(distinct x.session) filter (where x.event = 'visita') as visitas,
             count(distinct x.session) filter (where x.event = 'oferta') as planes, count(distinct x.session) filter (where x.event = 'click') as pagos from en x group by 1, 2) e
-        full join (select x.de, case when x.de = 'otro' then x.fuente end as fuente, count(*) as n, sum(x.monto) as cobrado from v1 x where x.dia between desde and hasta group by 1, 2) v
+        full join (select x.de, case when x.de = 'otro' then x.fuente end as fuente, count(*) as n, sum(x.monto) as cobrado, sum(x.neto) as neto from v1 x where x.dia between desde and hasta group by 1, 2) v
           on v.de = e.origen and v.fuente is not distinct from e.fuente) o),
     'afuera', (select jsonb_build_object('revision', count(distinct session) filter (where clase = 'revision'), 'prueba', count(distinct session) filter (where clase = 'prueba'),
         'equipo', count(distinct session) filter (where clase = 'equipo')) from e1 where e1.dia between desde and hasta),
@@ -298,7 +338,7 @@ end;
 $$;
 
 revoke all on function public.lt_sync_auth(text), public.lt_guardar(jsonb), public.lt_guardar_video(jsonb), public.lt_anotar(text, boolean, text, text),
-  private.lt_ad(jsonb), private.lt_origen(jsonb), private.lt_eventos(), private.lt_ventas() from public, anon, authenticated;
+  private.lt_ad(jsonb), private.lt_origen(jsonb), private.lt_eventos(), private.lt_ventas(), private.lt_clientes() from public, anon, authenticated;
 grant execute on function public.lt_sync_auth(text), public.lt_guardar(jsonb), public.lt_guardar_video(jsonb), public.lt_anotar(text, boolean, text, text) to service_role;
 revoke all on function public.lt_metricas(date, date, text) from public, anon;
 grant execute on function public.lt_metricas(date, date, text) to authenticated;
