@@ -19,28 +19,10 @@
     }
   ],
   "redirects": [
-    {
-      "source": "/",
-      "has": [
-        {
-          "type": "host",
-          "value": "app\\.genesisecom\\.com"
-        }
-      ],
-      "missing": [
-        {
-          "type": "cookie",
-          "key": "gz_adentro"
-        },
-        {
-          "type": "header",
-          "key": "user-agent",
-          "value": ".*Electron.*"
-        }
-      ],
-      "destination": "/lp/vsl3",
-      "permanent": false
-    }
+    {"source": "/lp/:vieja(vsl3|vsl2|vsl|producto|digital)", "has": [{"type": "host", "value": "app\\.genesisecom\\.com"}], "destination": "/", "permanent": false},
+    {"source": "/lp/:vieja(vsl3|vsl2|vsl|producto|digital)", "destination": "https://app.genesisecom.com/", "permanent": false},
+    {"source": "/lp/:vieja(vsl3|vsl2|vsl|producto|digital)\\.html", "has": [{"type": "host", "value": "app\\.genesisecom\\.com"}], "destination": "/", "permanent": false},
+    {"source": "/lp/:vieja(vsl3|vsl2|vsl|producto|digital)\\.html", "destination": "https://app.genesisecom.com/", "permanent": false}
   ],
   "rewrites": [
     {

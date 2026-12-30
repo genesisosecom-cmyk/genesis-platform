@@ -1,4 +1,9 @@
 /* Landings: primero el celular. Lo común (barra de período, tablas, barras) sale de negocio.css. */
+.lnd__link { display: flex; flex-wrap: wrap; gap: 14px 24px; align-items: center; justify-content: space-between; margin-top: var(--p-gap); }
+.lnd__link > div { flex: 1 1 260px; min-width: 0; }
+.lnd__link p { margin: 4px 0 0; font-size: 13px; line-height: 19px; }
+.lnd__link p strong { font-weight: 500; color: var(--p-text); }
+.lnd__link .btn { min-height: 40px; }
 .lnd__cards { display: grid; gap: var(--p-gap); margin-top: var(--p-gap); }
 .lnd__card { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
 body.admin-ui .lnd__card.is-mejor { border-color: var(--p-accent-line); }
@@ -44,5 +49,5 @@ body.admin-ui .lnd__card.is-mejor { border-color: var(--p-accent-line); }
   .lnd__tits li > .btn { grid-column: 1 / -1; }
   .lnd__card footer .btn { flex: none; }
 }
-@media (min-width: 1100px) { .lnd__cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 900px) { .lnd__cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (prefers-reduced-motion: reduce) { .lnd__arch summary::before { transition: none; } }

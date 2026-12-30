@@ -1,12 +1,12 @@
-// Arma las dos landings con el checkout arriba a partir de la principal (public/lp/vsl3.html):
-//   checkout-completa  titular, video, checkout y después todo el resto de la principal
+// Arma las dos landings con el checkout arriba a partir de landing/low-ticket/base.html:
+//   checkout-completa  titular, video, checkout y después todo el resto de la base
 //   checkout-corta     titular, video y checkout. Termina ahí (queda el pie legal)
-// Después de cambiar vsl3.html, correr `node scripts/landings-checkout.mjs` y subir los dos archivos. No editarlos a mano.
-// El checkout es el mismo de la principal: los planes y un botón que va a pagar a Whop (/api/lp/checkout).
+// Después de cambiar la base, correr `node scripts/landings-checkout.mjs` y subir los dos archivos. No editarlos a mano.
+// El checkout es el mismo de la base: los planes y un botón que va a pagar a Whop (/api/lp/checkout).
 import { readFileSync, writeFileSync } from 'node:fs';
 
 const DIR = new URL('../public/lp/', import.meta.url);
-const base = readFileSync(new URL('vsl3.html', DIR), 'utf8');
+const base = readFileSync(new URL('../landing/low-ticket/base.html', import.meta.url), 'utf8');
 
 /** Cambia un texto que tiene que estar una sola vez: si la principal cambió y ya no está, avisa en vez de armar algo roto. */
 function cambiar(html, de, a) {
@@ -74,9 +74,11 @@ ${boton.trimEnd()}
 /** Lo que cambia en las dos: sin el botón debajo del video, el pago arriba, y cada una se mide con su nombre. */
 function comun(id) {
   let h = base;
-  h = cambiar(h, '<!DOCTYPE html>\n', `<!DOCTYPE html>\n<!-- Archivo armado por scripts/landings-checkout.mjs a partir de vsl3.html: no editar a mano. -->\n`);
+  h = cambiar(h, '<!DOCTYPE html>\n', `<!DOCTYPE html>\n<!-- Archivo armado por scripts/landings-checkout.mjs a partir de landing/low-ticket/base.html: no editar a mano. -->\n`);
   h = h.replaceAll("'lp_t_vsl3'", `'lp_t_${id}'`);
   h = cambiar(h, "const L='vsl3'", `const L='${id}'`);
+  // Quien entra por el link propio de una landing la sigue viendo después en la dirección de los anuncios (middleware.js).
+  h = cambiar(h, 'send(\'visita\');', `if(!/(^|; )gz_landing=/.test(document.cookie))document.cookie='gz_landing=${id}; Path=/; Max-Age=15552000; SameSite=Lax; Secure';send('visita');`);
   h = cambiar(h, '\n</style>\n<script>', `${CSS}</style>\n<script>`);
   h = cambiar(h, pedazo(h, ' <div class="cta hero-cta">', '</div></section>'), '');
   h = cambiar(h, oferta, '');

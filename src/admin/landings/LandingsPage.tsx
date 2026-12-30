@@ -7,7 +7,7 @@ import { fmtDateTime } from '../../lib/format';
 import { Copy, External } from '../../components/Icons';
 import { plataTotal, porMoneda } from '../negocio/api';
 import { Kpi, Pill, State } from '../ui';
-import { ACTIVAS, ARCHIVADAS, NOMBRE_LANDING, TITULARES, conTitular, type Landing } from './catalogo';
+import { ACTIVAS, ARCHIVADAS, NOMBRE_LANDING, SITIO, TITULARES, conTitular, type Landing } from './catalogo';
 import '../negocio/negocio.css';
 import './landings.css';
 
@@ -125,6 +125,14 @@ export function Vista({ d }: { d: Datos }) {
         <Kpi label="Ingresos" value={cobrado(total.ventas)} hint="Primer pago, sin renovaciones" />
       </div>
 
+      <section className="glass panel lnd__link">
+        <div>
+          <h2 className="panel__title">Link para los anuncios</h2>
+          <p className="muted"><strong>{SITIO.replace('https://', '')}</strong> reparte mitad y mitad entre las dos. A cada persona le queda fija la que le tocó.</p>
+        </div>
+        <BotonCopiar texto={SITIO} />
+      </section>
+
       <section className="lnd__cards" aria-label="Landings activas">
         {filas.map((f) => <Tarjeta key={f.id} l={f.l} s={f.s} mejor={mejor === f.id} />)}
       </section>
@@ -197,12 +205,12 @@ function Titulares({ d }: { d: Datos }) {
                 <span className="muted">{num(f.s.visitas)} visitas · {num(f.s.clics)} empezaron a pagar · {num(f.s.ventas.length)} {f.s.ventas.length === 1 ? 'venta' : 'ventas'}</span>
                 <span className="neg__barra" aria-hidden="true"><i style={{ width: `${max ? (conv / max) * 100 : 0}%`, minWidth: conv ? undefined : 0 }} /></span>
               </div>
-              {landing && <BotonCopiar texto={conTitular(landing.link, f.id)} label="Copiar con este titular" />}
+              <BotonCopiar texto={conTitular(landing ? landing.link : SITIO, f.id)} label="Copiar con este titular" />
             </li>
           );
         })}
       </ol>
-      <p className="muted neg__nota">A cada persona le toca uno al azar y le queda fijo.{landing ? '' : ' Elegí una landing para copiar el link con un titular fijo.'}</p>
+      <p className="muted neg__nota">A cada persona le toca uno al azar y le queda fijo.</p>
     </section>
   );
 }

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Archivo armado por scripts/landings-checkout.mjs a partir de vsl3.html: no editar a mano. -->
+<!-- Archivo armado por scripts/landings-checkout.mjs a partir de landing/low-ticket/base.html: no editar a mano. -->
 <html lang="es">
 <head>
 <meta charset="utf-8">
@@ -493,7 +493,7 @@ html.rv-on [data-rv].in{opacity:1;transform:none}
  const link=plan=>API+'/checkout?'+new URLSearchParams({landing:L,plan,session:s,...(T?{titular:T}:{}),video:V,...utm});
  /* al tocar pagar: checkout iniciado. El servidor avisa lo mismo con este id, por si la página cambia antes de que salga */
  const pagar=(b,plan)=>{const ic=s+'-click-'+Date.now();if(PIXEL)b.href=link(plan)+'&ic='+ic;send('click',plan,ic)};
- self.LP={send,link,fb,pagar};send('visita');
+ self.LP={send,link,fb,pagar};if(!/(^|; )gz_landing=/.test(document.cookie))document.cookie='gz_landing=checkout-completa; Path=/; Max-Age=15552000; SameSite=Lax; Secure';send('visita');
 }
 </script>
 <script>
