@@ -94,56 +94,61 @@ export default function Mejorar({ titulo, embedded = false }: { titulo: string; 
 
   const Titulo = embedded ? 'h2' : 'h1';
   return (
-    <section className="mejorar glass fade-in" aria-label={titulo}>
-      <div className="mejorar__que">
-        <span className="mejorar__icono"><LockIcon width={20} height={20} /></span>
-        <Titulo className="mejorar__titulo">{titulo}</Titulo>
-        <p className="mejorar__sub">Pasate desde acá y se abre en el momento, con tu misma cuenta.</p>
-        <ul className="mejorar__lista">
-          {SUMA.map((s) => (
-            <li key={s.que}>
-              <Check width={16} height={16} aria-hidden="true" />
-              <span><strong>{s.que}</strong>{s.como}</span>
-            </li>
-          ))}
-        </ul>
-        <p className="mejorar__queda">Lo que ya tenés sigue igual: el Fast Roadmap y el Test Builder con sus 13 agentes.</p>
-      </div>
+    <div className="mejorar-caja">
+      <section className="mejorar glass fade-in" aria-label={titulo}>
+        <header className="mejorar__cabeza">
+          <span className="mejorar__icono"><LockIcon width={20} height={20} /></span>
+          <Titulo className="mejorar__titulo">{titulo}</Titulo>
+          <p className="mejorar__sub">Pasate desde acá y se abre en el momento, con tu misma cuenta.</p>
+        </header>
 
-      <div className="mejorar__pago" aria-live="polite">
-        {falla ? (
-          <>
-            <p className="mejorar__detalle">No pudimos ver tu suscripción. Revisá tu conexión y probá de nuevo.</p>
-            <button type="button" className="btn btn--primary btn--lg" onClick={() => void cargar()}>Probar de nuevo</button>
-          </>
-        ) : paso === 'listo' ? (
-          <>
-            <p className="mejorar__precio">Listo</p>
-            <p className="mejorar__detalle">Tu Plan completo está activo. Estamos abriendo todo.</p>
-            <span className="spinner" aria-hidden="true" />
-          </>
-        ) : paso === 'cobrando' ? (
-          <>
-            <span className="spinner" aria-hidden="true" />
-            <p className="mejorar__fuerte">Confirmando el cobro con Whop</p>
-            <p className="mejorar__detalle">Tarda unos segundos. No hace falta que pagues de nuevo.</p>
-          </>
-        ) : paso === 'demora' ? (
-          <>
-            <p className="mejorar__fuerte">El cobro está tardando</p>
-            <p className="mejorar__detalle">Whop todavía no lo confirmó. Cuando lo haga, esto se abre solo. Si pasa más de una hora, escribinos.</p>
-            <button type="button" className="btn btn--ghost btn--lg" onClick={() => { setPaso('inicio'); setM(null); void cargar(); }}>Volver a mirar</button>
-            <a className="mejorar__link" href={SOPORTE_LINK} target="_blank" rel="noreferrer">Escribir a soporte</a>
-          </>
-        ) : !m ? (
-          <span className="spinner" role="status" aria-label="Viendo tu suscripción" />
-        ) : m.modo === 'diferencia' ? (
-          <Diferencia m={m} aviso={aviso} confirmar={paso === 'confirmar'} onPedir={() => setPaso('confirmar')} onNo={() => setPaso('inicio')} onSi={() => void pagar()} />
-        ) : m.modo === 'checkout' ? (
-          <Checkout m={m} aviso={aviso} />
-        ) : null}
-      </div>
-    </section>
+        <div className="mejorar__suma">
+          <ul className="mejorar__lista">
+            {SUMA.map((s) => (
+              <li key={s.que}>
+                <Check width={16} height={16} aria-hidden="true" />
+                <span><strong>{s.que}</strong>{s.como}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="mejorar__queda">Lo que ya tenés sigue igual: el Fast Roadmap y el Test Builder con sus 13 agentes.</p>
+        </div>
+
+        <div className="mejorar__pago" aria-live="polite">
+          {falla ? (
+            <>
+              <p className="mejorar__detalle">No pudimos ver tu suscripción. Revisá tu conexión y probá de nuevo.</p>
+              <button type="button" className="btn btn--primary btn--lg" onClick={() => void cargar()}>Probar de nuevo</button>
+            </>
+          ) : paso === 'listo' ? (
+            <>
+              <p className="mejorar__precio">Listo</p>
+              <p className="mejorar__detalle">Tu Plan completo está activo. Estamos abriendo todo.</p>
+              <span className="spinner" aria-hidden="true" />
+            </>
+          ) : paso === 'cobrando' ? (
+            <>
+              <span className="spinner" aria-hidden="true" />
+              <p className="mejorar__fuerte">Confirmando el cobro con Whop</p>
+              <p className="mejorar__detalle">Tarda unos segundos. No hace falta que pagues de nuevo.</p>
+            </>
+          ) : paso === 'demora' ? (
+            <>
+              <p className="mejorar__fuerte">El cobro está tardando</p>
+              <p className="mejorar__detalle">Whop todavía no lo confirmó. Cuando lo haga, esto se abre solo. Si pasa más de una hora, escribinos.</p>
+              <button type="button" className="btn btn--ghost btn--lg" onClick={() => { setPaso('inicio'); setM(null); void cargar(); }}>Volver a mirar</button>
+              <a className="mejorar__link" href={SOPORTE_LINK} target="_blank" rel="noreferrer">Escribir a soporte</a>
+            </>
+          ) : !m ? (
+            <span className="spinner" role="status" aria-label="Viendo tu suscripción" />
+          ) : m.modo === 'diferencia' ? (
+            <Diferencia m={m} aviso={aviso} confirmar={paso === 'confirmar'} onPedir={() => setPaso('confirmar')} onNo={() => setPaso('inicio')} onSi={() => void pagar()} />
+          ) : m.modo === 'checkout' ? (
+            <Checkout m={m} aviso={aviso} />
+          ) : null}
+        </div>
+      </section>
+    </div>
   );
 }
 
