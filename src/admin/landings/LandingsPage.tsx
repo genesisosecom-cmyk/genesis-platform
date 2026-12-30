@@ -5,7 +5,8 @@ import { useAsync } from '../../lib/useAsync';
 import { useLiveReload } from '../../lib/realtime';
 import { fmtDateTime } from '../../lib/format';
 import { Copy, External } from '../../components/Icons';
-import { plataTotal, porMoneda } from '../negocio/api';
+import { fetchOrigenes, plataTotal, porMoneda } from '../negocio/api';
+import { detalleOrigen, nombreOrigen, type OrigenVenta } from '../negocio/origen';
 import { Kpi, Pill, State } from '../ui';
 import { ACTIVAS, ARCHIVADAS, NOMBRE_LANDING, SITIO, TITULARES, conTitular, type Landing } from './catalogo';
 import '../negocio/negocio.css';
@@ -15,9 +16,9 @@ import './landings.css';
 interface Celda { landing: string; titular: string | null; visitas: number; oferta: number; clics: number }
 interface Venta {
   id: number; whop_id: string; at: string; landing: string | null; titular: string | null; plan: string | null; amount: number | null;
-  currency: string | null; email: string | null; utm: Record<string, string> | null; billing_reason: string | null; refunded_amount: number | null;
+  currency: string | null; email: string | null; billing_reason: string | null; refunded_amount: number | null;
 }
-export interface Datos { celdas: Celda[]; ventas: Venta[]; acceso: Record<string, string> }
+export interface Datos { celdas: Celda[]; ventas: Venta[]; acceso: Record<string, string>; origen: Record<number, OrigenVenta> }
 
 const PERIODOS = [['1', 'Hoy'], ['7', '7 días'], ['30', '30 días'], ['90', '90 días']] as const;
 /** Antes de estas visitas, un porcentaje dice poco: todavía no se marca una ganadora. */
@@ -44,10 +45,11 @@ function desdeHace(dias: number) {
 
 async function cargar(desde: Date): Promise<Datos> {
   const hasta = new Date(Date.now() + 60e3).toISOString();
-  const [m, v] = await Promise.all([
+  const [m, v, o] = await Promise.all([
     supabase.rpc('lp_matriz', { desde: desde.toISOString(), hasta }),
-    supabase.from('lp_sales').select('id, whop_id, at, landing, titular, plan, amount, currency, email, utm, billing_reason, refunded_amount')
+    supabase.from('lp_sales').select('id, whop_id, at, landing, titular, plan, amount, currency, email, billing_reason, refunded_amount')
       .gte('at', desde.toISOString()).order('at', { ascending: false }).limit(1000),
+    fetchOrigenes(),
   ]);
   if (m.error) throw new Error(m.error.message);
   if (v.error) throw new Error(v.error.message);
@@ -59,6 +61,7 @@ async function cargar(desde: Date): Promise<Datos> {
   return {
     celdas: ((m.data ?? []) as Celda[]).map((c) => ({ landing: c.landing, titular: c.titular, visitas: Number(c.visitas), oferta: Number(c.oferta), clics: Number(c.clics) })),
     ventas,
+    origen: Object.fromEntries(o.map((x) => [Number(x.id.slice(2)), x])),
     acceso: Object.fromEntries(((a.data ?? []) as { payment_id: string; status: string }[]).map((x) => [x.payment_id, x.status])),
   };
 }
@@ -229,7 +232,7 @@ function Ultimas({ d }: { d: Datos }) {
                 <td data-l="Quién" className="neg__mail">{v.email ?? '—'}</td>
                 <td data-l="Landing">{v.landing ? NOMBRE_LANDING[v.landing] ?? v.landing : 'Link directo de Whop'}{v.titular && <span className="muted"> · T{v.titular.slice(1)}</span>}</td>
                 <td data-l="Plan">{v.plan === 'pro' ? 'USD 78' : v.plan === 'base' ? 'USD 49' : '—'}</td>
-                <td data-l="Anuncio" className="lnd__ad">{v.utm?.utm_content || v.utm?.utm_campaign || '—'}</td>
+                <td data-l="Anuncio" className="lnd__ad">{d.origen[v.id] ? <div>{nombreOrigen(d.origen[v.id])}<span className="neg__sub">{detalleOrigen(d.origen[v.id])}</span></div> : '—'}</td>
                 <td data-l="Acceso">{d.acceso[v.whop_id] ? ACCESO[d.acceso[v.whop_id]] : '—'}</td>
                 <td data-l="Cuándo" className="muted">{fmtDateTime(v.at)}</td>
               </tr>
