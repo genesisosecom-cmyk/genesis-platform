@@ -1,9 +1,9 @@
 /* Landings: primero el celular. Lo común (barra de período, tablas, barras) sale de negocio.css. */
-.lnd__link { display: flex; flex-direction: row; flex-wrap: wrap; gap: 14px 24px; align-items: center; justify-content: space-between; margin-top: var(--p-gap); }
-.lnd__link > div { flex: 1 1 260px; min-width: 0; }
-.lnd__link p { margin: 4px 0 0; font-size: 13px; line-height: 19px; }
-.lnd__link p strong { font-weight: 500; color: var(--p-text); }
-.lnd__link .btn { min-height: 40px; }
+.panel.lnd__link { display: flex; flex-direction: row; flex-wrap: wrap; gap: 14px 24px; align-items: center; justify-content: space-between; margin-top: var(--p-gap); }
+.panel.lnd__link > div { flex: 1 1 260px; min-width: 0; }
+.panel.lnd__link p { margin: 4px 0 0; font-size: 13px; line-height: 19px; }
+.panel.lnd__link p strong { font-weight: 500; color: var(--p-text); }
+.panel.lnd__link .btn { min-height: 40px; }
 .lnd__cards { display: grid; gap: var(--p-gap); margin-top: var(--p-gap); }
 .lnd__card { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
 body.admin-ui .lnd__card.is-mejor { border-color: var(--p-accent-line); }
