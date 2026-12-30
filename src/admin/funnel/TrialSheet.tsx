@@ -5,7 +5,7 @@ import { Field, Modal, Pill } from '../ui';
 import { savePiece, type ContentPiece, type PieceInput } from '../../funnels/api';
 import { movePiece } from '../../funnels/pipeline';
 import type { SocialPost } from '../../funnels/social';
-import { blocked, emptyTrial, resolveTrial, retryReply, saveTrial, scheduleTrial, trialState, trialUrls, uploadNow, uploadTrialVideo, when, type Trial, type TrialData, type TrialTexts } from '../../funnels/trials';
+import { FOLLOW, blocked, emptyTrial, resolveTrial, retryReply, saveTrial, scheduleTrial, trialState, trialUrls, uploadNow, uploadTrialVideo, when, type Trial, type TrialData, type TrialTexts } from '../../funnels/trials';
 import { Auto, httpsOrNull, toLocal } from './PipelineSheet';
 import { Seg } from './PipelineView';
 import { PostNumbers } from './SocialPost';
@@ -198,12 +198,14 @@ function Reply({ piece, t, set, setPiece, act, busy }: { piece: ContentPiece; t:
   const live = t.respuesta === 'zernio' && t.respuesta_estado === 'activa';
   const text = (k: keyof TrialTexts) => async (v: string) => set({ textos: { [k]: v.trim() } });
   const word = piece.keyword || 'PALABRA';
+  const asks = !!t.textos.seguir?.trim();
+  const next = t.respuesta === 'zernio' ? 'Cuando contesta' : 'Cuando toca el botón';
   return (
     <div className="aform">
       <Auto label="Palabra" full={false} value={piece.keyword ?? ''} onSave={(v) => setPiece({ keyword: v.trim().toUpperCase() || null })} placeholder="CREATIVOS" />
       <div className="afield">
         <span className="afield__label">Quién contesta</span>
-        <Seg value={t.respuesta} options={[['zernio', 'Zernio'], ['manychat', 'ManyChat'], ['ninguna', 'Nadie']]} onChange={(respuesta) => { if (!live && respuesta !== t.respuesta) void act('respuesta', () => saveTrial(piece.id, { respuesta, respuesta_estado: respuesta === 'zernio' ? 'lista' : 'falta' })); }} label="Quién contesta" />
+        <Seg value={t.respuesta} options={[['zernio', 'Zernio'], ['manychat', 'ManyChat'], ['ninguna', 'Nadie']]} onChange={(respuesta) => { if (!live && respuesta !== t.respuesta) void act('respuesta', () => saveTrial(piece.id, { respuesta, respuesta_estado: respuesta === 'zernio' ? 'lista' : 'falta', ...(respuesta !== 'ninguna' && t.textos.seguir === undefined ? { textos: FOLLOW } : {}) })); }} label="Quién contesta" />
       </div>
       <p className="muted psheet__note afield--full">{HINT[t.respuesta]}</p>
       {t.respuesta_error && <p className="state--error afield--full" role="alert">{t.respuesta_error} {t.respuesta === 'zernio' && t.subida === 'subida' && <button type="button" className="link link--btn" disabled={busy !== null} onClick={() => void act('respuesta', () => retryReply(piece.id))}>Probar de nuevo</button>}</p>}
@@ -213,6 +215,7 @@ function Reply({ piece, t, set, setPiece, act, busy }: { piece: ContentPiece; t:
 
       {t.respuesta !== 'ninguna' && (
         <>
+          <label className="check afield--full"><input type="checkbox" checked={asks} disabled={busy !== null || live} onChange={(e) => void act('respuesta', () => saveTrial(piece.id, { textos: e.target.checked ? FOLLOW : { seguir: '' } }))} /> Pedir que siga la cuenta antes de mandar el link</label>
           <Auto label="Lead magnet" value={t.lead_nombre} onSave={(v) => set({ lead_nombre: v.trim() })} placeholder="Playbook de…" />
           <div className="afield--full tlead">
             <Auto label="Link que reciben" type="url" value={t.lead_url ?? ''} onSave={async (v) => set({ lead_url: httpsOrNull(v) })} placeholder="https://" />
@@ -227,7 +230,15 @@ function Reply({ piece, t, set, setPiece, act, busy }: { piece: ContentPiece; t:
             <p className="tchat__in">{word}</p>
             {t.textos.publica && <p className="tchat__pub"><small>En el comentario</small>{t.textos.publica}</p>}
             <p className="tchat__out">{t.textos.privado || <em>Falta el primer privado</em>}{t.respuesta === 'manychat' && t.textos.boton && <b>{t.textos.boton}</b>}</p>
-            <p className="tchat__when">{t.respuesta === 'zernio' ? 'Cuando contesta' : 'Cuando toca el botón'}</p>
+            {asks && (
+              <>
+                <p className="tchat__when">{next}, si no sigue la cuenta</p>
+                <p className="tchat__out">{t.textos.seguir}<b>Ver el perfil</b><b>{t.textos.boton_sigo || FOLLOW.boton_sigo}</b></p>
+                <p className="tchat__when">Si toca y todavía no sigue</p>
+                <p className="tchat__out">{t.textos.no_sigue || t.textos.seguir}<b>Ver el perfil</b><b>{t.textos.boton_sigo || FOLLOW.boton_sigo}</b></p>
+              </>
+            )}
+            <p className="tchat__when">{asks ? 'Cuando ya sigue la cuenta' : next}</p>
             <p className="tchat__out">{t.textos.mensaje || <em>Falta el mensaje con el link</em>}<b>{t.textos.boton_link || 'Abrir'}</b></p>
             {t.textos.seguimiento && <><p className="tchat__when">A la media hora</p><p className="tchat__out">{t.textos.seguimiento}</p></>}
           </div>
@@ -237,6 +248,13 @@ function Reply({ piece, t, set, setPiece, act, busy }: { piece: ContentPiece; t:
               <Auto label="Respuesta en el comentario" value={t.textos.publica ?? ''} onSave={text('publica')} />
               <Auto label={t.respuesta === 'zernio' ? 'Primer privado (solo texto, tiene que pedir que contesten)' : 'Primer privado'} rows={2} value={t.textos.privado ?? ''} onSave={text('privado')} />
               {t.respuesta === 'manychat' && <Auto label="Botón del primer privado" max={20} full={false} value={t.textos.boton ?? ''} onSave={text('boton')} />}
+              {asks && (
+                <>
+                  <Auto label="Si no sigue la cuenta" rows={3} value={t.textos.seguir ?? ''} onSave={text('seguir')} />
+                  <Auto label="Botón para avisar que ya sigue" max={20} full={false} value={t.textos.boton_sigo ?? ''} onSave={text('boton_sigo')} />
+                  <Auto label="Si toca y todavía no sigue" rows={2} value={t.textos.no_sigue ?? ''} onSave={text('no_sigue')} />
+                </>
+              )}
               <Auto label="Mensaje con el link" rows={3} value={t.textos.mensaje ?? ''} onSave={text('mensaje')} />
               <Auto label="Botón del link" max={20} full={false} value={t.textos.boton_link ?? ''} onSave={text('boton_link')} />
               <Auto label="A la media hora" rows={2} value={t.textos.seguimiento ?? ''} onSave={text('seguimiento')} />

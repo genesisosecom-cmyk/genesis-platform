@@ -94,6 +94,7 @@
 .tchat__in { justify-self: end; padding: 7px 13px; border-radius: 18px 18px 5px 18px; background: var(--p-accent-surface); color: var(--p-accent-text); font-weight: 500; }
 .tchat__out { justify-self: start; max-width: 88%; padding: 9px 13px; border-radius: 18px 18px 18px 5px; background: var(--p-surface-3); }
 .tchat__out b { display: block; margin: 9px -5px -1px; padding: 7px 10px; border-radius: 11px; background: var(--p-fill-2); font-weight: 500; text-align: center; }
+.tchat__out b + b { margin-top: 5px; }
 .tchat__out em { color: var(--p-warning-text); font-style: normal; }
 .tchat__pub { justify-self: start; }
 .tchat__pub small { display: block; }

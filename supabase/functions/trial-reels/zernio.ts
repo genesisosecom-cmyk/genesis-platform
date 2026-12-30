@@ -54,22 +54,38 @@ export const esTrial = (c: unknown) => {
   return Array.isArray(ps) && ps.length === 1 && ['MANUAL', 'SS_PERFORMANCE'].includes(ps[0]?.platformOptions?.trialParams?.graduationStrategy ?? '');
 };
 
-export interface Respuesta { nombre: string; cuenta: string; red_id: string; palabra: string; link: string; textos: { publica?: string; privado?: string; mensaje?: string; boton_link?: string; seguimiento?: string } }
+export interface Respuesta { nombre: string; cuenta: string; usuario: string | null; red_id: string; palabra: string; link: string; textos: { publica?: string; privado?: string; seguir?: string; boton_sigo?: string; no_sigue?: string; mensaje?: string; boton_link?: string; seguimiento?: string } }
 /**
- * Comentario con la palabra → respuesta pública → privado de texto que pide contestar → link con botón → mensaje a la media hora.
- * El primer privado va sin botón a propósito: un trial reel lo ve gente que no sigue la cuenta, e Instagram puede
- * rechazarle un privado con botones y no deja mandar otro.
+ * Comentario con la palabra → respuesta pública → privado de texto que pide contestar → ¿sigue la cuenta? → link → media hora.
+ *
+ * El primer privado va sin botón a propósito: Instagram puede rechazarle los botones a quien no sigue la cuenta, que es
+ * quien ve un trial reel, y ese rechazo gasta el único privado que deja mandar por comentario.
+ * Si sigue o no, Instagram lo dice recién cuando la persona escribió, y Zernio lo vuelve a leer cuando toca un botón.
+ * Antes de ese toque, "no se sabe" pide seguir igual. Después del toque, "no se sabe" manda el link: no se castiga una falla.
  */
 export function respuesta(r: Respuesta) {
   const x = (v: string | undefined) => (v ?? '').trim();
   if (!r.red_id) throw new Error('Falta la publicación de Instagram.');
   if (!https(r.link) || !x(r.textos.privado) || !x(r.textos.mensaje)) throw new Error('Faltan los textos o el link de la respuesta.');
   const boton = (x(r.textos.boton_link) || 'Abrir').slice(0, 20);
+  const pide = x(r.textos.seguir);
+  const usuario = /^[\w.]{1,30}$/.test(r.usuario ?? '') ? r.usuario : null;
+  const botones = [
+    ...(usuario ? [{ type: 'url', title: 'Ver el perfil', url: `https://www.instagram.com/${usuario}/` }] : []),
+    { type: 'postback', title: (x(r.textos.boton_sigo) || 'Ya te sigo').slice(0, 20) },
+  ];
   const nodos: Fila[] = [
     { id: 'n_inicio', type: 'trigger', config: { triggerType: 'comment', comment: { keywords: [r.palabra.toLowerCase()], matchType: 'contains', platformPostId: r.red_id } } },
     { id: 'n_privado', type: 'send_message', config: { messageType: 'text', text: x(r.textos.privado) } },
     ...(x(r.textos.publica) ? [{ id: 'n_publica', type: 'reply_to_comment', config: { text: x(r.textos.publica) } }] : []),
     { id: 'n_contesta', type: 'wait_for_reply', config: { timeoutMinutes: 1440, saveAs: 'contesta' } },
+    ...(pide ? [
+      { id: 'n_ya_sigue', type: 'condition', config: { rules: [{ id: 'sigue', variable: 'contact.isFollower', operator: 'is_true' }] } },
+      { id: 'n_pide', type: 'send_message', config: { messageType: 'text', text: pide, buttons: botones } },
+      { id: 'n_toca', type: 'wait_for_reply', config: { timeoutMinutes: 1440, saveAs: 'toca' } },
+      { id: 'n_revisa', type: 'condition', config: { rules: [{ id: 'no_sigue', variable: 'contact.isFollower', operator: 'equals', value: 'false' }] } },
+      { id: 'n_no_sigue', type: 'send_message', config: { messageType: 'text', text: x(r.textos.no_sigue) || pide, buttons: botones } },
+    ] : []),
     { id: 'n_link', type: 'send_message', config: { messageType: 'text', text: x(r.textos.mensaje), buttons: [{ type: 'url', title: boton, url: r.link }] } },
     ...(x(r.textos.seguimiento) ? [
       { id: 'n_media_hora', type: 'wait_for_reply', config: { timeoutMinutes: 30, saveAs: 'despues' } },
@@ -79,7 +95,12 @@ export function respuesta(r: Respuesta) {
   ];
   const unir: [string, string, string?][] = [['n_inicio', 'n_privado']];
   if (x(r.textos.publica)) unir.push(['n_privado', 'n_publica'], ['n_publica', 'n_contesta']); else unir.push(['n_privado', 'n_contesta']);
-  unir.push(['n_contesta', 'n_link', 'reply'], ['n_contesta', 'n_fin', 'timeout']);
+  unir.push(['n_contesta', pide ? 'n_ya_sigue' : 'n_link', 'reply'], ['n_contesta', 'n_fin', 'timeout']);
+  if (pide) unir.push(
+    ['n_ya_sigue', 'n_link', 'sigue'], ['n_ya_sigue', 'n_pide', 'default'], ['n_pide', 'n_toca'],
+    ['n_toca', 'n_revisa', 'reply'], ['n_toca', 'n_fin', 'timeout'],
+    ['n_revisa', 'n_no_sigue', 'no_sigue'], ['n_revisa', 'n_link', 'default'], ['n_no_sigue', 'n_toca'],
+  );
   if (x(r.textos.seguimiento)) unir.push(['n_link', 'n_media_hora'], ['n_media_hora', 'n_seguimiento', 'timeout'], ['n_media_hora', 'n_fin', 'reply'], ['n_seguimiento', 'n_fin']);
   else unir.push(['n_link', 'n_fin']);
   return {

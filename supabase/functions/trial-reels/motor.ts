@@ -11,7 +11,7 @@ export interface Base {
   link: (path: string) => Promise<string>;
   palabra: (id: string) => Promise<{ titulo: string; palabra: string }>;
 }
-export interface Ajustes { cuenta: string; graduacion: 'MANUAL' | 'SS_PERFORMANCE' }
+export interface Ajustes { cuenta: string; usuario: string | null; graduacion: 'MANUAL' | 'SS_PERFORMANCE' }
 type Z = ReturnType<typeof cliente>;
 
 const HORA = 3_600_000;
@@ -77,7 +77,7 @@ export async function contestar(f: Fila, a: Ajustes, z: Z, db: Base): Promise<st
     const { titulo, palabra } = await db.palabra(f.piece_id);
     if (!palabra) throw new Error('Falta la palabra.');
     if (!f.respuesta_clave) await db.avance(f.piece_id, { respuesta_clave: clave });
-    const id = await z.responder(respuesta({ nombre: `Trial reel: ${titulo}`, cuenta: a.cuenta, red_id: f.red_id, palabra, link: f.lead_url ?? '', textos: f.textos }), clave);
+    const id = await z.responder(respuesta({ nombre: `Trial reel: ${titulo}`, cuenta: a.cuenta, usuario: a.usuario, red_id: f.red_id, palabra, link: f.lead_url ?? '', textos: f.textos }), clave);
     await db.avance(f.piece_id, { respuesta_estado: 'activa', respuesta_id: id, respuesta_error: null, respuesta_intentos: n });
     return 'activa';
   } catch (e) {

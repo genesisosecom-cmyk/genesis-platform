@@ -92,7 +92,7 @@ Deno.serve(async (req) => {
       return json({ error: impide }, 409);
     }
     const { data: conf } = await db.from('trial_config').select('graduacion').single();
-    const a: Ajustes = { cuenta: cuenta!.id, graduacion: conf?.graduacion };
+    const a: Ajustes = { cuenta: cuenta!.id, usuario: cuenta!.username ?? null, graduacion: conf?.graduacion };
     const z = cliente(CLAVE);
     const base: Base = {
       avance: async (pid, x) => { await rpc('trial_avance', { p_piece: pid, p: x }); },

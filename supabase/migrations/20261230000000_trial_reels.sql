@@ -51,7 +51,7 @@ create table public.content_trials (
   -- Quién contesta el comentario. Uno solo por pieza, para que no contesten dos.
   respuesta text not null default 'ninguna' check (respuesta in ('zernio', 'manychat', 'ninguna')),
   respuesta_estado text not null default 'falta' check (respuesta_estado in ('falta', 'lista', 'activa', 'fallo')),
-  textos jsonb not null default '{}'::jsonb check (jsonb_typeof(textos) = 'object'),           -- {publica, privado, boton, mensaje, boton_link, seguimiento}
+  textos jsonb not null default '{}'::jsonb check (jsonb_typeof(textos) = 'object'),           -- {publica, privado, boton, seguir, boton_sigo, no_sigue, mensaje, boton_link, seguimiento}
   respuesta_id text,                        -- la automatización en Zernio
   respuesta_clave uuid,
   respuesta_error text,
