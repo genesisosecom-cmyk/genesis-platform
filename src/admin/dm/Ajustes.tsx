@@ -45,7 +45,7 @@ export default function AjustesDm({ config, onClose, onCambio }: { config: Confi
           ) : (
             <>
               <p className="muted">{config.usuario ? `@${config.usuario}` : 'Instagram'}{config.sincronizado_en ? `, última revisión ${momento(config.sincronizado_en).toLowerCase()}` : ''}.</p>
-              {config.otra_app && <p className="dm-pie__aviso es-ojo">ManyChat figura a cargo de los chats, y así Instagram no deja contestar desde acá. Se cambia en Meta Business Suite, en Integraciones, Enrutamiento de conversaciones: dejalo sin app predeterminada, y ManyChat sigue recibiendo todo. Probalo primero con una cuenta de prueba.</p>}
+              {config.otra_app && <p className="dm-pie__aviso es-ojo">ManyChat lleva los chats hasta que alguien contesta desde acá. Para poder tomarlos hacen falta dos permisos: en Zernio, pasar la cuenta a Facebook Login; en Meta Business Suite, en Configuración, Integraciones, Enrutamiento de conversaciones, dejar que Zernio tome el control. ManyChat queda como app predeterminada.</p>}
               <button type="button" className="btn" disabled={ocupado || config.estado === 'importando'} onClick={() => void hacer(() => llamar('pausar', { pausa: config.estado !== 'pausada' }))}>{config.estado === 'pausada' ? 'Volver a prender' : 'Pausar'}</button>
             </>
           )}

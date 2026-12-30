@@ -220,7 +220,7 @@ export default function Chat({ chat, config, admin, onVolver, onInfo, info, onCa
         {aviso && <p className="dm-pie__aviso es-mal" role="alert">{aviso} <button type="button" onClick={() => setAviso(null)}>Cerrar</button></p>}
         {config?.estado === 'pausada' ? <p className="dm-pie__aviso">Dm Instagram está en pausa.</p>
           : v.estado === 'cerrada' ? <p className="dm-pie__aviso">{chat.ultimo_lead_en ? 'Pasaron más de 7 días desde lo último que escribió: Instagram solo deja contestar desde su app.' : 'Todavía no escribió: Instagram deja contestar desde acá recién cuando te escribe.'} {chat.link && <a href={chat.link} target="_blank" rel="noreferrer">Abrir en Instagram</a>}</p>
-          : chat.otra_app ? <p className="dm-pie__aviso es-ojo">ManyChat está a cargo de este chat: Instagram puede no dejar contestar desde acá.</p>
+          : chat.otra_app ? <p className="dm-pie__aviso es-ojo">Este chat lo lleva ManyChat. Al contestar, intentamos pasarlo a vos.</p>
           : v.estado === 'humana' ? <p className="dm-pie__aviso">Pasaron más de 24 horas. Podés contestar hasta el {momento(new Date(v.vence!).toISOString())}.</p>
           : v.vence! - Date.now() < 6 * 3_600_000 && chat.ultimo_de === 'lead' ? <p className="dm-pie__aviso es-ojo">Quedan {Math.max(1, Math.round((v.vence! - Date.now()) / 3_600_000))} h para contestar dentro de las 24 horas.</p> : null}
         {responde && <div className="dm-pie__cita"><span>Respondiendo a: {responde.texto || 'un archivo'}</span><button type="button" className="dm-ico" onClick={() => setResponde(null)} aria-label="No responder a ese mensaje">✕</button></div>}

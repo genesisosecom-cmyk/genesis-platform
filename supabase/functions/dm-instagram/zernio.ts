@@ -8,7 +8,7 @@ export class ZernioError extends Error {
 }
 
 export function mensaje(status: number, codigo: string, detalle: string): string {
-  if (codigo === 'not_thread_owner') return 'Otra app (seguramente ManyChat) tiene este chat a su cargo, y por eso Instagram no deja contestar desde acá.';
+  if (codigo === 'not_thread_owner') return 'Otra app (seguramente ManyChat) tiene este chat, y falta el permiso para tomarlo. Se da en Ajustes, siguiendo los pasos de Conexión.';
   if (/window|outside_24|messaging_window/i.test(codigo)) return 'Instagram cerró la ventana para contestar este chat desde acá. Se puede desde su app.';
   if (status === 401) return 'Zernio no aceptó la clave. Revisá ZERNIO_DM_API_KEY en los secretos de Supabase.';
   if (status === 402) return 'Zernio tiene la facturación en pausa o sin configurar.';
