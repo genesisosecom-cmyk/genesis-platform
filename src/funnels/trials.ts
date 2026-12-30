@@ -7,7 +7,7 @@ export interface TrialCheck { punto: string; paso: boolean; nota?: string }
 export interface TrialTexts { publica?: string; privado?: string; boton?: string; seguir?: string; boton_sigo?: string; no_sigue?: string; mensaje?: string; boton_link?: string; seguimiento?: string }
 /** Lo que se le pide a quien todavía no sigue la cuenta. Sin `seguir`, el link sale sin mirar si sigue. */
 export const FOLLOW: TrialTexts = {
-  seguir: 'Te lo paso, pero antes seguime así no te perdés lo que sigue. Cuando me sigas, tocá el botón y te lo mando.',
+  seguir: 'Para pasartelo me tenes que seguir, si no no funciona la automatización jajajja',
   boton_sigo: 'Ya te sigo',
   no_sigue: 'Todavía no me aparece que me sigas. Fijate y volvé a tocar el botón.',
 };
