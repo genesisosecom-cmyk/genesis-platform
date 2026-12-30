@@ -4,7 +4,7 @@
 body.admin-ui .lnd__card.is-mejor { border-color: var(--p-accent-line); }
 .lnd__card header { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: center; }
 .lnd__card header p { grid-column: 1 / -1; margin: 0; font-size: 13px; line-height: 18px; }
-.lnd__conv { display: flex; align-items: baseline; gap: 10px; }
+.lnd__conv { display: flex; align-items: baseline; gap: 10px; min-height: 44px; }
 .lnd__conv strong { font-size: 40px; line-height: 44px; font-weight: 500; letter-spacing: -0.035em; font-variant-numeric: tabular-nums; }
 .lnd__conv span { font-size: 13px; }
 .lnd__pasos { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
