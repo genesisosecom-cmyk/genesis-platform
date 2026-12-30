@@ -2,6 +2,7 @@
 // que exigen ser del equipo. Acá solo se leen, se filtran y se les pone nombre.
 import { supabase, unwrap } from '../../lib/supabase';
 import { fmtDate } from '../../lib/format';
+import type { OrigenVenta } from './origen';
 
 export type Conexion = 'conectado' | 'pendiente' | 'error' | null;
 export type ConexionId = 'claude' | 'shopify' | 'meta' | 'fabrica' | 'marca' | 'fiscal';
@@ -30,7 +31,7 @@ export interface Persona {
   ultimo_pago: string | null;
   rechazos: number;
   rechazo_at: string | null;
-  origen: { landing: string | null; titular: string | null; utm: Record<string, string>; lanzamiento: string | null; fuente: string | null };
+  origen: { landing: string | null; titular: string | null; lanzamiento: string | null; fuente: string | null; /** La primera compra del low ticket. */ venta?: OrigenVenta };
   conexiones: Record<ConexionId, Conexion>;
   app: { pedidas: number; bajadas: number; bajada_at: string | null; os: string | null; version: string | null; version_bajada: string | null; canal: string | null; abierta_at: string | null; ultima: string | null };
   avance: { hechas: number; total: number };
@@ -57,7 +58,10 @@ export interface Resumen {
   visitas: { visitas: number; oferta: number; clics: number; visitas_previo: number };
   rechazos: number;
   dias: { dia: string; visitas: number; ventas: number; low: number; mentoria: number }[];
-  origenes: { landing: string | null; titular: string | null; fuente: string | null; campana: string | null; anuncio: string | null; ventas: number; neto: number; moneda: string }[];
+  /** Una fila por anuncio, landing y titular. El nombre, la campaña y la cuenta salen de Meta por el id del anuncio. */
+  origenes: (OrigenVenta & { landing: string | null; titular: string | null; ad_id: string | null; ventas: number; neto: number; moneda: string })[];
+  /** Lo que Meta se atribuye en los mismos días. */
+  origenes_meta: { ad_id: string; anuncio: string; campana: string; cuenta: string; compras: number; valor: number }[];
 }
 
 export interface Ficha {
@@ -78,10 +82,24 @@ export interface Ficha {
   modulos: { titulo: string; total: number; hechas: number }[];
 }
 
-export const fetchPersonas = async () => unwrap(await supabase.rpc('negocio_personas')) as { fuentes: Fuentes; ahora: string; personas: Persona[] };
+/** De qué anuncio vino cada pago del low ticket. `id` es "w_" más el id de lp_sales; nro 1, la primera compra de esa persona. */
+export const fetchOrigenes = async () => unwrap(await supabase.rpc('low_origenes')) as (OrigenVenta & { id: string; clave: string; nro: number })[];
+const conVenta = (personas: Persona[], ventas: Awaited<ReturnType<typeof fetchOrigenes>>) => {
+  const primera = new Map(ventas.filter((v) => v.nro === 1).map((v) => [v.clave, v]));
+  return personas.map((p) => ({ ...p, origen: { ...p.origen, venta: primera.get(p.clave) } }));
+};
+export const fetchPersonas = async () => {
+  const [r, ventas] = await Promise.all([supabase.rpc('negocio_personas'), fetchOrigenes()]);
+  const d = unwrap(r) as { fuentes: Fuentes; ahora: string; personas: Persona[] };
+  return { ...d, personas: conVenta(d.personas, ventas) };
+};
 export const fetchResumen = async (desde: Date, hasta: Date) =>
   unwrap(await supabase.rpc('negocio_resumen', { desde: desde.toISOString(), hasta: hasta.toISOString() })) as Resumen;
-export const fetchFicha = async (clave: string) => unwrap(await supabase.rpc('negocio_persona', { p_clave: clave })) as Ficha | null;
+export const fetchFicha = async (clave: string) => {
+  const [r, ventas] = await Promise.all([supabase.rpc('negocio_persona', { p_clave: clave }), fetchOrigenes()]);
+  const f = unwrap(r) as Ficha | null;
+  return f && { ...f, persona: conVenta([f.persona], ventas)[0] };
+};
 
 // ---------- Nombres ----------
 export { NOMBRE_LANDING as LANDING } from '../landings/catalogo';

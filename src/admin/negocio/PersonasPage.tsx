@@ -8,6 +8,7 @@ import {
   ALERTA, ALERTAS, CONEXION, CONEXIONES, LANDING, bajarCsv, fecha, fetchPersonas, ltvTexto, nombreDe, osLabel, pasoLabel, planLabel, tiposDe,
   type AlertaTipo, type ConexionId, type Persona, type Tipo,
 } from './api';
+import { ORIGEN } from './origen';
 import './negocio.css';
 import { Selector } from '@/admin/campos/Selector';
 
@@ -75,13 +76,13 @@ function exportar(filas: Persona[]) {
   const f = (v: string | null | undefined) => (v ? new Date(v.length === 10 ? `${v}T12:00:00` : v).toLocaleDateString('es-AR') : '');
   bajarCsv(`personas-${new Date().toISOString().slice(0, 10)}.csv`, [
     ['Nombre', 'Email', 'Teléfono', 'Tipo', 'Plan low ticket', 'Estado low ticket', 'Programa', 'Estado mentoría', 'LTV USD', 'LTV otras monedas', 'Cobrado', 'Devuelto', 'Pagos', 'Primer pago', 'Último pago', 'Próxima renovación o cuota', 'Es estimada', 'Cuotas vencidas',
-      'Landing', 'Titular', 'Fuente', 'Campaña', 'Anuncio', 'Lanzamiento', 'Cuenta', 'Cuenta creada', ...CONEXIONES.map((c) => `Conexión ${CONEXION[c]}`), 'Bajó la app', 'Sistema', 'Versión de la app', 'Lecciones hechas', 'Lecciones', 'Tests', 'Paso del test', 'Mensajes a agentes', 'Última actividad', 'Alertas'],
+      'Landing', 'Titular', 'Fuente', 'Campaña', 'Anuncio', 'Cuenta publicitaria', 'Lanzamiento', 'Cuenta', 'Cuenta creada', ...CONEXIONES.map((c) => `Conexión ${CONEXION[c]}`), 'Bajó la app', 'Sistema', 'Versión de la app', 'Lecciones hechas', 'Lecciones', 'Tests', 'Paso del test', 'Mensajes a agentes', 'Última actividad', 'Alertas'],
     ...filas.map((p) => {
       const pr = proximo(p);
       return [p.nombre, p.email, p.tel, tiposDe(p).map((t) => TIPOS.find(([k]) => k === t)?.[1]).join(' y '), p.low ? planLabel(p.low.plan) : '', p.low?.estado ?? '', p.mentoria?.programa, p.mentoria?.estado,
         p.ltv.find((l) => l.moneda === 'USD')?.ltv ?? (p.ltv.length ? '' : 0), p.ltv.filter((l) => l.moneda !== 'USD').map((l) => `${l.moneda} ${l.ltv}`).join(' '),
         p.ltv.map((l) => `${l.moneda} ${l.cobrado}`).join(' '), p.ltv.filter((l) => l.devuelto).map((l) => `${l.moneda} ${l.devuelto}`).join(' '), p.pagos, f(p.primer_pago), f(p.ultimo_pago), f(pr?.v), pr?.t === 'Estimada' ? 'Sí' : '', p.mentoria?.vencidas ?? '',
-        p.origen.landing ? LANDING[p.origen.landing] ?? p.origen.landing : '', p.origen.titular, p.origen.utm.utm_source, p.origen.utm.utm_campaign, p.origen.utm.utm_content, p.origen.lanzamiento, p.cuenta.replace(/_/g, ' '), f(p.cuenta_desde),
+        p.origen.landing ? LANDING[p.origen.landing] ?? p.origen.landing : '', p.origen.titular, p.origen.venta ? p.origen.venta.fuente ?? ORIGEN[p.origen.venta.de] : p.origen.fuente, p.origen.venta?.campana, p.origen.venta?.anuncio, p.origen.venta?.cuenta, p.origen.lanzamiento, p.cuenta.replace(/_/g, ' '), f(p.cuenta_desde),
         ...CONEXIONES.map((c) => p.conexiones[c] ?? ''), p.app.bajadas || p.app.abierta_at ? 'Sí' : 'No', p.app.os ? osLabel(p.app.os) : '', p.app.version ?? p.app.version_bajada, p.avance.hechas, p.avance.total, p.uso.tests, p.uso.tests ? pasoLabel(p.uso.paso) : '', p.uso.mensajes, f(p.ultima_actividad),
         p.alertas.map((a) => ALERTA[a.tipo].label).join(', ')];
     }),

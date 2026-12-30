@@ -5,14 +5,12 @@ import { Selector } from '../campos/Selector';
 import { TimeChart, dayLabel } from '../charts';
 import { useAngosto } from '../charts/aura';
 import { Pill } from '../ui';
-import type { Datos, De, Periodo, Venta } from './api';
+import { ORIGEN } from '../negocio/origen';
+import type { Datos, Periodo, Venta } from './api';
 import { conjuntos, lectura, type Fila } from './lectura';
 import { GRUPOS, METRICAS, escribir, fmt, metrica, sePuedeComparar, tono, valor, type Clave } from './metricas';
 import { Celda, Cuenta, Detalle, Elegir, plural, useElegidas } from './piezas';
 
-export const ORIGEN: Record<De, string> = {
-  anuncio: 'Anuncio', meta: 'Meta, sin saber qué anuncio', redes: 'Facebook o Instagram, sin anuncio', otro: 'Otro link', directo: 'Directo o sin dato',
-};
 const PLAN: Record<string, string> = { base: 'Base (USD 49)', pro: 'Completo (USD 78)' };
 const plan = (p: string | null) => PLAN[p ?? ''] ?? 'Sin plan';
 

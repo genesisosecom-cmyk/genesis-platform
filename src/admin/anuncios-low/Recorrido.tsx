@@ -5,7 +5,7 @@ import type { Datos } from './api';
 import { retencion } from './lectura';
 import { TRAMOS, fmt, tono, valor, type Clave, type Tono } from './metricas';
 import { plural } from './piezas';
-import { ORIGEN } from './Resumen';
+import { ORIGEN } from '../negocio/origen';
 
 export function Recorrido({ d }: { d: Datos }) {
   return <><Pasos d={d} /><div className="ltk__dos"><Origenes d={d} /><Video d={d} /></div></>;
