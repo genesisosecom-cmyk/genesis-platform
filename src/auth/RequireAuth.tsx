@@ -6,17 +6,17 @@ import ChangeTempPasswordPage from '../pages/ChangeTempPasswordPage';
 import Soporte from '../components/Soporte';
 import { ADMIN_URL, CAMPUS_URL, WHOP_COMPRAS_URL } from '../config';
 
-/** `team`: cualquiera del equipo (admin, SDR o closer). Es la puerta de la app de admin. */
-type Area = 'admin' | 'campus' | 'sdr' | 'closer' | 'sops' | 'team';
+/** `team`: cualquiera del equipo (admin, SDR, closer o setter). Es la puerta de la app de admin. */
+type Area = 'admin' | 'campus' | 'sdr' | 'closer' | 'setter' | 'sops' | 'team';
 
 /** Inicio de cada usuario del equipo de ventas dentro de la app de admin. */
 export function useTeamHome() {
-  const { isSdr, isCloser } = useAuth();
-  return isSdr ? '/sdr' : isCloser ? '/closer' : null;
+  const { isSdr, isCloser, isSetter } = useAuth();
+  return isSdr ? '/sdr' : isCloser ? '/closer' : isSetter ? '/dm' : null;
 }
 
 export default function RequireAuth({ children, area }: { children: ReactNode; area?: Area }) {
-  const { loading, session, profile, isAdmin, isSdr, isCloser, isTeamOnly, sinRespuesta, refreshProfile, logout } = useAuth();
+  const { loading, session, profile, isAdmin, isSdr, isCloser, isSetter, isTeamOnly, sinRespuesta, refreshProfile, logout } = useAuth();
   const location = useLocation();
   const teamHome = useTeamHome();
 
@@ -56,7 +56,7 @@ export default function RequireAuth({ children, area }: { children: ReactNode; a
   if (profile.must_change_password) return <ChangeTempPasswordPage />;
 
   // App de admin: solo el equipo. Un alumno que entra acá ve a dónde ir y nada más.
-  if (area === 'team' && !isAdmin && !isSdr && !isCloser) {
+  if (area === 'team' && !isAdmin && !isSdr && !isCloser && !isSetter) {
     return (
       <FullScreenMessage
         title="Esta parte es solo para el equipo"
@@ -72,13 +72,14 @@ export default function RequireAuth({ children, area }: { children: ReactNode; a
 
   if (area === 'admin' && !isAdmin) return <Navigate to={teamHome ?? '/'} replace />;
   if (area === 'sdr' && !isSdr && !isAdmin) return <Navigate to="/" replace />;
+  if (area === 'setter' && !isSetter && !isAdmin) return <Navigate to="/" replace />;
   if (area === 'closer' && !isCloser && !isAdmin) return <Navigate to="/" replace />;
   // Los SOPs del negocio son para el equipo, no para los alumnos.
   if (area === 'sops' && !isAdmin && !isSdr && !isCloser) return <Navigate to="/" replace />;
 
   // Campus: SDRs y closers trabajan en la app de admin, no en el campus.
   if (area === 'campus' && isTeamOnly) {
-    const working = isSdr || isCloser;
+    const working = isSdr || isCloser || isSetter;
     return (
       <FullScreenMessage
         title={working ? 'Tu trabajo está en la app del equipo' : 'Sin acceso'}

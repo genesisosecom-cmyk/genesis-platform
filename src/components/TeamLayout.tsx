@@ -7,7 +7,7 @@ import { ThemeToggle } from '../admin/theme';
 
 /** Barra de la app de admin para SDRs y closers (y admins que entran a sus paneles o a los SOPs). */
 export default function TeamLayout() {
-  const { profile, isAdmin, isSdr, isCloser, logout } = useAuth();
+  const { profile, isAdmin, isSdr, isCloser, isSetter, logout } = useAuth();
   const teamHome = useTeamHome();
   const navigate = useNavigate();
 
@@ -31,9 +31,17 @@ export default function TeamLayout() {
               Calls
             </NavLink>
           )}
-          <NavLink to="/sops" className="topbar__link">
-            SOPs
-          </NavLink>
+          {isSetter && (
+            <NavLink to="/dm" className="topbar__link">
+              Chats
+            </NavLink>
+          )}
+          {/* Quien es solo setter ve los chats y nada más. */}
+          {(isAdmin || isSdr || isCloser) && (
+            <NavLink to="/sops" className="topbar__link">
+              SOPs
+            </NavLink>
+          )}
           {isAdmin && (
             <NavLink to="/admin" className="topbar__link topbar__link--admin">
               Admin
@@ -42,7 +50,7 @@ export default function TeamLayout() {
         </nav>
         <div className="topbar__user">
           <ThemeToggle />
-          <LeadSoundToggle />
+          {(isAdmin || isSdr || isCloser) && <LeadSoundToggle />}
           <span className="avatar" title={profile?.email}>
             {(profile?.full_name || profile?.email || '?').charAt(0).toUpperCase()}
           </span>

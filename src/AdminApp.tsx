@@ -52,6 +52,10 @@ import ContentPiecesPage from './admin/funnel/ContentPiecesPage';
 import SalesReportsPage from './admin/funnel/SalesReportsPage';
 import TestimoniosPage from './admin/wins/TestimoniosPage';
 import LandingsPage from './admin/landings/LandingsPage';
+import DmPage from './admin/dm/DmPage';
+import MetricasDm from './admin/dm/MetricasDm';
+import AnalisisDm from './admin/dm/AnalisisDm';
+import ScriptDm from './admin/dm/ScriptDm';
 import SdrPage from './crm/SdrPage';
 import CloserPage from './crm/CloserPage';
 import FullScreenMessage from './components/FullScreenMessage';
@@ -119,6 +123,7 @@ function Pantallas() {
           <Route path="sops" element={<RequireAuth area="sops"><SopsPage /></RequireAuth>} />
           <Route path="closer" element={<RequireAuth area="closer"><CloserPage /></RequireAuth>} />
           <Route path="closer/:callId" element={<RequireAuth area="closer"><CloserPage /></RequireAuth>} />
+          <Route path="dm" element={<RequireAuth area="setter"><DmPage /></RequireAuth>} />
         </Route>
         {/* La vista inicial con los cinco espacios. */}
         <Route path="admin" element={<RequireAuth area="admin"><EspaciosPage /></RequireAuth>} />
@@ -147,6 +152,10 @@ function Pantallas() {
               <Route path="reportes-ventas" element={<SalesReportsPage />} />
             </Route>
           ))}
+          <Route path="organico/dm" element={<DmPage />} />
+          <Route path="organico/dm/metricas" element={<MetricasDm />} />
+          <Route path="organico/dm/analisis" element={<AnalisisDm />} />
+          <Route path="organico/dm/script" element={<ScriptDm />} />
           <Route path="low-ticket" element={<LowTicketPage />} />
           <Route path="low-ticket/compradores" element={<PersonasPage soloLow />} />
           <Route path="low-ticket/uso" element={<UsoAppPage />} />

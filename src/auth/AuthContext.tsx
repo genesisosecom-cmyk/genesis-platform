@@ -13,7 +13,9 @@ interface AuthContextValue {
   rep: SalesRep | null;
   isSdr: boolean;
   isCloser: boolean;
-  /** SDR o closer que no es admin: ve solo su panel, no el campus. */
+  /** Contesta los mensajes de Instagram: entra solo a los chats. */
+  isSetter: boolean;
+  /** SDR, closer o setter que no es admin: ve solo su panel, no el campus. */
   isTeamOnly: boolean;
   /** No se pudo leer la cuenta después de varios intentos (sin internet o el servidor no contesta). */
   sinRespuesta: boolean;
@@ -30,7 +32,7 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 const ACCESO = ['active', 'plan', 'role', 'must_change_password', 'modules_restricted'] as const satisfies readonly (keyof Profile)[];
 
 /** Un rol pausado sigue trabajando lo suyo; dado de baja, no. */
-const working = (s: SalesRep['sdr_status']) => s === 'activo' || s === 'pausado';
+const working = (s: SalesRep['sdr_status'] | undefined) => s === 'activo' || s === 'pausado';
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
@@ -165,6 +167,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       rep,
       isSdr: working(rep?.sdr_status ?? null),
       isCloser: working(rep?.closer_status ?? null),
+      isSetter: working(rep?.setter_status ?? null),
       isTeamOnly: Boolean(rep) && !isAdmin,
       sinRespuesta,
       refreshProfile,

@@ -112,3 +112,11 @@ Solo en lo que flota sobre contenido, porque ahí se nota: la barra de abajo en 
 - El texto encima tiene que dar 4,5 de contraste con lo más claro y lo más oscuro que pueda pasar por detrás.
 - Con menos transparencia o más contraste pedidos en el sistema, queda liso.
 - No se usa la librería Liquid Glass UI: pide React 19 y acá hay 18.
+
+## Dm Instagram (`src/admin/dm`)
+
+- Es una réplica de los mensajes de Instagram: los globos propios van en `--dm-mio` (el azul de Instagram), y es el único lugar del admin donde ese azul se usa. No se dibuja el logo de Instagram.
+- Celular: la lista es la página y el chat la tapa entera (`Pantalla`, que sigue el alto que deja el teclado). Compu: lista, chat y ficha lado a lado.
+- Los mensajes automáticos (ManyChat) van en el mismo azul pero apagado, con el rótulo "Automático"; los escritos a mano llevan el nombre de quien los mandó.
+- Lo que escribe un lead es texto y nada más: nunca HTML, y para la IA es material a leer, no una instrucción.
+- El setter entra solo a `/dm`: chats, ficha y script. Métricas, Análisis y Ajustes son del admin.

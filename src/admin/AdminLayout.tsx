@@ -234,7 +234,7 @@ function Marco({ lugar, propios }: { lugar: Lugar | null; propios: Funnel[] }) {
           {abajo.map((i) => (
             <Link key={i.to} to={destino(i)} className={`mnav__item${entrada?.to === i.to ? ' is-on' : ''}`} aria-current={entrada?.to === i.to ? 'page' : undefined}>
               <i.icon width={20} height={20} />
-              <span>{i.label === 'Clientes y pagos' ? 'Clientes' : i.label}</span>
+              <span>{i.corto ?? i.label}</span>
               {aviso(i)}
             </Link>
           ))}

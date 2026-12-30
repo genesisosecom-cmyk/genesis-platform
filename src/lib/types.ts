@@ -188,6 +188,8 @@ export interface SalesRep {
   /** null = no tiene el rol. */
   sdr_status: RepStatus | null;
   closer_status: RepStatus | null;
+  /** Contesta los mensajes de Instagram (Dm Instagram). */
+  setter_status?: RepStatus | null;
   sdr_weight: number;
   /** Qué leads recibe en el reparto automático. */
   sdr_segment: SdrSegment;

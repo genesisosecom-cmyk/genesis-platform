@@ -1,0 +1,123 @@
+import { useCallback, useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { useSearchParams } from 'react-router-dom';
+import { useAuth } from '../../auth/AuthContext';
+import { Sliders } from '../../components/Icons';
+import { useRealtime } from '../../lib/realtime';
+import { useAsync } from '../../lib/useAsync';
+import { useAngosto } from '../charts/aura';
+import { EmptyState } from '../ui';
+import AjustesDm from './Ajustes';
+import { ETAPAS, fetchChat, fetchChats, fetchConfig, hace, nombreDe, type Chat as TChat, type Filtro } from './api';
+import Chat from './Chat';
+import Ficha from './Ficha';
+import { Avatar, Buscar } from './partes';
+import './dm.css';
+
+const FILTROS: [Filtro, string][] = [['todos', 'Todos'], ['esperan', 'Esperan respuesta'], ['sin_leer', 'Sin leer'], ['agendados', 'Agendaron'], ['archivados', 'Archivados']];
+const esFiltro = (f: string | null): f is Filtro => FILTROS.some(([k]) => k === f);
+const CUANTOS = 40;
+
+/** El chat a pantalla completa en el celular. Sigue el alto que deja libre el teclado (en iPhone, el navegador no lo descuenta). */
+function Pantalla({ children }: { children: React.ReactNode }) {
+  const [alto, setAlto] = useState<{ h: number; y: number } | null>(null);
+  useEffect(() => {
+    const vv = window.visualViewport;
+    const medir = () => vv && setAlto({ h: vv.height, y: vv.offsetTop });
+    medir();
+    vv?.addEventListener('resize', medir);
+    vv?.addEventListener('scroll', medir);
+    document.body.style.overflow = 'hidden';
+    return () => { vv?.removeEventListener('resize', medir); vv?.removeEventListener('scroll', medir); document.body.style.overflow = ''; };
+  }, []);
+  return createPortal(<div className="dm-pantalla" style={alto ? { height: alto.h, transform: alto.y ? `translateY(${alto.y}px)` : undefined } : undefined}>{children}</div>, document.body);
+}
+
+export default function DmPage() {
+  const { isAdmin } = useAuth();
+  const [params, setParams] = useSearchParams();
+  const id = params.get('chat');
+  const filtro: Filtro = esFiltro(params.get('ver')) ? (params.get('ver') as Filtro) : 'todos';
+  const [busca, setBusca] = useState('');
+  const [buscando, setBuscando] = useState('');
+  const [limite, setLimite] = useState(CUANTOS);
+  const [ajustes, setAjustes] = useState(false);
+  const angosto = useAngosto();
+  const [info, setInfo] = useState(() => !angosto && window.matchMedia('(min-width: 1280px)').matches);
+
+  useEffect(() => { const t = window.setTimeout(() => setBuscando(busca), 250); return () => window.clearTimeout(t); }, [busca]);
+  const { data: config, error: errorConfig, reload: recargarConfig } = useAsync(fetchConfig, []);
+  const { data: chats, error, reload } = useAsync(() => fetchChats(filtro, buscando, limite), [filtro, buscando]);
+  useEffect(() => { if (limite !== CUANTOS) reload(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [limite]);
+  // El chat abierto puede no estar en la lista (otro filtro, un link desde el análisis): se trae aparte.
+  const { data: suelto, reload: recargarSuelto } = useAsync(() => (id ? fetchChat(id) : Promise.resolve(null)), [id]);
+  const abierto = id ? chats?.find((c) => c.id === id) ?? suelto ?? null : null;
+  const recargar = useCallback(() => { reload(); recargarSuelto(); }, [reload, recargarSuelto]);
+  useRealtime([{ table: 'dm_conversaciones' }], recargar, { delayMs: 500 });
+  useRealtime([{ table: 'dm_config' }], recargarConfig, { delayMs: 1000 });
+  const [, tic] = useState(0);
+  useEffect(() => { const t = window.setInterval(() => tic((n) => n + 1), 60_000); return () => window.clearInterval(t); }, []);
+
+  const abrir = (c: string) => { setParams((p) => { p.set('chat', c); return p; }, { replace: Boolean(id) }); if (angosto) setInfo(false); };
+  const cerrar = () => setParams((p) => { p.delete('chat'); return p; }, { replace: true });
+  const filtrar = (f: Filtro) => { setLimite(CUANTOS); setParams((p) => { if (f === 'todos') p.delete('ver'); else p.set('ver', f); return p; }, { replace: true }); };
+  const meta = (config?.meta_minutos ?? 60) * 60_000;
+  const espera = (c: TChat) => c.ultimo_de === 'lead' && c.etapa !== 'descartado' && Date.now() - Date.parse(c.ultimo_lead_en ?? '') > meta && Date.now() - Date.parse(c.ultimo_lead_en ?? '') < 7 * 86_400_000;
+
+  const lista = (
+    <section className="dm-lista" aria-label="Chats">
+      <div className="dm-lista__top">
+        <label className="dm-busca"><Buscar width={18} height={18} /><input type="search" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar" aria-label="Buscar por nombre o usuario" /></label>
+        {isAdmin && <button type="button" className="dm-ico" onClick={() => setAjustes(true)} aria-label="Ajustes de Dm Instagram" title="Ajustes"><Sliders width={20} height={20} /></button>}
+      </div>
+      <div className="dm-filtros" role="group" aria-label="Qué chats ver">
+        {FILTROS.map(([f, l]) => <button key={f} type="button" className={`chip chip--sm${filtro === f ? ' is-active' : ''}`} aria-pressed={filtro === f} onClick={() => filtrar(f)}>{l}</button>)}
+      </div>
+      {config?.estado === 'importando' && <p className="dm-lista__nota">Trayendo los chats de Instagram: van {config.importado}.</p>}
+      {config?.aviso && isAdmin && <p className="dm-lista__nota es-mal">{config.aviso}</p>}
+      {error && <p className="dm-lista__nota es-mal">No se pudieron traer los chats. <button type="button" className="link" onClick={reload}>Probar de nuevo</button></p>}
+      {!chats && !error && <div className="dm-lista__skel" role="status" aria-label="Cargando">{Array.from({ length: 7 }, (_, i) => <i key={i} />)}</div>}
+      {chats && !chats.length && <p className="dm-lista__nota">{buscando ? `Nadie con "${buscando}".` : { todos: 'Todavía no hay chats.', esperan: 'Nadie espera respuesta.', sin_leer: 'Está todo leído.', agendados: 'Todavía nadie agendó.', archivados: 'No hay chats archivados.' }[filtro]}</p>}
+      <ul className="dm-lista__ul">
+        {chats?.map((c) => (
+          <li key={c.id}>
+            <button type="button" className={`dm-fila${c.id === id ? ' is-on' : ''}${c.sin_leer ? ' sin-leer' : ''}`} onClick={() => abrir(c.id)} aria-current={c.id === id ? 'true' : undefined}>
+              <Avatar chat={c} size={52} />
+              <span className="dm-fila__medio">
+                <strong>{nombreDe(c)}</strong>
+                <span className="dm-fila__texto"><span>{c.ultimo_de && c.ultimo_de !== 'lead' ? (c.ultimo_de === 'manychat' ? 'Automático: ' : 'Vos: ') : ''}{c.ultimo_texto}</span><i>{hace(c.ultimo_en)}</i></span>
+                {(c.etapa !== 'nuevo' || espera(c)) && <span className={`dm-fila__etapa es-${c.etapa}${espera(c) ? ' es-tarde' : ''}`}>{espera(c) ? `Espera hace ${hace(c.ultimo_lead_en)}` : ETAPAS[c.etapa]}</span>}
+              </span>
+              {c.sin_leer > 0 && <span className="dm-fila__punto" aria-label={`${c.sin_leer} sin leer`} />}
+            </button>
+          </li>
+        ))}
+      </ul>
+      {chats && chats.length >= limite && <button type="button" className="btn btn--sm dm-lista__mas" onClick={() => setLimite((n) => n + CUANTOS)}>Ver más chats</button>}
+    </section>
+  );
+
+  if (errorConfig) return <div className="state state--error">Error: {errorConfig}</div>;
+  if (config?.estado === 'sin_conectar') {
+    return (
+      <>
+        <EmptyState title="Dm Instagram todavía no está conectado" text={isAdmin ? 'Al conectarlo, los chats de la cuenta entran acá y el setter los contesta desde esta pantalla.' : 'Lo tiene que conectar alguien con acceso de administrador.'} action={isAdmin ? { label: 'Conectar', onClick: () => setAjustes(true) } : undefined} />
+        {ajustes && <AjustesDm config={config} onClose={() => setAjustes(false)} onCambio={recargarConfig} />}
+      </>
+    );
+  }
+  const chat = abierto && <Chat key={abierto.id} chat={abierto} config={config} admin={isAdmin} onVolver={cerrar} onInfo={() => setInfo((i) => !i)} info={info} onCambio={recargar} script />;
+  const ficha = abierto && info && <Ficha key={`f-${abierto.id}`} chat={abierto} admin={isAdmin} onClose={() => setInfo(false)} onCambio={recargar} />;
+  return (
+    <div className={`dm${ficha ? ' dm--ficha' : ''}`}>
+      {lista}
+      {angosto ? abierto && <Pantalla>{ficha || chat}</Pantalla> : (
+        <>
+          {chat || <div className="dm-vacio"><strong>{id && suelto === null ? 'Ese chat ya no está' : 'Elegí un chat'}</strong><p>Los mensajes que mandes salen por el Instagram de {config?.usuario ? `@${config.usuario}` : 'la cuenta'}.</p></div>}
+          {ficha}
+        </>
+      )}
+      {ajustes && config && <AjustesDm config={config} onClose={() => setAjustes(false)} onCambio={recargarConfig} />}
+    </div>
+  );
+}

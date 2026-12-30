@@ -38,7 +38,7 @@ export default function TeamPage() {
 
       <div className="toolbar">
         <p className="muted" style={{ margin: 0 }}>
-          Cada persona necesita un usuario del campus (se crea en <Link className="link" to="/admin/usuarios">Alumnos, en Accesos</Link>, como Miembro). SDRs y closers ven solo su panel.
+          Cada persona necesita un usuario del campus (se crea en <Link className="link" to="/admin/usuarios">Alumnos, en Accesos</Link>, como Miembro). SDRs, closers y setters ven solo lo suyo.
         </p>
         <div className="toolbar__right">
           <button className="btn btn--primary" onClick={() => setEditing('new')}>+ Nueva persona</button>
@@ -49,7 +49,7 @@ export default function TeamPage() {
         <div className="glass table-wrap">
           <table className="table">
             <thead>
-              <tr><th>Nombre</th><th>Usuario</th><th>WhatsApp</th><th>SDR</th><th>Closer</th><th>Leads asignados</th></tr>
+              <tr><th>Nombre</th><th>Usuario</th><th>WhatsApp</th><th>SDR</th><th>Closer</th><th>Setter</th><th>Leads asignados</th></tr>
             </thead>
             <tbody>
               {visible.map((r) => (
@@ -62,6 +62,7 @@ export default function TeamPage() {
                     {r.sdr_status && r.sdr_segment !== 'todos' && <div className="cell-sub">{SEGMENT_LABEL[r.sdr_segment]}</div>}
                   </td>
                   <td><RoleCell status={r.closer_status} /></td>
+                  <td><RoleCell status={r.setter_status ?? null} /></td>
                   <td>{counts[r.id] ?? 0}</td>
                 </tr>
               ))}
@@ -92,7 +93,7 @@ export default function TeamPage() {
   );
 }
 
-const isGone = (r: SalesRep) => (r.sdr_status ?? 'baja') === 'baja' && (r.closer_status ?? 'baja') === 'baja';
+const isGone = (r: SalesRep) => (r.sdr_status ?? 'baja') === 'baja' && (r.closer_status ?? 'baja') === 'baja' && (r.setter_status ?? 'baja') === 'baja';
 
 function DefaultWhatsapp({ value, onSaved }: { value: string; onSaved: () => void }) {
   const [url, setUrl] = useState(value);
@@ -152,6 +153,7 @@ function RepModal({
     profile_id: rep?.profile_id ?? null,
     sdr_status: rep ? rep.sdr_status : 'activo',
     closer_status: rep?.closer_status ?? null,
+    setter_status: rep?.setter_status ?? null,
     sdr_weight: rep?.sdr_weight ?? 1,
     sdr_segment: rep?.sdr_segment ?? 'todos',
   });
@@ -168,7 +170,7 @@ function RepModal({
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (!v.name.trim()) return setError('Falta el nombre.');
-    if (!v.sdr_status && !v.closer_status) return setError('Elegí al menos un rol (SDR o closer).');
+    if (!v.sdr_status && !v.closer_status && !v.setter_status) return setError('Elegí al menos un rol (SDR, closer o setter).');
     setBusy(true);
     setError(null);
     try {
@@ -186,7 +188,7 @@ function RepModal({
     }
   };
 
-  const roleSelect = (key: 'sdr_status' | 'closer_status', none: string) => (
+  const roleSelect = (key: 'sdr_status' | 'closer_status' | 'setter_status', none: string) => (
     <Selector
       className="field field--select"
       value={v[key] ?? ''}
@@ -228,6 +230,7 @@ function RepModal({
           </Selector>
         </Field>
         <Field label="Rol closer">{roleSelect('closer_status', 'No es closer')}</Field>
+        <Field label="Setter, contesta Instagram">{roleSelect('setter_status', 'No es setter')}</Field>
         {error && <p className="login__error afield--full">{error}</p>}
         <div className="aform__actions afield--full">
           <button type="button" className="btn btn--ghost" onClick={onClose}>Cancelar</button>

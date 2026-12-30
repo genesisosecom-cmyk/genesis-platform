@@ -22,6 +22,8 @@ export interface Pestana {
 }
 export interface Entrada extends Pestana {
   icon: Icon;
+  /** Nombre para la barra de abajo del celular, si el largo no entra. */
+  corto?: string;
   tabs?: Pestana[];
   /** Fichas que se abren desde esta entrada pero viven en otra dirección (se comparten entre espacios). */
   fichas?: string[];
@@ -99,6 +101,15 @@ export const ESPACIOS: Espacio[] = [
     menu: [
       { to: '/admin/organico', label: 'Inicio', icon: Home, end: true },
       { to: '/admin/piezas', label: 'Contenido', icon: Layers },
+      {
+        to: '/admin/organico/dm', label: 'Dm Instagram', corto: 'Dm', icon: Chat,
+        tabs: [
+          { to: '/admin/organico/dm', label: 'Chats', end: true },
+          { to: '/admin/organico/dm/metricas', label: 'Métricas' },
+          { to: '/admin/organico/dm/analisis', label: 'Análisis' },
+          { to: '/admin/organico/dm/script', label: 'Script' },
+        ],
+      },
       { to: '/admin/organico/leads', label: 'Leads', icon: Target, fichas: ['/admin/leads/'] },
       { to: '/admin/organico/agendas', label: 'Agendas', icon: Calendar },
       ventas('/admin/organico'),
@@ -117,7 +128,7 @@ export const ESPACIOS: Espacio[] = [
     id: 'alumnos', nombre: 'Alumnos', para: 'Quién entró, quién se trabó, quién debe una cuota y qué clases hay', icon: Book,
     menu: [
       { to: '/admin/resumen-mentoria', label: 'Resumen', icon: Home },
-      { to: '/admin/clientes', label: 'Clientes y pagos', icon: Wallet, badge: 'inactivos' },
+      { to: '/admin/clientes', label: 'Clientes y pagos', corto: 'Clientes', icon: Wallet, badge: 'inactivos' },
       { to: '/admin/onboarding', label: 'Onboarding', icon: Rocket },
       { to: '/admin/usuarios', label: 'Accesos', icon: User },
       { to: '/admin/testimonios', label: 'Wins', icon: Trophy },
