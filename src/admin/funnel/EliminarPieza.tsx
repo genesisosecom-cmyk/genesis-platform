@@ -11,6 +11,7 @@ const unir = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1)
 /** Lo que tiene cargado y se va con la pieza. */
 function seBorra(i: DeleteInfo) {
   return [
+    i.trial && 'el video, la descripción y los mensajes',
     i.concepto && 'el concepto',
     i.titulos && n(i.titulos, 'título', 'títulos'),
     i.miniaturas && n(i.miniaturas, 'miniatura', 'miniaturas'),
@@ -43,7 +44,7 @@ export default function EliminarPieza({ piece, pieces, post, onClose, onDeleted 
     try {
       const { restos } = await removePiece(piece.id);
       const listo = que === 'video' ? 'Video eliminado.' : `${que === 'idea' ? 'Idea' : 'Pieza'} eliminada.`;
-      onDeleted(restos ? `${listo} Quedó alguna imagen de miniatura sin borrar: no se ve en ningún lado.` : listo);
+      onDeleted(restos ? `${listo} Quedó algún archivo sin borrar: no se ve en ningún lado.` : listo);
     } catch (e) {
       setError((e as Error).message);
       setBusy(false);
@@ -65,10 +66,11 @@ export default function EliminarPieza({ piece, pieces, post, onClose, onDeleted 
       <div className="pdel">
         <p className="pdel__title">{piece.title}</p>
         {info.loading && <p className="muted" role="status">Mirando qué tiene cargado…</p>}
-        {i && (i.programada ? (
+        {i?.subiendo ? <p className="pdel__text">Se está subiendo a Instagram. Esperá a que termine y después la eliminás.</p> : i && (i.programada ? (
           <p className="pdel__text">Está programada para publicarse sola con Zernio. Cancelá primero la publicación desde Poppy Genesis y después la eliminás acá.</p>
         ) : (
           <>
+            {i.trial && piece.status === 'programado' && <p className="pdel__text">Está en la cola para salir: si la eliminás, no sale.</p>}
             <p className="pdel__text">
               {borra.length > 0 && <>Se borra todo lo que tiene cargado: {unir(borra)}. </>}
               No se puede deshacer, y también deja de verse en Poppy Genesis.
@@ -79,8 +81,8 @@ export default function EliminarPieza({ piece, pieces, post, onClose, onDeleted 
         {(error || info.error) && <p className="state--error" role="alert">{error ?? info.error}</p>}
       </div>
       <div className="pdel__foot">
-        <button type="button" className="btn btn--ghost" autoFocus disabled={busy} onClick={onClose}>{i?.programada ? 'Entendido' : 'Cancelar'}</button>
-        {!i?.programada && <button type="button" className="btn pdel__go" disabled={busy || !i} onClick={() => void borrar()}>{busy ? 'Eliminando…' : 'Eliminar'}</button>}
+        <button type="button" className="btn btn--ghost" autoFocus disabled={busy} onClick={onClose}>{i?.programada || i?.subiendo ? 'Entendido' : 'Cancelar'}</button>
+        {!i?.programada && !i?.subiendo && <button type="button" className="btn pdel__go" disabled={busy || !i} onClick={() => void borrar()}>{busy ? 'Eliminando…' : 'Eliminar'}</button>}
       </div>
     </Modal>
   );

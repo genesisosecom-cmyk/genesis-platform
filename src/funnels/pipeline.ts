@@ -2,6 +2,7 @@
 // content_pieces.status sigue mandando (lo comparte Poppy Genesis); content_pipeline solo separa, dentro de
 // «idea», los pasos de títulos y miniaturas y de preproducción. Ver supabase/migrations/20261229000000.
 import { supabase, unwrap } from '../lib/supabase';
+import { removeTrialFiles } from './trials';
 import { fetchProduction, isLive, type ContentPiece, type ContentProduction, type PieceStatus } from './api';
 
 export type Step = 'idea' | 'packaging' | 'preproduccion' | 'grabacion' | 'edicion' | 'programado' | 'subido';
@@ -129,16 +130,17 @@ export async function uploadThumb(pieceId: string, slot: Slot, file: File, previ
 
 // ---------- Eliminar ----------
 
-export interface DeleteInfo { concepto: boolean; guion: boolean; drive: boolean; preparacion: boolean; competencia: boolean; titulos: number; miniaturas: number; lecturas: number; leads: number; programada: boolean }
+export interface DeleteInfo { concepto: boolean; guion: boolean; drive: boolean; preparacion: boolean; competencia: boolean; titulos: number; miniaturas: number; lecturas: number; leads: number; programada: boolean; trial: boolean; subiendo: boolean }
 
 /** Qué cuelga de una pieza, leído en el momento, para decirlo antes de borrarla. */
 export async function deleteInfo(id: string): Promise<DeleteInfo> {
-  const [prod, options, pipe, metrics, leads] = await Promise.all([
+  const [prod, options, pipe, metrics, leads, trial] = await Promise.all([
     fetchProduction(id),
     supabase.from('content_options').select('kind, body, image_path').eq('piece_id', id),
     supabase.from('content_pipeline').select('prep, script_url, record_on, raw_url, editor, edit_due, test').eq('piece_id', id).maybeSingle(),
     supabase.from('content_metrics').select('id').eq('piece_id', id),
     supabase.from('lead_launches').select('lead_id').eq('entry_content_id', id).limit(1000),
+    supabase.from('content_trials').select('video_path, subida').eq('piece_id', id).maybeSingle(),
   ]);
   const opts = unwrap(options) as Pick<Option, 'kind' | 'body' | 'image_path'>[];
   const p = unwrap(pipe) as Partial<Pipeline> | null;
@@ -155,6 +157,8 @@ export async function deleteInfo(id: string): Promise<DeleteInfo> {
     lecturas: (unwrap(metrics) as unknown[]).length,
     leads: (unwrap(leads) as unknown[]).length,
     programada: isLive(prod?.publication),
+    trial: Boolean((unwrap(trial) as { video_path: string | null } | null)?.video_path),
+    subiendo: ['subiendo', 'revisar'].includes((trial.data as { subida: string } | null)?.subida ?? ''),
   };
 }
 
@@ -168,10 +172,12 @@ export async function removePiece(id: string): Promise<{ restos: boolean }> {
   const bucket = supabase.storage.from(THUMBS);
   const files = await bucket.list(id, { limit: 1000 });
   if (files.error) throw new Error(`No pude leer sus miniaturas y no se borró nada: ${files.error.message}`);
+  const trial = unwrap(await supabase.from('content_trials').select('video_path, portada_path').eq('piece_id', id).maybeSingle()) as { video_path: string | null; portada_path: string | null } | null;
   const gone = unwrap(await supabase.from('content_pieces').delete().eq('id', id).select('id')) as { id: string }[];
   if (!gone.length) throw new Error('No se eliminó: ya no está, o tu usuario no puede borrarla. Recargá la página.');
   const paths = (files.data ?? []).map((f) => `${id}/${f.name}`);
-  return { restos: paths.length > 0 && Boolean((await bucket.remove(paths)).error) };
+  const quedaVideo = trial ? await removeTrialFiles(trial) : false;
+  return { restos: (paths.length > 0 && Boolean((await bucket.remove(paths)).error)) || quedaVideo };
 }
 
 /** Links firmados por una hora. */

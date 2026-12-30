@@ -4,18 +4,24 @@ import { Field, Modal, Pill } from '../ui';
 import { FORMATS, isoDay, labelOf, type ContentPiece } from '../../funnels/api';
 import { createPiece, isLong, movePiece, nextStep, STEPS, stepLabel, stepOf, stepsFor, type Pipeline, type PipelineData, type Step } from '../../funnels/pipeline';
 import type { SocialPost } from '../../funnels/social';
+import { trialState, when, type TrialData } from '../../funnels/trials';
+import TrialBar from './TrialBar';
 import { Selector } from '@/admin/campos/Selector';
 import { Fecha } from '@/admin/campos/Fecha';
 
 /** Grupos de formatos que se miran juntos. */
 const GROUPS: [string, string, string[] | null][] = [
   ['youtube', 'YouTube', ['youtube', 'flywheel']],
-  ['reels', 'Reels', ['reel', 'trial_reel']],
+  ['trials', 'Trial reels', ['trial_reel']],
+  ['reels', 'Reels', ['reel']],
   ['historias', 'Historias', ['historias']],
   ['clips', 'TikTok y clips', ['tiktok', 'short']],
   ['todos', 'Todos', null],
 ];
 const PAGE = 8;
+/** El grupo que quedó elegido la última vez, solo en este navegador. */
+const GROUP_KEY = 'pipeline-grupo';
+const lastGroup = () => { try { const g = localStorage.getItem(GROUP_KEY); return GROUPS.some(([k]) => k === g) ? g! : 'youtube'; } catch { return 'youtube'; } };
 const compact = (n: number) => n.toLocaleString('es-AR', { notation: 'compact', maximumFractionDigits: 1 });
 export const shortDate = (iso: string) => new Date(iso.length === 10 ? `${iso}T12:00:00` : iso).toLocaleDateString('es-AR', { day: 'numeric', month: 'short' });
 
@@ -25,15 +31,16 @@ interface Row { piece: ContentPiece; pipe: Pipeline | null; step: Step }
  * El recorrido de cada video, de la idea a subido. En el celular se elige el paso y se ve su lista;
  * en la compu, una columna por paso (las tarjetas también se arrastran).
  */
-export default function PipelineView({ pieces, data, posts, onOpen, onMoved, onDelete }: {
+export default function PipelineView({ pieces, data, trials, posts, onOpen, onMoved, onDelete }: {
   pieces: ContentPiece[];
   data: PipelineData;
+  trials: TrialData;
   posts: SocialPost[];
   onOpen: (id: string) => void;
   onMoved: () => void;
   onDelete: (id: string) => void;
 }) {
-  const [group, setGroup] = useState('youtube');
+  const [group, setGroup] = useState(lastGroup);
   const formats = GROUPS.find(([k]) => k === group)![2];
   const rows = useMemo(() => {
     const today = isoDay(new Date());
@@ -82,8 +89,9 @@ export default function PipelineView({ pieces, data, posts, onOpen, onMoved, onD
   return (
     <>
       <div className="chips pipe__groups" role="group" aria-label="Formato">
-        {GROUPS.map(([k, l]) => <button key={k} type="button" aria-pressed={group === k} className={`chip${group === k ? ' is-active' : ''}`} onClick={() => setGroup(k)}>{l}</button>)}
+        {GROUPS.map(([k, l]) => <button key={k} type="button" aria-pressed={group === k} className={`chip${group === k ? ' is-active' : ''}`} onClick={() => { setGroup(k); try { localStorage.setItem(GROUP_KEY, k); } catch { /* sin guardar */ } }}>{l}</button>)}
       </div>
+      {group === 'trials' && <TrialBar pieces={pieces} data={trials} onOpen={onOpen} onChanged={onMoved} />}
       {error && <p className="state--error" role="alert">{error}</p>}
       <div className="pipe__steps" role="tablist" aria-label="Paso">
         {steps.map((s) => (
@@ -97,7 +105,7 @@ export default function PipelineView({ pieces, data, posts, onOpen, onMoved, onD
           <section key={s.key} className={`pipe__col${active === s.key ? ' is-active' : ''}${over === s.key ? ' is-over' : ''}`} aria-label={s.label}
             onDragOver={(e) => { e.preventDefault(); if (over !== s.key) setOver(s.key); }} onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setOver(null); }} onDrop={drop(s.key)}>
             <h2 className="pipe__title">{s.label}<span>{count(s.key)}</span></h2>
-            <Column rows={rows.filter((r) => r.step === s.key)} data={data} posts={posts} busy={busy} onOpen={onOpen} onNext={move} onDelete={onDelete} />
+            <Column rows={rows.filter((r) => r.step === s.key)} data={data} trials={trials} posts={posts} busy={busy} onOpen={onOpen} onNext={move} onDelete={onDelete} />
           </section>
         ))}
       </div>
@@ -105,12 +113,12 @@ export default function PipelineView({ pieces, data, posts, onOpen, onMoved, onD
   );
 }
 
-function Column({ rows, data, posts, busy, onOpen, onNext, onDelete }: { rows: Row[]; data: PipelineData; posts: SocialPost[]; busy: string | null; onOpen: (id: string) => void; onNext: (r: Row, s: Step) => void; onDelete: (id: string) => void }) {
+function Column({ rows, data, trials, posts, busy, onOpen, onNext, onDelete }: { rows: Row[]; data: PipelineData; trials: TrialData; posts: SocialPost[]; busy: string | null; onOpen: (id: string) => void; onNext: (r: Row, s: Step) => void; onDelete: (id: string) => void }) {
   const [all, setAll] = useState(false);
   if (!rows.length) return <p className="pipe__empty">Nada en este paso.</p>;
   return (
     <>
-      {(all ? rows : rows.slice(0, PAGE)).map((r) => <Card key={r.piece.id} row={r} data={data} post={posts.find((p) => p.piece_id === r.piece.id) ?? null} busy={busy === r.piece.id} onOpen={() => onOpen(r.piece.id)} onNext={(s) => onNext(r, s)} onDelete={() => onDelete(r.piece.id)} />)}
+      {(all ? rows : rows.slice(0, PAGE)).map((r) => <Card key={r.piece.id} row={r} data={data} trials={trials} post={posts.find((p) => p.piece_id === r.piece.id) ?? null} busy={busy === r.piece.id} onOpen={() => onOpen(r.piece.id)} onNext={(s) => onNext(r, s)} onDelete={() => onDelete(r.piece.id)} />)}
       {rows.length > PAGE && <button type="button" className="btn btn--ghost btn--sm pipe__more" onClick={() => setAll((a) => !a)}>{all ? 'Ver menos' : `Ver las ${rows.length}`}</button>}
     </>
   );
@@ -143,9 +151,12 @@ function progress({ piece, pipe, step }: Row, data: PipelineData, post: SocialPo
   return null;
 }
 
-function Card({ row, data, post, busy, onOpen, onNext, onDelete }: { row: Row; data: PipelineData; post: SocialPost | null; busy: boolean; onOpen: () => void; onNext: (s: Step) => void; onDelete: () => void }) {
+function Card({ row, data, trials, post, busy, onOpen, onNext, onDelete }: { row: Row; data: PipelineData; trials: TrialData; post: SocialPost | null; busy: boolean; onOpen: () => void; onNext: (s: Step) => void; onDelete: () => void }) {
   const { piece, step } = row;
-  const next = nextStep(piece.format, step);
+  const trial = trials.trials.get(piece.id);
+  const ts = trial && trialState(piece, trial, trials.config);
+  // Un trial reel sube desde su ficha: ahí se confirma.
+  const next = ts && (step === 'programado' || ts.kind === 'subiendo' || ts.kind === 'revisar') ? null : nextStep(piece.format, step);
   const info = progress(row, data, post);
   const late = step !== 'subido' && piece.publish_at !== null && isoDay(new Date(piece.publish_at)) < isoDay(new Date());
   const pub = data.production.get(piece.id)?.publication;
@@ -154,13 +165,20 @@ function Card({ row, data, post, busy, onOpen, onNext, onDelete }: { row: Row; d
       <button type="button" className="pcard__open" onClick={onOpen}>
         <span className="pcard__meta">
           {labelOf(FORMATS, piece.format)}
-          {piece.publish_at && <span className={late ? 'pcard__late' : undefined}>{step === 'subido' ? 'Salió' : late ? 'Era para' : 'Sale'} el {shortDate(piece.publish_at)}</span>}
+          {trial && piece.publish_at ? <span>{when(piece.publish_at)}</span> : piece.publish_at && <span className={late ? 'pcard__late' : undefined}>{step === 'subido' ? 'Salió' : late ? 'Era para' : 'Sale'} el {shortDate(piece.publish_at)}</span>}
         </span>
         <span className="pcard__title">{piece.title}</span>
-        {info && <span className={`pcard__info${info.done ? ' is-done' : ''}`}>{info.text}</span>}
+        {ts && <><Pill tone={ts.tone}>{ts.label}</Pill>{ts.kind !== 'cola' && ts.kind !== 'subida' && <span className="pcard__info">{ts.detail}</span>}</>}
+        {info && (!ts || step === 'subido') && <span className={`pcard__info${info.done ? ' is-done' : ''}`}>{info.text}</span>}
         {pub && ['fallo', 'parcial'].includes(pub.estado) && <Pill tone="bad">No se pudo publicar</Pill>}
       </button>
       {/* Lo ya subido se elimina desde su ficha. */}
+      {ts && step === 'programado' && ts.kind !== 'subiendo' && ts.kind !== 'revisar' && (
+        <div className="pcard__foot">
+          <button type="button" className="pcard__next" onClick={onOpen}>Ver y subir<span aria-hidden="true">→</span></button>
+          <button type="button" className="pcard__del" disabled={busy} onClick={onDelete} aria-label={`Eliminar: ${piece.title}`} title="Eliminar"><Trash width={16} height={16} /></button>
+        </div>
+      )}
       {next && (
         <div className="pcard__foot">
           <button type="button" className="pcard__next" disabled={busy} onClick={() => onNext(next)}>{busy ? 'Moviendo…' : `Pasar a ${stepLabel(next).toLowerCase()}`}<span aria-hidden="true">→</span></button>

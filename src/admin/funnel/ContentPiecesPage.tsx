@@ -40,12 +40,15 @@ import {
 } from '../../funnels/api';
 import { fetchPipeline } from '../../funnels/pipeline';
 import { fetchSocial } from '../../funnels/social';
+import { fetchTrials } from '../../funnels/trials';
 import PipelineView, { NewVideo } from './PipelineView';
 import PipelineSheet from './PipelineSheet';
+import TrialSheet from './TrialSheet';
 import EliminarPieza from './EliminarPieza';
 import SocialView from './SocialView';
 import './contenido.css';
 import './publicaciones.css';
+import './trials.css';
 import { Selector } from '@/admin/campos/Selector';
 import { Fecha } from '@/admin/campos/Fecha';
 
@@ -85,13 +88,14 @@ export default function ContentPiecesPage() {
   const target = scope ?? funnels.find((f) => f.kind !== 'webinar')?.id ?? funnels[0]?.id ?? null;
   const { data, loading, error, reload } = useAsync(() => Promise.all([fetchWeeks(scope), fetchPieces(scope), fetchMetrics(), fetchContentResults(scope), fetchPublications()]), [scope]);
   const flow = useAsync(fetchPipeline, []);
+  const trials = useAsync(fetchTrials, []);
   const social = useAsync(fetchSocial, []);
   const [params, setParams] = useSearchParams();
   const view = (VIEWS.find(([v]) => v === params.get('v'))?.[0] ?? 'pipeline') as View;
   const setView = (v: View) => setParams(v === 'pipeline' ? {} : { v }, { replace: true });
   const [sheet, setSheet] = useState<string | null>(null);
   const [newIdea, setNewIdea] = useState(false);
-  const reloadFlow = () => { reload(); flow.reload(); social.reload(); };
+  const reloadFlow = () => { reload(); flow.reload(); trials.reload(); social.reload(); };
   const [open, setOpen] = useState<string | null>(null);
   const [creating, setCreating] = useState<Partial<PieceInput> | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
@@ -109,7 +113,7 @@ export default function ContentPiecesPage() {
   const pending = pieces.filter((p) => dueCuts(p, metrics).length > 0);
 
   return (
-    <State loading={loading || fLoading || flow.loading || social.loading} error={error ?? flow.error ?? social.error}>
+    <State loading={loading || fLoading || flow.loading || trials.loading || social.loading} error={error ?? flow.error ?? trials.error ?? social.error}>
       <div className="toolbar">
         <div className="chips cviews">
           {VIEWS.map(([v, l]) => <button key={v} className={`chip${view === v ? ' is-active' : ''}`} onClick={() => setView(v)}>{l}</button>)}
@@ -120,7 +124,7 @@ export default function ContentPiecesPage() {
         </div>
       </div>
 
-      {view === 'pipeline' && flow.data && <PipelineView pieces={pieces} data={flow.data} posts={social.data?.posts ?? []} onOpen={setSheet} onMoved={reloadFlow} onDelete={setDeleting} />}
+      {view === 'pipeline' && flow.data && trials.data && <PipelineView pieces={pieces} data={flow.data} trials={trials.data} posts={social.data?.posts ?? []} onOpen={setSheet} onMoved={reloadFlow} onDelete={setDeleting} />}
       {view === 'metricas' && social.data && <SocialView data={social.data} pieces={pieces} onChanged={social.reload} onOpenPiece={setSheet} />}
       {view === 'semana' && target && (
         <WeekView funnelId={target} weeks={weeks} pieces={pieces} metrics={metrics} onOpen={setOpen} onCreate={setCreating} onSaved={reload} />
@@ -129,7 +133,10 @@ export default function ContentPiecesPage() {
       {view === 'resultados' && <ResultsView funnelId={target} pieces={pieces} results={results} onOpen={setOpen} />}
 
       {newIdea && target && <NewVideo funnelId={target} onClose={() => setNewIdea(false)} onCreated={(id) => { setNewIdea(false); reloadFlow(); setSheet(id); }} />}
-      {inSheet && flow.data && !current && (
+      {inSheet && inSheet.format === 'trial_reel' && trials.data && !current && (
+        <TrialSheet key={inSheet.id} piece={inSheet} data={trials.data} post={(social.data?.posts ?? []).find((p) => p.piece_id === inSheet.id) ?? null} onClose={() => setSheet(null)} onChanged={reloadFlow} onFull={() => setOpen(inSheet.id)} onDelete={() => setDeleting(inSheet.id)} />
+      )}
+      {inSheet && inSheet.format !== 'trial_reel' && flow.data && !current && (
         <PipelineSheet key={inSheet.id} piece={inSheet} data={flow.data} posts={social.data?.posts ?? []} onClose={() => setSheet(null)} onChanged={reloadFlow} onFull={() => setOpen(inSheet.id)} onDelete={() => setDeleting(inSheet.id)} />
       )}
       {(current || creating) && target && (

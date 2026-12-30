@@ -14,8 +14,8 @@ import { PostNumbers } from './SocialPost';
 import { Selector } from '@/admin/campos/Selector';
 import { Fecha } from '@/admin/campos/Fecha';
 
-const toLocal = (iso: string | null) => (iso ? new Date(new Date(iso).getTime() - new Date(iso).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : '');
-const httpsOrNull = (v: string, driveOnly = false) => {
+export const toLocal = (iso: string | null) => (iso ? new Date(new Date(iso).getTime() - new Date(iso).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : '');
+export const httpsOrNull = (v: string, driveOnly = false) => {
   const t = v.trim();
   if (!t) return null;
   if (driveOnly && !/^https:\/\/(drive|docs)\.google\.com\//.test(t)) throw new Error('El link tiene que ser de Google Drive.');
@@ -24,7 +24,7 @@ const httpsOrNull = (v: string, driveOnly = false) => {
 };
 
 /** Campo que se guarda solo al salir. Si la base no lo acepta, avisa y deja lo escrito. */
-function Auto({ label, value, onSave, type = 'text', rows, placeholder, max, full = true }: {
+export function Auto({ label, value, onSave, type = 'text', rows, placeholder, max, full = true }: {
   label: ReactNode; value: string; onSave: (v: string) => Promise<void>; type?: 'text' | 'url' | 'date' | 'datetime-local'; rows?: number; placeholder?: string; max?: number; full?: boolean;
 }) {
   const [v, setV] = useState(value);

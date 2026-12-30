@@ -1,0 +1,111 @@
+/* Trial reels: la tira del día y la ficha. Mobile first; tokens --p-*. */
+
+/* ---------- La tira del día ---------- */
+.trials { display: grid; gap: 14px; margin-bottom: 16px; padding: 16px; }
+.trials__head { display: grid; gap: 14px; }
+.trials__day h2 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin: 0; font-size: 19px; line-height: 24px; font-weight: 500; letter-spacing: -0.01em; }
+.trials__day h2 span { color: var(--p-text-2); font-size: 15px; letter-spacing: 0; overflow-wrap: anywhere; }
+.trials__day h2::first-letter { text-transform: uppercase; }
+.trials__day p { margin: 2px 0 0; font-size: 13px; line-height: 18px; }
+.trials__auto { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 14px; border: 1px solid var(--p-border-2); border-radius: var(--p-r-box); background: var(--p-surface-2); cursor: pointer; }
+.trials__auto strong { display: block; font-size: 14px; line-height: 20px; font-weight: 500; }
+.trials__auto small { display: block; color: var(--p-text-2); font-size: 13px; line-height: 18px; }
+.tswitch { position: relative; flex: none; width: 48px; height: 28px; padding: 0; border: 1px solid var(--p-border-input); border-radius: 999px; background: var(--p-fill-2); cursor: pointer; transition: background 0.2s var(--p-ease), border-color 0.2s; }
+.tswitch::before { content: ''; position: absolute; inset: -9px -2px; }
+.tswitch i { position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--p-text-2); transition: transform 0.2s var(--p-ease), background 0.2s; }
+.tswitch[aria-checked='true'] { background: var(--p-brand); border-color: var(--p-brand); }
+.tswitch[aria-checked='true'] i { transform: translateX(20px); background: var(--p-on-brand); }
+.tswitch:focus-visible { outline: 2px solid var(--p-brand); outline-offset: 3px; }
+.tswitch:disabled { opacity: 0.6; }
+
+.trials__row { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.tslot { display: grid; justify-items: start; gap: 6px; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.tslot__cover { display: grid; place-items: center; width: 100%; aspect-ratio: 9 / 16; border-radius: 12px; background: var(--p-fill-2); color: var(--p-text-2); font-size: 22px; overflow: hidden; }
+.tslot__cover img { width: 100%; height: 100%; object-fit: cover; }
+.tslot__time { font-size: 15px; line-height: 20px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.tslot .pill { max-width: 100%; white-space: normal; text-align: left; font-size: 12px; line-height: 16px; padding: 2px 8px; }
+.tslot:focus-visible { outline: 2px solid var(--p-brand); outline-offset: 3px; border-radius: 12px; }
+@media (hover: hover) { .tslot:hover .tslot__cover { box-shadow: 0 0 0 2px var(--p-border-input); } }
+.trials__foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.trials__foot p { margin: 0; font-size: 13px; line-height: 18px; font-variant-numeric: tabular-nums; }
+.trials__foot .btn { flex: none; min-height: 40px; }
+.trials__hours { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+
+@media (min-width: 1000px) {
+  .trials { grid-template-columns: minmax(280px, 1fr) minmax(0, 440px); gap: 12px 32px; padding: var(--p-pad); align-items: start; }
+  .trials__head { align-content: start; gap: 18px; }
+  .trials__day h2 { font-size: 24px; line-height: 30px; }
+  .trials__row { grid-column: 2; grid-row: 1 / span 2; }
+  .trials__foot { align-self: end; }
+  .trials__foot .btn { min-height: 32px; }
+}
+
+/* ---------- La ficha ---------- */
+.tsheet { display: grid; gap: 18px; min-width: 0; }
+.tsheet__side { display: grid; gap: 8px; justify-items: center; align-content: start; min-width: 0; }
+.tphone { position: relative; display: grid; place-items: center; width: min(100%, 236px); aspect-ratio: 9 / 16; border-radius: 22px; background: #0c0b0a; color: #d8d2ca; overflow: hidden; }
+.tphone video { width: 100%; height: 100%; object-fit: cover; }
+.tphone__empty { padding: 20px; font-size: 14px; line-height: 20px; text-align: center; }
+.tsheet__file { position: relative; justify-content: center; min-height: 40px; cursor: pointer; }
+.tsheet__file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.tsheet__file:focus-within { outline: 2px solid var(--p-brand); outline-offset: 2px; }
+.tsheet__info { font-variant-numeric: tabular-nums; }
+.tsheet__main { display: grid; gap: 18px; align-content: start; min-width: 0; }
+.tsheet__text { margin: 4px 0 0; font-size: 14px; line-height: 21px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.tsheet__sum { margin: 0 0 10px; font-size: 14px; line-height: 20px; text-wrap: pretty; }
+.tsheet__guion { border-top: 1px solid var(--p-border-2); padding-top: 10px; }
+.tsheet__guion summary { min-height: 32px; cursor: pointer; font-weight: 500; }
+@media (max-width: 999px) { body.admin-ui .tsheet :is(.field, textarea.field) { font-size: 16px; min-height: 44px; } .tsheet .btn { min-height: 44px; } }
+@media (min-width: 760px) {
+  .tsheet { grid-template-columns: 236px minmax(0, 1fr); gap: 28px; }
+  .tsheet__side { position: sticky; top: 0; }
+}
+
+.tblock { min-width: 0; padding-top: 16px; border-top: 1px solid var(--p-border-2); }
+.tblock > header { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+.tblock h3 { margin: 0; font-size: 15px; line-height: 20px; font-weight: 500; }
+
+/* Salida: lo primero que se mira. */
+.tout { display: grid; gap: 12px; padding: 14px; border: 1px solid var(--p-border-2); border-radius: var(--p-r-box); background: var(--p-surface-2); }
+.tout__state { display: grid; gap: 6px; justify-items: start; }
+.tout__state p { margin: 0; font-size: 15px; line-height: 21px; overflow-wrap: anywhere; text-wrap: pretty; }
+.tout__plan { display: grid; gap: 8px; }
+.tout__plan > * { min-width: 0; }
+.tout__plan .btn { justify-content: center; }
+.tout__more { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+.tout__more .btn { justify-content: center; }
+.tout__go { justify-self: start; }
+.tout__fix { display: grid; gap: 8px; }
+.tout__ask { display: grid; gap: 12px; padding-top: 12px; border-top: 1px solid var(--p-border-2); }
+.tout__ask p { margin: 0; font-size: 14px; line-height: 20px; text-wrap: pretty; }
+@media (min-width: 760px) {
+  .tout__plan { grid-template-columns: minmax(0, 1fr) auto; }
+  .tout__more { grid-auto-columns: auto; justify-content: start; }
+  .tout__fix { grid-template-columns: auto auto 1fr; }
+  .tout__fix .afield { grid-column: 1 / -1; }
+}
+
+/* Lead magnet y conversación, como la recibe la persona. */
+.tlead { display: grid; gap: 8px; }
+.tlead__go { display: flex; gap: 8px; }
+.tlead__go .btn { gap: 6px; }
+.tchat { display: grid; gap: 8px; padding: 14px; border-radius: var(--p-r-box); background: var(--p-surface-2); }
+.tchat p { margin: 0; font-size: 14px; line-height: 20px; overflow-wrap: anywhere; }
+.tchat__in { justify-self: end; padding: 7px 13px; border-radius: 18px 18px 5px 18px; background: var(--p-accent-surface); color: var(--p-accent-text); font-weight: 500; }
+.tchat__out { justify-self: start; max-width: 88%; padding: 9px 13px; border-radius: 18px 18px 18px 5px; background: var(--p-surface-3); }
+.tchat__out b { display: block; margin: 9px -5px -1px; padding: 7px 10px; border-radius: 11px; background: var(--p-fill-2); font-weight: 500; text-align: center; }
+.tchat__out em { color: var(--p-warning-text); font-style: normal; }
+.tchat__pub { justify-self: start; }
+.tchat__pub small { display: block; }
+.tchat :is(.tchat__when, small) { color: var(--p-text-2); font-size: 12px; line-height: 16px; }
+.tchat__when { justify-self: center; padding-block: 4px; }
+.tchat__edit { justify-self: start; width: fit-content; }
+
+.tcheck { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.tcheck li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 10px; font-size: 14px; line-height: 20px; }
+.tcheck i { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; font-size: 11px; font-style: normal; }
+.tcheck .is-ok i { background: var(--p-success-surface); color: var(--p-success-text); }
+.tcheck .is-no i { background: var(--p-warning-surface); color: var(--p-warning-text); }
+.tcheck small { display: block; color: var(--p-text-2); font-size: 13px; line-height: 18px; }
+.tsheet .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .tswitch, .tswitch i { transition: none; } }
