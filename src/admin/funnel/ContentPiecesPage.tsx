@@ -43,6 +43,7 @@ import { fetchSocial } from '../../funnels/social';
 import { fetchTrials } from '../../funnels/trials';
 import PipelineView, { NewVideo } from './PipelineView';
 import PipelineSheet from './PipelineSheet';
+import CalendarioView from './CalendarioView';
 import TrialSheet from './TrialSheet';
 import EliminarPieza from './EliminarPieza';
 import SocialView from './SocialView';
@@ -52,8 +53,8 @@ import './trials.css';
 import { Selector } from '@/admin/campos/Selector';
 import { Fecha } from '@/admin/campos/Fecha';
 
-type View = 'pipeline' | 'metricas' | 'semana' | 'lista' | 'resultados';
-const VIEWS: [View, string][] = [['pipeline', 'Pipeline'], ['metricas', 'Métricas'], ['semana', 'Semana'], ['lista', 'Lista'], ['resultados', 'Resultados']];
+type View = 'pipeline' | 'calendario' | 'metricas' | 'semana' | 'lista' | 'resultados';
+const VIEWS: [View, string][] = [['pipeline', 'Pipeline'], ['calendario', 'Calendario'], ['metricas', 'Métricas'], ['semana', 'Semana'], ['lista', 'Lista'], ['resultados', 'Resultados']];
 const DAYS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
 /** Filas de la grilla semanal: un renglón por formato (los parecidos van juntos). */
 const ROWS: [string, string[]][] = [
@@ -78,7 +79,7 @@ const dueCuts = (p: ContentPiece, metrics: ContentMetric[], now = Date.now()) =>
 
 /**
  * Registro de contenido del funnel: cada pieza con su subavatar, dolor, palabra y métricas.
- * Pipeline (de la idea a subido), Métricas de Instagram y YouTube, Semana (grilla lunes a domingo
+ * Pipeline (de la idea a subido), Calendario (qué le toca cada día a Manu y al equipo), Métricas de Instagram y YouTube, Semana (grilla lunes a domingo
  * por formato, con el hilo y el pedido), Lista y Resultados.
  */
 export default function ContentPiecesPage() {
@@ -120,11 +121,12 @@ export default function ContentPiecesPage() {
         </div>
         <div className="toolbar__right">
           {pending.length > 0 && (view === 'semana' || view === 'lista') && <Pill tone="warn">{pending.length} lectura(s) pendiente(s)</Pill>}
-          {view !== 'metricas' && <button className="btn btn--primary" disabled={!target} onClick={() => (view === 'pipeline' ? setNewIdea(true) : setCreating({}))}>{view === 'pipeline' ? '+ Nueva idea' : '+ Nueva pieza'}</button>}
+          {view !== 'metricas' && <button className="btn btn--primary" disabled={!target} onClick={() => (view === 'pipeline' || view === 'calendario' ? setNewIdea(true) : setCreating({}))}>{view === 'pipeline' || view === 'calendario' ? '+ Nueva idea' : '+ Nueva pieza'}</button>}
         </div>
       </div>
 
       {view === 'pipeline' && flow.data && trials.data && <PipelineView pieces={pieces} data={flow.data} trials={trials.data} posts={social.data?.posts ?? []} onOpen={setSheet} onMoved={reloadFlow} onDelete={setDeleting} />}
+      {view === 'calendario' && flow.data && trials.data && target && <CalendarioView pieces={pieces} pipeline={flow.data} trials={trials.data} funnelId={target} onOpen={setSheet} onChanged={reloadFlow} />}
       {view === 'metricas' && social.data && <SocialView data={social.data} pieces={pieces} onChanged={social.reload} onOpenPiece={setSheet} />}
       {view === 'semana' && target && (
         <WeekView funnelId={target} weeks={weeks} pieces={pieces} metrics={metrics} onOpen={setOpen} onCreate={setCreating} onSaved={reload} />

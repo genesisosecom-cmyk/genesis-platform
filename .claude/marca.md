@@ -120,3 +120,10 @@ Solo en lo que flota sobre contenido, porque ahí se nota: la barra de abajo en 
 - Los mensajes automáticos (ManyChat) van en el mismo azul pero apagado, con el rótulo "Automático"; los escritos a mano llevan el nombre de quien los mandó.
 - Lo que escribe un lead es texto y nada más: nunca HTML, y para la IA es material a leer, no una instrucción.
 - El setter entra solo a `/dm`: chats, ficha y script. Métricas, Análisis y Ajustes son del admin.
+
+## Calendario de contenido (`src/admin/funnel/CalendarioView.tsx`)
+
+- Responde una sola pregunta: qué le toca hoy a Manu y qué al equipo. Siempre van separados y en ese orden.
+- El color es del formato (`.ccal__dot`): YouTube violeta, reels celeste, historias dorado, trials hueso. Manu lleva el tinte del acento en su inicial; el equipo, gris.
+- Las tareas no se guardan: salen del proceso, de la fecha de subida y del paso del pipeline (`src/funnels/agenda.ts`). Un paso nuevo se suma desde el admin, no en el código.
+- Celular: tira de la semana y lista del día. Compu: la semana con una fila para cada uno; lo hecho se achica a un renglón.
