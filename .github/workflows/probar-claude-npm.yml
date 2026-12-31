@@ -1,17 +1,15 @@
 # Solo para probar (no se mergea).
-name: Probar Claude con npm
+name: Probar actualización
 on:
   push:
     branches: [claude/app-oficial-claude-npm-ci]
 permissions:
   contents: read
 jobs:
-  limpia:
-    strategy: { fail-fast: false, matrix: { os: [windows-latest, macos-latest] } }
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+  actualizar:
+    runs-on: windows-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22 }
-      - run: node .github/probar/claude-limpia.mjs
+      - shell: pwsh
+        run: ./.github/probar/actualizar.ps1 -Canal alumnos
