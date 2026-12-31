@@ -15,8 +15,10 @@ jobs:
         with: { fetch-depth: 0 }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: npm ci
+      # Como en la app instalada: sin el Claude que trae el SDK.
+      - run: npm ci && rm -rf node_modules/@anthropic-ai/claude-agent-sdk-*
         working-directory: desktop
+        shell: bash
       - name: La app 1.0.1 al lado, y las pruebas
         shell: bash
         run: |
@@ -39,8 +41,10 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: npm ci
+      # Como en la app instalada: sin el Claude que trae el SDK.
+      - run: npm ci && rm -rf node_modules/@anthropic-ai/claude-agent-sdk-*
         working-directory: desktop
+        shell: bash
       - run: npm i --no-save --no-package-lock playwright && node .github/probar/app-real.mjs
         shell: bash
         env: { PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1' }

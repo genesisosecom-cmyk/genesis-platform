@@ -91,10 +91,14 @@ test('permisos: copiar y pantalla completa, nada más', () => {
 // Cada caso arma una compu de mentira: la carpeta del usuario y el PATH.
 function compu(t) {
   const casa = mkdtempSync(path.join(os.tmpdir(), 'claude-'));
-  const antes = { ...process.env };
-  for (const k of ['HOME', 'USERPROFILE', 'LOCALAPPDATA', 'APPDATA']) process.env[k] = casa;
-  process.env.PATH = path.join(casa, 'en-el-path');
-  t.after(() => { process.env = antes; rmSync(casa, { recursive: true, force: true }); });
+  const antes = {};
+  const cambiar = (k, v) => { antes[k] = process.env[k]; process.env[k] = v; };
+  for (const k of ['HOME', 'USERPROFILE', 'LOCALAPPDATA', 'APPDATA']) cambiar(k, casa);
+  cambiar('PATH', path.join(casa, 'en-el-path'));
+  t.after(() => {
+    for (const [k, v] of Object.entries(antes)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
+    rmSync(casa, { recursive: true, force: true });
+  });
   return (archivo, contenido) => {
     const f = path.join(casa, archivo);
     mkdirSync(path.dirname(f), { recursive: true });
