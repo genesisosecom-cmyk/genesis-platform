@@ -1,8 +1,11 @@
 // Lo que se sumó para el lanzamiento: volver solo cuando hay internet, conectar Claude y qué puede hacer el campus.
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import test from 'node:test';
-import { scriptInstalar, scriptLogin } from '../src/claude.js';
+import { authStatus, resolveClaude, scriptInstalar, scriptLogin } from '../src/claude.js';
 import { limitarPermisos, politicaDeContenido } from '../src/permisos.js';
 import { sinVideoFlotante } from '../src/proteccion.js';
 import { cuidarConexion } from '../src/sin-conexion.js';
@@ -83,4 +86,46 @@ test('permisos: copiar y pantalla completa, nada más', () => {
   assert.equal(r('fullscreen'), true);
   assert.equal(r('clipboard-sanitized-write'), true);
   for (const p of ['media', 'geolocation', 'notifications', 'openExternal']) { assert.equal(r(p), false); assert.equal(mirar(null, p), false); }
+});
+
+// Cada caso arma una compu de mentira: la carpeta del usuario y el PATH.
+function compu(t) {
+  const casa = mkdtempSync(path.join(os.tmpdir(), 'claude-'));
+  const antes = {};
+  const cambiar = (k, v) => { antes[k] = process.env[k]; process.env[k] = v; };
+  for (const k of ['HOME', 'USERPROFILE', 'LOCALAPPDATA', 'APPDATA']) cambiar(k, casa);
+  cambiar('PATH', path.join(casa, 'en-el-path'));
+  t.after(() => {
+    for (const [k, v] of Object.entries(antes)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
+    rmSync(casa, { recursive: true, force: true });
+  });
+  return (archivo, contenido) => {
+    const f = path.join(casa, archivo);
+    mkdirSync(path.dirname(f), { recursive: true });
+    writeFileSync(f, contenido, { mode: 0o755 });
+    return f;
+  };
+}
+
+test('un Claude Code que no arranca se avisa, no rompe la pantalla', async (t) => {
+  const poner = compu(t);
+  // Dice ser un programa pero no lo es: el sistema se niega a lanzarlo.
+  poner(process.platform === 'win32' ? '.local/bin/claude.exe' : '.local/bin/claude', 'MZ\0\0');
+  const s = await authStatus(process.env, { forzar: true });
+  assert.equal(s.installed, true);
+  assert.equal(s.loggedIn, false);
+  assert.ok(s.error);
+});
+
+test('en Windows con npm usa el claude.exe de al lado, nunca el claude.cmd', { skip: process.platform !== 'win32' }, (t) => {
+  const poner = compu(t);
+  const paquete = 'en-el-path/node_modules/@anthropic-ai/claude-code';
+  poner('en-el-path/claude.cmd', '@echo off');
+  assert.equal(resolveClaude()?.source === 'instalado', false); // npm viejo: como no tenerlo
+  poner(`${paquete}/bin/claude.exe`, '#!/bin/sh relleno');
+  assert.equal(resolveClaude()?.source === 'instalado', false); // npm a medias: el archivo de relleno no sirve
+  const npm = poner(`${paquete}/bin/claude.exe`, 'MZ');
+  assert.equal(resolveClaude().path, npm);
+  const oficial = poner('.local/bin/claude.exe', 'MZ');
+  assert.equal(resolveClaude().path, oficial); // el del instalador oficial gana
 });

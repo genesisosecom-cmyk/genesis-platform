@@ -51,7 +51,12 @@ async function act(fn) {
   try {
     render(await fn());
   } catch (err) {
-    $('error').textContent = String(err?.message || err).replace(/^Error invoking remote method '[^']+': (Error: )?/, '');
+    // Nunca queda en "Revisando…", ni se muestra el error del sistema tal cual (por ejemplo "spawn EINVAL").
+    if (!ultimo) $('status-text').textContent = 'No pude revisar tu Claude';
+    const texto = String(err?.message || err).replace(/^Error invoking remote method '[^']+': (Error: )?/, '');
+    $('error').textContent = /\b(spawn|E[A-Z]{4,})\b/.test(texto)
+      ? 'Algo en tu compu no dejó abrir Claude. Cerrá y abrí la app, y probá de nuevo. Si sigue igual, escribinos a soporte.'
+      : texto;
   }
 }
 
