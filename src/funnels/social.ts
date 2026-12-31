@@ -60,7 +60,7 @@ export interface SocialData {
 }
 
 /** La API devuelve hasta 1000 filas por pedido: se piden de a tandas. */
-async function all<T>(page: (from: number, to: number) => PromiseLike<{ data: unknown; error: { message: string } | null }>): Promise<T[]> {
+export async function all<T>(page: (from: number, to: number) => PromiseLike<{ data: unknown; error: { message: string } | null }>): Promise<T[]> {
   const rows: T[] = [];
   for (let from = 0; ; from += 1000) {
     const part = unwrap(await page(from, from + 999)) as T[];

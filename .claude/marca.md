@@ -127,3 +127,9 @@ Solo en lo que flota sobre contenido, porque ahí se nota: la barra de abajo en 
 - El color es del formato (`.ccal__dot`): YouTube violeta, reels celeste, historias dorado, trials hueso. Manu lleva el tinte del acento en su inicial; el equipo, gris.
 - Las tareas no se guardan: salen del proceso, de la fecha de subida y del paso del pipeline (`src/funnels/agenda.ts`). Un paso nuevo se suma desde el admin, no en el código.
 - Celular: tira de la semana y lista del día. Compu: la semana con una fila para cada uno; lo hecho se achica a un renglón.
+
+## Lead magnets (`src/admin/leadmagnets`)
+
+- Uso: alguien pide un recurso por WhatsApp y hay que pasarle el link ya. Por eso copiar está en la fila, a un toque, y la ficha es para lo demás.
+- Los de los trial reels se leen de `content_trials` y aparecen solos; `lead_magnets` guarda los cargados a mano y las correcciones. No sumar un paso a la carga diaria.
+- Un recurso por link: si varios reels usan el mismo, es una sola fila.

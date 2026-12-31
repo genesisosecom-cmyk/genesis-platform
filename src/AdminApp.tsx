@@ -49,6 +49,7 @@ import SalesPage from './admin/sales/SalesPage';
 import CrmConfigPage from './admin/sales/CrmConfigPage';
 import TasksPage from './admin/tasks/TasksPage';
 import ContentPiecesPage from './admin/funnel/ContentPiecesPage';
+import LeadMagnetsPage from './admin/leadmagnets/LeadMagnetsPage';
 import SalesReportsPage from './admin/funnel/SalesReportsPage';
 import TestimoniosPage from './admin/wins/TestimoniosPage';
 import AnunciosLowPage from './admin/anuncios-low/AnunciosLowPage';
@@ -153,6 +154,7 @@ function Pantallas() {
               <Route path="reportes-ventas" element={<SalesReportsPage />} />
             </Route>
           ))}
+          <Route path="organico/lead-magnets" element={<LeadMagnetsPage />} />
           <Route path="organico/dm" element={<DmPage />} />
           <Route path="organico/dm/metricas" element={<MetricasDm />} />
           <Route path="organico/dm/analisis" element={<AnalisisDm />} />

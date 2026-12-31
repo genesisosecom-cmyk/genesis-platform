@@ -4,7 +4,7 @@
 import { useEffect, useState, type ComponentType, type SVGProps } from 'react';
 import type { Funnel } from '../lib/types';
 import {
-  Bars, Book, Calendar, Chart, Chat, Checklist, Coins, Doc, Folder, Home, Layers, Play, Rocket, Sliders, Target, Team, Trend, Trophy, User, UserCheck, Vault, Wallet,
+  Bars, Book, Calendar, Chart, Chat, Checklist, Coins, Doc, Folder, Home, Layers, Magnet, Play, Rocket, Sliders, Target, Team, Trend, Trophy, User, UserCheck, Vault, Wallet,
 } from '../components/Icons';
 import { fetchClients } from './api';
 import { clientActivity, fetchActivityInputs, needsAttention } from './activity';
@@ -101,6 +101,7 @@ export const ESPACIOS: Espacio[] = [
     menu: [
       { to: '/admin/organico', label: 'Inicio', icon: Home, end: true },
       { to: '/admin/piezas', label: 'Contenido', icon: Layers },
+      { to: '/admin/organico/lead-magnets', label: 'Lead magnets', corto: 'Magnets', icon: Magnet },
       {
         to: '/admin/organico/dm', label: 'Dm Instagram', corto: 'Dm', icon: Chat,
         tabs: [

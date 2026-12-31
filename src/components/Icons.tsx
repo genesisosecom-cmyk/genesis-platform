@@ -25,6 +25,9 @@ export const Check = (p: P) => (
 export const Copy = (p: P) => (
   <svg {...base} {...p}><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M15 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h3" /></svg>
 );
+export const Magnet = (p: P) => (
+  <svg {...base} {...p}><path d="M5 4h4v8a3 3 0 0 0 6 0V4h4v8a7 7 0 0 1-14 0zM5 8h4M15 8h4" /></svg>
+);
 export const Play = (p: P) => (
   <svg {...base} {...p}><path d="M8 5.5v13l11-6.5z" /></svg>
 );

@@ -1,0 +1,57 @@
+/* Lead magnets: la lista y la ficha. Mobile first; tokens --p-*. */
+.lmag__top { display: flex; gap: 10px; margin-bottom: 16px; }
+body.admin-ui .lmag__top .field--search { flex: 1 1 auto; min-width: 0; max-width: none; }
+.lmag__top .btn { flex: none; }
+
+.lmag { list-style: none; margin: 0; padding: 0; overflow: hidden; }
+.lmag__row { display: flex; align-items: center; gap: 4px; padding-right: 12px; }
+.lmag__row + .lmag__row { border-top: 1px solid var(--p-border-2); }
+.lmag__main { flex: 1 1 auto; display: flex; align-items: flex-start; gap: 14px; min-width: 0; padding: 16px 8px 16px 16px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.lmag__icon { flex: none; display: none; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--p-fill-2); color: var(--p-text-2); }
+.lmag__txt { display: grid; gap: 3px; min-width: 0; }
+.lmag__txt strong { font-size: 15px; line-height: 20px; font-weight: 500; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+.lmag__tema { overflow: hidden; color: var(--p-text-2); font-size: 13px; line-height: 18px; text-overflow: ellipsis; white-space: nowrap; }
+.lmag__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; margin-top: 2px; color: var(--p-text-2); font-size: 13px; line-height: 18px; font-variant-numeric: tabular-nums; }
+.lmag__meta b { padding: 1px 8px; border-radius: 999px; background: var(--p-fill-2); color: var(--p-text); font-size: 12px; font-weight: 500; letter-spacing: 0.02em; }
+.lmag__copy { flex: none; }
+body.admin-ui .lmag__copy { width: 44px; min-height: 44px; padding: 0; justify-content: center; }
+.lmag__copy span, .lmag__sr { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.lmag__main:focus-visible { outline: 2px solid var(--p-brand); outline-offset: -3px; border-radius: 16px; }
+@media (hover: hover) { .lmag__row:hover { background: var(--p-row-hover); } }
+
+@media (min-width: 700px) {
+  .lmag__top { justify-content: space-between; }
+  body.admin-ui .lmag__top .field--search { flex: 0 1 380px; }
+  .lmag__row { padding-right: var(--p-pad); }
+  .lmag__main { align-items: center; padding: 16px 16px 16px var(--p-pad); }
+  .lmag__icon { display: grid; }
+  body.admin-ui .lmag__copy { width: 132px; min-height: 40px; }
+  .lmag__copy span { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
+}
+
+/* ---------- La ficha ---------- */
+.lmficha { display: grid; gap: 22px; min-width: 0; }
+.lmficha__go { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 10px; }
+.lmficha__go .btn { justify-content: center; }
+.lmficha__fallo { display: grid; gap: 8px; }
+.lmficha__fallo p { margin: 0; font-size: 14px; line-height: 20px; }
+.lmficha__datos { display: grid; gap: 10px; margin: 0; }
+.lmficha__datos div { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 12px; font-size: 14px; line-height: 20px; }
+.lmficha__datos dt { color: var(--p-text-2); }
+.lmficha__datos dd { margin: 0; overflow-wrap: anywhere; }
+.lmficha h3 { margin: 0; font-size: 14px; line-height: 20px; font-weight: 500; }
+.lmficha__wpp { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--p-border-2); border-radius: var(--p-r-box); background: var(--p-surface-2); }
+.lmficha__wpp header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.lmficha__wpp p { margin: 0; color: var(--p-text-2); font-size: 13px; line-height: 19px; white-space: pre-line; overflow-wrap: anywhere; }
+.lmficha__reels ul { list-style: none; margin: 6px 0 0; padding: 0; }
+.lmficha__reels li + li { border-top: 1px solid var(--p-border-2); }
+.lmficha__reels :is(a, div) { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 10px; min-height: 48px; padding: 8px 0; color: inherit; font-size: 14px; line-height: 20px; text-decoration: none; }
+.lmficha__reels span:first-child { display: -webkit-box; overflow: hidden; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.lmficha__reels small { color: var(--p-text-2); font-size: 13px; white-space: nowrap; }
+.lmficha__reels a:focus-visible { outline: 2px solid var(--p-brand); outline-offset: 2px; border-radius: 8px; }
+@media (hover: hover) { .lmficha__reels a:hover span:first-child { text-decoration: underline; } }
+.lmficha__edit { justify-self: start; }
+
+.lmform__nota { margin: 0; font-size: 13px; line-height: 18px; }
+.lmform__foot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.lmform__foot > span { flex: 1 1 auto; }
