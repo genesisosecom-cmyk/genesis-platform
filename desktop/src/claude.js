@@ -4,7 +4,7 @@
 // al binario oficial `claude auth status --json`, que contesta si hay sesión y
 // de qué tipo, sin devolver la credencial.
 import { execFile, spawn } from 'node:child_process';
-import { existsSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { closeSync, existsSync, mkdtempSync, openSync, readSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
@@ -13,20 +13,32 @@ const require = createRequire(import.meta.url);
 const isWin = process.platform === 'win32';
 const exeName = isWin ? 'claude.exe' : 'claude';
 
-/** El Claude Code que el usuario instaló con el instalador oficial, si existe. */
-function findInstalledClaude() {
-  const dirs = (process.env.PATH || '').split(path.delimiter).filter(Boolean);
-  // Lugares donde lo deja el instalador oficial, por si la app no heredó el PATH.
-  dirs.push(path.join(os.homedir(), '.local', 'bin'));
-  if (isWin && process.env.LOCALAPPDATA) dirs.push(path.join(process.env.LOCALAPPDATA, 'Programs', 'claude'));
-  const names = isWin ? ['claude.exe', 'claude.cmd'] : ['claude'];
-  for (const dir of dirs) {
-    for (const name of names) {
-      const candidate = path.join(dir, name);
-      if (existsSync(candidate)) return candidate;
-    }
+/** Un programa de Windows de verdad: npm puede dejar un archivo de relleno con el mismo nombre si la instalación quedó a medias. */
+function esExe(archivo) {
+  let fd;
+  try {
+    fd = openSync(archivo, 'r');
+    const b = Buffer.alloc(2);
+    return readSync(fd, b, 0, 2, 0) === 2 && b.toString('latin1') === 'MZ';
+  } catch {
+    return false;
+  } finally {
+    if (fd !== undefined) closeSync(fd);
   }
-  return null;
+}
+
+/** El Claude Code que el usuario instaló, si existe. */
+function findInstalledClaude() {
+  // Primero donde lo deja el instalador oficial: así, si el del PATH no anda y se instala de nuevo, se usa el nuevo.
+  const dirs = [path.join(os.homedir(), '.local', 'bin'), ...(process.env.PATH || '').split(path.delimiter).filter(Boolean)];
+  if (!isWin) return dirs.map((d) => path.join(d, exeName)).find((f) => existsSync(f)) ?? null;
+  if (process.env.LOCALAPPDATA) dirs.push(path.join(process.env.LOCALAPPDATA, 'Programs', 'claude'));
+  if (process.env.APPDATA) dirs.push(path.join(process.env.APPDATA, 'npm'));
+  // Con npm, lo que queda en el PATH es claude.cmd, que Node no puede lanzar (spawn EINVAL): se usa el claude.exe
+  // que npm guarda al lado. Las versiones viejas de npm no lo traen: es como no tenerlo, y la app instala el oficial.
+  return dirs
+    .flatMap((d) => [path.join(d, exeName), path.join(d, 'node_modules', '@anthropic-ai', 'claude-code', 'bin', exeName)])
+    .find(esExe) ?? null;
 }
 
 /** El binario oficial que viene adentro del Agent SDK, para quien no instaló Claude Code. */
@@ -75,6 +87,7 @@ export function authStatus(env, { forzar = false } = {}) {
 function preguntar(env) {
   const claude = resolveClaude();
   if (!claude) return Promise.resolve({ installed: false, loggedIn: false });
+  const noContesto = { installed: true, source: claude.source, loggedIn: false, error: 'Claude Code no contestó' };
   return new Promise((resolve) => {
     execFile(
       claude.path,
@@ -93,11 +106,12 @@ function preguntar(env) {
             apiProvider: typeof s.apiProvider === 'string' ? s.apiProvider : undefined,
           });
         } catch {
-          resolve({ installed: true, source: claude.source, loggedIn: false, error: 'Claude Code no contestó' });
+          resolve(noContesto);
         }
       },
     );
-  });
+    // Si el sistema ni siquiera lo deja arrancar, execFile tira el error acá mismo en vez de avisar por el callback.
+  }).catch(() => noContesto);
 }
 
 /** Un texto entre comillas simples para PowerShell y para sh. */
