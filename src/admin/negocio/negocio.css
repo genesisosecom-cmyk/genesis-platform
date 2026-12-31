@@ -68,6 +68,8 @@ body.admin-ui .neg__buscar { max-width: none; }
 .neg__acciones .btn { min-height: 40px; }
 .neg__avisos { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 8px; }
 .neg__avisos li { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; padding: 10px 12px; border-radius: 12px; background: var(--p-surface-2); }
+.neg__origen { margin: 0; }
+.neg__donde { display: block; }
 .neg__sub { display: block; font-size: 13px; line-height: 18px; color: var(--p-text-2); overflow-wrap: anywhere; }
 .neg__mod > div:first-child { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
 .neg__test { display: grid; gap: 2px; padding-bottom: 12px; border-bottom: 1px solid var(--p-border-2); }

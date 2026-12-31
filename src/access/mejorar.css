@@ -1,10 +1,13 @@
-/* Pasarse de plan (solo la app). Primero el celular: una columna, con el precio y el botón abajo de lo que suma. */
-.mejorar { display: grid; gap: 24px; max-width: 920px; margin: 20px auto 32px; padding: 24px 20px; }
-.mejorar__que { min-width: 0; }
+/* Pasarse de plan (solo la app). Primero el celular: una columna, con el precio y el botón antes de la lista.
+   Las dos columnas dependen del lugar que deja la barra lateral, no del ancho de la ventana. */
+.mejorar-caja { container-type: inline-size; }
+.mejorar { display: grid; gap: 22px; max-width: 920px; margin: 20px auto 32px; padding: 24px 20px; }
+.mejorar__cabeza, .mejorar__suma { min-width: 0; }
+.mejorar__suma { order: 1; }
 .mejorar__icono { display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: 16px; border-radius: 12px; color: var(--text); background: rgba(255, 255, 255, 0.05); border: 1px solid var(--line); }
 .mejorar__titulo { margin: 0; font-size: 24px; font-weight: 500; line-height: 1.2; letter-spacing: -0.015em; text-wrap: balance; }
 .mejorar__sub { margin-top: 8px; color: var(--muted); font-size: 15px; }
-.mejorar__lista { display: grid; gap: 14px; margin: 22px 0 0; padding: 0; list-style: none; }
+.mejorar__lista { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }
 .mejorar__lista li { display: flex; gap: 12px; font-size: 14px; line-height: 1.5; color: var(--muted); }
 .mejorar__lista svg { flex: none; margin-top: 3px; color: var(--good); }
 .mejorar__lista strong { display: block; font-size: 15px; font-weight: 500; color: var(--text); }
@@ -25,8 +28,9 @@
 .mejorar__link:hover { color: var(--accent); }
 .mejorar .btn:focus-visible, .mejorar__link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-@media (min-width: 900px) {
-  .mejorar { grid-template-columns: minmax(0, 1fr) 340px; gap: 40px; align-items: stretch; margin-top: 32px; padding: 36px; }
+@container (min-width: 720px) {
+  .mejorar { grid-template: auto 1fr / minmax(0, 1fr) 340px; gap: 24px 40px; margin-top: 32px; padding: 36px; }
   .mejorar__titulo { font-size: 28px; }
-  .mejorar__pago { padding: 24px; }
+  .mejorar__suma { order: 0; grid-column: 1; }
+  .mejorar__pago { grid-column: 2; grid-row: 1 / span 2; padding: 24px; }
 }
