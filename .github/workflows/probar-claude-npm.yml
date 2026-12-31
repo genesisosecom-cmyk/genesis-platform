@@ -1,0 +1,50 @@
+# Solo para probar (no se mergea).
+name: Probar Claude con npm
+on:
+  push:
+    branches: [claude/app-oficial-claude-npm-ci]
+permissions:
+  contents: read
+jobs:
+  npm:
+    strategy: { fail-fast: false, matrix: { include: [{ caso: npm, version: latest }, { caso: npm-viejo, version: 1.0.100 }] } }
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+        working-directory: desktop
+      - name: La app 1.0.1 al lado, y las pruebas
+        shell: bash
+        run: |
+          (cd desktop && npm run probar)
+          git worktree add -q ../vieja 05e7ce4
+          cp -r desktop/node_modules ../vieja/desktop/node_modules
+          npm i --no-save --no-package-lock playwright
+          npm install -g @anthropic-ai/claude-code@${{ matrix.version }}
+        env: { PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1' }
+      - run: node .github/probar/claude-npm.mjs ${{ matrix.caso }}
+        env: { VIEJA: '${{ github.workspace }}\..\vieja' }
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: 'fotos-${{ matrix.caso }}', path: fotos, if-no-files-found: ignore }
+  limpia:
+    strategy: { fail-fast: false, matrix: { os: [windows-latest, macos-latest] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+        working-directory: desktop
+      - run: npm i --no-save --no-package-lock playwright && node .github/probar/app-real.mjs
+        shell: bash
+        env: { PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1' }
+      - run: node .github/probar/claude-limpia.mjs
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: 'fotos-limpia-${{ matrix.os }}', path: fotos-app, if-no-files-found: ignore }
