@@ -6,10 +6,37 @@ on:
 permissions:
   contents: read
 jobs:
-  actualizar:
-    runs-on: windows-latest
-    timeout-minutes: 20
+  descarga:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - shell: pwsh
-        run: ./.github/probar/actualizar.ps1 -Canal alumnos
+      - run: |
+          B=https://pub-7a7810ebbb354b3a8896407dc25f3bd8.r2.dev/alumnos
+          revisar() { # yml, link fijo
+            curl -fsS "$B/$1?x=$RANDOM" -o y || { echo "$1: todavía no está"; return 0; }
+            cat y
+            curl -fsS -D h -o f "$B/$2" && grep -iE '^(HTTP|content-(type|length|disposition)|cache)' h
+            s=$(openssl dgst -sha512 -binary f | base64 -w0)
+            grep -qF "$s" y && echo "OK $2: es la misma que anuncia $1 ($(stat -c %s f) bytes)" || { echo "MAL $2: no coincide"; return 1; }
+            head -c 2 f | xxd | head -1
+          }
+          revisar latest.yml Genesis-Campus-Windows.exe
+          revisar latest-mac.yml Genesis-Campus-Mac.dmg
+  mac:
+    runs-on: macos-15-intel
+    timeout-minutes: 15
+    steps:
+      - run: |
+          B=https://pub-7a7810ebbb354b3a8896407dc25f3bd8.r2.dev/alumnos
+          curl -fsS "$B/Genesis-Campus-1.0.1-universal.dmg" -o v.dmg
+          hdiutil attach -nobrowse -quiet -mountpoint /tmp/dmg v.dmg && cp -R "/tmp/dmg/Genesis Campus.app" /Applications/ && hdiutil detach -quiet /tmp/dmg
+          A="/Applications/Genesis Campus.app"; v() { defaults read "$A/Contents/Info" CFBundleShortVersionString; }
+          echo "[antes] $(v)"
+          "$A/Contents/MacOS/Genesis Campus" > salida.txt 2>&1 &
+          for i in $(seq 1 90); do sleep 3; grep -q 'has been downloaded' salida.txt && break; done
+          grep actualizacion salida.txt | cut -c1-220 | head -12
+          sleep 25
+          osascript -e 'tell application "Genesis Campus" to quit' || true
+          for i in $(seq 1 40); do case "$(v)" in 1.0.2*) break;; esac; sleep 3; done
+          echo "[despues] $(v)"; codesign --verify --deep --strict "$A" && spctl -a -vv -t exec "$A"
+          case "$(v)" in 1.0.2*) ;; *) tail -20 salida.txt; exit 1;; esac
