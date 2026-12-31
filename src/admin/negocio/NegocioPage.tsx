@@ -6,9 +6,10 @@ import { relativeTime } from '../../lib/format';
 import { BarRank, TimeChart } from '../charts';
 import { Kpi, Pill, State } from '../ui';
 import {
-  ALERTA, ALERTAS, CONEXION, CONEXIONES, LANDING, fetchPersonas, fetchResumen, lowActivo, nombreDe, pasoLabel, plata, plataTotal, porMoneda,
+  ALERTA, ALERTAS, CONEXION, CONEXIONES, fetchPersonas, fetchResumen, lowActivo, nombreDe, pasoLabel, plata, plataTotal, porMoneda,
   type AlertaTipo, type Fuentes, type Ingreso, type Persona, type Resumen,
 } from './api';
+import { Origenes } from './Origenes';
 import './negocio.css';
 
 const PERIODOS = [['hoy', 'Hoy'], ['7', '7 días'], ['30', '30 días'], ['90', '90 días'], ['todo', 'Todo']] as const;
@@ -283,31 +284,6 @@ function Desglose({ r }: { r: Resumen }) {
         </table></div>
       )}
       {r.duplicados > 0 && <p className="muted neg__nota">{plural(r.duplicados, 'cobro de Whop ya estaba cargado', 'cobros de Whop ya estaban cargados')} como cuota de la mentoría y se cuenta una sola vez.</p>}
-    </section>
-  );
-}
-
-function Origenes({ r }: { r: Resumen }) {
-  if (!r.origenes.length) return null;
-  return (
-    <section className="glass panel neg__sec">
-      <div className="panel__head"><h2 className="panel__title">De dónde vienen las ventas</h2><span className="muted">Primera compra de cada persona</span></div>
-      <div className="neg__tabla"><table className="table">
-        <thead><tr><th>Landing</th><th>Titular</th><th>Fuente</th><th>Campaña</th><th>Anuncio</th><th>Ventas</th><th>Ingresos</th></tr></thead>
-        <tbody>
-          {r.origenes.map((o, i) => (
-            <tr key={i}>
-              <td data-l="Landing">{o.landing ? LANDING[o.landing] ?? o.landing : 'Link directo de Whop'}</td>
-              <td data-l="Titular">{o.titular ? `Versión ${o.titular.slice(1)}` : '—'}</td>
-              <td data-l="Fuente">{o.fuente ?? '—'}</td>
-              <td data-l="Campaña">{o.campana ?? '—'}</td>
-              <td data-l="Anuncio">{o.anuncio ?? '—'}</td>
-              <td data-l="Ventas">{o.ventas}</td>
-              <td data-l="Ingresos">{plata(o.neto, o.moneda)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table></div>
     </section>
   );
 }

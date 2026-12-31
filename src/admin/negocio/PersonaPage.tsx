@@ -11,6 +11,7 @@ import { EmptyState, Kpi, Pill, State } from '../ui';
 import { EstadoPersona } from './PersonasPage';
 import { ALERTA, CONEXION, CONEXIONES, LANDING, disputaLabel, fecha, fetchFicha, ltvTexto, membresiaLabel, nombreDe, osLabel, pasoLabel, planLabel, plata, type Conexion, type Ficha } from './api';
 import { ultimoEspacio } from '../espacios';
+import { detalleOrigen, nombreOrigen } from './origen';
 import './negocio.css';
 
 const CUENTA = { sin_cuenta: 'No tiene cuenta', sin_acceso: 'Sin acceso', clave_temporal: 'Con clave temporal, todavía no eligió la suya', activa: 'Activa' };
@@ -106,9 +107,7 @@ function Detalle({ f }: { f: Ficha }) {
           <Datos filas={[
             ['Landing', origen.landing ? LANDING[origen.landing] ?? origen.landing : low ? 'Link directo de Whop' : null],
             ...(origen.titular ? [['Titular', `Versión ${origen.titular.slice(1)}`]] as [string, ReactNode][] : []),
-            ['Fuente', origen.utm.utm_source ?? origen.fuente ?? null],
-            ['Campaña', origen.utm.utm_campaign ?? null],
-            ...(origen.utm.utm_content ? [['Anuncio', origen.utm.utm_content]] as [string, ReactNode][] : []),
+            ...(origen.venta ? [['Anuncio', <>{nombreOrigen(origen.venta)}<span className="neg__sub">{detalleOrigen(origen.venta)}</span></>]] as [string, ReactNode][] : [['Fuente', origen.fuente]] as [string, ReactNode][]),
             ...(origen.lanzamiento ? [['Lanzamiento', origen.lanzamiento]] as [string, ReactNode][] : []),
           ]} />
         </section>
