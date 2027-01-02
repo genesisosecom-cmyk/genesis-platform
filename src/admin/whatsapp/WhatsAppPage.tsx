@@ -66,6 +66,8 @@ export default function WhatsAppPage() {
   // En el celular la ficha tapa el chat: se abre a pedido y no se recuerda.
   const [infoCel, setInfoCel] = useState(false);
   const info = angosto ? infoCel : vista.ficha;
+  // Tocar "Agendar" abre la ficha con el nombre listo para escribir.
+  const [agendar, setAgendar] = useState(0);
   const setInfo = (x: boolean) => (angosto ? setInfoCel(x) : cambiarVista({ ficha: x }));
   const grande = vista.grande && !angosto;
 
@@ -139,8 +141,8 @@ export default function WhatsAppPage() {
       </>
     );
   }
-  const chat = abierto && <Chat key={abierto.id} chat={abierto} config={config} onVolver={cerrar} onInfo={() => setInfo(!info)} info={info} onCambio={recargar} />;
-  const ficha = abierto && info && <Ficha key={`f-${abierto.id}`} chat={abierto} admin={isAdmin} onClose={() => setInfo(false)} onCambio={recargar} />;
+  const chat = abierto && <Chat key={abierto.id} chat={abierto} config={config} onVolver={cerrar} onInfo={() => setInfo(!info)} onAgendar={() => { setInfo(true); setAgendar((n) => n + 1); }} info={info} onCambio={recargar} />;
+  const ficha = abierto && info && <Ficha key={`f-${abierto.id}`} chat={abierto} agendar={agendar} admin={isAdmin} onClose={() => setInfo(false)} onCambio={recargar} />;
   return (
     <div className={`dm wa-scope${ficha ? ' dm--ficha' : ''}${grande ? ' dm--grande' : ''}`} style={angosto ? undefined : { ['--dm-l' as string]: `${vista.lista}px`, ['--dm-f' as string]: `${vista.lateral}px` }}>
       {lista}

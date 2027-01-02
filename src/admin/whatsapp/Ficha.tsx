@@ -7,7 +7,7 @@ import { Avatar } from '../dm/partes';
 import { ETAPAS, fetchLeadDelChat, guardarFicha, nombreDe, paraAvatar, telefonoLindo, type Chat, type Etapa } from './api';
 
 /** Lo que se sabe del lead: en qué etapa está, las notas y quién es en Leads. */
-export default function Ficha({ chat, admin, onClose, onCambio }: { chat: Chat; admin: boolean; onClose: () => void; onCambio: () => void }) {
+export default function Ficha({ chat, agendar = 0, admin, onClose, onCambio }: { chat: Chat; agendar?: number; admin: boolean; onClose: () => void; onCambio: () => void }) {
   const [notas, setNotas] = useState(chat.notas);
   const [error, setError] = useState<string | null>(null);
   const [guardado, setGuardado] = useState(false);
@@ -39,6 +39,8 @@ export default function Ficha({ chat, admin, onClose, onCambio }: { chat: Chat; 
       <header className="dm-ficha__top"><button type="button" className="dm-ico" onClick={onClose} aria-label="Cerrar la ficha"><ArrowLeft width={22} height={22} /></button><strong>Ficha</strong></header>
       <div className="dm-ficha__cuerpo">
         <div className="dm-ficha__quien"><Avatar chat={paraAvatar(chat)} size={64} /><div><strong>{nombreDe(chat)}</strong>{chat.telefono && <span>{telefonoLindo(chat.telefono)}</span>}{chat.usuario && <span>{chat.usuario}</span>}</div></div>
+
+        <Agendar chat={chat} lead={lead?.nombre ?? null} enfocar={agendar} onGuardar={(contacto) => guardar({ contacto })} />
 
         <section>
           <h3>Etapa</h3>
@@ -74,5 +76,31 @@ export default function Ficha({ chat, admin, onClose, onCambio }: { chat: Chat; 
         <button type="button" className="btn dm-ficha__arch" onClick={() => void guardar({ archivada: !chat.archivada })}>{chat.archivada ? 'Volver a la bandeja' : 'Archivar'}</button>
       </div>
     </aside>
+  );
+}
+
+/** El nombre con que se agenda a la persona, como en el celular. Se guarda al salir del campo o con Enter. */
+function Agendar({ chat, lead, enfocar, onGuardar }: { chat: Chat; lead: string | null; enfocar: number; onGuardar: (contacto: string) => Promise<boolean> }) {
+  const [v, setV] = useState(chat.contacto ?? '');
+  const [estado, setEstado] = useState<'nada' | 'guardando' | 'guardado'>('nada');
+  const campo = useRef<HTMLInputElement>(null);
+  useEffect(() => { setV(chat.contacto ?? ''); }, [chat.contacto]);
+  useEffect(() => { if (enfocar) { campo.current?.focus(); campo.current?.select(); } }, [enfocar]);
+  const guardar = async (x: string) => {
+    const limpio = x.trim().replace(/\s+/g, ' ');
+    if (limpio === (chat.contacto ?? '')) return;
+    setEstado('guardando');
+    setEstado((await onGuardar(limpio)) ? 'guardado' : 'nada');
+  };
+  const sugerido = lead && lead.trim() && lead.trim() !== chat.contacto ? lead.trim() : chat.nombre && !chat.contacto ? chat.nombre : null;
+  return (
+    <section>
+      <h3><label htmlFor="wa-contacto">Agendado como</label>{estado === 'guardado' && <small>Guardado</small>}</h3>
+      <input id="wa-contacto" ref={campo} className="field" maxLength={80} value={v} placeholder={chat.nombre || 'Nombre y apellido'} disabled={estado === 'guardando'}
+        onChange={(e) => { setV(e.target.value); setEstado('nada'); }} onBlur={() => void guardar(v)}
+        onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } if (e.key === 'Escape') setV(chat.contacto ?? ''); }} />
+      {sugerido && v.trim() !== sugerido && <p className="muted"><button type="button" className="link" onClick={() => { setV(sugerido); void guardar(sugerido); }}>Usar "{sugerido}"</button>{lead && sugerido === lead.trim() ? ', como está en Leads' : ', el nombre de su perfil'}</p>}
+      {!sugerido && !chat.contacto && <p className="muted">Se ve en la lista y en el chat en lugar del número. Lo ve todo el equipo.</p>}
+    </section>
   );
 }
