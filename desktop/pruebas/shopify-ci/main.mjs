@@ -38,7 +38,7 @@ if(vieja){process.env.CLOUD_SHELL='1';const bin=path.join(raiz,'datos nueva','sh
  sembrar('otra@ejemplo.com');ok(/Which account would you like/.test(await falla(()=>flujo(vieja))??''),'la 1.0.2 falla con UNA cuenta ya guardada');delete process.env.CLOUD_SHELL}
 ponerPersona('persona nueva');
 for(const cuentas of [[],['a@ejemplo.com'],['a@ejemplo.com','b@ejemplo.com']]){
- sembrar(...cuentas);const antes=cuentas.length?fs.readFileSync(suya,'utf8'):null;fs.rmSync(path.join(raiz,'datos nueva','shopify','app'),{recursive:true,force:true});registro.length=0;
+ sembrar(...cuentas);const antes=cuentas.length?fs.readFileSync(suya,'utf8'):null;fs.rmSync(path.join(raiz,'datos nueva','shopify','app'),{recursive:true,force:true,maxRetries:10,retryDelay:300});registro.length=0;
  const av=[];let r,e;try{r=await flujo(nueva,av)}catch(x){e=x.message+' | '+(x.crudo??'')}
  ok(r&&r.o[0].nombre==='Tienda de Prueba'&&r.t[0].dominio===tienda&&r.t[0].nombre==='Mi Tienda'&&r.r.clientId.startsWith('cid')&&r.r.secret==='secreto-de-mentira',`conectar de punta a punta con ${cuentas.length} cuenta(s) guardada(s) en la compu`,e);
  ok((cuentas.length?fs.readFileSync(suya,'utf8'):null)===antes&&(cuentas.length>0||!fs.existsSync(suya)),'  las cuentas de la persona quedan igual');
@@ -48,17 +48,18 @@ ok(nueva.estado().appCreada,'queda marcada como conectada');
 const creadas=estado.creadas;let e=await falla(()=>flujo(nueva));ok(!e&&estado.creadas===creadas,'volver a conectar usa la misma app, sin crear otra',e);
 estado.borrada=true;e=await falla(()=>flujo(nueva));ok(!e&&estado.creadas===creadas+1,'si borraron la app en Shopify, la crea de nuevo',e);
 // sesión vencida
-const mia=path.join(raiz,'datos nueva','shopify','sesion',...sub,'config.json');
-const vencer=()=>{const c=JSON.parse(fs.readFileSync(mia,'utf8'));const s=JSON.parse(c.sessionStore);for(const u of Object.values(s['accounts.shopify.com'])){u.identity.expiresAt='2020-01-01T00:00:00.000Z';for(const a of Object.values(u.applications))a.expiresAt='2020-01-01T00:00:00.000Z'}c.sessionStore=JSON.stringify(s);fs.writeFileSync(mia,JSON.stringify(c))};
+const miaDir=()=>{const b=path.join(raiz,'datos nueva','shopify','sesiones');return path.join(b,String(Math.max(...fs.readdirSync(b).map(Number))),...sub,'config.json')};
+const vencer=()=>{const c=JSON.parse(fs.readFileSync(miaDir(),'utf8'));const s=JSON.parse(c.sessionStore);for(const u of Object.values(s['accounts.shopify.com'])){u.identity.expiresAt='2020-01-01T00:00:00.000Z';for(const a of Object.values(u.applications))a.expiresAt='2020-01-01T00:00:00.000Z'}c.sessionStore=JSON.stringify(s);fs.writeFileSync(miaDir(),JSON.stringify(c))};
 vencer();e=await falla(()=>nueva.organizaciones());ok(!e,'sesión vencida que se puede renovar: sigue sola',e);
 vencer();estado.refresh='no';e=await falla(()=>nueva.organizaciones());ok(/^La sesión de Shopify se cerró/.test(e??''),'sesión vencida del todo: lo dice en español',e);
 estado.refresh='ok';e=await falla(()=>flujo(nueva));ok(!e,'  y Conectar Shopify la arregla',e);
-estado.usuario='otra-cuenta@ejemplo.com';e=await falla(()=>flujo(nueva));ok(!e&&fs.readFileSync(mia,'utf8').includes('otra-cuenta@')&&!fs.readFileSync(mia,'utf8').includes('nueva@'),'cambiar de cuenta de Shopify',e);
+estado.usuario='otra-cuenta@ejemplo.com';e=await falla(()=>flujo(nueva));ok(!e&&fs.readFileSync(miaDir(),'utf8').includes('otra-cuenta@')&&!fs.readFileSync(miaDir(),'utf8').includes('nueva@'),'cambiar de cuenta de Shopify',e);
+{const b=path.join(raiz,'datos nueva','shopify','sesiones');ok(fs.readdirSync(b).length<=2,'  las sesiones viejas de la app se borran',fs.readdirSync(b).length+' en disco')}
 estado.negar=true;e=await falla(()=>flujo(nueva));ok(/^No se dio el permiso/.test(e??''),'cancelar en la página de Shopify',e);estado.negar=false;
-await nueva.iniciarSesion();fs.rmSync(path.join(raiz,'datos nueva','shopify','app'),{recursive:true,force:true});estado.sinPermiso=true;e=await falla(()=>nueva.crearApp({org:'111',tienda}));ok(/^Con esta cuenta Shopify no te deja/.test(e??''),'cuenta sin permiso para crear apps',e);estado.sinPermiso=false;
+await nueva.iniciarSesion();fs.rmSync(path.join(raiz,'datos nueva','shopify','app'),{recursive:true,force:true,maxRetries:10,retryDelay:300});estado.sinPermiso=true;e=await falla(()=>nueva.crearApp({org:'111',tienda}));ok(/^Con esta cuenta Shopify no te deja/.test(e??''),'cuenta sin permiso para crear apps',e);estado.sinPermiso=false;
 S.cerrar();e=await falla(()=>flujo(nueva));ok(/^No se pudo hablar con Shopify/.test(e??''),'sin conexión',e);
 console.log(`${malas?'FALLARON '+malas:'TODO BIEN'} en ${Math.round((Date.now()-t0)/1000)} s`);
-try{fs.rmSync(raiz,{recursive:true,force:true})}catch{}
+try{fs.rmSync(raiz,{recursive:true,force:true,maxRetries:10,retryDelay:300})}catch{}
 electron.app.exit(malas?1:0);
 }
 principal().catch(e=>{console.log('MAL',e);electron.app.exit(1)});
