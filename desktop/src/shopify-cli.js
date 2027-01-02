@@ -132,10 +132,28 @@ function correr(args, { cwd, alSalir, env, sesionPropia, timeout = 10 * 60_000 }
     p.on('close', (code) => {
       clearTimeout(t);
       if (code === 0) resolve(out);
-      // Con --json el error viene en la salida común; sin --json, en la de errores.
-      else reject(new Error(vencio ? 'timed out' : limpiar(`${err} ${out}`).slice(-900) || `código ${code}`));
+      else reject(new Error(vencio ? 'timed out' : soloError(`${err}\n${out}`) || `código ${code}`));
     });
   });
+}
+
+/**
+ * De todo lo que escribió la CLI, solo el error: con --json viene en la salida común como {"error":{...}}; sin
+ * --json, en un recuadro "error" después de los avisos. Los avisos no cuentan para decidir qué decirle al alumno.
+ */
+export function soloError(t) {
+  const js = /^\{"error":.*$/m.exec(t)?.[0];
+  if (js) {
+    try {
+      const { message, tryMessage } = JSON.parse(js).error;
+      return limpiar(`${message} ${typeof tryMessage === 'string' ? tryMessage : ''}`).slice(0, 900);
+    } catch {
+      /* no era el error de la CLI: se usa el texto */
+    }
+  }
+  const sinColor = t.replace(/\x1b\[[0-9;]*m/g, '');
+  const i = sinColor.lastIndexOf('─ error ─');
+  return i < 0 ? limpiar(sinColor).slice(-900) : limpiar(sinColor.slice(i)).replace(/^error /, '').slice(0, 900);
 }
 
 /** Lo que ve el alumno cuando la herramienta de Shopify falla: qué pasó y qué hacer, sin el error en inglés. */
