@@ -1,0 +1,78 @@
+import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { ArrowLeft } from '../../components/Icons';
+import { useAsync } from '../../lib/useAsync';
+import { momento } from '../dm/api';
+import { Avatar } from '../dm/partes';
+import { ETAPAS, fetchLeadDelChat, guardarFicha, nombreDe, paraAvatar, telefonoLindo, type Chat, type Etapa } from './api';
+
+/** Lo que se sabe del lead: en qué etapa está, las notas y quién es en Leads. */
+export default function Ficha({ chat, admin, onClose, onCambio }: { chat: Chat; admin: boolean; onClose: () => void; onCambio: () => void }) {
+  const [notas, setNotas] = useState(chat.notas);
+  const [error, setError] = useState<string | null>(null);
+  const [guardado, setGuardado] = useState(false);
+  const { data: lead, error: noLee } = useAsync(() => fetchLeadDelChat(chat.id), [chat.id, chat.lead_id]);
+  const guardar = async (p: Parameters<typeof guardarFicha>[1]) => {
+    setError(null);
+    try { await guardarFicha(chat.id, p); onCambio(); return true; } catch (e) { setError((e as Error).message); return false; }
+  };
+  // Las notas se guardan solas al dejar de escribir y al cerrar.
+  const ultimas = useRef(chat.notas);
+  const pendiente = useRef(chat.notas);
+  pendiente.current = notas;
+  useEffect(() => {
+    if (chat.notas === ultimas.current || pendiente.current !== ultimas.current) return;
+    ultimas.current = chat.notas;
+    setNotas(chat.notas);
+  }, [chat.notas]);
+  useEffect(() => {
+    if (notas === ultimas.current) return;
+    setGuardado(false);
+    const t = window.setTimeout(async () => { if (await guardar({ notas })) { ultimas.current = notas; setGuardado(true); } }, 900);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [notas]);
+  useEffect(() => () => { if (pendiente.current !== ultimas.current) void guardarFicha(chat.id, { notas: pendiente.current }).then(onCambio).catch(() => undefined); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
+
+  return (
+    <aside className="dm-ficha" aria-label={`Ficha de ${nombreDe(chat)}`}>
+      <header className="dm-ficha__top"><button type="button" className="dm-ico" onClick={onClose} aria-label="Cerrar la ficha"><ArrowLeft width={22} height={22} /></button><strong>Ficha</strong></header>
+      <div className="dm-ficha__cuerpo">
+        <div className="dm-ficha__quien"><Avatar chat={paraAvatar(chat)} size={64} /><div><strong>{nombreDe(chat)}</strong>{chat.telefono && <span>{telefonoLindo(chat.telefono)}</span>}{chat.usuario && <span>{chat.usuario}</span>}</div></div>
+
+        <section>
+          <h3>Etapa</h3>
+          <div className="dm-etapas" role="group" aria-label="Etapa">
+            {(Object.keys(ETAPAS) as Etapa[]).map((e) => <button key={e} type="button" className={`chip chip--sm${chat.etapa === e ? ' is-active' : ''}`} aria-pressed={chat.etapa === e} onClick={() => void guardar({ etapa: e })}>{ETAPAS[e]}</button>)}
+          </div>
+        </section>
+        <dl className="dm-datos">
+          {chat.empezo_en && <div><dt>Primer mensaje</dt><dd>{momento(chat.empezo_en)}</dd></div>}
+          {chat.link_enviado_en && <div><dt>Link de agenda</dt><dd>{momento(chat.link_enviado_en)}</dd></div>}
+          {chat.agendo_en && <div><dt>Agendó</dt><dd>{momento(chat.agendo_en)}</dd></div>}
+        </dl>
+        <section>
+          <h3><label htmlFor="wa-notas">Notas</label>{guardado && <small>Guardadas</small>}</h3>
+          <textarea id="wa-notas" className="field" rows={3} maxLength={4000} value={notas} onChange={(e) => setNotas(e.target.value)} placeholder="Qué vende, cuánto factura, qué lo frena" />
+        </section>
+        {error && <p className="state--error">{error}</p>}
+
+        <section className="dm-lead">
+          <h3>Lead{lead?.id && admin && <small><Link to={`/admin/leads/${lead.id}`}>Ver en Leads</Link></small>}</h3>
+          {noLee && <p className="state--error">{noLee}</p>}
+          {lead === null && <p className="muted">{chat.telefono ? 'Ese teléfono no está en Leads.' : 'No compartió su teléfono, así que no se puede buscar en Leads.'}</p>}
+          {lead && (
+            <dl className="dm-datos">
+              <div><dt>Nombre</dt><dd>{lead.nombre || '—'}</dd></div>
+              {lead.etapa && <div><dt>Etapa en Leads</dt><dd>{lead.etapa}{lead.lanzamiento && <small>{lead.lanzamiento}</small>}</dd></div>}
+              {lead.fuente && <div><dt>Vino de</dt><dd>{lead.fuente}</dd></div>}
+              {lead.email && <div><dt>Mail</dt><dd>{lead.email}</dd></div>}
+              {lead.instagram && <div><dt>Instagram</dt><dd>@{lead.instagram}</dd></div>}
+            </dl>
+          )}
+        </section>
+        <button type="button" className="btn dm-ficha__arch" onClick={() => void guardar({ archivada: !chat.archivada })}>{chat.archivada ? 'Volver a la bandeja' : 'Archivar'}</button>
+      </div>
+    </aside>
+  );
+}

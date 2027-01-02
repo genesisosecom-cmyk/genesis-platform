@@ -1,0 +1,7 @@
+/* WhatsApp: la misma pantalla que Dm Instagram (dm.css). Cambia el color de los globos propios, que es el de WhatsApp a propósito. */
+.wa-scope { --dm-mio: #1a7f52; --dm-sobre: #fff; }
+.wa-tildes { letter-spacing: -0.18em; margin-right: 0.18em; color: var(--p-text-3, var(--p-text-2)); }
+.wa-tildes.es-leido { color: #2f8fd8; }
+.wa-grupo { font-size: 13px; font-weight: 400; color: var(--p-text-2); }
+.wa-vista { grid-column: 1 / -1; display: flex; justify-content: flex-end; padding: 12px; border-radius: var(--p-r-field); background: var(--p-fill-1); }
+.wa-vista .dm-m__globo { max-width: 85%; margin: 0; background: #1a7f52; color: #fff; white-space: pre-wrap; }

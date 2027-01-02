@@ -111,6 +111,13 @@ export const ESPACIOS: Espacio[] = [
           { to: '/admin/organico/dm/script', label: 'Script' },
         ],
       },
+      {
+        to: '/admin/organico/whatsapp', label: 'WhatsApp', corto: 'WhatsApp', icon: Chat,
+        tabs: [
+          { to: '/admin/organico/whatsapp', label: 'Chats', end: true },
+          { to: '/admin/organico/whatsapp/metricas', label: 'Métricas' },
+        ],
+      },
       { to: '/admin/organico/leads', label: 'Leads', icon: Target, fichas: ['/admin/leads/'] },
       { to: '/admin/organico/agendas', label: 'Agendas', icon: Calendar },
       ventas('/admin/organico'),

@@ -33,7 +33,12 @@ export default function TeamLayout() {
           )}
           {isSetter && (
             <NavLink to="/dm" className="topbar__link">
-              Chats
+              Instagram
+            </NavLink>
+          )}
+          {isSetter && (
+            <NavLink to="/whatsapp" className="topbar__link">
+              WhatsApp
             </NavLink>
           )}
           {/* Quien es solo setter ve los chats y nada más. */}
