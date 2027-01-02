@@ -47,6 +47,7 @@ for(const cuentas of [[],['a@ejemplo.com'],['a@ejemplo.com','b@ejemplo.com']]){
 ok(nueva.estado().appCreada,'queda marcada como conectada');
 const creadas=estado.creadas;let e=await falla(()=>flujo(nueva));ok(!e&&estado.creadas===creadas,'volver a conectar usa la misma app, sin crear otra',e);
 estado.borrada=true;e=await falla(()=>flujo(nueva));ok(!e&&estado.creadas===creadas+1,'si borraron la app en Shopify, la crea de nuevo',e);
+if(process.env.P_REPETIR){let mal=0;const N=+process.env.P_REPETIR;for(let i=0;i<N;i++){fs.rmSync(path.join(raiz,'datos nueva','shopify','app'),{recursive:true,force:true,maxRetries:10,retryDelay:300});try{await flujo(nueva)}catch(x){mal++;console.log('MAL vuelta',i,x.message,'|',x.crudo)}}ok(!mal,`${N} conexiones seguidas sin una falla`,mal+' fallas');console.log(mal?'FALLARON':'TODO BIEN');electron.app.exit(mal?1:0);return}
 // sesión vencida
 const miaDir=()=>{const b=path.join(raiz,'datos nueva','shopify','sesiones');return path.join(b,String(Math.max(...fs.readdirSync(b).map(Number))),...sub,'config.json')};
 const vencer=()=>{const c=JSON.parse(fs.readFileSync(miaDir(),'utf8'));const s=JSON.parse(c.sessionStore);for(const u of Object.values(s['accounts.shopify.com'])){u.identity.expiresAt='2020-01-01T00:00:00.000Z';for(const a of Object.values(u.applications))a.expiresAt='2020-01-01T00:00:00.000Z'}c.sessionStore=JSON.stringify(s);fs.writeFileSync(miaDir(),JSON.stringify(c))};
