@@ -226,20 +226,37 @@ export function ShopifyAuto({ onConectada }: { onConectada: () => Promise<void> 
     sh.tiendas(org).then((t) => {
       setTiendas(t);
       setTienda(t.length === 1 ? t[0].dominio : '');
-    }).catch((e) => setMsg(limpio(e)));
+    }).catch((e) => {
+      const m = limpio(e);
+      setMsg(m);
+      if (/Tocá Conectar Shopify/.test(m)) setPaso('inicio');
+    });
   }, [org, sh]);
   if (!sh) return null;
   const avance = evento && 'origen' in evento && evento.origen === 'shopify' ? evento : null;
+  const otraCuenta = () => {
+    setOrgs([]);
+    setOrg('');
+    setTiendas([]);
+    setTienda('');
+    setMsg('');
+    setPaso('inicio');
+  };
+  // Que siempre quede un botón para seguir: sin sesión se vuelve a empezar, y si falló crear la app, a elegir.
+  const fallo = (e: unknown) => {
+    const m = limpio(e);
+    if (/Tocá Conectar Shopify/.test(m)) otraCuenta();
+    else setPaso((p) => (p === 'login' ? 'inicio' : p === 'creando' ? 'elegir' : p));
+    // Las versiones de la app hasta la 1.0.2 no podían terminar la conexión con Shopify: se arregla actualizando.
+    setMsg(/Authorization is required to continue|Failed to prompt|No authenticated account/i.test(m) ? 'Tu app necesita la última actualización para conectar Shopify. Cerrala y abrila de nuevo, y tocá Conectar Shopify otra vez.' : m);
+  };
   const run = async (fn: () => Promise<void>) => {
     setBusy(true);
     setMsg('');
     try {
       await fn();
     } catch (e) {
-      const m = limpio(e);
-      // Versiones de la app anteriores a la 0.4.12 pedían el inicio de sesión de forma que Shopify lo cortaba.
-      setMsg(/Authorization is required to continue/i.test(m) ? 'Tu app necesita la última actualización para conectar Shopify. Cerrala y abrila de nuevo, y tocá Conectar Shopify otra vez.' : m);
-      setPaso((p) => (p === 'login' ? 'inicio' : p));
+      fallo(e);
     } finally {
       setBusy(false);
     }
@@ -309,6 +326,7 @@ export function ShopifyAuto({ onConectada }: { onConectada: () => Promise<void> 
             {tiendas.map((t) => <option key={t.dominio} value={t.dominio}>{t.nombre || t.dominio}</option>)}
           </select>
           <button type="submit" className="btn btn--primary btn--sm" disabled={busy || !org || !tienda}>Crear la app</button>
+          <button type="button" className="btn btn--ghost btn--sm" onClick={otraCuenta} disabled={busy}>Usar otra cuenta</button>
         </form>
       )}
       {paso === 'creando' && <p className="tbt__msg">{avance?.detalle ?? 'Creando la app en tu Shopify…'}</p>}
