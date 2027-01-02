@@ -23,6 +23,7 @@ import { fetchOnboarding, type OnboardingRow } from '../onboarding/api';
 import { Selector } from '@/admin/campos/Selector';
 import { Fecha } from '@/admin/campos/Fecha';
 import { Sugerencias } from '@/admin/campos/Sugerencias';
+import { CampoComprobante, openReceipt, soltarComprobante, subirComprobante } from './comprobantes';
 
 const escape = (v: string) => v.replace(/[\\%_]/g, '\\$&');
 
@@ -77,7 +78,7 @@ export default function ClientDetailPage() {
   };
 
   const unpay = async (p: Payment) => {
-    await supabase.from('payments').update({ paid_at: null, method: null }).eq('id', p.id);
+    await supabase.from('payments').update({ paid_at: null, method: null, receipt_path: null }).eq('id', p.id);
     reload();
   };
 
@@ -189,7 +190,7 @@ export default function ClientDetailPage() {
                           <td>{fmtDate(p.due_date)}</td>
                           <td><Pill tone={st === 'pagado' ? 'ok' : st === 'vencido' ? 'warn' : 'muted'}>{st[0].toUpperCase() + st.slice(1)}</Pill></td>
                           <td>{fmtDate(p.paid_at)}</td>
-                          <td>{p.method ?? '—'}{p.notes && <div className="cell-sub">{p.notes}</div>}</td>
+                          <td>{p.method ?? '—'}{p.notes && <div className="cell-sub">{p.notes}</div>}{p.paid_at && <div className="cell-sub">{p.receipt_path ? <button type="button" className="link link--btn" onClick={() => void openReceipt(p.receipt_path!)}>Ver comprobante</button> : <button type="button" className="link link--btn" onClick={() => setPaying(p)}>Sin comprobante · adjuntar</button>}</div>}</td>
                           <td className="cell-actions">
                             {p.paid_at ? (
                               <button className="btn btn--ghost btn--sm" onClick={() => unpay(p)}>Deshacer</button>
@@ -240,29 +241,45 @@ export default function ClientDetailPage() {
 
 const METHODS = ['Transferencia', 'Tarjeta', 'Stripe', 'PayPal', 'Mercado Pago', 'Cripto', 'Efectivo'];
 
+/** Registrar un pago, o adjuntar el comprobante a uno que ya estaba registrado sin él. */
 function RegisterPaymentModal({ payment, onClose, onSaved }: { payment: Payment; onClose: () => void; onSaved: () => void }) {
-  const [paidAt, setPaidAt] = useState(todayISO());
-  const [method, setMethod] = useState(METHODS[0]);
+  const soloComprobante = !!payment.paid_at;
+  const [paidAt, setPaidAt] = useState(payment.paid_at ?? todayISO());
+  const [method, setMethod] = useState(payment.method ?? METHODS[0]);
+  const [file, setFile] = useState<File | null>(null);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    const { error: err } = await supabase.from('payments').update({ paid_at: paidAt, method }).eq('id', payment.id);
-    if (err) return setError(err.message);
-    onSaved();
+    if (!file) return setError('Adjuntá el comprobante del pago.');
+    setBusy(true);
+    setError('');
+    try {
+      const receipt_path = await subirComprobante(payment.client_id, file);
+      const { error: err } = await supabase.from('payments').update(soloComprobante ? { receipt_path } : { paid_at: paidAt, method, receipt_path }).eq('id', payment.id);
+      if (err) { void soltarComprobante(receipt_path); throw new Error(err.message); }
+      onSaved();
+    } catch (x) {
+      setError((x as Error).message);
+      setBusy(false);
+    }
   };
 
   return (
-    <Modal title={`Registrar pago · ${fmtMoney(Number(payment.amount), payment.currency)}`} onClose={onClose}>
+    <Modal title={`${soloComprobante ? 'Adjuntar comprobante' : 'Registrar pago'} · ${fmtMoney(Number(payment.amount), payment.currency)}`} onClose={onClose} locked={busy}>
       <form className="aform" onSubmit={submit}>
-        <Field label="Fecha de pago"><Fecha className="field" type="date" value={paidAt} onChange={(e) => setPaidAt(e.target.value)} required /></Field>
-        <Field label="Método">
-          <Sugerencias className="field" opciones={METHODS} value={method} onChange={(e) => setMethod(e.target.value)} />
-        </Field>
+        {!soloComprobante && <Field label="Fecha de pago"><Fecha className="field" type="date" value={paidAt} onChange={(e) => setPaidAt(e.target.value)} required /></Field>}
+        {!soloComprobante && (
+          <Field label="Método">
+            <Sugerencias className="field" opciones={METHODS} value={method} onChange={(e) => setMethod(e.target.value)} />
+          </Field>
+        )}
+        <CampoComprobante file={file} onChange={setFile} />
         {error && <p className="login__error afield--full">{error}</p>}
         <div className="aform__actions afield--full">
-          <button type="button" className="btn btn--ghost" onClick={onClose}>Cancelar</button>
-          <button className="btn btn--primary">Confirmar pago</button>
+          <button type="button" className="btn btn--ghost" onClick={onClose} disabled={busy}>Cancelar</button>
+          <button className="btn btn--primary" disabled={busy}>{busy ? 'Guardando…' : soloComprobante ? 'Guardar comprobante' : 'Confirmar pago'}</button>
         </div>
       </form>
     </Modal>
@@ -281,11 +298,16 @@ function PaymentModal({ client, payment, nextNumber, onClose, onSaved }: { clien
     kind: payment?.kind ?? 'venta',
   });
   const [error, setError] = useState('');
+  const [file, setFile] = useState<File | null>(null);
+  const [busy, setBusy] = useState(false);
   const set = (k: keyof typeof v) => (e: { target: { value: string } }) => setV((s) => ({ ...s, [k]: e.target.value }));
+  // Se pide cuando esta carga lo deja como pagado. Los pagos que ya estaban pagados, y los de ventas del CRM, no cambian.
+  const pideComprobante = !!v.paid_at && !payment?.paid_at && !payment?.receipt_path && !payment?.sales_call_id;
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (!Number(v.amount)) return setError('Ingresá un monto');
+    if (pideComprobante && !file) return setError('Con fecha de pago, hay que adjuntar el comprobante.');
     const payload = {
       client_id: client.id,
       installment_number: v.installment_number ? Number(v.installment_number) : null,
@@ -297,10 +319,24 @@ function PaymentModal({ client, payment, nextNumber, onClose, onSaved }: { clien
       notes: v.notes || null,
       kind: v.kind,
     };
+    setBusy(true);
+    setError('');
+    let receipt_path: string | null = null;
+    try {
+      if (pideComprobante && file) receipt_path = await subirComprobante(client.id, file);
+    } catch (x) {
+      setBusy(false);
+      return setError((x as Error).message);
+    }
+    const datos = receipt_path ? { ...payload, receipt_path } : payload;
     const { error: err } = payment
-      ? await supabase.from('payments').update(payload).eq('id', payment.id)
-      : await supabase.from('payments').insert(payload);
-    if (err) return setError(err.message);
+      ? await supabase.from('payments').update(datos).eq('id', payment.id)
+      : await supabase.from('payments').insert(datos);
+    if (err) {
+      if (receipt_path) void soltarComprobante(receipt_path);
+      setBusy(false);
+      return setError(err.message);
+    }
     onSaved();
   };
 
@@ -320,10 +356,11 @@ function PaymentModal({ client, payment, nextNumber, onClose, onSaved }: { clien
           </Selector>
         </Field>
         <Field label="Notas" full><input className="field" value={v.notes} onChange={set('notes')} /></Field>
+        {pideComprobante && <CampoComprobante file={file} onChange={setFile} />}
         {error && <p className="login__error afield--full">{error}</p>}
         <div className="aform__actions afield--full">
-          <button type="button" className="btn btn--ghost" onClick={onClose}>Cancelar</button>
-          <button className="btn btn--primary">Guardar</button>
+          <button type="button" className="btn btn--ghost" onClick={onClose} disabled={busy}>Cancelar</button>
+          <button className="btn btn--primary" disabled={busy}>{busy ? 'Guardando…' : 'Guardar'}</button>
         </div>
       </form>
     </Modal>
@@ -340,6 +377,7 @@ function UpsellModal({ client, nextNumber, onClose, onSaved }: { client: Client;
   const [touched, setTouched] = useState(false);
   const [firstPaid, setFirstPaid] = useState(true);
   const [method, setMethod] = useState('');
+  const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -364,8 +402,16 @@ function UpsellModal({ client, nextNumber, onClose, onSaved }: { client: Client;
     if (!(total > 0)) return setError('Ingresá el monto del upsell');
     if (plan.some((r) => !(Number(r.amount) > 0) || !r.due)) return setError('Cada cuota necesita un monto mayor a 0 y una fecha');
     if (planSum !== total) return setError(`Las cuotas suman ${fmtMoney(planSum, client.currency)} y el upsell es de ${fmtMoney(total, client.currency)}`);
+    if (firstPaid && !file) return setError('Adjuntá el comprobante de la primera cuota.');
     setBusy(true);
     setError('');
+    let receipt: string | null = null;
+    try {
+      if (firstPaid && file) receipt = await subirComprobante(client.id, file);
+    } catch (x) {
+      setBusy(false);
+      return setError((x as Error).message);
+    }
     const today = todayISO();
     const rows = plan.map((r, i) => ({
       client_id: client.id,
@@ -376,10 +422,12 @@ function UpsellModal({ client, nextNumber, onClose, onSaved }: { client: Client;
       kind: 'upsell',
       paid_at: firstPaid && i === 0 ? today : null,
       method: firstPaid && i === 0 ? method || null : null,
+      receipt_path: firstPaid && i === 0 ? receipt : null,
       notes: `Upsell ${client.program ?? ''} → ${program}`.trim(),
     }));
     const { error: pErr } = await supabase.from('payments').insert(rows);
     if (pErr) {
+      if (receipt) void soltarComprobante(receipt);
       setBusy(false);
       return setError(pErr.message);
     }
@@ -434,6 +482,7 @@ function UpsellModal({ client, nextNumber, onClose, onSaved }: { client: Client;
             <Sugerencias className="field" opciones={METHODS} value={method} onChange={(e) => setMethod(e.target.value)} />
           </Field>
         )}
+        {firstPaid && <CampoComprobante file={file} onChange={setFile} />}
         <p className="muted aform__note afield--full">
           El cliente pasa a {program}, el monto se suma al contrato ({fmtMoney(Number(client.total_amount), client.currency)} → {fmtMoney(Number(client.total_amount) + total, client.currency)}) y se crean las cuotas marcadas como upsell. Quien tenga % de upsell en este cliente cobra comisión sobre ellas. En Finanzas, el upsell se factura en el mes de su primer pago.
         </p>

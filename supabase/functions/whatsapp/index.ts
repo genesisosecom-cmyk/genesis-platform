@@ -7,18 +7,22 @@
 //   POST { action: 'plantillas' } · { action: 'visto', chat } · { action: 'reaccionar', chat, mensaje, emoji } · { action: 'media', chat, mensaje, i }
 //   POST { action: 'adjunto', tipo }                    link para subir una foto, un video, un audio o un PDF
 //   Con sesión de superadmin:
-//   POST { action: 'estado' } · { action: 'conectar', cuenta } · { action: 'pausar', pausa }
+//   POST { action: 'estado' } · { action: 'conectar', cuenta } · { action: 'pausar', pausa } · { action: 'analizar', chat } · { action: 'semana', semana }
 //   Con x-sync-key (pg_cron):
-//   POST { action: 'reloj' }                            sigue la importación y trae lo que se haya perdido
+//   POST { action: 'reloj' }                            sigue la importación, trae lo que se haya perdido y analiza
+//   POST { action: 'semana' }                           el resumen de la semana que terminó
 //
-// Secrets: ZERNIO_WA_API_KEY (si no está, usa ZERNIO_DM_API_KEY o ZERNIO_API_KEY). No sale de acá.
+// Secrets: ZERNIO_WA_API_KEY (si no está, usa ZERNIO_DM_API_KEY o ZERNIO_API_KEY) y ANTHROPIC_API_KEY. No salen de acá.
 // Deploy: supabase functions deploy whatsapp --no-verify-jwt (el permiso se valida acá adentro).
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
+import Anthropic from 'npm:@anthropic-ai/sdk@1.22.0';
 import { cliente, ZernioError, type Fila, type Plantilla, type Zernio } from './zernio.ts';
 import { chatDe, firmaOk, interpretar, mensajeDe, secretoNuevo } from './motor.ts';
+import { CHAT_SCHEMA, INSTRUCCIONES, pedido, revisar, revisarSemana, SEMANA, SEMANA_SCHEMA, type Mensaje, type Resultado, type Script, type Semana } from './ia.ts';
 
 declare const EdgeRuntime: { waitUntil: (p: Promise<unknown>) => void };
 const CLAVE = (Deno.env.get('ZERNIO_WA_API_KEY') || Deno.env.get('ZERNIO_DM_API_KEY') || Deno.env.get('ZERNIO_API_KEY') || '').trim();
+const MODELO = Deno.env.get('DM_MODELO') || 'claude-opus-5-5';
 const URL_BASE = Deno.env.get('SUPABASE_URL')!;
 const EVENTOS = ['message.received', 'message.sent', 'message.delivered', 'message.read', 'message.failed', 'message.edited', 'message.deleted', 'reaction.received'];
 const BUCKET = 'wa-adjuntos';
@@ -162,6 +166,64 @@ async function repasar(cfg: Config, tope: number) {
   await anotarConfig({ sincronizado_en: hasta, aviso: null });
 }
 
+// ---------- IA (la misma revisión que Dm Instagram) ----------
+let anthropic: Anthropic | null = null;
+async function preguntar<T>(sistema: string, texto: string, schema: Fila, effort: 'medium' | 'high') {
+  if (!Deno.env.get('ANTHROPIC_API_KEY')) throw new Error('Falta cargar ANTHROPIC_API_KEY en los secretos de Supabase.');
+  anthropic ??= new Anthropic();
+  const r = await anthropic.beta.messages.stream({
+    model: MODELO, max_tokens: 16_000, betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default', thinking: { type: 'adaptive' },
+    output_config: { effort, format: { type: 'json_schema', schema } },
+    system: [{ type: 'text', text: sistema, cache_control: { type: 'ephemeral' } }],
+    messages: [{ role: 'user', content: texto }],
+  }).finalMessage();
+  if (r.stop_reason !== 'end_turn') throw new Error(r.stop_reason === 'max_tokens' ? 'La respuesta quedó cortada.' : 'La IA no pudo analizar este chat.');
+  try {
+    return { out: JSON.parse(r.content.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('')) as T, modelo: r.model, uso: r.usage };
+  } catch {
+    throw new Error('La IA contestó algo que no se pudo leer.');
+  }
+}
+async function analizar(conv: string) {
+  try {
+    const [{ data: a }, { data: ms, error }] = await Promise.all([
+      db.from('wa_analisis').select('script:wa_scripts(nombre, pasos, reglas)').eq('conversacion_id', conv).single(),
+      db.from('wa_mensajes').select('de, texto, en, adjuntos, plantilla, borrado').eq('conversacion_id', conv).neq('estado', 'fallo').order('en').limit(1000),
+    ]);
+    if (error || !ms?.length) throw new Error(error?.message ?? 'Ese chat no tiene mensajes.');
+    const script = (a as unknown as { script: Script | null } | null)?.script ?? null;
+    const { out, modelo, uso } = await preguntar<Resultado>(INSTRUCCIONES, pedido(ms as Mensaje[], script), CHAT_SCHEMA, 'medium');
+    const { resultado, puntaje, cayo_en } = revisar(out, ms as Mensaje[], script);
+    const { error: e2 } = await db.from('wa_analisis').update({ estado: 'listo', hasta: ms.at(-1)!.en, puntaje, temperatura: resultado.temperatura, cayo_en, resultado, error: null, modelo, uso, analizado_en: new Date().toISOString() }).eq('conversacion_id', conv);
+    if (e2) throw new Error(e2.message);
+  } catch (e) {
+    await db.from('wa_analisis').update({ estado: 'error', error: limpio(e) }).eq('conversacion_id', conv);
+    throw e;
+  }
+}
+const lunes = (en: number) => { const d = new Date(en - 3 * 3_600_000); return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - ((d.getUTCDay() + 6) % 7))).toISOString().slice(0, 10); };
+async function semana(inicio: string) {
+  const fin = new Date(Date.parse(inicio) + 6 * 86_400_000).toISOString().slice(0, 10);
+  await db.from('wa_resumenes').upsert({ semana: inicio, estado: 'armando', error: null, updated_at: new Date().toISOString() });
+  try {
+    const [numeros, porScript] = await Promise.all([rpc('wa_metricas', { p_desde: inicio, p_hasta: fin }), rpc<{ versiones: { id: string }[] }>('wa_script_metricas', { p_desde: inicio, p_hasta: fin })]);
+    const { data, error } = await db.from('wa_analisis').select('conversacion_id, script_id, puntaje, temperatura, resultado, chat:wa_conversaciones!inner(empezo_en, etapa)').eq('estado', 'listo')
+      .gte('chat.empezo_en', `${inicio}T03:00:00Z`).lt('chat.empezo_en', new Date(Date.parse(`${inicio}T03:00:00Z`) + 7 * 86_400_000).toISOString()).limit(150);
+    if (error) throw new Error(error.message);
+    const chats = (data ?? []).map((x) => ({ id: x.conversacion_id as string, resultado: x.resultado as Resultado, puntaje: x.puntaje, temperatura: x.temperatura, etapa: (x.chat as unknown as { etapa: string }).etapa }));
+    if (!chats.length) { await db.from('wa_resumenes').update({ estado: 'listo', chats: 0, resultado: null }).eq('semana', inicio); return; }
+    const { data: s } = porScript.versiones[0] ? await db.from('wa_scripts').select('nombre, pasos').eq('id', porScript.versiones[0].id).single() : { data: null };
+    const datos = (x: unknown) => JSON.stringify(x).replace(/</g, '\\u003c');
+    const texto = `<numeros>${datos(numeros)}</numeros>\n<por_script>${datos(porScript)}</por_script>\n<script_vigente>${s ? datos(s) : 'No hay script cargado: dejá cambios_script vacío.'}</script_vigente>\n<chats>\n${chats.map((c, i) => datos({ chat: i + 1, etapa: c.etapa, puntaje: c.puntaje, ...c.resultado })).join('\n')}\n</chats>`;
+    const { out, modelo, uso } = await preguntar<Semana>(SEMANA.replace('los chats de una semana', 'los chats de WhatsApp de una semana'), texto, SEMANA_SCHEMA, 'high');
+    const { error: e2 } = await db.from('wa_resumenes').update({ estado: 'listo', chats: chats.length, resultado: revisarSemana(out, chats, ((s?.pasos ?? []) as { id: string }[]).map((p) => p.id)), modelo, uso, updated_at: new Date().toISOString() }).eq('semana', inicio);
+    if (e2) throw new Error(e2.message);
+  } catch (e) {
+    await db.from('wa_resumenes').update({ estado: 'error', error: limpio(e) }).eq('semana', inicio);
+    throw e;
+  }
+}
+
 // ---------- Quién llama ----------
 async function permiso(req: Request): Promise<{ id: string; admin: boolean } | null> {
   const { data: u } = await db.auth.getUser((req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, ''));
@@ -188,6 +250,7 @@ Deno.serve(async (req) => {
     // ---------- El reloj ----------
     if (req.headers.get('x-sync-key')) {
       if (!(await rpc<boolean>('cron_key_ok', { p_key: req.headers.get('x-sync-key') }))) return json({ error: 'Sin permisos' }, 403);
+      if (accion === 'semana') { await semana(lunes(Date.now() - 7 * 86_400_000)); return json({ ok: true }); }
       if (accion !== 'reloj') return json({ error: 'Acción desconocida' }, 400);
       const cfg = await config();
       if (!CLAVE || !cfg.cuenta_id) return json({ ok: true });
@@ -198,17 +261,23 @@ Deno.serve(async (req) => {
         // Sin cupo por este minuto: sigue en la próxima vuelta, desde donde quedó.
         if (!sinCupo(e)) { await anotarConfig({ aviso: limpio(e) }); throw e; }
       }
-      return json({ ok: true });
+      let analizados = 0;
+      while (Date.now() < hasta) {
+        const [id] = await rpc<string[]>('wa_analisis_tomar', { p_max: 1 });
+        if (!id) break;
+        await analizar(id).then(() => analizados++).catch((e) => console.error('whatsapp: análisis', limpio(e)));
+      }
+      return json({ ok: true, analizados });
     }
 
     const yo = await permiso(req);
     if (!yo) return json({ error: 'Sin permisos' }, 403);
-    if (['estado', 'conectar', 'pausar'].includes(accion) && !yo.admin) return json({ error: 'Sin permisos' }, 403);
+    if (['estado', 'conectar', 'pausar', 'analizar', 'semana'].includes(accion) && !yo.admin) return json({ error: 'Sin permisos' }, 403);
     const cfg = await config();
 
     if (accion === 'estado') {
       const cuentas = CLAVE ? await z.cuentas().catch((e) => { throw new Error(limpio(e)); }) : [];
-      return json({ clave: CLAVE !== '', cuentas: cuentas.map((c) => ({ id: c.id, numero: c.displayName ?? c.username ?? null, nombre: (c.metadata as Fila | undefined)?.verifiedName ?? null })) });
+      return json({ clave: CLAVE !== '', ia: !!Deno.env.get('ANTHROPIC_API_KEY'), cuentas: cuentas.map((c) => ({ id: c.id, numero: c.displayName ?? c.username ?? null, nombre: (c.metadata as Fila | undefined)?.verifiedName ?? null })) });
     }
     if (accion === 'conectar') {
       if (!CLAVE) return json({ error: 'Falta cargar ZERNIO_WA_API_KEY en los secretos de Supabase.' }, 409);
@@ -231,6 +300,17 @@ Deno.serve(async (req) => {
       const w = await rpc<{ webhook_id: string | null } | null>('wa_webhook_dato');
       if (w?.webhook_id) await z.webhookActivo(w.webhook_id, p.pausa !== true);
       await anotarConfig({ estado: p.pausa === true ? 'pausada' : 'conectada' });
+      return json({ ok: true });
+    }
+    if (accion === 'analizar') {
+      const [id] = await rpc<string[]>('wa_analisis_tomar', { p_conv: String(p.chat) });
+      if (!id) return json({ error: 'Ese chat se está analizando, es un grupo, o todavía no hablaron las dos partes.' }, 409);
+      await analizar(id);
+      return json({ ok: true });
+    }
+    if (accion === 'semana') {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(String(p.semana)) || lunes(Date.parse(`${p.semana}T12:00:00Z`)) !== p.semana) return json({ error: 'La semana empieza un lunes.' }, 400);
+      await semana(String(p.semana));
       return json({ ok: true });
     }
     if (accion === 'plantillas') {

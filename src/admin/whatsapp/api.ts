@@ -1,7 +1,7 @@
 // WhatsApp: tipos y pedidos. Leer es directo a la base (RLS); mandar y traer archivos, por la función whatsapp.
 // Fechas, textos y la forma de la pantalla son los de Dm Instagram.
 import { supabase, unwrap } from '../../lib/supabase';
-import { ETAPAS, type Etapa, type Rango } from '../dm/api';
+import { ETAPAS, sumarDias, type Analisis, type Etapa, type Rango, type Resumen, type Script, type ScriptMetricas } from '../dm/api';
 
 export { ETAPAS, type Etapa };
 export type De = 'lead' | 'setter' | 'whatsapp' | 'automatico';
@@ -19,7 +19,7 @@ export interface Mensaje {
 }
 export interface Config {
   cuenta_id: string | null; numero: string | null; nombre: string | null; estado: 'sin_conectar' | 'importando' | 'conectada' | 'pausada'; importado: number; sincronizado_en: string | null; aviso: string | null;
-  hora_desde: string; hora_hasta: string; meta_minutos: number; agenda_links: string[];
+  hora_desde: string; hora_hasta: string; meta_minutos: number; agenda_links: string[]; analisis_auto: boolean; analisis_por_dia: number;
 }
 export interface Metricas {
   chats: number; escribieron: number; atendidos: number; siguieron: number; saludados: number; saludados_contestaron: number; calificados: number; links: number; agendados: number; con_lead: number;
@@ -89,6 +89,21 @@ export async function enviar(chat: string, m: PorMandar) {
 export const reaccionar = (chat: string, mensaje: string, emoji: string | null) => llamar('reaccionar', { chat, mensaje, emoji });
 export const traerMedia = (chat: string, mensaje: string, i: number) => llamar<{ url: string }>('media', { chat, mensaje, i });
 export const fetchPlantillas = async () => (await llamar<{ plantillas: PlantillaWa[] }>('plantillas')).plantillas;
+
+// ---------- Script, análisis y resumen: los mismos de Dm Instagram, con sus propias tablas ----------
+export const fetchScripts = async () => unwrap(await supabase.from('wa_scripts').select('*').order('vigente_desde', { ascending: false })) as Script[];
+export const guardarScript = (p: Partial<Script>) => rpc<string>('wa_script_guardar', { p });
+export const borrarScript = (id: string) => rpc('wa_script_borrar', { p_id: id });
+export const fetchAnalisis = async (chat: string) => unwrap(await supabase.from('wa_analisis').select('*').eq('conversacion_id', chat).maybeSingle()) as Analisis | null;
+export type AnalisisConChat = Analisis & { chat: Pick<Chat, 'id' | 'nombre' | 'usuario' | 'telefono' | 'contacto' | 'foto' | 'etapa' | 'empezo_en'> };
+export const fetchAnalizados = async (r: Rango) => unwrap(await supabase.from('wa_analisis').select('*, chat:wa_conversaciones!inner(id, nombre, usuario, telefono, contacto, foto, etapa, empezo_en)').eq('estado', 'listo')
+  .gte('chat.empezo_en', `${r.desde}T03:00:00Z`).lt('chat.empezo_en', `${sumarDias(r.hasta, 1)}T03:00:00Z`).order('analizado_en', { ascending: false }).limit(200)) as unknown as AnalisisConChat[];
+export const fetchResumen = async (semana: string) => unwrap(await supabase.from('wa_resumenes').select('*').eq('semana', semana).maybeSingle()) as Resumen | null;
+export const fetchScriptMetricas = (r: Rango) => rpc<ScriptMetricas>('wa_script_metricas', { p_desde: r.desde, p_hasta: r.hasta });
+
+/** Los chats que antes hablaron por Instagram: el mismo lead, por el teléfono que dejó en Leads. */
+export interface DesdeInstagram { conversacion_id: string; dm_id: string; usuario: string | null; empezo_en: string }
+export const fetchDesdeInstagram = async (chats: string[]) => (chats.length ? await rpc<DesdeInstagram[]>('wa_desde_instagram', { p_convs: chats }) : []);
 
 // ---------- Textos ----------
 /** "+54 9 11 2345-6789" para Argentina; el resto, con el + y separado de a grupos. */
