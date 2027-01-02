@@ -31,7 +31,7 @@ jobs:
           cd "$GITHUB_WORKSPACE/desktop"
           w() { if command -v cygpath >/dev/null; then cygpath -w "$1"; else echo "$1"; fi; }
           export P_NUEVO=$(w "$PWD/src/shopify-cli.js") P_VIEJO=$(w "$PWD/src/shopify-cli-vieja.js") P_CA=$(w "$RUNNER_TEMP/ca")
-          # Una compu sin git ni Node: solo lo del sistema.
-          if [ "$RUNNER_OS" = Windows ]; then export P_SIN_GIT='C:\Windows\System32;C:\Windows;C:\Windows\System32\WindowsPowerShell\v1.0'; else mkdir -p "$RUNNER_TEMP/b"; for c in sh dirname uname env cat ps sw_vers; do p=$(command -v $c) && ln -sf "$p" "$RUNNER_TEMP/b/$c"; done; export P_SIN_GIT="$RUNNER_TEMP/b"; fi
-          node node_modules/electron/cli.js pruebas/shopify-ci/main.mjs 2>&1 | tee salida.txt | cut -c1-500
+          # El PATH que recibe una app abierta desde el menú: en Windows no hay git ni Node.
+          if [ "$RUNNER_OS" = Windows ]; then export P_SIN_GIT='C:\Windows\System32;C:\Windows;C:\Windows\System32\WindowsPowerShell\v1.0'; else export P_SIN_GIT=/usr/bin:/bin:/usr/sbin:/sbin; fi
+          node node_modules/electron/cli.js pruebas/shopify-ci/main.mjs 2>&1 | tee salida.txt | cut -c1-2500
           grep -q 'TODO BIEN' salida.txt
