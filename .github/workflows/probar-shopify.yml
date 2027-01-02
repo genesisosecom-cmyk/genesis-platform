@@ -1,0 +1,37 @@
+# Solo para probar (no se mergea).
+name: Probar Shopify
+on:
+  push:
+    branches: [claude/app-oficial-shopify-cuenta-ci]
+permissions:
+  contents: read
+jobs:
+  probar:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-15-intel, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: desktop/package-lock.json }
+      - run: npm ci --no-audit --no-fund && node node_modules/electron/install.js
+      - run: npm run -s probar
+      - name: Conectar Shopify en el Electron de la app
+        run: |
+          mkdir -p "$RUNNER_TEMP/ca" && cd "$RUNNER_TEMP/ca"
+          printf '[req]\ndistinguished_name=d\nx509_extensions=v\nprompt=no\n[d]\nCN=Falso Shopify\n[v]\nbasicConstraints=critical,CA:TRUE\nsubjectAltName=DNS:*.shopify.com,DNS:*.shopifysvc.com\n' > o.cnf
+          openssl req -x509 -newkey rsa:2048 -nodes -keyout k.pem -out c.pem -days 30 -config o.cnf
+          cd "$GITHUB_WORKSPACE/desktop"
+          w() { if command -v cygpath >/dev/null; then cygpath -w "$1"; else echo "$1"; fi; }
+          export P_NUEVO=$(w "$PWD/src/shopify-cli.js") P_VIEJO=$(w "$PWD/src/shopify-cli-vieja.js") P_CA=$(w "$RUNNER_TEMP/ca")
+          # Una compu sin git ni Node: solo lo del sistema.
+          if [ "$RUNNER_OS" = Windows ]; then export P_SIN_GIT='C:\Windows\System32;C:\Windows;C:\Windows\System32\WindowsPowerShell\v1.0'; else mkdir -p "$RUNNER_TEMP/b"; for c in sh dirname uname env cat ps sw_vers; do p=$(command -v $c) && ln -sf "$p" "$RUNNER_TEMP/b/$c"; done; export P_SIN_GIT="$RUNNER_TEMP/b"; fi
+          node node_modules/electron/cli.js pruebas/shopify-ci/main.mjs 2>&1 | tee salida.txt | cut -c1-500
+          grep -q 'TODO BIEN' salida.txt
