@@ -47,3 +47,4 @@ jobs:
       - uses: actions/checkout@v4
       - shell: pwsh
         run: ./.github/probar/actualizar.ps1 -Canal alumnos
+# Mac publicada
