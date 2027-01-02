@@ -2,9 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft } from '../../components/Icons';
 import { useAsync } from '../../lib/useAsync';
-import { momento } from '../dm/api';
+import { useRealtime } from '../../lib/realtime';
+import { fechaCorta, momento } from '../dm/api';
+import { Lectura } from '../dm/Lectura';
 import { Avatar } from '../dm/partes';
-import { ETAPAS, fetchLeadDelChat, guardarFicha, nombreDe, paraAvatar, telefonoLindo, type Chat, type Etapa } from './api';
+import { ETAPAS, fetchAnalisis, fetchDesdeInstagram, fetchLeadDelChat, fetchScripts, guardarFicha, llamar, nombreDe, paraAvatar, telefonoLindo, type Chat, type Etapa } from './api';
 
 /** Lo que se sabe del lead: en qué etapa está, las notas y quién es en Leads. */
 export default function Ficha({ chat, agendar = 0, admin, onClose, onCambio }: { chat: Chat; agendar?: number; admin: boolean; onClose: () => void; onCambio: () => void }) {
@@ -12,6 +14,7 @@ export default function Ficha({ chat, agendar = 0, admin, onClose, onCambio }: {
   const [error, setError] = useState<string | null>(null);
   const [guardado, setGuardado] = useState(false);
   const { data: lead, error: noLee } = useAsync(() => fetchLeadDelChat(chat.id), [chat.id, chat.lead_id]);
+  const { data: ig } = useAsync(async () => (chat.lead_id ? (await fetchDesdeInstagram([chat.id]))[0] ?? null : null), [chat.id, chat.lead_id]);
   const guardar = async (p: Parameters<typeof guardarFicha>[1]) => {
     setError(null);
     try { await guardarFicha(chat.id, p); onCambio(); return true; } catch (e) { setError((e as Error).message); return false; }
@@ -49,6 +52,7 @@ export default function Ficha({ chat, agendar = 0, admin, onClose, onCambio }: {
           </div>
         </section>
         <dl className="dm-datos">
+          {ig && <div><dt>Vino de</dt><dd><Link to={`/admin/organico/dm?chat=${encodeURIComponent(ig.dm_id)}`}>Instagram{ig.usuario ? ` @${ig.usuario}` : ''}</Link><small>primer mensaje {momento(ig.empezo_en).toLowerCase()}</small></dd></div>}
           {chat.empezo_en && <div><dt>Primer mensaje</dt><dd>{momento(chat.empezo_en)}</dd></div>}
           {chat.link_enviado_en && <div><dt>Link de agenda</dt><dd>{momento(chat.link_enviado_en)}</dd></div>}
           {chat.agendo_en && <div><dt>Agendó</dt><dd>{momento(chat.agendo_en)}</dd></div>}
@@ -73,6 +77,7 @@ export default function Ficha({ chat, agendar = 0, admin, onClose, onCambio }: {
             </dl>
           )}
         </section>
+        {admin && !chat.grupo && <Analizado chat={chat} />}
         <button type="button" className="btn dm-ficha__arch" onClick={() => void guardar({ archivada: !chat.archivada })}>{chat.archivada ? 'Volver a la bandeja' : 'Archivar'}</button>
       </div>
     </aside>
@@ -101,6 +106,37 @@ function Agendar({ chat, lead, enfocar, onGuardar }: { chat: Chat; lead: string 
         onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } if (e.key === 'Escape') setV(chat.contacto ?? ''); }} />
       {sugerido && v.trim() !== sugerido && <p className="muted"><button type="button" className="link" onClick={() => { setV(sugerido); void guardar(sugerido); }}>Usar "{sugerido}"</button>{lead && sugerido === lead.trim() ? ', como está en Leads' : ', el nombre de su perfil'}</p>}
       {!sugerido && !chat.contacto && <p className="muted">Se ve en la lista y en el chat en lugar del número. Lo ve todo el equipo.</p>}
+    </section>
+  );
+}
+
+/** La lectura de la IA de este chat, solo para admins. */
+function Analizado({ chat }: { chat: Chat }) {
+  const { data: a, reload } = useAsync(() => fetchAnalisis(chat.id), [chat.id]);
+  const { data: scripts } = useAsync(fetchScripts, []);
+  const [pidiendo, setPidiendo] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  useRealtime([{ table: 'wa_analisis', filter: `conversacion_id=eq.${chat.id}` }], reload);
+  const pedir = async () => {
+    setPidiendo(true);
+    setError(null);
+    try { await llamar('analizar', { chat: chat.id }); } catch (e) { setError((e as Error).message); }
+    setPidiendo(false);
+    reload();
+  };
+  const corriendo = pidiendo || a?.estado === 'analizando';
+  const viejo = a?.estado === 'listo' && a.hasta && chat.ultimo_en && Date.parse(a.hasta) < Date.parse(chat.ultimo_en) - 1000;
+  return (
+    <section className="dm-leido">
+      <h3>Lectura de la IA{a?.analizado_en && <small>{fechaCorta(a.analizado_en)}</small>}</h3>
+      {a?.resultado && a.estado !== 'error' && <Lectura a={a} script={scripts?.find((s) => s.id === a.script_id) ?? null} corta />}
+      {(error || a?.estado === 'error') && <p className="state--error">{error ?? a?.error}</p>}
+      {!a?.resultado && !error && a?.estado !== 'error' && <p className="muted">Todavía no se analizó.</p>}
+      {viejo && <p className="muted">Hay mensajes nuevos desde este análisis.</p>}
+      <div className="dm-leido__pie">
+        <button type="button" className="btn btn--sm" disabled={corriendo} onClick={() => void pedir()}>{corriendo ? 'Analizando…' : a?.resultado ? 'Analizar de nuevo' : 'Analizar este chat'}</button>
+        <Link className="link" to="/admin/organico/whatsapp/analisis">Ver todos</Link>
+      </div>
     </section>
   );
 }

@@ -58,6 +58,8 @@ import DmPage from './admin/dm/DmPage';
 import MetricasDm from './admin/dm/MetricasDm';
 import AnalisisDm from './admin/dm/AnalisisDm';
 import ScriptDm from './admin/dm/ScriptDm';
+import AnalisisWa from './admin/whatsapp/AnalisisWa';
+import ScriptWa from './admin/whatsapp/ScriptWa';
 import WhatsAppPage from './admin/whatsapp/WhatsAppPage';
 import MetricasWa from './admin/whatsapp/MetricasWa';
 import SdrPage from './crm/SdrPage';
@@ -164,6 +166,8 @@ function Pantallas() {
           <Route path="organico/dm/script" element={<ScriptDm />} />
           <Route path="organico/whatsapp" element={<WhatsAppPage />} />
           <Route path="organico/whatsapp/metricas" element={<MetricasWa />} />
+          <Route path="organico/whatsapp/analisis" element={<AnalisisWa />} />
+          <Route path="organico/whatsapp/script" element={<ScriptWa />} />
           <Route path="low-ticket" element={<LowTicketPage />} />
           <Route path="low-ticket/anuncios" element={<AnunciosLowPage />} />
           <Route path="low-ticket/compradores" element={<PersonasPage soloLow />} />

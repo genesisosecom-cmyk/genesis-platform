@@ -9,7 +9,7 @@ import { EmptyState } from '../ui';
 import { hace } from '../dm/api';
 import { Achicar, Agrandar, Avatar, Buscar, Divisor } from '../dm/partes';
 import AjustesWa from './Ajustes';
-import { ETAPAS, fetchChat, fetchChats, fetchConfig, nombreDe, paraAvatar, telefonoLindo, type Chat as TChat, type Filtro } from './api';
+import { ETAPAS, fetchChat, fetchChats, fetchConfig, fetchDesdeInstagram, nombreDe, paraAvatar, telefonoLindo, type Chat as TChat, type Filtro } from './api';
 import Chat from './Chat';
 import Ficha from './Ficha';
 import '../dm/dm.css';
@@ -74,6 +74,9 @@ export default function WhatsAppPage() {
   useEffect(() => { const t = window.setTimeout(() => setBuscando(busca), 250); return () => window.clearTimeout(t); }, [busca]);
   const { data: config, error: errorConfig, reload: recargarConfig } = useAsync(fetchConfig, []);
   const { data: chats, error, reload } = useAsync(() => fetchChats(filtro, buscando, limite), [filtro, buscando]);
+  // Los que antes hablaron por Instagram: el mismo lead en Leads.
+  const conLead = (chats ?? []).filter((c) => c.lead_id).map((c) => c.id);
+  const { data: deIg } = useAsync(async () => new Set((await fetchDesdeInstagram(conLead).catch(() => [])).map((x) => x.conversacion_id)), [conLead.join()]);
   useEffect(() => { if (limite !== CUANTOS) reload(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [limite]);
   // El chat abierto puede no estar en la lista (otro filtro, un link desde el análisis): se trae aparte.
   const { data: suelto, reload: recargarSuelto } = useAsync(() => (id ? fetchChat(id) : Promise.resolve(null)), [id]);
@@ -119,7 +122,7 @@ export default function WhatsAppPage() {
             <button type="button" className={`dm-fila${c.id === id ? ' is-on' : ''}${c.sin_leer ? ' sin-leer' : ''}`} onClick={() => abrir(c.id)} aria-current={c.id === id ? 'true' : undefined}>
               <Avatar chat={paraAvatar(c)} size={52} />
               <span className="dm-fila__medio">
-                <strong>{nombreDe(c)}{c.grupo && <small className="wa-grupo"> · grupo</small>}</strong>
+                <strong>{nombreDe(c)}{c.grupo && <small className="wa-grupo"> · grupo</small>}{deIg?.has(c.id) && <small className="wa-grupo"> · de Instagram</small>}</strong>
                 <span className="dm-fila__texto"><span>{c.ultimo_de && c.ultimo_de !== 'lead' ? (c.ultimo_de === 'automatico' ? 'Automático: ' : 'Vos: ') : ''}{c.ultimo_texto}</span><i>{hace(c.ultimo_en)}</i></span>
                 {(c.etapa !== 'nuevo' || espera(c)) && <span className={`dm-fila__etapa es-${c.etapa}${espera(c) ? ' es-tarde' : ''}`}>{espera(c) ? `Espera hace ${hace(c.ultimo_lead_en)}` : ETAPAS[c.etapa]}</span>}
               </span>

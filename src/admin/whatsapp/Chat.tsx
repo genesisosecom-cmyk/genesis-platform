@@ -3,10 +3,10 @@ import { ArrowLeft, External } from '../../components/Icons';
 import { useRealtime } from '../../lib/realtime';
 import { useAsync } from '../../lib/useAsync';
 import { Field, Modal } from '../ui';
-import { momento } from '../dm/api';
-import { Avatar, Foto, Info, MenuFlotante, Puntos, Responder } from '../dm/partes';
+import { momento, vigente } from '../dm/api';
+import { Avatar, Foto, Guion, Info, MenuFlotante, Puntos, Responder } from '../dm/partes';
 import {
-  ACEPTA, enlaceWa, enviar, fetchMensajes, fetchPlantillas, llamar, marcarVisto, NO_ACEPTA, nombreDe, paraAvatar, reaccionar, telefonoLindo, traerMedia, ventana,
+  ACEPTA, enlaceWa, enviar, fetchMensajes, fetchPlantillas, fetchScripts, llamar, marcarVisto, NO_ACEPTA, nombreDe, paraAvatar, reaccionar, telefonoLindo, traerMedia, ventana,
   type Adjunto, type Chat as TChat, type Config, type Mensaje, type PlantillaWa, type PorMandar,
 } from './api';
 
@@ -59,6 +59,7 @@ export default function Chat({ chat, config, onVolver, onInfo, onAgendar, info, 
   const [responde, setResponde] = useState<Mensaje | null>(null);
   const [menu, setMenu] = useState<{ m: Mensaje; en: DOMRect } | null>(null);
   const [verPlantillas, setVerPlantillas] = useState(false);
+  const [verScript, setVerScript] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
   const [archivo, setArchivo] = useState<{ file: File; url: string } | null>(null);
   const [, tic] = useState(0);
@@ -248,7 +249,7 @@ export default function Chat({ chat, config, onVolver, onInfo, onAgendar, info, 
             <textarea ref={campo} rows={1} value={texto} onChange={(e) => setTexto(e.target.value)} onKeyDown={tecla} placeholder="Escribí un mensaje…" aria-label="Escribí un mensaje" />
             {texto.length > 3900 && <span className={`dm-comp__cuenta${texto.trim().length > 4096 ? ' es-mal' : ''}`}>{4096 - texto.trim().length}</span>}
             {texto.trim() || archivo ? <button type="button" className="dm-comp__enviar" onClick={() => escribir(texto, archivo)} disabled={texto.trim().length > 4096}>Enviar</button>
-              : <button type="button" className="btn btn--sm btn--ghost" onClick={() => setVerPlantillas(true)} title="Mandar una plantilla aprobada">Plantilla</button>}
+              : <><button type="button" className="dm-ico" onClick={() => setVerScript(true)} aria-label="Usar el script" title="Usar el script"><Guion /></button><button type="button" className="btn btn--sm btn--ghost" onClick={() => setVerPlantillas(true)} title="Mandar una plantilla aprobada">Plantilla</button></>}
           </div>
         )}
       </footer>
@@ -261,7 +262,31 @@ export default function Chat({ chat, config, onVolver, onInfo, onAgendar, info, 
         </MenuFlotante>
       )}
       {verPlantillas && <ElegirPlantilla chat={chat} onClose={() => setVerPlantillas(false)} onMandar={plantilla} />}
+      {verScript && <ElegirPaso chat={chat} onClose={() => setVerScript(false)} onElegir={(t) => { setTexto(t); setVerScript(false); window.setTimeout(() => campo.current?.focus(), 200); }} />}
     </section>
+  );
+}
+
+/** El script a mano: tocar un paso lo deja escrito para retocarlo antes de mandar. */
+function ElegirPaso({ chat, onClose, onElegir }: { chat: TChat; onClose: () => void; onElegir: (t: string) => void }) {
+  const { data, error } = useAsync(fetchScripts, []);
+  const s = data ? vigente(data) : null;
+  const nombre = ((chat.contacto || chat.nombre).split(' ')[0] || '').trim();
+  return (
+    <Modal title={s ? s.nombre : 'Script'} onClose={onClose}>
+      {error && <p className="state--error">{error}</p>}
+      {data && !s && <p className="muted">Todavía no hay un script de WhatsApp cargado. Se carga en la pestaña Script.</p>}
+      <ol className="dm-elegir">
+        {s?.pasos.map((p, i) => (
+          <li key={p.id}>
+            <button type="button" disabled={!p.texto} onClick={() => onElegir(p.texto.replace(/\[nombre\]/gi, nombre || '[nombre]'))}>
+              <span className="dm-elegir__n">{i + 1}</span><span><strong>{p.titulo}</strong><small>{p.texto || p.objetivo}</small></span>
+            </button>
+          </li>
+        ))}
+      </ol>
+      {s?.reglas && <><h3 className="section-title">Reglas</h3><p className="dm-pre muted">{s.reglas}</p></>}
+    </Modal>
   );
 }
 
