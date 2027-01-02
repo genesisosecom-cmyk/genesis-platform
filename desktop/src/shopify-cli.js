@@ -31,7 +31,39 @@ export const PERMISOS = ['read_orders', 'read_products', 'write_products', 'read
 const base = () => path.join(electron.app.getPath('userData'), 'shopify');
 const carpetaCli = () => path.join(base(), 'cli');
 const carpetaApp = () => path.join(base(), 'app');
-const carpetaSesion = () => path.join(base(), 'sesion');
+const carpetaSesiones = () => path.join(base(), 'sesiones');
+
+/** La sesión en uso: la última que se abrió (también después de cerrar y abrir la app). */
+function carpetaSesion() {
+  let ultima = 0;
+  try {
+    ultima = Math.max(0, ...readdirSync(carpetaSesiones()).map(Number).filter(Number.isFinite));
+  } catch {
+    /* todavía no hay ninguna */
+  }
+  return path.join(carpetaSesiones(), String(ultima || 1));
+}
+
+/**
+ * Una carpeta nueva por inicio de sesión, y las anteriores se borran si se puede. No se vacía la misma: la CLI
+ * deja procesos cortos atrás que pueden tenerla abierta o volver a escribir la cuenta de antes.
+ */
+function sesionNueva() {
+  let viejas = [];
+  try {
+    viejas = readdirSync(carpetaSesiones());
+  } catch {
+    /* primera vez */
+  }
+  mkdirSync(path.join(carpetaSesiones(), String(Math.max(Date.now(), Number(path.basename(carpetaSesion())) + 1))), { recursive: true });
+  for (const v of viejas) {
+    try {
+      rmSync(path.join(carpetaSesiones(), v), { recursive: true, force: true });
+    } catch {
+      /* en uso: se borra en el próximo inicio de sesión */
+    }
+  }
+}
 const binCli = () => path.join(carpetaCli(), 'node_modules', '@shopify', 'cli', 'bin', 'run.js');
 
 /**
@@ -170,7 +202,7 @@ async function cli(args, o) {
  */
 export async function iniciarSesion(aviso = () => {}) {
   await instalar(aviso);
-  rmSync(carpetaSesion(), { recursive: true, force: true });
+  sesionNueva();
   let visto = false;
   // Sin --no-input: con esa opción la CLI corta antes de dar el link ("Authorization is required to
   // continue, but the current environment does not support interactive prompts") y el alumno nunca ve
@@ -231,7 +263,7 @@ export async function crearApp({ org, tienda }, aviso = () => {}) {
   const padre = path.join(carpetaApp(), String(org));
   const dir = path.join(padre, 'genesis-campus');
   const crear = async () => {
-    rmSync(dir, { recursive: true, force: true });
+    rmSync(dir, { recursive: true, force: true, maxRetries: 8, retryDelay: 250 });
     mkdirSync(padre, { recursive: true });
     aviso({ paso: 'creando', detalle: 'Creando la app Genesis Campus en tu Shopify.' });
     await cli(['app', 'init', '--name', 'Genesis Campus', '--path', padre, '--organization-id', String(org), '--template', 'none', '--package-manager', 'npm', '--no-input'], { cwd: padre });
