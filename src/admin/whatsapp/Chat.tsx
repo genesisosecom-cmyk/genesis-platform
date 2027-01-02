@@ -49,8 +49,8 @@ function Texto({ t }: { t: string }) {
 const Tildes = ({ m }: { m: Mensaje }) => (m.estado !== 'enviado' ? null : m.leido_en ? <span className="wa-tildes es-leido" title={`Leído ${momento(m.leido_en).toLowerCase()}`}>✓✓</span>
   : m.entregado_en ? <span className="wa-tildes" title="Entregado">✓✓</span> : <span className="wa-tildes" title="Enviado">✓</span>);
 
-export default function Chat({ chat, config, onVolver, onInfo, info, onCambio }: {
-  chat: TChat; config: Config | undefined; onVolver: () => void; onInfo: () => void; info: boolean; onCambio: () => void;
+export default function Chat({ chat, config, onVolver, onInfo, onAgendar, info, onCambio }: {
+  chat: TChat; config: Config | undefined; onVolver: () => void; onInfo: () => void; onAgendar: () => void; info: boolean; onCambio: () => void;
 }) {
   const [limite, setLimite] = useState(TANDA);
   const { data, error, reload } = useAsync(() => fetchMensajes(chat.id, limite), [chat.id]);
@@ -175,8 +175,9 @@ export default function Chat({ chat, config, onVolver, onInfo, info, onCambio }:
         <button type="button" className="dm-ico dm-chat__volver" onClick={onVolver} aria-label="Volver a los chats"><ArrowLeft width={22} height={22} /></button>
         <button type="button" className="dm-chat__quien" onClick={onInfo} aria-expanded={info}>
           <Avatar chat={av} size={38} />
-          <span><strong>{nombreDe(chat)}</strong><small>{chat.grupo ? 'Grupo' : chat.telefono && chat.nombre ? telefonoLindo(chat.telefono) : 'WhatsApp'}</small></span>
+          <span><strong>{nombreDe(chat)}</strong><small>{chat.grupo ? 'Grupo' : chat.contacto ? (chat.nombre && chat.nombre !== chat.contacto ? `~${chat.nombre}` : 'WhatsApp') : 'Sin agendar'}</small></span>
         </button>
+        {!chat.contacto && !chat.grupo && <button type="button" className="btn btn--sm" onClick={onAgendar}>Agendar</button>}
         {wa && !chat.grupo && <a className="dm-ico" href={wa} target="_blank" rel="noreferrer" aria-label="Abrir en WhatsApp" title="Abrir en WhatsApp"><External width={20} height={20} /></a>}
         <button type="button" className={`dm-ico${info ? ' is-on' : ''}`} onClick={onInfo} aria-label="Ficha del lead" title="Ficha del lead"><Info /></button>
       </header>
@@ -269,7 +270,7 @@ function ElegirPlantilla({ chat, onClose, onMandar }: { chat: TChat; onClose: ()
   const { data, error, loading } = useAsync(fetchPlantillas, []);
   const [cual, setCual] = useState<PlantillaWa | null>(null);
   const [vars, setVars] = useState<string[]>([]);
-  const nombre = (chat.nombre.split(' ')[0] || '').trim();
+  const nombre = ((chat.contacto || chat.nombre).split(' ')[0] || '').trim();
   const abrir = (p: PlantillaWa) => { setCual(p); setVars(Array.from({ length: p.variables }, (_, i) => (i === 0 && nombre ? nombre : ''))); };
   let i = 0;
   const vista = cual ? cual.texto.replace(/\{\{\s*[^}]+\s*\}\}/g, (x) => vars[i++] || x) : '';

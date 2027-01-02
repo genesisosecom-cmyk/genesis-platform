@@ -7,7 +7,7 @@ export { ETAPAS, type Etapa };
 export type De = 'lead' | 'setter' | 'whatsapp' | 'automatico';
 
 export interface Chat {
-  id: string; persona_id: string | null; telefono: string | null; usuario: string | null; nombre: string; foto: string | null; grupo: boolean; bloqueado: boolean;
+  id: string; persona_id: string | null; telefono: string | null; usuario: string | null; nombre: string; contacto: string | null; foto: string | null; grupo: boolean; bloqueado: boolean;
   empezo_en: string | null; ultimo_en: string | null; ultimo_texto: string; ultimo_de: De | null; ultimo_lead_en: string | null; sin_leer: number; visto_en: string | null;
   etapa: Etapa; setter_id: string | null; notas: string; archivada: boolean; link_enviado_en: string | null; agendo_en: string | null; lead_id: string | null;
 }
@@ -40,13 +40,13 @@ export async function fetchChats(filtro: Filtro, busca: string, limite: number) 
   if (filtro === 'esperan') q = q.eq('ultimo_de', 'lead').neq('etapa', 'descartado').eq('grupo', false).gt('ultimo_lead_en', new Date(Date.now() - 7 * 86_400_000).toISOString());
   if (filtro === 'agendados') q = q.eq('etapa', 'agendado');
   const t = buscable(busca), tel = t.replace(/\D/g, '');
-  if (t) q = q.or([`nombre.ilike.%${t}%`, `usuario.ilike.%${t}%`, ...(tel.length >= 3 ? [`telefono.ilike.%${tel}%`] : [])].join(','));
+  if (t) q = q.or([`contacto.ilike.%${t}%`, `nombre.ilike.%${t}%`, `usuario.ilike.%${t}%`, ...(tel.length >= 3 ? [`telefono.ilike.%${tel}%`] : [])].join(','));
   return unwrap(await q.order('ultimo_en', { ascending: false, nullsFirst: false }).limit(limite)) as Chat[];
 }
 export const fetchChat = async (id: string) => unwrap(await supabase.from('wa_conversaciones').select('*').eq('id', id).maybeSingle()) as Chat | null;
 export const fetchMensajes = async (chat: string, limite: number) => (unwrap(await supabase.from('wa_mensajes').select('*').eq('conversacion_id', chat).order('en', { ascending: false }).limit(limite)) as Mensaje[]).reverse();
 export const marcarVisto = (chat: string, visto = true) => rpc('wa_visto', { p_conv: chat, p_visto: visto });
-export const guardarFicha = (chat: string, p: Partial<Pick<Chat, 'etapa' | 'notas' | 'setter_id' | 'archivada'>>) => rpc('wa_ficha', { p_conv: chat, p });
+export const guardarFicha = (chat: string, p: Partial<Pick<Chat, 'etapa' | 'notas' | 'setter_id' | 'archivada' | 'contacto'>>) => rpc('wa_ficha', { p_conv: chat, p });
 export interface LeadDelChat { lead_id: string; id: string | null; nombre: string; email: string | null; instagram: string | null; etapa: string | null; fuente: string | null; lanzamiento: string | null }
 export const fetchLeadDelChat = (chat: string) => rpc<LeadDelChat | null>('wa_lead', { p_conv: chat });
 export const fetchConfig = async () => unwrap(await supabase.from('wa_config').select('*').single()) as Config;
@@ -98,7 +98,8 @@ export function telefonoLindo(t: string | null) {
   if (m) return `+54 9 ${m[1]} ${m[2]}-${m[3]}`;
   return `+${t.replace(/(\d{2})(\d{2,3})(\d{3,4})(\d+)/, '$1 $2 $3 $4')}`;
 }
-export const nombreDe = (c: Pick<Chat, 'nombre' | 'telefono' | 'usuario'>) => c.nombre || (c.telefono ? telefonoLindo(c.telefono) : c.usuario ? c.usuario : 'Contacto de WhatsApp');
+/** Como en WhatsApp: el nombre con que lo agendaron; si no, el de su perfil; si no, el número. */
+export const nombreDe = (c: Pick<Chat, 'nombre' | 'telefono' | 'usuario' | 'contacto'>) => c.contacto || c.nombre || (c.telefono ? telefonoLindo(c.telefono) : c.usuario ? c.usuario : 'Contacto de WhatsApp');
 /** Para el avatar compartido con Dm Instagram. */
 export const paraAvatar = (c: Chat) => ({ nombre: nombreDe(c), usuario: null, foto: c.foto });
 export const enlaceWa = (t: string | null) => (t ? `https://wa.me/${t}` : null);
