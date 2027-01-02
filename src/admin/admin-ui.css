@@ -288,6 +288,24 @@ body.admin-ui .glass {
 body.admin-ui a.glass:hover { background: var(--p-surface-2); border-color: var(--p-border); }
 /* Una tarjeta adentro de otra: un tono más, sin sumar otro marco grande. */
 body.admin-ui .glass .glass { background: var(--p-surface-2); border-radius: var(--p-r-box); }
+
+/* Vidrio en las tarjetas (Santi, 2/1/2027): reflejo que entra por una esquina y filo de luz en dos cantos opuestos.
+   Es opaco: el tinte ya está mezclado con el fondo, así que no cuesta al deslizar y las columnas fijas no se transparentan.
+   Quedan lisas las tablas, lo que flota (modales, listas) y una tarjeta adentro de otra. */
+body.admin-ui { --tj: color-mix(in srgb, var(--p-surface) 56%, var(--p-bg)); --tj-luz: rgba(255, 246, 236, 0.09); --tj-luz-2: rgba(255, 246, 236, 0.05); --tj-filo: rgba(255, 246, 236, 0.38); --tj-filo-2: rgba(255, 246, 236, 0.26); --tj-canto: rgba(255, 246, 236, 0.08); --tj-sombra: none; }
+body.admin-ui.admin-ui--light { --tj: color-mix(in srgb, var(--p-surface) 50%, var(--p-bg)); --tj-luz: rgba(255, 255, 255, 0.75); --tj-luz-2: rgba(255, 255, 255, 0.5); --tj-filo: #fff; --tj-filo-2: #fff; --tj-canto: rgba(90, 60, 30, 0.14); --tj-sombra: 0 10px 30px -18px rgba(90, 50, 20, 0.35); }
+body.admin-ui .admin__content .glass:where(:not(.table-wrap, .ltk__scroll, .neg__lista, .modal__panel, .mx__colslist, .glass .glass)),
+body.admin-ui .admin__content .glass:where(:not(.table-wrap, .ltk__scroll, .neg__lista, .modal__panel, .mx__colslist, .glass .glass)):hover {
+  background:
+    linear-gradient(135deg, var(--tj-luz), transparent 35%, transparent 74%, var(--tj-luz-2)) padding-box,
+    linear-gradient(var(--tj), var(--tj)) padding-box,
+    linear-gradient(135deg, var(--tj-filo), var(--tj-canto) 30%, var(--tj-canto) 70%, var(--tj-filo-2)) border-box,
+    linear-gradient(var(--tj), var(--tj)) border-box;
+  border: 1px solid transparent;
+  box-shadow: var(--tj-sombra);
+}
+/* Las que se tocan se aclaran al pasar */
+body.admin-ui .admin__content .glass:where(a, .fcard, .sop, .tool-card--btn, .tcard):hover { --tj: var(--p-surface-2); }
 body.admin-ui .panel { padding: var(--p-pad); gap: 16px; }
 body.admin-ui .panel__head { gap: 16px; }
 body.admin-ui .panel__head > :is(select.field, .sel) { min-width: 0; flex-shrink: 1; }

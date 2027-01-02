@@ -6,7 +6,7 @@
 .panel.lnd__link .btn { min-height: 40px; }
 .lnd__cards { display: grid; gap: var(--p-gap); margin-top: var(--p-gap); }
 .lnd__card { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
-body.admin-ui .lnd__card.is-mejor { border-color: var(--p-accent-line); }
+body.admin-ui .admin__content .lnd__card.is-mejor:is(*, :hover) { border-color: var(--p-accent-line); }
 .lnd__card header { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: center; }
 .lnd__card header p { grid-column: 1 / -1; margin: 0; font-size: 13px; line-height: 18px; }
 .lnd__conv { display: flex; align-items: baseline; gap: 10px; min-height: 44px; }

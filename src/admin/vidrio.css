@@ -1,6 +1,6 @@
-/* Vidrio líquido del admin. Solo en lo que flota sobre contenido: la barra de abajo en el
-   celular, los menús que se abren en la compu y las tarjetas de la vista inicial.
-   Nada de vidrio en tablas, tarjetas con números, gráficos ni formularios. */
+/* Vidrio líquido del admin, con desenfoque. Solo en lo que flota sobre contenido: la barra de abajo
+   en el celular, los menús que se abren en la compu y las tarjetas de la vista inicial.
+   El de las tarjetas está en admin-ui.css y el de los gráficos en graficos/: los dos sin desenfoque. */
 html body.admin-ui {
   --v-tinte: 62%;
   --v-brillo: 0.75;
