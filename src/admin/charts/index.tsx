@@ -1,29 +1,23 @@
 /**
- * Gráficos del panel admin, armados con bklit (src/components/charts: d3 + Motion).
- * Envuelven la API de bklit con la forma de datos del panel y los textos en español.
- * Los colores salen de las variables de src/admin/charts.css (modo claro y oscuro).
+ * Gráficos del admin. En el admin los dibuja src/admin/graficos (brasa adentro de vidrio).
+ * La app del alumno usa TimeChart y BarRank de acá sin ese estilo: ahí los dibuja bklit
+ * (src/components/charts: d3 + Motion). Los colores salen de las variables de src/admin/charts.css.
  */
 import '../charts.css';
-import { useId, type CSSProperties, type ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { curveMonotoneX } from 'd3-shape';
 import { AreaChart } from '@/components/charts/area-chart';
 import { Area } from '@/components/charts/area';
-import { BarChart } from '@/components/charts/bar-chart';
-import { Bar } from '@/components/charts/bar';
 import { useChart } from '@/components/charts/chart-context';
 import { Legend, LegendItem, LegendProgress, useLegendItem } from '@/components/charts/legend';
-import { BarXAxis } from '@/components/charts/bar-x-axis';
-import { FunnelChart as BkFunnel } from '@/components/charts/funnel-chart';
 import { Grid } from '@/components/charts/grid';
 import { Line } from '@/components/charts/line';
 import { LineChart } from '@/components/charts/line-chart';
-import { RingChart } from '@/components/charts/ring-chart';
-import { Ring } from '@/components/charts/ring';
-import { RingCenter } from '@/components/charts/ring-center';
 import { ChartTooltip } from '@/components/charts/tooltip';
 import { XAxis } from '@/components/charts/x-axis';
-import { AuraDefs, AuraEmbudo, AuraLineas, AuraPuntas, conAura, Sparkline, useAngosto } from './aura';
-import { BarrasAdmin } from './barras';
+import { anillos, barras, embudo, tiempo } from '../graficos/dibujos';
+import { Lienzo } from '../graficos/Lienzo';
+import { conAura, Sparkline } from './aura';
 
 export { Sparkline };
 
@@ -52,6 +46,24 @@ export interface TimeSeries {
   name: string;
   values: (number | null)[];
   color?: string;
+}
+
+const colorDe = (s: TimeSeries, j: number) => s.color ?? CHART_COLORS[j % CHART_COLORS.length];
+/** Las series como las espera src/admin/graficos: con su color y los números de verdad (la base a veces los manda como texto). */
+const paraDibujar = (series: TimeSeries[]) => series.map((s, j) => ({
+  name: s.name,
+  c: colorDe(s, j),
+  values: s.values.map((v) => (v === null || v === undefined || !Number.isFinite(Number(v)) ? null : Number(v))),
+}));
+
+/** Referencias de color, cuando hay más de una serie. */
+function Referencias({ series }: { series: TimeSeries[] }) {
+  if (series.length < 2) return null;
+  return (
+    <ul className="gchart__keys">
+      {series.map((s, j) => <li key={s.name}><i style={{ background: colorDe(s, j) }} />{s.name}</li>)}
+    </ul>
+  );
 }
 
 /** Marca vertical en una posición del eje X (cambios en la página, eventos…). */
@@ -109,45 +121,40 @@ export function TimeChart({ keys, series, format, height = 240, area = false, la
     return row;
   });
   const labels = keys.map(fmtKey);
-  const colorOf = (s: TimeSeries, j: number) => s.color ?? CHART_COLORS[j % CHART_COLORS.length];
   const rows = (point: Record<string, unknown>) => {
     const i = data.indexOf(point);
     const events = markers.filter((m) => m.i === i).flatMap((m) => m.label.split('\n'))
       .map((t) => ({ color: 'var(--chart-5)', label: `◆ ${t}`, value: '' }));
     return [
-      ...series.map((s, j) => ({ color: colorOf(s, j), label: s.name, value: format((point[`s${j}`] as number | null) ?? null) })),
+      ...series.map((s, j) => ({ color: colorDe(s, j), label: s.name, value: format((point[`s${j}`] as number | null) ?? null) })),
       ...events,
     ];
   };
   const Chart = area ? AreaChart : LineChart;
-  const aura = conAura();
-  const luces = series.map((s, j) => ({ key: `s${j}`, color: colorOf(s, j) }));
 
   if (!keys.length) return <p className="muted">Sin datos para graficar.</p>;
   return (
     <div className="gchart__wrap">
-      {series.length > 1 && (
-        <ul className="gchart__keys">
-          {series.map((s, j) => <li key={s.name}><i style={{ background: colorOf(s, j) }} />{s.name}</li>)}
-        </ul>
+      <Referencias series={series} />
+      {conAura() ? (
+        <Lienzo className="gchart" style={{ minHeight: height }} dibujar={tiempo} datos={{ rotulos: labels, series: paraDibujar(series), format, alto: height, label, marcas: markers }} />
+      ) : (
+        <div className="gchart" style={{ height }} role="img" aria-label={label}>
+          <Chart data={data} margin={{ top: 16, right: 16, bottom: 32, left: 16 }} animationDuration={900} aspectRatio="auto" style={FILL}>
+            <Grid horizontal />
+            {series.map((s, j) =>
+              area ? (
+                <Area key={s.name} dataKey={`s${j}`} stroke={colorDe(s, j)} fill={colorDe(s, j)} fillOpacity={0.28} strokeWidth={2} curve={curveMonotoneX} />
+              ) : (
+                <Line key={s.name} dataKey={`s${j}`} stroke={colorDe(s, j)} strokeWidth={2} curve={curveMonotoneX} fadeEdges />
+              ),
+            )}
+            {markers.length > 0 && <Markers markers={markers} />}
+            <XAxis labels={labels} numTicks={Math.min(6, keys.length)} />
+            <ChartTooltip rows={rows} dateLabels={labels} showDatePill />
+          </Chart>
+        </div>
       )}
-      <div className="gchart gchart--luz" style={{ height }} role="img" aria-label={label}>
-        <Chart data={data} margin={{ top: 16, right: 16, bottom: 32, left: 16 }} animationDuration={900} aspectRatio="auto" style={FILL}>
-          <Grid horizontal strokeDasharray={aura ? '0' : undefined} />
-          {aura && <AuraLineas series={luces} />}
-          {series.map((s, j) =>
-            area ? (
-              <Area key={s.name} dataKey={`s${j}`} stroke={colorOf(s, j)} fill={colorOf(s, j)} fillOpacity={aura ? 0.42 : 0.28} strokeWidth={2} curve={curveMonotoneX} />
-            ) : (
-              <Line key={s.name} dataKey={`s${j}`} stroke={colorOf(s, j)} strokeWidth={2} curve={curveMonotoneX} fadeEdges={!aura} />
-            ),
-          )}
-          {markers.length > 0 && <Markers markers={markers} />}
-          {aura && <AuraPuntas series={luces} />}
-          <XAxis labels={labels} numTicks={Math.min(6, keys.length)} />
-          <ChartTooltip rows={rows} dateLabels={labels} titleFromLabels={aura} showDatePill={!aura} />
-        </Chart>
-      </div>
     </div>
   );
 }
@@ -160,68 +167,22 @@ export function BarsChart({ categories, series, format, height = 240, label }: {
   height?: number;
   label: string;
 }) {
-  const data = categories.map((c, i) => {
-    const row: Record<string, unknown> = { cat: c };
-    series.forEach((s, j) => { row[`s${j}`] = s.values[i] ?? 0; });
-    return row;
-  });
-  const rows = (point: Record<string, unknown>) =>
-    series.map((s, j) => ({ color: s.color ?? CHART_COLORS[j % CHART_COLORS.length], label: s.name, value: format((point[`s${j}`] as number) ?? 0) }));
-  const id = useId().replace(/:/g, '');
   if (!categories.length) return <p className="muted">Sin datos para graficar.</p>;
-  const aura = conAura();
-  const luces = series.map((s, j) => ({ key: `s${j}`, color: s.color ?? CHART_COLORS[j % CHART_COLORS.length] }));
   return (
     <div className="gchart__wrap">
-    {series.length > 1 && (
-      <ul className="gchart__keys">
-        {series.map((s, j) => <li key={s.name}><i style={{ background: luces[j].color }} />{s.name}</li>)}
-      </ul>
-    )}
-    {aura ? <BarrasAdmin id={id} data={data} series={luces} rows={rows} height={height} label={label} /> : (
-      <div className="gchart" style={{ height }} role="img" aria-label={label}>
-        <BarChart data={data} xDataKey="cat" margin={{ top: 16, right: 8, bottom: 32, left: 8 }} aspectRatio="auto" className="gchart__fill">
-          <Grid horizontal />
-          {series.map((s, j) => <Bar key={s.name} dataKey={`s${j}`} fill={luces[j].color} lineCap="round" />)}
-          <BarXAxis maxLabels={{ base: 5, sm: 12 }} />
-          <ChartTooltip rows={rows} showDatePill={false} />
-        </BarChart>
-      </div>
-    )}
+      <Referencias series={series} />
+      <Lienzo className="gchart" style={{ minHeight: height }} dibujar={barras} datos={{ categorias: categories, series: paraDibujar(series), format, alto: height, label }} />
     </div>
   );
 }
 
-/** Embudo animado: cada etapa con su valor y el % sobre la primera. */
-export function FunnelGraph({ steps, format = (v) => v.toLocaleString('es-AR'), height = 200 }: {
+/** Embudo: cien hilos, cada uno el 1% de la primera etapa. En el celular, con más de 3 etapas, baja en vez de ir de costado. */
+export function FunnelGraph({ steps, format = (v) => v.toLocaleString('es-AR') }: {
   steps: { label: string; value: number }[];
   format?: (v: number) => string;
-  height?: number;
 }) {
-  const id = useId().replace(/:/g, '');
-  const angosto = useAngosto();
   if (!steps.length || !steps[0].value) return null;
-  const aura = conAura();
-  // En el celular, con muchos pasos los nombres se pisan: el embudo baja en vez de ir de costado.
-  const baja = aura && angosto && steps.length > 4;
-  return (
-    <div className={`gchart gchart--funnel${baja ? ' gchart--baja' : ''}`} style={{ height: baja ? steps.length * 58 : height }}>
-      {aura && <AuraEmbudo id={id} n={steps.length} baja={baja} />}
-      <BkFunnel
-        data={steps.map((s, i) => ({ label: s.label, value: s.value, displayValue: format(s.value), color: aura ? `url(#${id}-${i})` : undefined }))}
-        color="var(--chart-1)"
-        orientation={baja ? 'vertical' : 'horizontal'}
-        layers={aura ? 4 : 3}
-        formatValue={format}
-        formatPercentage={(p) => `${p.toLocaleString('es-AR', { maximumFractionDigits: 1 })}%`}
-        showPercentage
-        showValues
-        showLabels
-        edges="curved"
-        style={{ height: '100%', width: '100%' }}
-      />
-    </div>
-  );
+  return <Lienzo className="gchart" dibujar={embudo} datos={{ pasos: steps.map((s) => ({ label: s.label, value: Number(s.value) })), format: (v: number | null) => format(v ?? 0) }} />;
 }
 
 /** Anillos de progreso: cada uno, su valor sobre un máximo. Con el total en el centro. */
@@ -230,21 +191,15 @@ export function Rings({ items, centerLabel, size = 200 }: {
   centerLabel: string;
   size?: number;
 }) {
-  const id = useId().replace(/:/g, '');
   if (!items.length) return null;
-  const aura = conAura();
-  const data = items.map((it, i) => ({ label: it.label, value: it.value, maxValue: Math.max(1, it.max), color: it.color ?? CHART_COLORS[i % CHART_COLORS.length] }));
+  const data = items.map((it, i) => ({ label: it.label, value: Number(it.value), max: Math.max(1, it.max), c: it.color ?? CHART_COLORS[i % CHART_COLORS.length] }));
   return (
     <div className="gchart gchart--ring">
-      {aura && <AuraDefs id={id} colors={data.map((d) => d.color)} anillo />}
-      <RingChart data={data} size={size} strokeWidth={12} ringGap={6}>
-        {data.map((d, i) => <Ring key={d.label} index={i} color={aura ? `url(#${id}-${i})` : undefined} />)}
-        <RingCenter defaultLabel={centerLabel} locales="es-AR" />
-      </RingChart>
+      <Lienzo style={{ width: size, height: size, flex: 'none' }} dibujar={anillos} datos={{ items: data, centro: centerLabel, lado: size }} />
       <ul className="gchart__legend">
         {data.map((d) => (
           <li key={d.label}>
-            <i style={{ background: d.color, color: d.color }} />
+            <i style={{ background: d.c, color: d.c }} />
             <span>{d.label}</span>
             <strong>{d.value.toLocaleString('es-AR')}</strong>
           </li>
@@ -294,7 +249,7 @@ function RankRow({ subs, sum }: { subs: ReactNode[]; sum: number }) {
 }
 
 /**
- * Embudo completo: el gráfico de bklit (cada etapa sobre la primera) y, abajo, cuánto
+ * Embudo completo: el gráfico (cada etapa sobre la primera) y, abajo, cuánto
  * pasa de un paso al otro. `of` compara contra otro paso en vez del anterior.
  */
 export function FunnelSteps({ steps }: {

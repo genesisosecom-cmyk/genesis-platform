@@ -18,8 +18,6 @@
 .vz-card--sm .vz-card__value { font-size: 20px; line-height: 26px; }
 .vz-card__caption { font-size: 13px; line-height: 18px; color: var(--p-text-2, var(--muted)); }
 .vz-spark { position: relative; width: 100%; margin-top: auto; }
-.vz-spark svg { display: block; width: 100%; height: 100%; overflow: visible; }
-.vz-spark__fill { fill: currentColor; opacity: 0.14; mask-image: linear-gradient(#000, transparent); -webkit-mask-image: linear-gradient(#000, transparent); }
 .vz-spark--empty { margin-top: auto; }
 
 /* Pastilla de variación */
@@ -31,18 +29,21 @@
 /* ---------- Medidor ---------- */
 .vz-gauges { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px 12px; }
 .vz-gauge { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 6px 4px 4px; }
-.vz-gauge__svg { width: 100%; max-width: 150px; overflow: visible; }
-.vz-gauge__track { fill: none; stroke: var(--p-fill-2, rgba(255, 255, 255, 0.08)); stroke-width: 9; stroke-linecap: round; }
-.vz-gauge__value { fill: none; stroke-width: 9; stroke-linecap: round; transition: stroke-dashoffset 0.9s cubic-bezier(0.22, 1, 0.36, 1); animation: vz-arco 1s cubic-bezier(0.22, 1, 0.36, 1) both; }
-.vz-gauge__brasa { fill: var(--aura-brasa); animation: aura-prende 0.3s 0.8s ease-out both; }
-@keyframes vz-arco { from { stroke-dashoffset: var(--len); } }
-.vz-gauge__center { margin-top: -30px; font-size: 20px; line-height: 24px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--p-text, var(--text)); }
-.vz-gauge__label { display: inline-flex; align-items: center; justify-content: center; gap: 4px; margin-top: 8px; font-size: 13px; line-height: 18px; font-weight: 500; color: var(--p-text-2, var(--muted)); }
+.vz-gauge__arco { width: 100%; max-width: 164px; }
+.vz-gauge__center { position: relative; margin-top: -27px; font-size: 20px; line-height: 24px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--p-text, var(--text)); }
+.vz-gauge__label { display: inline-flex; align-items: center; justify-content: center; gap: 4px; margin-top: 10px; font-size: 13px; line-height: 18px; font-weight: 500; color: var(--p-text-2, var(--muted)); }
 .vz-gauge__sub { margin-top: 2px; font-size: 13px; color: var(--p-text-2, var(--muted)); }
 
-/* ---------- Barra apilada ---------- */
-.vz-stack__bar { display: flex; gap: 3px; height: 10px; margin-bottom: 14px; }
-.vz-stack__bar span { min-width: 6px; }
+/* ---------- Barra apilada: un solo tubo de vidrio con un tramo por parte (--t-* en charts.css) ---------- */
+.vz-stack__bar { position: relative; display: flex; gap: 3px; height: 30px; margin-bottom: 18px; padding: 4px; border-radius: 999px; overflow: hidden; background: var(--t-relleno); box-shadow: inset 0 0 0 1px var(--t-borde); }
+.vz-stack__bar::after { content: ''; position: absolute; inset: 2px 14px auto; height: 34%; border-radius: 999px; background: linear-gradient(var(--t-filo), transparent); opacity: 0.6; pointer-events: none; }
+.vz-stack__bar span { min-width: 6px; height: 100%; border-radius: 5px; background-image: radial-gradient(ellipse 2px 5px at calc(100% - 4px) 50%, var(--t-luz), transparent), linear-gradient(90deg, color-mix(in oklab, #1a0a04 38%, var(--c)), var(--c) 58%, color-mix(in oklab, var(--t-luz) 34%, var(--c))); box-shadow: 0 0 16px -2px color-mix(in srgb, var(--c) calc(60% * var(--aura-halo)), transparent); transition: flex-grow 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s; }
+.vz-stack__bar span:first-child { border-radius: 999px 5px 5px 999px; }
+.vz-stack__bar span:last-child { border-radius: 5px 999px 999px 5px; }
+.vz-stack__bar span:only-child { border-radius: 999px; }
+.vz-stack[data-sel] .vz-stack__bar span:not(.sel) { opacity: 0.28; }
+.vz-stack__legend li { transition: opacity 0.2s; }
+.vz-stack[data-sel] .vz-stack__legend li:not(.sel) { opacity: 0.45; }
 .vz-stack__legend { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px 20px; margin: 0; padding: 0; list-style: none; font-size: 13px; }
 .vz-stack__legend li { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .vz-stack__legend i { flex: none; width: 8px; height: 8px; border-radius: 50%; }
@@ -53,11 +54,8 @@
 .vz-dots { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 16px; }
 @media (max-width: 760px) { .vz-dots { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .vz-dots__step { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.vz-dots__pct { font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; }
-.vz-dots__row { display: flex; align-items: center; gap: 3px; height: 22px; }
-.vz-dots__row i { flex: 1; max-width: 8px; height: 8px; border-radius: 50%; background: var(--p-fill-2, rgba(255, 255, 255, 0.1)); }
-.vz-dots__row i.is-on { height: 14px; border-radius: 4px; background: linear-gradient(var(--aura-luz), var(--chart-1) 45%, color-mix(in srgb, var(--chart-1) calc(var(--aura-base) * 100%), transparent)); opacity: 0.6; }
-.vz-dots__row i.is-last { height: 24px; opacity: 1; box-shadow: 0 0 14px 1px color-mix(in srgb, var(--chart-1) calc(70% * var(--aura-halo)), transparent); }
+.vz-dots__pct { font-size: 17px; line-height: 22px; font-weight: 500; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.vz-dots__cien { margin-bottom: 4px; padding: 9px; border-radius: 14px; background: var(--t-relleno); box-shadow: inset 0 0 0 1px var(--t-borde), inset 1.5px 1.5px 0 -0.5px color-mix(in srgb, var(--t-filo) 70%, transparent); }
 .vz-dots__label { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; color: var(--p-text-2, var(--muted)); }
 .vz-dots__value { font-size: 15px; font-weight: 500; font-variant-numeric: tabular-nums; }
 

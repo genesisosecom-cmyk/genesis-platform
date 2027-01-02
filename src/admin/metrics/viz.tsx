@@ -4,9 +4,11 @@
  * y gráfico. Todas usan los colores del panel (variables de admin-ui.css y charts.css).
  */
 import './viz.css';
-import { useId, useState, type CSSProperties, type ReactNode } from 'react';
+import { useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
 import InfoTip from '../../components/InfoTip';
 import { CHART_COLORS, Sparkline } from '../charts';
+import { medidor, puntos } from '../graficos/dibujos';
+import { Lienzo } from '../graficos/Lienzo';
 import { fmt, type Def, type Fmt } from './defs';
 
 const n1 = (v: number) => v.toLocaleString('es-AR', { maximumFractionDigits: 1 });
@@ -80,8 +82,7 @@ export function scaleFor(values: (number | null | undefined)[]) {
   return [5, 10, 20, 25, 50, 100].find((x) => x >= top) ?? Math.ceil(top / 100) * 100;
 }
 
-const ARCO = 'M12 66 A52 52 0 0 1 116 66';
-/** Medidor semicircular de 0 a 100% (o hasta `max`). */
+/** Medidor semicircular: rayitas que se encienden hasta el valor, de 0 a 100% (o hasta `max`). */
 export function Gauge({ value, label, tip, max = 100, sub, color = 'var(--chart-1)', format = 'pct' }: {
   value: number | null;
   label: ReactNode;
@@ -91,27 +92,12 @@ export function Gauge({ value, label, tip, max = 100, sub, color = 'var(--chart-
   color?: string;
   format?: Fmt;
 }) {
-  const id = `g${useId().replace(/:/g, '')}`;
-  const r = 52;
-  const len = Math.PI * r;
-  const v = value === null || !Number.isFinite(value) ? 0 : Math.max(0, Math.min(1, value / max));
-  // El largo va también como variable: la entrada anima desde el arco vacío.
-  const trazo = { '--len': len, strokeDasharray: len, strokeDashoffset: len * (1 - v) } as CSSProperties;
+  const v = value === null || !Number.isFinite(Number(value)) ? 0 : Math.max(0, Math.min(1, Number(value) / max));
   return (
-    <div className="vz-gauge" style={{ '--c': color } as CSSProperties}>
-      <svg viewBox="0 0 128 74" className="vz-gauge__svg" role="img" aria-label={`${typeof label === 'string' ? label : ''}: ${fmt(value, format)}`}>
-        <defs>
-          <linearGradient id={id} x1="0" y1="0" x2="1" y2="0"><stop offset="0" className="aura-base" /><stop offset="0.45" className="aura-color" /><stop offset="1" className="aura-luz" /></linearGradient>
-        </defs>
-        <path d={ARCO} className="vz-gauge__track" />
-        {v > 0 && (
-          <>
-            <g className="aura-halo">{[[24, 0.07], [18, 0.1], [13, 0.14]].map(([w, o]) => <path key={w} d={ARCO} className="vz-gauge__value" style={{ ...trazo, stroke: color, strokeWidth: w, strokeOpacity: o }} />)}</g>
-            <path d={ARCO} className="vz-gauge__value" style={{ ...trazo, stroke: `url(#${id})` }} />
-            <circle className="vz-gauge__brasa" cx={64 - r * Math.cos(Math.PI * v)} cy={66 - r * Math.sin(Math.PI * v)} r="2.6" />
-          </>
-        )}
-      </svg>
+    <div className="vz-gauge">
+      <div className="vz-gauge__arco" role="img" aria-label={`${typeof label === 'string' ? label : ''}: ${fmt(value, format)}`}>
+        <Lienzo dibujar={medidor} datos={{ parte: v, c: color }} />
+      </div>
       <div className="vz-gauge__center">
         <strong>{fmt(value, format)}</strong>
       </div>
@@ -124,18 +110,25 @@ export function Gauge({ value, label, tip, max = 100, sub, color = 'var(--chart-
 
 /** Barra apilada con leyenda en grilla (reparto de un total: fuentes, programas, gasto…). */
 export function StackBar({ rows, format = 'num', total }: { rows: { label: string; value: number; color?: string; sub?: ReactNode }[]; format?: Fmt; total?: number }) {
+  const [sel, setSel] = useState<string | null>(null);
   const sum = total ?? rows.reduce((s, r) => s + r.value, 0);
   const shown = rows.filter((r) => r.value > 0);
   if (!sum || !shown.length) return <p className="muted">Sin datos en el rango.</p>;
   const colorOf = (r: (typeof rows)[number], i: number) => r.color ?? CHART_COLORS[i % CHART_COLORS.length];
+  // Al pasar por un tramo o por su referencia, los demás se apagan. Con el dedo queda elegido hasta tocar otra cosa.
+  const elegir = (l: string) => ({
+    onPointerEnter: () => setSel(l),
+    onPointerLeave: (e: PointerEvent) => { if (e.pointerType !== 'touch') setSel(null); },
+    className: sel === l ? 'sel' : undefined,
+  });
   return (
-    <div className="vz-stack">
+    <div className="vz-stack" data-sel={sel === null ? undefined : ''}>
       <div className="vz-stack__bar" role="img" aria-label={shown.map((r) => `${r.label} ${Math.round((r.value / sum) * 100)}%`).join(', ')}>
-        {shown.map((r) => <span key={r.label} style={{ flexGrow: r.value, '--c': colorOf(r, rows.indexOf(r)) } as CSSProperties} title={`${r.label}: ${fmt(r.value, format)}`} />)}
+        {shown.map((r) => <span key={r.label} {...elegir(r.label)} style={{ flexGrow: r.value, '--c': colorOf(r, rows.indexOf(r)) } as CSSProperties} title={`${r.label}: ${fmt(r.value, format)}`} />)}
       </div>
       <ul className="vz-stack__legend">
         {rows.map((r, i) => (
-          <li key={r.label}>
+          <li key={r.label} {...elegir(r.label)}>
             <i style={{ background: colorOf(r, i), color: colorOf(r, i) }} />
             <span className="vz-stack__name">{r.label}</span>
             <strong>{fmt(r.value, format)}</strong>
@@ -148,21 +141,18 @@ export function StackBar({ rows, format = 'num', total }: { rows: { label: strin
   );
 }
 
-/** Embudo de puntos: cada paso con su % sobre el primero, su cantidad y una tira de puntos. */
-export function DotSteps({ steps, dots = 12, relative }: { steps: { label: ReactNode; value: number | null; tip?: string }[]; dots?: number; /** % sobre el paso anterior en vez de sobre el primero. */ relative?: boolean }) {
+/** Embudo de puntos: cada paso con su % sobre el primero, cien puntos (cada uno es el 1%) y su cantidad. */
+export function DotSteps({ steps, relative }: { steps: { label: ReactNode; value: number | null; tip?: string }[]; /** % sobre el paso anterior en vez de sobre el primero. */ relative?: boolean }) {
   const first = steps.find((s) => s.value)?.value ?? 0;
   return (
     <div className="vz-dots" style={{ ['--n' as string]: steps.length }}>
       {steps.map((s, i) => {
         const base = relative ? (i ? steps[i - 1].value : s.value) : first;
         const pct = base && s.value !== null ? Math.min(100, (s.value / base) * 100) : null;
-        const on = pct === null ? 0 : Math.max(s.value ? 1 : 0, Math.round((pct / 100) * dots));
         return (
           <div key={i} className="vz-dots__step">
             <span className="vz-dots__pct">{pct === null ? '—' : `${n1(pct)}%`}</span>
-            <div className="vz-dots__row" aria-hidden="true">
-              {Array.from({ length: dots }, (_, k) => <i key={k} className={k < on ? (k === on - 1 ? 'is-on is-last' : 'is-on') : ''} />)}
-            </div>
+            <Lienzo className="vz-dots__cien" dibujar={puntos} datos={{ pct: pct ?? 0, orden: i }} />
             <span className="vz-dots__label">{s.label}{s.tip && <InfoTip text={s.tip} />}</span>
             <strong className="vz-dots__value">{s.value === null ? '—' : s.value.toLocaleString('es-AR')}</strong>
           </div>

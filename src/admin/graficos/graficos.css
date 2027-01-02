@@ -1,0 +1,116 @@
+/* Gráficos del admin: brasa adentro de vidrio (dibujos.ts). El vidrio es dibujado: borde fino, filo de luz y
+   un relleno apenas visible, sin desenfoque, que en el celular cuesta. El único desenfoque es el del cartel. */
+.lum { touch-action: pan-y; display: block; position: relative; width: 100%; min-width: 0; font-variant-numeric: tabular-nums; --c: var(--chart-1);
+  --g-relleno: rgba(255,246,236,.045); --g-borde: rgba(255,246,236,.20); --g-filo: rgba(255,250,244,.62); --g-brillo: rgba(255,250,244,.20); --g-tapa: var(--p-surface); --luz: #ffe6c6; --luz-n: 62%; --honda: #a3270a; --tenue: rgba(255,246,236,.11); --halo: 1; }
+body.admin-ui--light .lum { --g-relleno: rgba(70,45,20,.035); --g-borde: rgba(70,45,20,.17); --g-filo: rgba(255,255,255,.98); --g-brillo: rgba(255,255,255,.75); --luz: #ffab5e; --luz-n: 45%; --honda: #8f1f08; --tenue: rgba(60,40,20,.12); --halo: .55; }
+.lum svg { display: block; width: 100%; overflow: visible; touch-action: pan-y; }
+.lum text { font: 400 11.5px/1 'Inter Tight', Inter, sans-serif; fill: var(--p-text-2); }
+.lum .lum-num { font-weight: 500; font-size: 12.5px; fill: var(--p-text); }
+.lum:focus-visible, .lum [tabindex]:focus-visible { outline: 2px solid var(--p-brand); outline-offset: 4px; border-radius: 12px; }
+
+/* Colores de la brasa */
+.lum-s-luz { stop-color: color-mix(in oklab, var(--luz) var(--luz-n), var(--c)); }
+.lum-s-luz2 { stop-color: color-mix(in oklab, var(--luz) 26%, var(--c)); }
+body.admin-ui--light .lum-s-luz2 { stop-color: color-mix(in oklab, #ffffff 16%, var(--c)); }
+.lum-s-c { stop-color: var(--c); }
+.lum-s-honda { stop-color: color-mix(in oklab, #1a0a04 20%, var(--c)); }
+body.admin-ui--light .lum-s-honda { stop-color: color-mix(in oklab, #2a0f04 8%, var(--c)); }
+.lum-grid { stroke: var(--p-chart-grid); stroke-width: 1; }
+.lum-base { stroke: var(--p-border); stroke-width: 1; }
+
+/* Vidrio dibujado (sin desenfoque: no cuesta en el celular y se ve igual en iPhone) */
+.lum-g-cuerpo { fill: var(--g-relleno); stroke: none; }
+.lum-g-tapa { fill: var(--g-tapa); }
+.lum-g-borde { fill: none; stroke: var(--g-borde); stroke-width: 1; }
+.lum-g-filo { fill: none; stroke: var(--g-filo); stroke-width: 1.5; stroke-linecap: round; }
+.lum-g-brillo { fill: var(--g-brillo); }
+.lum-sombra { fill: #000; opacity: .28; }
+body.admin-ui--light .lum-sombra { opacity: .07; }
+
+/* Cartel de vidrio que acompaña al dedo o al mouse */
+.lum-chip { position: absolute; top: 0; left: 0; z-index: 5; min-width: 116px; max-width: 250px; padding: 9px 12px 10px; border-radius: 16px; pointer-events: none; opacity: 0; transition: opacity .16s; color: var(--p-text); font-size: 13px; line-height: 18px;
+  background: color-mix(in srgb, var(--p-surface-2) 80%, transparent); -webkit-backdrop-filter: blur(14px) saturate(1.7); backdrop-filter: blur(14px) saturate(1.7); box-shadow: 0 14px 34px -12px rgba(0,0,0,.55); }
+body.admin-ui--light .lum-chip { box-shadow: 0 14px 30px -14px rgba(60,45,30,.35); }
+.lum-chip::after { content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1px; background: linear-gradient(135deg, var(--g-filo), var(--g-borde) 34%, var(--g-borde) 66%, var(--g-filo)); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+.lum-chip.on { opacity: 1; }
+.lum-chip b { display: block; font-weight: 400; font-size: 12px; line-height: 16px; color: var(--p-text-2); margin-bottom: 3px; }
+.lum-chip p { display: flex; align-items: baseline; gap: 7px; margin: 0; white-space: nowrap; }
+.lum-chip p i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--c); align-self: center; }
+.lum-chip p span { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+.lum-chip p strong { font-weight: 600; }
+.lum-chip p.lum-ev { white-space: normal; color: var(--p-text-2); font-size: 12px; }
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) { .lum-chip { background: var(--p-surface-2); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+
+/* Líneas */
+.lum-fil { stroke-width: 1.6; stroke-linecap: round; transform-box: fill-box; transform-origin: 50% 100%; }
+.lum-fil.dia { stroke-width: 2.2; }
+.lum-linea { fill: none; stroke: var(--c); stroke-width: 2.25; stroke-linecap: round; stroke-linejoin: round; }
+.lum-halo { fill: none; stroke: var(--c); stroke-linecap: round; stroke-linejoin: round; opacity: var(--halo); }
+.lum-brasa { fill: #fff6ea; stroke: var(--c); stroke-width: 2.5; }
+body.admin-ui--light .lum-brasa { fill: #fffdf9; }
+.lum-aro { fill: var(--c); opacity: calc(.2 * var(--halo)); }
+.lum-marca line { stroke: var(--chart-5); stroke-dasharray: 2 4; opacity: .8; }
+.lum-marca path { fill: var(--chart-5); }
+
+/* Barras */
+.lum-liq { transform-box: fill-box; transform-origin: 50% 100%; }
+.lum-liq.baja { transform-origin: 50% 0; }
+.lum-grupo { transition: opacity .2s; }
+.lum-grupo.off { opacity: .32; }
+.lum-tubo { transition: stroke .2s; }
+.lum-grupo.on .lum-tubo { stroke: color-mix(in srgb, var(--c) 55%, var(--g-borde)); }
+.lum-menisco { fill: color-mix(in oklab, var(--luz) 82%, var(--c)); }
+body.admin-ui--light .lum-menisco { fill: color-mix(in oklab, #ffd9a8 62%, var(--c)); }
+.lum-menisco.b { fill: color-mix(in oklab, #fff 58%, var(--c)); }
+body.admin-ui--light .lum-menisco.b { fill: color-mix(in oklab, #fff 42%, var(--c)); }
+.lum-raya { stroke: #140802; stroke-opacity: .42; stroke-width: 2.4; }
+body.admin-ui--light .lum-raya { stroke: #fff; stroke-opacity: .34; }
+
+/* Embudo */
+.lum-hilo { fill: none; stroke-width: var(--w, 1.1); stroke-linecap: round; transition: opacity .25s; }
+.lum-cae { fill: none; stroke: color-mix(in srgb, var(--chart-1) 62%, var(--p-text-2)); stroke-width: .9; stroke-linecap: round; opacity: .42; }
+.lum-chispa { fill: color-mix(in srgb, var(--chart-1) 50%, var(--p-text-2)); opacity: .6; }
+.lum-luz { fill: none; stroke: color-mix(in oklab, var(--luz) 88%, var(--chart-1)); stroke-width: 1.9; stroke-linecap: round; stroke-dasharray: 2.4 97.6; }
+body.admin-ui--light .lum-luz { stroke: #fff3e0; }
+.lum-emb { position: relative; }
+.lum-paso { position: absolute; display: flex; flex-direction: column; font-size: 12.5px; line-height: 16px; color: var(--p-text-2); pointer-events: none; }
+.lum-paso strong { font-size: 15px; line-height: 20px; font-weight: 500; color: var(--p-text); }
+.lum-pct { position: absolute; display: grid; place-items: center; border-radius: 999px; font-size: 12.5px; font-weight: 500; color: var(--p-text); background: color-mix(in srgb, var(--p-surface) 74%, transparent); padding: 4px 9px; transform: translate(-50%, -50%); white-space: nowrap; cursor: pointer; border: 0; font-family: inherit; }
+.lum-pct::before { content: ''; position: absolute; inset: -12px -8px; }
+.lum-emb.apaga .lum-hilo.fuera { opacity: .1; }
+
+/* Anillos y medidores */
+.lum-tic { stroke-linecap: round; transition: opacity .2s; }
+.lum-tic.no { stroke: var(--tenue); }
+.lum-centro { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; pointer-events: none; }
+.lum-centro strong { font-size: 24px; line-height: 28px; font-weight: 500; letter-spacing: -.03em; color: var(--p-text); }
+.lum-centro span { font-size: 12px; line-height: 15px; color: var(--p-text-2); max-width: 78px; }
+
+/* Cien puntos */
+.lum-pto { fill: var(--tenue); }
+.lum-pto.si { fill: var(--c); }
+.lum-pto.fin { fill: color-mix(in oklab, var(--luz) 78%, var(--c)); }
+body.admin-ui--light .lum-pto.fin { fill: var(--c); stroke: color-mix(in srgb, var(--c) 35%, transparent); stroke-width: 2.5; }
+
+/* Entradas */
+@media (prefers-reduced-motion: no-preference) {
+  .lum.entra .lum-fil { animation: lum-crece .7s calc(var(--i) * 1ms) cubic-bezier(.22,1,.36,1) both; }
+  .lum.entra .lum-linea, .lum.entra .lum-halo { animation: lum-traza .9s .15s cubic-bezier(.4,0,.2,1) both; }
+  .lum.entra .lum-lupa, .lum.entra .lum-puntas { animation: lum-ver .4s .8s ease-out both; }
+  .lum.entra .lum-liq { animation: lum-crece .9s calc(var(--i) * 1ms) cubic-bezier(.3,1.25,.5,1) both; }
+  .lum.entra .lum-val { animation: lum-ver .4s calc(var(--i) * 1ms + 500ms) ease-out both; }
+  .lum.entra .lum-tic:not(.no) { animation: lum-ver .25s calc(var(--i) * 1ms) ease-out both; }
+  .lum.entra .lum-pto.si { animation: lum-ver .25s calc(var(--i) * 1ms) ease-out both; }
+  .lum.entra .lum-hilo { animation: lum-pinta 1s calc(var(--i) * 1ms) ease-out both; }
+  .lum.entra :is(.lum-cae, .lum-chispa) { animation: lum-cae .7s 1s ease-out both; }
+  .lum-luz { animation: lum-corre var(--d, 5s) calc(var(--i) * 1ms) linear infinite both; }
+  .lum-aro.late { animation: lum-late 2.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+}
+@media (prefers-reduced-motion: reduce) { .lum-luz { display: none; } }
+@keyframes lum-crece { from { transform: scaleY(0); } }
+@keyframes lum-ver { from { opacity: 0; } }
+@keyframes lum-cae { from { opacity: 0; } }
+@keyframes lum-traza { from { stroke-dasharray: 1; stroke-dashoffset: 1; } to { stroke-dasharray: 1; stroke-dashoffset: 0; } }
+@keyframes lum-pinta { from { stroke-dasharray: 100; stroke-dashoffset: 100; } to { stroke-dasharray: 100; stroke-dashoffset: 0; } }
+@keyframes lum-corre { from { stroke-dashoffset: 2.4; } to { stroke-dashoffset: -97.6; } }
+@keyframes lum-late { 50% { transform: scale(1.35); opacity: calc(.32 * var(--halo)); } }

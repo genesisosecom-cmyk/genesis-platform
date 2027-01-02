@@ -1,4 +1,4 @@
-/* Tailwind solo para los gráficos de bklit del panel admin.
+/* Tailwind solo para los gráficos de bklit.
    - Sin preflight (el reset de Tailwind): no cambia nada del campus ni del resto del panel.
    - source(none): solo genera las clases que usan los archivos de abajo, no las del resto del proyecto
      (si no, clases nuestras como .ring o .table recibirían estilos de Tailwind). */
@@ -87,13 +87,8 @@ body.admin-ui {
   --chart-4: #3aa6c9;
   --chart-5: #e0b03a;
   --chart-warning: #e0b03a;
-  /* Aura: luz = punta clara del degradado · base = cuánto se apaga abajo · halo = fuerza del resplandor */
-  --aura-luz: #ffd9a8;
-  --aura-luz-n: 42%;
-  --aura-base: 0.34;
+  /* Fuerza del resplandor */
   --aura-halo: 1;
-  --aura-honda: #a3270a;
-  --aura-brasa: #fff3e2;
   --chart-positive: #3fbf86;
   --chart-negative: #ef5350;
   --chart-background: var(--p-surface);
@@ -140,12 +135,7 @@ body.admin-ui.admin-ui--light {
   --chart-4: #1787a8;
   --chart-5: #866200;
   --chart-warning: #b07d00;
-  --aura-luz: #ffb066;
-  --aura-luz-n: 34%;
-  --aura-base: 0.55;
   --aura-halo: 0.62;
-  --aura-honda: #8f1f08;
-  --aura-brasa: #fffaf3;
   --chart-crosshair: rgba(0, 0, 0, 0.3);
   --chart-tooltip-background: #fffdf9;
   --chart-tooltip-foreground: #1b1917;
@@ -157,63 +147,25 @@ body.admin-ui.admin-ui--light {
 }
 
 /* =====================================================================
-   Aura: la luz de la llama del logo, igual en todos los gráficos.
-   Degradado + halo + brasa. Sin filtros de desenfoque: en el celular
-   cuestan. Las piezas están en charts/aura.tsx.
+   Brasa adentro de vidrio: el estilo de todos los gráficos del admin
+   (Santi, 2/1/2027). Los que se dibujan están en src/admin/graficos; acá
+   van las barras acostadas, que son el mismo tubo hecho solo con CSS.
    ===================================================================== */
-.aura-defs { position: absolute; }
-body.admin-ui .aura-luz { stop-color: color-mix(in oklab, var(--aura-luz) var(--aura-luz-n), var(--c, var(--chart-1))); }
-body.admin-ui .aura-color { stop-color: var(--c, var(--chart-1)); }
-body.admin-ui .aura-base { stop-color: var(--c, var(--chart-1)); stop-opacity: var(--aura-base); }
-.aura-halo { opacity: var(--aura-halo, 1); }
-.aura-halo--barras { animation: aura-prende 0.7s 0.9s ease-out both; }
-.aura-puntas { animation: aura-prende 0.4s 0.8s ease-out both; }
-.aura-puntas__halo { fill: currentColor; opacity: 0.16; }
-.aura-puntas__brasa { fill: var(--aura-brasa); stroke: currentColor; stroke-width: 2.5; }
-@keyframes aura-prende { from { opacity: 0; } }
+body.admin-ui { --t-relleno: rgba(255, 246, 236, 0.05); --t-borde: rgba(255, 246, 236, 0.17); --t-filo: rgba(255, 250, 244, 0.34); --t-luz: #ffe6c6; }
+body.admin-ui.admin-ui--light { --t-relleno: rgba(70, 45, 20, 0.04); --t-borde: rgba(70, 45, 20, 0.15); --t-filo: rgba(255, 255, 255, 0.95); --t-luz: #ffc078; }
 
-/* Resplandor de fondo: sale de abajo, como el fuego */
-body.admin-ui .gchart--luz::before {
-  content: ''; position: absolute; inset: 0 -8px; pointer-events: none;
-  background: radial-gradient(60% 72% at 50% 100%, color-mix(in srgb, var(--chart-1) calc(15% * var(--aura-halo)), transparent), transparent 72%);
+/* Todas las barras horizontales: reparto, avance, embudos, meta, publicaciones, asistencia */
+body.admin-ui :is(.gchart__rank .bg-legend-track, .bar, .funnel__row .funnel__bar, .neg__barra, .post__bar, .ptest__bar, .mins-bar) { position: relative; height: 16px; padding: 3px; border-radius: 999px; overflow: hidden; background: var(--t-relleno); box-shadow: inset 0 0 0 1px var(--t-borde); }
+body.admin-ui :is(.post__bar, .ptest__bar, .ltk__orig .neg__barra, .lnd .neg__barra) { height: 10px; padding: 2px; }
+body.admin-ui :is(.gchart__rank .bg-legend-track, .bar, .funnel__row .funnel__bar, .neg__barra, .post__bar, .ptest__bar, .mins-bar)::after { content: ''; position: absolute; inset: 1px 7px auto; height: 32%; border-radius: 999px; background: linear-gradient(var(--t-filo), transparent); opacity: 0.55; pointer-events: none; }
+/* height con !important: la barra de bklit trae su alto escrito en el elemento */
+body.admin-ui :is(.gchart__rank [data-slot='progress-indicator'], .gchart__rank .bg-legend-track > *, .bar__fill, .funnel__row .funnel__bar > span, .neg__barra i, .post__bar i, .ptest__bar i, .mins-bar > span) {
+  height: 100% !important; min-width: 6px; border-radius: 999px;
+  background-color: transparent !important;
+  background-image: radial-gradient(circle at calc(100% - 5px) 50%, var(--t-luz) 0 2.5px, transparent 4px), linear-gradient(90deg, color-mix(in oklab, #1a0a04 42%, var(--c, var(--chart-1))), var(--c, var(--chart-1)) 62%, color-mix(in oklab, var(--t-luz) 38%, var(--c, var(--chart-1))));
+  box-shadow: 0 0 14px -1px color-mix(in srgb, var(--c, var(--chart-1)) calc(62% * var(--aura-halo)), transparent);
 }
-body.admin-ui .gchart--luz > * { position: relative; }
+body.admin-ui :is(.gchart__rank [data-slot='progress-indicator'], .gchart__rank .bg-legend-track > *, .bar__fill, .funnel__row .funnel__bar > span, .neg__barra i, .post__bar i, .ptest__bar i, .mins-bar > span)[style*='width: 0%'] { min-width: 0; background: none; box-shadow: none; }
 
-/* La brasa: el punto encendido del último dato (HTML, para que no se deforme) */
-.aura-brasa {
-  position: absolute; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%;
-  background: var(--aura-brasa); border: 2px solid currentColor;
-  box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 20%, transparent), 0 0 12px 2px color-mix(in srgb, currentColor calc(70% * var(--aura-halo)), transparent);
-}
-
-/* Barras verticales: la trama (charts/barras.tsx) */
-body.admin-ui .barras-t__fondo { fill-opacity: 0.16; }
-body.admin-ui .barras-t__raya { fill-opacity: 0.62; }
-body.admin-ui .barras-t__borde { fill: none; stroke: currentColor; stroke-opacity: 0.55; }
-body.admin-ui .barras-t__tapa { fill: color-mix(in oklab, var(--aura-luz) var(--aura-luz-n), var(--c)); }
-
-/* Todas las barras horizontales: reparto, avance, embudos, meta, publicaciones, asistencia. Mismo estilo que las verticales. */
-body.admin-ui :is(.gchart__rank .bg-legend-track, .bar, .funnel__row .funnel__bar, .neg__barra, .post__bar, .ptest__bar, .mins-bar) { height: 9px; overflow: visible; background: var(--p-fill-2); border-radius: 2px; }
-body.admin-ui :is(.gchart__rank [data-slot='progress-indicator'], .gchart__rank .bg-legend-track > *, .bar__fill, .funnel__row .funnel__bar > span, .neg__barra i, .post__bar i, .ptest__bar i, .mins-bar > span, .vz-stack__bar span) { background-color: var(--c, var(--chart-1)) !important; border-radius: 2px; }
-body.admin-ui :is(.gchart__rank [data-slot='progress-indicator'], .gchart__rank .bg-legend-track > *, .bar__fill, .funnel__row .funnel__bar > span, .neg__barra i, .post__bar i, .ptest__bar i, .mins-bar > span)[style*='width: 0%'] { box-shadow: none; min-width: 0; }
-
-body.admin-ui :is(.gchart__rank [data-slot='progress-indicator'], .gchart__rank .bg-legend-track > *, .bar__fill, .funnel__row .funnel__bar > span, .neg__barra i, .post__bar i, .ptest__bar i, .mins-bar > span, .vz-stack__bar span) {
-  background-color: color-mix(in srgb, var(--c, var(--chart-1)) 16%, transparent) !important;
-  background-image: linear-gradient(90deg, transparent calc(100% - 3px), color-mix(in oklab, var(--aura-luz) var(--aura-luz-n), var(--c, var(--chart-1))) calc(100% - 3px)), repeating-linear-gradient(135deg, color-mix(in srgb, var(--c, var(--chart-1)) 62%, transparent) 0 2px, transparent 2px 6px);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c, var(--chart-1)) 50%, transparent), 0 0 12px -2px color-mix(in srgb, var(--c, var(--chart-1)) calc(50% * var(--aura-halo)), transparent);
-}
-
-/* Puntos de color de las referencias, también encendidos */
+/* Puntos de color de las referencias, encendidos */
 body.admin-ui :is(.gchart__legend i, .vz-stack__legend i, .vz-head__fig-label i) { box-shadow: 0 0 8px color-mix(in srgb, currentColor calc(75% * var(--aura-halo)), transparent); }
-
-/* Anillos: luz detrás del número */
-body.admin-ui .gchart--ring > :not(.aura-defs, .gchart__legend) { background: radial-gradient(closest-side, color-mix(in srgb, var(--chart-1) calc(20% * var(--aura-halo)), transparent), transparent 92%); border-radius: 50%; }
-
-/* Cuadro al pasar el dedo o el mouse: borde fino, mismo papel que las tarjetas */
-body.admin-ui .bg-chart-tooltip-background, body.admin-ui .bg-chart-tooltip-background * { border-color: var(--p-border); }
-body.admin-ui .bg-chart-tooltip-background { box-shadow: var(--p-shadow-pop); }
-
-/* Embudo hacia abajo (celular, más de 4 pasos): número a la izquierda, nombre a la derecha */
-.gchart--baja svg.absolute { transform: scaleX(0.56); }
-.gchart--baja .absolute.inset-0.flex-row > div:first-child { position: absolute; left: 0; width: auto; padding: 0; }
-.gchart--baja .absolute.inset-0.flex-row > div:last-child { position: absolute; right: 0; width: auto; padding: 0; }

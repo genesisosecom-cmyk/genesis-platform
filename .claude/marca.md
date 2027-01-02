@@ -87,12 +87,15 @@ Regla: si algo es naranja, tiene que poder responder «¿esto es lo más importa
 - **Estados:** píldora con punto (`Pill`): verde bien, amarillo atención, rojo problema, gris neutro.
 - **Grilla de puntitos:** solo en la vista inicial, tableros, estados vacíos y login.
 - **Celular primero:** modales como hoja desde abajo; filtros y segmentos en una fila que se desliza; tablas con la primera columna fija.
-- **Gráficos (aura):** todos salen de `src/admin/charts` y `metrics/viz.tsx`, y la luz es la de la llama del logo: degradado (claro arriba, se apaga en la base), halo y brasa (el último dato, encendido). Piezas en `charts/aura.tsx`, niveles en `charts.css` (`--aura-*`), más suaves en modo claro. Sin filtros de desenfoque: en el celular cuestan.
-  - Una sola serie va siempre en naranja. Varias, en este orden: naranja, hueso (tinta en claro), violeta, celeste, dorado (`--chart-1` a `--chart-5`). El color sigue a la cosa, no al puesto.
+- **Gráficos (brasa adentro de vidrio):** lo eligió Santi el 2/1/2027 y reemplaza a la trama del 29/12. Se usan siempre desde `src/admin/charts` y `metrics/viz.tsx`; los dibujan las funciones de `src/admin/graficos/dibujos.ts`, que `Lienzo.tsx` monta en React. Colores en `charts.css`.
+  - Líneas: cortina de filamentos y una lupa de vidrio que sigue al dedo. Barras: tubos que se llenan. Embudo: cien hilos, cada uno el 1%. Medidores y anillos: rayitas que se encienden. Puntos: cien por paso.
+  - El vidrio nunca deforma el dato: la lupa estira a lo ancho, no a lo alto, y la altura, el largo o la cantidad de marcas es siempre el valor.
+  - El vidrio de los gráficos es dibujado (borde, filo de luz y relleno apenas visible). El único desenfoque es el del cartel con los valores.
+  - Una sola serie va siempre en naranja. Varias, en este orden: naranja, hueso (tinta en claro), violeta, celeste, dorado (`--chart-1` a `--chart-5`). El color sigue a la cosa, no al puesto. Desde la segunda, las barras llevan además rayas.
   - Verde, amarillo y rojo son solo para bien, atención y problema.
-  - Las barras son de trama: rayas finas en diagonal con el borde de arriba (o el final) encendido, en `charts/barras.tsx`. Lo eligió Santi el 29/12/2026 entre tres estilos.
-  - Una barra suelta usa las clases que ya están en el bloque «Todas las barras horizontales» de `charts.css`; no inventar otra.
-  - En el celular, un embudo de más de 4 pasos baja en vez de ir de costado.
+  - Una barra acostada suelta usa las clases que ya están en el bloque «Todas las barras horizontales» de `charts.css`; no inventar otra.
+  - En el celular, un embudo de más de 3 pasos baja en vez de ir de costado.
+  - Con el teclado se recorren con las flechas, y con "reducir movimiento" quedan quietos.
 
 ## Desplegables y fechas del admin
 
@@ -106,7 +109,7 @@ En el celular, `Selector` y `Fecha` se abren como hoja desde abajo. El campus y 
 
 ## Vidrio del admin
 
-Solo en lo que flota sobre contenido, porque ahí se nota: la barra de abajo en el celular (y su menú Más), los menús, listas y calendarios que se abren en la compu, y las tarjetas de la vista inicial, con una luz de brasa detrás. Nada de vidrio en tablas, tarjetas con números, gráficos, formularios ni en las hojas del celular.
+Solo en lo que flota sobre contenido, porque ahí se nota: la barra de abajo en el celular (y su menú Más), los menús, listas y calendarios que se abren en la compu, y las tarjetas de la vista inicial, con una luz de brasa detrás. Nada de vidrio en tablas, tarjetas con números, formularios ni en las hojas del celular. Los gráficos tienen el suyo, dibujado (ver Gráficos); la clase `.vidrio` no va ahí.
 
 - Clase `.vidrio` (`src/admin/vidrio.css`) y, para que el borde curve el fondo, `ref={useVidrio()}` (`vidrio.ts`). La curva sale solo en Chrome, Edge y Android; Safari, iPhone y Firefox muestran el mismo vidrio sin ella.
 - El texto encima tiene que dar 4,5 de contraste con lo más claro y lo más oscuro que pueda pasar por detrás.
